@@ -157,7 +157,15 @@ disparador de delegación van en su PR.
 - [ ] J3 En local: `git pull` en la copia principal (12 commits por detrás) y recrear `horizon`/`scheduler` con la
   imagen actual.
 - [ ] J4 Consulta por la Ley 594/2000 (jurídica).
-- [ ] J5 Crear el token de GitHub de T6.
+- [x] J5 Crear el token de GitHub de T6.
+  - Hecho el 2026-11-29. José creó el token de grano fino (solo Issues, solo este repositorio) y lo guardó en
+    `.accesos.local.env` como `MONITOREO_GITHUB_TOKEN`. Por instrucción de José se instaló solo en staging con
+    `./deploy/publicar-entorno.sh staging`, desde la copia principal con T6a fusionado (#765). Antes se compararon
+    las huellas sha256 de los 12 secretos locales con los del servidor: todas coincidían. Después,
+    `/etc/sede/staging.secretos.env` tiene 13 claves (`root:root 600`) y la huella del token coincide. El `.env` y
+    el `compose.yaml` desplegados se conservaron. El token se usa cuando llegue a staging una versión con T6a.
+    Producción no se tocó. No se comprobó el permiso de escritura en incidencias (habría que crear una).
+  - El cambio sin confirmar en `backend/.env.example` de la copia principal lo hizo José, no esta tarea.
 
 ## Fuera del alcance
 

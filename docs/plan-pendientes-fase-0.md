@@ -62,7 +62,7 @@ Fuente: `docs/privado/auditoria-pendientes-fase-0c-revision-2-2026-11-27.md`, §
 | ADR 0009 «Redis 8 sin medir» | Corregido | ADR 0009 línea 79 |
 | Contenedor local `sede-prism` | Corregido | no aparece en `docker ps -a` |
 | Política de ramas y dominio de producción | **Ramas corregidas (J1); dominio abierto, bloquea D5** | Antes la política admitía `master` (no existe) y `staging`; el último despliegue a producción (ejecución `40796242910`) se rechazó: «Branch "main" is not allowed to deploy to production due to environment protection rules». El entorno `production` no tiene variables (`SEDE_DOMINIO` sin definir). |
-| `SEDE_DESPLIEGUE_PRODUCCION=false` hasta estar listo | **Abierto** | La variable del repositorio vale `true` |
+| `SEDE_DESPLIEGUE_PRODUCCION=false` hasta estar listo | Corregido | Por orden de José vale `false` desde el 2026-11-29 (J2) |
 | Destinatario y SMTP de las alertas de Redis | Sustituido | D4 descartado; lo reemplaza el canal de incidencias de D6 |
 | Retirar `rotar-secretos.py --github` | Excluido | Es parte de D9, fuera del plan |
 | Copia local al día | **Abierto (local)** | La copia principal está en `develop`, 12 commits por detrás de `origin/develop` |
@@ -160,9 +160,16 @@ disparador de delegación van en su PR.
     (`despliegue.yml:478`), así que `staging` sobraba en la lista. Verificado con
     `gh api repos/SantanderAcuna/sede/environments/production/deployment-branch-policies`: queda solo `main`.
 - [ ] J2 Decidir `SEDE_DESPLIEGUE_PRODUCCION` (hoy `true`) y el dominio de producción `SEDE_DOMINIO` (D-20).
-- [ ] J3 En local: `git pull` en la copia principal (12 commits por detrás) y recrear `horizon`/`scheduler` con la
+  - Por orden de José (2026-11-29), J2 se implementará más adelante. Mientras tanto, `SEDE_DESPLIEGUE_PRODUCCION`
+    vale `false` (variable del repositorio, verificada con `gh api`): el trabajo de producción de
+    `despliegue.yml:480` no se ejecuta. `SEDE_DOMINIO` sigue sin definir.
+- [x] J3 En local: `git pull` en la copia principal (12 commits por detrás) y recrear `horizon`/`scheduler` con la
   imagen actual.
+  - Hecho el 2026-11-29. `develop` local al día con `origin/develop` (`63899e1`); `horizon` y `scheduler` corren
+    `sede/sede-app:dev` (`cb2d69ce7b27`), la misma imagen que `app`. Esa imagen es del 2026-11-26 y no trae el pool
+    de 9 workers (`acd14bb`): para tenerlo en local hay que reconstruirla con `make local`.
 - [ ] J4 Consulta por la Ley 594/2000 (jurídica).
+  - Por orden de José (2026-11-29), J4 se implementará más adelante.
 - [x] J5 Crear el token de GitHub de T6.
   - Hecho el 2026-11-29. José creó el token de grano fino (solo Issues, solo este repositorio) y lo guardó en
     `.accesos.local.env` como `MONITOREO_GITHUB_TOKEN`. Por instrucción de José se instaló solo en staging con
@@ -181,4 +188,4 @@ completa contra `585bcde`.
 ## Orden
 
 T1, T2, T3 y T4 son independientes. T5 y T6 no dependen entre sí; la comprobación en vivo de T6 espera a J5. D5
-(promover a `main`) espera a J2; J1 ya está hecho.
+(promover a `main`) espera a J2, aplazada por orden de José; J1 ya está hecho.

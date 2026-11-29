@@ -99,10 +99,15 @@ def revisar(raiz: pathlib.Path) -> list[str]:
     if valor < 0:
         fallos.append(f"[valor] {POOL} no existe o no fija pm.max_children (entero) en [www]")
     destino = destino_copiado(raiz)
-    if not destino.startswith(DIRECTORIO_DESTINO):
+    # Con el directorio a secas como destino, Docker conserva el nombre del archivo de origen.
+    if destino == DIRECTORIO_DESTINO or destino == DIRECTORIO_DESTINO.rstrip("/"):
+        destino = DIRECTORIO_DESTINO + pathlib.PurePosixPath(POOL).name
+    nombre = pathlib.PurePosixPath(destino).name
+    if not destino.startswith(DIRECTORIO_DESTINO) or "/" in destino[len(DIRECTORIO_DESTINO):]:
         fallos.append(f"[copia] docker/app/Dockerfile no copia {POOL} a {DIRECTORIO_DESTINO}")
+    elif not nombre.endswith(".conf"):
+        fallos.append(f"[copia] el destino {nombre} no acaba en .conf: PHP-FPM solo incluye php-fpm.d/*.conf")
     else:
-        nombre = pathlib.PurePosixPath(destino).name
         if sorted([*DE_LA_IMAGEN, nombre])[-1] != nombre:
             imagen = ", ".join(DE_LA_IMAGEN)
             fallos.append(f"[orden] {nombre} se carga antes que algún archivo de la imagen ({imagen})")
@@ -169,13 +174,26 @@ copia sin-copia "$TOPE"; sed -i '/php-fpm.d\/zz-sede.conf/d' "$T/sin-copia/docke
 autoprueba 1 "[copia]" "un Dockerfile que no copia el pool se rechaza" "$T/sin-copia"
 copia temprano "$TOPE"; sed -i 's|php-fpm.d/zz-sede.conf$|php-fpm.d/aa-sede.conf|' "$T/temprano/docker/app/Dockerfile"
 autoprueba 1 "[orden]" "un destino que se carga antes que www.conf se rechaza" "$T/temprano"
+copia extension "$TOPE"
+sed -i 's|php-fpm.d/zz-sede.conf$|php-fpm.d/zz-sede.conf.bak|' "$T/extension/docker/app/Dockerfile"
+autoprueba 1 "no acaba en .conf" "un destino sin .conf (PHP-FPM no lo cargaría) se rechaza" "$T/extension"
+copia directorio "$TOPE"; sed -i 's|php-fpm.d/zz-sede.conf$|php-fpm.d/|' "$T/directorio/docker/app/Dockerfile"
+autoprueba 0 "" "copiar al directorio php-fpm.d/ conserva el nombre zz-sede.conf y se acepta" "$T/directorio"
 copia sin-valor "$TOPE"
 printf '[global]\npm.max_children = %s\n' "$TOPE" > "$T/sin-valor/docker/app/php-fpm.d/zz-sede.conf"
 autoprueba 1 "[valor]" "pm.max_children fuera de [www] no cuenta" "$T/sin-valor"
 copia mas-memoria "$TOPE"; sed -i '/^  app:/,/^  [a-z]/ s/mem_limit: .*/mem_limit: 2g/' "$T/mas-memoria/compose.yaml"
+# El tope esperado sale del memory_limit real (en MiB), no de un número fijo: 2048 × 0,75 ÷ memory_limit.
+memory_limit="$(grep -m1 -oE '^memory_limit *= *[0-9]+M' "$RAIZ/docker/app/php.ini" | grep -oE '[0-9]+')"
+esperado=$(( 2048 * 3 / 4 / ${memory_limit:-1} ))
 copia_tope="$(revisar "$T/mas-memoria" tope 2>/dev/null)"
-[ "$copia_tope" = "12" ] && echo "  ✓ autoprueba: con mem_limit 2g el tope pasa a 12" \
-  || { echo "  ✗ autoprueba: con mem_limit 2g el tope debía ser 12 y fue «$copia_tope»" >&2; fallos=$((fallos+1)); }
+if ! grep -A3 '^  app:' "$T/mas-memoria/compose.yaml" | grep -q 'mem_limit: 2g'; then
+  echo "  ✗ autoprueba: no se pudo poner mem_limit 2g en app (el sed no cambió compose.yaml)" >&2; fallos=$((fallos+1))
+elif [ -z "$memory_limit" ] || [ "$copia_tope" != "$esperado" ]; then
+  echo "  ✗ autoprueba: con mem_limit 2g el tope debía ser $esperado y fue «$copia_tope»" >&2; fallos=$((fallos+1))
+else
+  echo "  ✓ autoprueba: con mem_limit 2g el tope se recalcula ($esperado)"
+fi
 copia sin-limite "$TOPE"; sed -i '/^  app:/,/^  [a-z]/ {/mem_limit:/d}' "$T/sin-limite/compose.yaml"
 autoprueba 3 "no se pudo revisar" "sin mem_limit en app la revisión sale con 3, no con 1" "$T/sin-limite"
 

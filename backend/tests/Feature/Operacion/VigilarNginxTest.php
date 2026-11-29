@@ -57,12 +57,20 @@ final class VigilarNginxTest extends TestCase
 
     protected function tearDown(): void
     {
+        if (is_file($this->directorio.'/crit.log')) {
+            chmod($this->directorio.'/crit.log', 0644);
+        }
         File::deleteDirectory($this->directorio);
         Carbon::setTestNow();
 
         parent::tearDown();
     }
 
+    /**
+     * Corre `monitoreo:nginx` una vez y devuelve su código de salida.
+     *
+     * @phpstan-impure Cada corrida lee los registros y guarda estado: dos llamadas seguidas pueden dar distinto.
+     */
     private function correr(): int
     {
         return Artisan::call('monitoreo:nginx');
@@ -263,6 +271,64 @@ final class VigilarNginxTest extends TestCase
 
         $this->assertSame(1, $this->correr());
         $this->assertCount(2, $this->incidencias());
+    }
+
+    public function test_si_github_falla_la_linea_crit_se_avisa_en_la_corrida_siguiente(): void
+    {
+        // El canal falla (aquí, sin token). La línea no puede darse por avisada: la corrida siguiente la reintenta.
+        config(['monitoreo.github.token' => '']);
+        $this->anadir('crit.log', '2026/11/29 10:29:58 [crit] 31#31: algo');
+        $this->assertSame(1, $this->correr());
+
+        config(['monitoreo.github.token' => 'token-de-prueba']);
+        $this->assertSame(1, $this->correr());
+        $this->assertCount(1, $this->incidencias());
+    }
+
+    public function test_si_github_falla_la_racha_se_avisa_en_la_corrida_siguiente(): void
+    {
+        config(['monitoreo.github.token' => '']);
+        $this->anadir('stale.log', ...$this->staleEn('10:25', '10:26', '10:27', '10:28', '10:29'));
+        $this->assertSame(1, $this->correr());
+
+        // Un minuto después la caída sigue y GitHub ya responde: el aviso que no salió sale ahora.
+        config(['monitoreo.github.token' => 'token-de-prueba']);
+        Carbon::setTestNow(Carbon::parse('2026-11-29 10:31:20', 'America/Bogota'));
+        $this->anadir('stale.log', $this->stale('10:30'));
+        $this->assertSame(1, $this->correr());
+        $this->assertCount(1, $this->incidencias());
+    }
+
+    public function test_un_archivo_vaciado_que_vuelve_a_crecer_se_lee_desde_el_principio(): void
+    {
+        $this->anadir('crit.log', '2026/11/29 10:20:00 [warn] 31#31: corta');
+        $this->correr();
+
+        // nginx arrancó de nuevo y, antes de la corrida siguiente, el archivo nuevo ya superó la posición vieja.
+        // Sin reconocer que es otro archivo, la lectura empezaría a mitad y se saltaría la línea [crit] del principio.
+        file_put_contents(
+            $this->directorio.'/crit.log',
+            "2026/11/29 10:29:00 [crit] 7#7: tras el arranque\n"
+            .str_repeat("2026/11/29 10:29:01 [warn] 7#7: relleno\n", 3),
+        );
+
+        $this->assertSame(1, $this->correr());
+        $this->assertStringContainsString('tras el arranque', Artisan::output());
+    }
+
+    public function test_un_registro_que_no_se_puede_leer_avisa(): void
+    {
+        // Con permisos rotos en el volumen, la vigilancia quedaría ciega en silencio: eso también es una señal.
+        $this->anadir('crit.log', '2026/11/29 10:29:58 [crit] 31#31: algo');
+        chmod($this->directorio.'/crit.log', 0000);
+        if (is_readable($this->directorio.'/crit.log')) {
+            $this->markTestSkipped('quien corre las pruebas lee cualquier archivo (root)');
+        }
+
+        $this->assertSame(1, $this->correr());
+        $incidencia = $this->incidencias()[0] ?? null;
+        $this->assertNotNull($incidencia);
+        $this->assertStringContainsString('No se pudieron leer', $incidencia['body']);
     }
 
     public function test_sin_token_avisa_solo_en_el_registro_y_termina_con_error(): void

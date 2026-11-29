@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Operacion;
 
+use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event as Eventos;
 use Illuminate\Support\Facades\Facade;
 use Tests\Support\AlmacenCacheCaido;
 use Tests\TestCase;
@@ -78,14 +80,27 @@ final class AgendaSinRedisTest extends TestCase
     {
         // 10:07 de Bogotá: solo toca `monitoreo:nginx`, que corre cada minuto (las diarias son de madrugada y
         // la de Redis va cada 15 minutos). Sin el arreglo, `schedule:run` consulta la pausa en la caché y lanza
-        // antes de ejecutarla. Corre de verdad, en un subproceso: sin registros de nginx montados (como aquí)
-        // termina enseguida sin tocar ningún almacén (VigilarNginxTest).
+        // antes de ejecutarla. Corre de verdad, en un subproceso que hereda el entorno: se le da un directorio
+        // de registros que no existe, para que termine enseguida sin leer registros reales ni tocar ningún
+        // almacén, en cualquier máquina (VigilarNginxTest).
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:07:00', 'America/Bogota'));
+        putenv('MONITOREO_NGINX_REGISTROS='.sys_get_temp_dir().'/sin-registros-nginx-'.bin2hex(random_bytes(4)));
+        $terminadas = [];
+        Eventos::listen(ScheduledTaskFinished::class, function (ScheduledTaskFinished $fin) use (&$terminadas): void {
+            $terminadas[(string) $fin->task->command] = $fin->task->exitCode;
+        });
 
-        $salida = Artisan::call('schedule:run');
+        try {
+            $salida = Artisan::call('schedule:run');
+        } finally {
+            putenv('MONITOREO_NGINX_REGISTROS');
+        }
 
         $this->assertSame(0, $salida);
-        $this->assertStringContainsString('monitoreo:nginx', Artisan::output());
+        // Corrió de verdad y terminó bien: ver su nombre en la salida no basta, también sale si falla.
+        $this->assertCount(1, $terminadas);
+        $this->assertStringEndsWith('monitoreo:nginx', (string) array_key_first($terminadas));
+        $this->assertSame(0, $terminadas[array_key_first($terminadas)]);
     }
 
     public function test_el_candado_de_cada_tarea_no_vive_en_la_cache_por_omision(): void

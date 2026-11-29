@@ -322,8 +322,10 @@ Ya no hay `beacon.min.js` ni la cookie `__cf_ob`.
   `SEDE_DOMINIO_PRODUCTION`, y está sin decidir (D-20 · §21.A de `docs/archivo/plan.md`). El
   guion aborta a propósito en vez de inventarse el dominio.
 - **La política de ramas del entorno `production`** permite `master`, que no
-  existe en este repositorio (la rama por defecto es `main`). Mientras siga así,
-  el despliegue a producción sólo puede lanzarse a mano desde `staging`.
+  existe en este repositorio, y `staging`, pero no `main`. El trabajo de producción
+  exige `github.ref_name == 'main'` (`despliegue.yml`), así que hoy **ningún** despliegue
+  a producción pasa: GitHub lo rechaza por la política (ejecución `40796242910`). Se
+  corrige cambiando `master` por `main` en GitHub → Environments → production.
 - **`SEDE_DOMINIO`** no está definida, así que el enlace del entorno en GitHub
   sale como `https://`.
 - **La indexación en producción no se puede activar hoy (verificado el 2026-11-10).** Nada en el

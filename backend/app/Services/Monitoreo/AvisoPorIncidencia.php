@@ -11,12 +11,13 @@ use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
 /**
- * Avisa de las señales de `monitoreo:redis` con una incidencia de GitHub (D6 de `docs/plan-pendientes-fase-0.md`).
+ * Avisa de las señales de los comandos de monitoreo con una incidencia de GitHub
+ * (D6 de `docs/plan-pendientes-fase-0.md`).
  *
  * Sigue el mismo canal que la sonda de fuera (`.github/workflows/sonda.yml`), que ya funciona sin SMTP: GitHub
  * notifica a quien tiene asignada la incidencia. El orden es el de la sonda:
- *  1. crea la etiqueta `alerta-redis` (si ya existe, GitHub responde con error y se sigue: la documentación no dice
- *     que una etiqueta inexistente se cree sola al abrir la incidencia);
+ *  1. crea la etiqueta del canal (`alerta-redis`, `alerta-nginx`; si ya existe, GitHub responde con error y se
+ *     sigue: no dice la documentación que una etiqueta inexistente se cree sola al abrir la incidencia);
  *  2. busca una incidencia abierta con esa etiqueta, sin contar los PR que la lista de GitHub también devuelve;
  *  3. si la hay, comenta en ella; si no, abre una asignada al dueño del repositorio.
  *
@@ -25,8 +26,6 @@ use Illuminate\Support\Facades\Http;
  */
 final class AvisoPorIncidencia
 {
-    public const ETIQUETA = 'alerta-redis';
-
     private const API = 'https://api.github.com';
 
     /** Versión de la API que se pide; GitHub la mantiene hasta el 2028-03-10 y es la que usa por omisión. */
@@ -34,16 +33,15 @@ final class AvisoPorIncidencia
 
     private const ESPERA_SEGUNDOS = 10;
 
-    private const TITULO = 'Redis: señales internas de monitoreo:redis';
-
     /**
      * Abre o actualiza la incidencia con las señales de esta corrida.
      *
-     * @param  list<string>  $senales  Una línea por señal, tal como las escribe el comando.
+     * @param  list<string>  $senales  El texto público de cada señal de esta corrida.
+     * @param  CanalDeAviso  $canal  Etiqueta, título y comando del aviso: cada comando tiene su propia incidencia.
      *
      * @throws AvisoNoEnviado si falta el token o el repositorio, o si GitHub responde con error o no responde.
      */
-    public function avisar(array $senales): void
+    public function avisar(array $senales, CanalDeAviso $canal): void
     {
         $token = (string) config('monitoreo.github.token');
         $repositorio = (string) config('monitoreo.github.repositorio');
@@ -54,20 +52,22 @@ final class AvisoPorIncidencia
         $cliente = $this->cliente($token);
         $base = self::API.'/repos/'.$repositorio;
         $cuerpo = sprintf(
-            "monitoreo:redis encontró (%s):\n\n- %s\n\nEl detalle (cifras y mensajes de error) está en el registro del "
-            .'servidor, `storage/logs/laravel.log`, en las líneas `monitoreo:redis`: el repositorio es público.',
+            "%s encontró (%s):\n\n- %s\n\nEl detalle (cifras y mensajes de error) está en el registro del "
+            .'servidor, `storage/logs/laravel.log`, en las líneas `%s`: el repositorio es público.',
+            $canal->comando,
             now()->format('Y-m-d H:i T'),
             implode("\n- ", $senales),
+            $canal->comando,
         );
 
         try {
             $cliente->post($base.'/labels', [
-                'name' => self::ETIQUETA,
+                'name' => $canal->etiqueta,
                 'color' => 'B60205',
-                'description' => 'Señal interna de Redis (monitoreo:redis, DISP-01)',
+                'description' => $canal->descripcion,
             ]);
 
-            $abierta = $this->incidenciaAbierta($cliente, $base);
+            $abierta = $this->incidenciaAbierta($cliente, $base, $canal->etiqueta);
             if ($abierta > 0) {
                 $this->exigir($cliente->post("{$base}/issues/{$abierta}/comments", ['body' => $cuerpo]), 'comentar');
 
@@ -75,9 +75,9 @@ final class AvisoPorIncidencia
             }
 
             $this->exigir($cliente->post($base.'/issues', [
-                'title' => self::TITULO,
+                'title' => $canal->titulo,
                 'body' => $cuerpo,
-                'labels' => [self::ETIQUETA],
+                'labels' => [$canal->etiqueta],
                 'assignees' => [strstr($repositorio, '/', true)],
             ]), 'abrir la incidencia');
         } catch (ConnectionException $e) {
@@ -94,13 +94,16 @@ final class AvisoPorIncidencia
     }
 
     /** Número de la incidencia abierta con la etiqueta, o 0 si no hay ninguna. */
-    private function incidenciaAbierta(PendingRequest $cliente, string $base): int
+    private function incidenciaAbierta(PendingRequest $cliente, string $base, string $etiqueta): int
     {
-        $respuesta = $cliente->get($base.'/issues', ['labels' => self::ETIQUETA, 'state' => 'open', 'per_page' => 100]);
+        $respuesta = $cliente->get($base.'/issues', ['labels' => $etiqueta, 'state' => 'open', 'per_page' => 100]);
         $this->exigir($respuesta, 'buscar la incidencia abierta');
 
         foreach ((array) $respuesta->json() as $incidencia) {
-            if (is_array($incidencia) && ! isset($incidencia['pull_request']) && is_int($incidencia['number'] ?? null)) {
+            if (! is_array($incidencia) || isset($incidencia['pull_request'])) {
+                continue;
+            }
+            if (is_int($incidencia['number'] ?? null)) {
                 return $incidencia['number'];
             }
         }

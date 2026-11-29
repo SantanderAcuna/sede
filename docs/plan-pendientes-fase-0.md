@@ -143,6 +143,12 @@ disparador de delegación van en su PR.
     stdout y el de errores en stderr (`nginx.conf:11,81`), así que el `scheduler` no puede leerlos. El diseño (un
     registro extra en un volumen compartido u otra fuente) se mide primero, dentro de esta tarea.
     **Compuerta:** el diseño medido se le muestra a José antes de escribir el código.
+    - José aprobó «Archivos de nginx» (2026-11-29). Hecho en código (rama `feat/alertas-nginx`): `crit.log` y
+      `stale.log` en el volumen `registros-nginx`, en solo lectura para el `scheduler`; `monitoreo:nginx` cada minuto,
+      con su propia incidencia `alerta-nginx` (`CanalDeAviso` separa las de Redis y nginx) y su estado en disco.
+      Detalle y contrapartidas en el archivo 0010. 17 pruebas en `VigilarNginxTest`; `prueba-cache-nginx.sh`
+      comprueba con nginx real que la copia vieja queda en `stale.log` (en CI: en local el puerto 443 lo ocupa la
+      pila). Pendiente: la comprobación en vivo en staging.
   - **José:** crea el token de grano fino (Issues: lectura y escritura, solo este repositorio) y lo instala con
     `publicar-entorno.sh`. La comprobación en vivo va después.
 

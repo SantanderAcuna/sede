@@ -91,6 +91,8 @@ services:
       # Caché de imágenes y documentos de políticas (T9.7): volumen con nombre, porque el contenedor es
       # de solo lectura y el tmpfs son 64 MB. Tope: 1 GiB + 512 MiB (nginx.conf).
       - cache-sede:/var/cache/sede
+      # Registros de señales (`crit.log`, `stale.log`) que el `scheduler` lee con `monitoreo:nginx` (ADR-0010).
+      - registros-nginx:/var/log/sede
     read_only: true
     tmpfs:
       - /var/cache/nginx:size=64m
@@ -200,6 +202,8 @@ services:
     volumes:
       - almacenamiento-app:/app/storage
       - copias:/copias
+      # Los registros de señales de nginx, en SOLO LECTURA: `monitoreo:nginx` los lee y no puede tocarlos.
+      - registros-nginx:/var/log/sede-nginx:ro
     # La sonda se DESACTIVA, y no es un descuido: sin declararla, este servicio
     # hereda la de la IMAGEN, que habla FastCGI contra PHP-FPM —un proceso que
     # aquí no existe—, así que quedaba permanentemente «enfermo».
@@ -560,6 +564,9 @@ volumes:
   # nada: se rellena sola con la siguiente petición.
   cache-sede:
     name: ${APP_NAME:-sede}-cache-sede
+  # Registros de señales de nginx para `monitoreo:nginx` (ADR-0010). Se vacían cada vez que nginx arranca.
+  registros-nginx:
+    name: ${APP_NAME:-sede}-registros-nginx
   # Copias de seguridad de la base. Volumen PROPIO, separado del almacenamiento de
   # la aplicación. Sigue estando en el mismo servidor: protege de errores lógicos y
   # borrados, no de perder la máquina (docs/copias-de-seguridad.md).

@@ -63,6 +63,8 @@ COPY docker/nginx/snippets/ /etc/nginx/snippets/
 # Modo de la CSP (informe por defecto; «aplicar» solo si SEDE_CSP_MODO=aplicar). Corre antes
 # de nginx gracias al mecanismo /docker-entrypoint.d/ de la imagen oficial.
 COPY --chmod=0755 docker/nginx/entrypoint/40-csp-modo.sh /docker-entrypoint.d/40-csp-modo.sh
+# Vacía al arrancar los registros de señales que lee `monitoreo:nginx` (ADR-0010).
+COPY --chmod=0755 docker/nginx/entrypoint/30-registros-senales.sh /docker-entrypoint.d/30-registros-senales.sh
 
 # Barrido de la caché de imágenes y documentos (T9.7). No lo ejecuta nginx: lo ejecuta el servicio
 # `cache-barrido` de compose.yaml con ESTA misma imagen, sin red y como el usuario de nginx.

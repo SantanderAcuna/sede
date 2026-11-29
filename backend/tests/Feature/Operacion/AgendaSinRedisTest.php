@@ -76,15 +76,16 @@ final class AgendaSinRedisTest extends TestCase
 
     public function test_schedule_run_no_consulta_la_cache_por_omision(): void
     {
-        // 10:07 de Bogotá: ninguna tarea toca (las diarias son de madrugada y la de Redis va cada
-        // 15 minutos). Aun así, sin el arreglo, `schedule:run` consulta la pausa en la caché y lanza.
-        // Elegir un minuto sin tareas evita lanzar subprocesos reales desde la prueba.
+        // 10:07 de Bogotá: solo toca `monitoreo:nginx`, que corre cada minuto (las diarias son de madrugada y
+        // la de Redis va cada 15 minutos). Sin el arreglo, `schedule:run` consulta la pausa en la caché y lanza
+        // antes de ejecutarla. Corre de verdad, en un subproceso: sin registros de nginx montados (como aquí)
+        // termina enseguida sin tocar ningún almacén (VigilarNginxTest).
         Carbon::setTestNow(Carbon::parse('2026-11-27 10:07:00', 'America/Bogota'));
 
         $salida = Artisan::call('schedule:run');
 
         $this->assertSame(0, $salida);
-        $this->assertStringContainsString('No scheduled commands are ready to run', Artisan::output());
+        $this->assertStringContainsString('monitoreo:nginx', Artisan::output());
     }
 
     public function test_el_candado_de_cada_tarea_no_vive_en_la_cache_por_omision(): void

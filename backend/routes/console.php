@@ -71,3 +71,7 @@ Schedule::command('archivos:limpiar-sin-uso')->dailyAt('03:30')->timezone('Ameri
 // `sitio`. Cada 15 minutos; solo lee. Lo que la sonda de fuera (`sonda.yml`) no puede ver.
 // El candado caduca a los 10 min: si un SIGKILL lo deja puesto, la siguiente corrida no se pierde un día.
 Schedule::command('monitoreo:redis')->everyFifteenMinutes()->withoutOverlapping(10);
+
+// Vigilancia interna de nginx (DISP-01, ADR-0010): líneas [crit] y copias STALE servidas 5 minutos seguidos.
+// Cada minuto y sin `withoutOverlapping()`: solo lee dos archivos pequeños y termina enseguida.
+Schedule::command('monitoreo:nginx')->everyMinute();

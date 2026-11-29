@@ -17,6 +17,13 @@ return [
         'token' => (string) env('MONITOREO_GITHUB_TOKEN', ''),
         'repositorio' => (string) env('MONITOREO_GITHUB_REPOSITORIO', ''),
     ],
+    // `registros`: directorio donde el `scheduler` monta, en solo lectura, `crit.log` y `stale.log` de nginx
+    // (volumen registros-nginx). `almacen`: dónde guarda `monitoreo:nginx` su estado entre corridas; en disco y
+    // no en Redis, para seguir vigilando con Redis caído (ADR-0010).
+    'nginx' => [
+        'registros' => (string) env('MONITOREO_NGINX_REGISTROS', '/var/log/sede-nginx'),
+        'almacen' => 'file',
+    ],
     'umbral_sitio' => (float) env('MONITOREO_UMBRAL_SITIO', 0.10),
     'usuario_acl' => 'sitio',
 ];

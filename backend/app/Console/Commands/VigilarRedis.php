@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Services\Monitoreo\AvisoPorIncidencia;
+use App\Services\Monitoreo\CanalDeAviso;
 use App\Services\Monitoreo\LectorRedis;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
@@ -117,7 +118,7 @@ final class VigilarRedis extends Command
     private function avisar(AvisoPorIncidencia $aviso, array $senales): void
     {
         try {
-            $aviso->avisar($senales);
+            $aviso->avisar($senales, CanalDeAviso::redis());
         } catch (Throwable $e) {
             // Frontera del aviso: cualquier fallo del canal, previsto (AvisoNoEnviado) o no, deja su línea; el comando
             // ya termina con error por las señales.

@@ -60,6 +60,7 @@ arrancar() { # $1 = nombre de la cookie que el origen... (no cambia nada: la con
   docker run -d --name "$NOMBRE" --network host \
     --add-host app:127.0.0.1 --add-host sitio:127.0.0.1 \
     --read-only --tmpfs /var/cache/nginx:size=64m --tmpfs /var/run:size=8m --tmpfs /tmp:size=16m \
+    --tmpfs /var/log/sede:size=8m \
     --security-opt no-new-privileges:true --cap-drop ALL \
     --cap-add NET_BIND_SERVICE --cap-add CHOWN --cap-add SETGID --cap-add SETUID \
     --memory 256m --pids-limit 256 \
@@ -70,6 +71,7 @@ arrancar() { # $1 = nombre de la cookie que el origen... (no cambia nada: la con
     -v "$T/conf.d:/etc/nginx/conf.d:ro" \
     -v "$RAIZ/docker/nginx/snippets:/etc/nginx/snippets:ro" \
     -v "$RAIZ/docker/nginx/entrypoint/40-csp-modo.sh:/docker-entrypoint.d/40-csp-modo.sh:ro" \
+    -v "$RAIZ/docker/nginx/entrypoint/30-registros-senales.sh:/docker-entrypoint.d/30-registros-senales.sh:ro" \
     "$IMAGEN" >/dev/null 2>&1 || return 1
   for _ in $(seq 1 40); do
     curl -sk -o /dev/null "$U/health" 2>/dev/null && return 0
@@ -138,6 +140,9 @@ codigo "$U$B" >/dev/null; sleep 2
 fija "$KB" 503
 v "origen en 503: 200 con la copia" "$(codigo $U$B)" 200
 v "estado STALE" "$(estado_cache $B)" STALE
+# monitoreo:nginx (ADR-0010) cuenta las copias viejas en este archivo: la que se acaba de servir tiene que estar.
+en_stale="$(docker exec "$NOMBRE" grep -q "cache=STALE $B" /var/log/sede/stale.log && echo sí || echo no)"
+v "la copia vieja queda en stale.log" "$en_stale" sí
 rm -f "$T/estado/$KB"
 
 sec "6. Direcciones inventadas con 404 no llenan la caché"

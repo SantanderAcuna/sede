@@ -194,6 +194,24 @@ comprueba(re.search(r"trap\s+'exit 0'\s+TERM\s+INT\s+QUIT", script) is not None,
           "el barrido debe atender SIGQUIT (la imagen de nginx lo usa para parar): sin él docker stop tarda 10 s")
 
 print()
+# 8. Registros de señales para `monitoreo:nginx` (ADR-0010): solo nginx escribe y solo el scheduler lee, en solo lectura.
+def montajes(servicio):
+    return [(v.get("source"), v.get("target"), bool(v.get("read_only"))) for v in pila["services"][servicio].get("volumes", [])]
+
+volumen = next((n for n in pila.get("volumes", {}) if n == "registros-nginx"), None)
+comprueba(volumen is not None, "compose declara el volumen registros-nginx", "compose no declara el volumen registros-nginx")
+comprueba(("registros-nginx", "/var/log/sede", False) in montajes("nginx"),
+          "nginx escribe los registros de señales en /var/log/sede", "nginx debe montar registros-nginx en /var/log/sede (lectura y escritura)")
+comprueba(("registros-nginx", "/var/log/sede-nginx", True) in montajes("scheduler"),
+          "el scheduler lee los registros de señales en solo lectura", "el scheduler debe montar registros-nginx en /var/log/sede-nginx con read_only")
+otros = sorted(n for n in pila["services"] if n not in ("nginx", "scheduler")
+               and any(m[0] == "registros-nginx" for m in montajes(n)))
+comprueba(otros == [], "ningún otro servicio monta los registros de señales", f"estos servicios no deben montar registros-nginx: {otros}")
+comprueba(re.search(r"COPY\s+--chmod=0755\s+docker/nginx/entrypoint/30-registros-senales\.sh\s+/docker-entrypoint\.d/30-registros-senales\.sh", dockerfile) is not None,
+          "el Dockerfile instala el script que vacía los registros de señales", "el Dockerfile no copia 30-registros-senales.sh a /docker-entrypoint.d/")
+comprueba("error_log  /var/log/sede/crit.log crit;" in nginx_s and "access_log /var/log/sede/stale.log senal if=$es_copia_vieja;" in nginx_s,
+          "nginx.conf escribe crit.log y stale.log (solo copias viejas)", "nginx.conf debe escribir crit.log (error_log … crit) y stale.log (access_log … if=$es_copia_vieja)")
+
 if fallos:
     print(f"\033[31mguarda-cache-nginx: {fallos} fallo(s).\033[0m", file=sys.stderr)
     sys.exit(1)

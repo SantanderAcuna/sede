@@ -273,6 +273,16 @@ final class VigilarNginxTest extends TestCase
         $this->assertCount(2, $this->incidencias());
     }
 
+    public function test_alert_y_emerg_tambien_avisan_porque_crit_log_guarda_crit_y_peores(): void
+    {
+        // `error_log … crit` escribe [crit], [alert] y [emerg]: un [emerg] no puede quedar sin aviso.
+        $this->anadir('crit.log', '2026/11/29 10:29:58 [emerg] 1#1: bind() to 0.0.0.0:443 failed');
+        $this->assertSame(1, $this->correr());
+
+        $this->anadir('crit.log', '2026/11/29 10:29:59 [alert] 31#31: worker process exited on signal 9');
+        $this->assertSame(1, $this->correr());
+    }
+
     public function test_si_github_falla_la_linea_crit_se_avisa_en_la_corrida_siguiente(): void
     {
         // El canal falla (aquí, sin token). La línea no puede darse por avisada: la corrida siguiente la reintenta.

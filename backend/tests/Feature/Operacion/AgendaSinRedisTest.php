@@ -99,8 +99,9 @@ final class AgendaSinRedisTest extends TestCase
         $this->assertSame(0, $salida);
         // Corrió de verdad y terminó bien: ver su nombre en la salida no basta, también sale si falla.
         $this->assertCount(1, $terminadas);
-        $this->assertStringEndsWith('monitoreo:nginx', (string) array_key_first($terminadas));
-        $this->assertSame(0, $terminadas[array_key_first($terminadas)]);
+        $comando = (string) array_key_first($terminadas);
+        $this->assertStringEndsWith('monitoreo:nginx', $comando);
+        $this->assertSame(0, $terminadas[$comando]);
     }
 
     public function test_el_candado_de_cada_tarea_no_vive_en_la_cache_por_omision(): void

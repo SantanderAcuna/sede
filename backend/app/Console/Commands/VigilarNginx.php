@@ -17,7 +17,8 @@ use Throwable;
  * DISP-01, señales internas de nginx (ADR-0010, D6 de `docs/plan-pendientes-fase-0.md`).
  * Solo LEE; no corrige nada.
  *
- *  1. una línea `[crit]` nueva en `crit.log` (nginx la escribe con `error_log … crit`);
+ *  1. una línea `[crit]`, `[alert]` o `[emerg]` nueva en `crit.log` (nginx escribe ahí `error_log … crit`: ese nivel
+ *     y los peores);
  *  2. copias `STALE` servidas en cada uno de los últimos 5 minutos completos (`stale.log`, `access_log … if=`):
  *     la caché tapa a un PHP caído o lento, y la sonda de fuera no lo ve. Se avisa una vez por racha.
  *
@@ -42,13 +43,16 @@ final class VigilarNginx extends Command
     /** Bytes de la primera línea que identifican el archivo: si cambian, nginx lo vació y es otro. */
     private const BYTES_PRIMERA_LINEA = 512;
 
+    /** Niveles de nginx que `error_log … crit` deja en `crit.log`. */
+    private const NIVELES_CRITICOS = '/\[(?:crit|alert|emerg)\]/';
+
     private const CLAVE_POSICION = 'monitoreo:nginx:posicion:';
 
     private const CLAVE_MINUTOS_STALE = 'monitoreo:nginx:minutos-stale';
 
     private const CLAVE_RACHA_AVISADA = 'monitoreo:nginx:racha-avisada';
 
-    private const PUBLICO_CRIT = 'nginx registró errores críticos ([crit]).';
+    private const PUBLICO_CRIT = 'nginx registró errores críticos ([crit], [alert] o [emerg]).';
 
     private const PUBLICO_SIN_LECTURA = 'No se pudieron leer los registros de nginx: la vigilancia está ciega.';
 
@@ -125,7 +129,7 @@ final class VigilarNginx extends Command
             ];
         }
 
-        $criticas = array_values(array_filter($crit['lineas'], fn (string $l): bool => str_contains($l, '[crit]')));
+        $criticas = array_values(array_filter($crit['lineas'], fn (string $l): bool => $this->esCritica($l)));
         if ($criticas !== []) {
             $senales[] = [
                 'publico' => self::PUBLICO_CRIT,
@@ -251,6 +255,12 @@ final class VigilarNginx extends Command
         }
 
         return false;
+    }
+
+    /** ¿Es una línea de nivel crit o peor (`[crit]`, `[alert]`, `[emerg]`)? Las de menor nivel no son señal. */
+    private function esCritica(string $linea): bool
+    {
+        return preg_match(self::NIVELES_CRITICOS, $linea) === 1;
     }
 
     /** Almacén del estado entre corridas (posiciones, minutos con copias viejas, racha avisada); no es Redis. */

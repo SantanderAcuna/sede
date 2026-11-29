@@ -11,6 +11,7 @@ implementado**.
 |---|---|
 | D4 SMTP | No se hará. |
 | D6 canal de las alertas | Una tarea en el servidor abre una incidencia de GitHub con un token de grano fino (solo incidencias), guardado únicamente en `/etc/sede/<entorno>.secretos.env` (ADR-0019). |
+| D6 contenido del aviso (2026-11-29) | Aviso genérico: el repositorio es público, así que la incidencia dice solo qué tipo de señal saltó y remite al registro del servidor; las cifras y los mensajes de error se quedan en el registro. |
 | D6 umbral de la caché | Avisar cuando nginx sirve copias `STALE` durante 5 minutos seguidos. |
 | D2 medición | Prueba de carga en local contra la pila local, sin acceso al servidor. CAP-01 queda pendiente hasta que exista un entorno equivalente a producción. |
 | D3, D7, D8 | Cambiar las citas sin fuente por las fuentes que existen y dejar constancia de que las fichas 0C y 0D no se conservan. |
@@ -130,6 +131,12 @@ disparador de delegación van en su PR.
     el `Http` de Laravel, simulado en las pruebas (sin llamadas reales). Lee el token de la configuración y suma una
     entrada opcional a `deploy/secretos-requeridos.txt`; sin token registra el error y sale con 1, como hoy. Retira
     `AvisoRedis` y el envío de correo que este cambio deja sin uso.
+    - Hecho en código (rama `feat/avisos-redis-por-incidencia`): `AvisoPorIncidencia` abre la incidencia con la etiqueta
+      `alerta-redis` asignada al dueño, comenta si ya hay una abierta e ignora los PR. 18 pruebas con `Http::fake`.
+      `AvisoRedis` y su vista se retiran, y el despliegue pasa de `MONITOREO_NOTIFICACION_CORREO` a
+      `MONITOREO_GITHUB_TOKEN` (secreto) y `MONITOREO_GITHUB_REPOSITORIO` (`valores-<entorno>.env`), por la misma vía,
+      sin reinstalar `despliegue-remoto.sh`. Pendiente: `backend/.env.example` (bloqueado por permisos) y la comprobación
+      en vivo, que espera a J5.
   - **T6b** Líneas `[crit]` y copias `STALE` durante 5 minutos seguidos. nginx escribe el registro de accesos en
     stdout y el de errores en stderr (`nginx.conf:11,81`), así que el `scheduler` no puede leerlos. El diseño (un
     registro extra en un volumen compartido u otra fuente) se mide primero, dentro de esta tarea.

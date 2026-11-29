@@ -4,12 +4,11 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Mail\AvisoRedis;
+use App\Services\Monitoreo\AvisoPorIncidencia;
 use App\Services\Monitoreo\LectorRedis;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -19,8 +18,8 @@ use Throwable;
  *  2. `evicted_keys` creció desde la corrida anterior (la primera solo toma la medida; si el contador baja, Redis se reinició);
  *  3. el usuario ACL `sitio` sumó rechazos en `ACL LOG` desde la corrida anterior (la primera solo toma la medida).
  *
- * Con destinatario (`MONITOREO_NOTIFICACION_CORREO`) envía UN correo con todas las señales; siempre deja el
- * error en el registro y termina con error, para que se note aunque no haya SMTP. Las medidas anteriores
+ * Avisa con UNA incidencia de GitHub por corrida con todas las señales (AvisoPorIncidencia; no hay SMTP, D4); siempre
+ * deja el error en el registro y termina con error, también si el aviso no se pudo enviar. Las medidas anteriores
  * viven en la caché: si se pierden, se vuelve a tomar la medida y no se inventa un aumento.
  */
 final class VigilarRedis extends Command
@@ -31,16 +30,26 @@ final class VigilarRedis extends Command
 
     private const CLAVE_MEMORIA = 'monitoreo:redis:aviso-memoria';
 
+    // Lo que dice el aviso PÚBLICO de cada señal (el repositorio es público, decisión de José del 2026-11-29): el tipo
+    // de señal y nada más. Las cifras y los mensajes de error se quedan en el registro del servidor.
+    private const PUBLICO_MEMORIA = 'Presión de memoria: la memoria de las claves sitio:* pasó el umbral.';
+
+    private const PUBLICO_EXPULSADAS = 'Redis expulsó claves (sesiones, caché o copias del sitio).';
+
+    private const PUBLICO_RECHAZOS = 'Hay rechazos nuevos del usuario ACL sitio.';
+
+    private const PUBLICO_SIN_LECTURA = 'No se pudo leer Redis.';
+
     protected $signature = 'monitoreo:redis';
 
     protected $description = 'Vigila Redis: memoria de sitio:*, claves expulsadas y rechazos ACL del usuario sitio.';
 
-    public function handle(LectorRedis $lector): int
+    public function handle(LectorRedis $lector, AvisoPorIncidencia $aviso): int
     {
         try {
             $senales = $this->senales($lector);
         } catch (Throwable $e) {
-            $senales = ['No se pudo leer Redis: '.$e->getMessage()];
+            $senales = [['publico' => self::PUBLICO_SIN_LECTURA, 'detalle' => 'No se pudo leer Redis: '.$e->getMessage()]];
         }
 
         if ($senales === []) {
@@ -50,16 +59,20 @@ final class VigilarRedis extends Command
         }
 
         foreach ($senales as $senal) {
-            $this->error($senal);
-            Log::error('monitoreo:redis '.$senal);
+            $this->error($senal['detalle']);
+            Log::error('monitoreo:redis '.$senal['detalle']);
         }
 
-        $this->avisar($senales);
+        $this->avisar($aviso, array_column($senales, 'publico'));
 
         return self::FAILURE;
     }
 
-    /** @return list<string> */
+    /**
+     * Señales de esta corrida: cada una con su texto público (para la incidencia) y su detalle (para el registro).
+     *
+     * @return list<array{publico: string, detalle: string}>
+     */
     private function senales(LectorRedis $lector): array
     {
         $senales = [];
@@ -68,17 +81,19 @@ final class VigilarRedis extends Command
         $sitio = $lector->bytesClavesSitio();
         $umbral = (float) config('monitoreo.umbral_sitio');
         if ($maxima > 0 && $sitio > $maxima * $umbral && $this->primeraVez(self::CLAVE_MEMORIA)) {
-            $senales[] = sprintf(
+            $senales[] = ['publico' => self::PUBLICO_MEMORIA, 'detalle' => sprintf(
                 'Las claves sitio:* ocupan %s (%.1f %% de maxmemory %s); el umbral es %.0f %%.',
                 $this->mib($sitio), $sitio / $maxima * 100, $this->mib($maxima), $umbral * 100,
-            );
+            )];
         }
 
         $expulsadas = $lector->expulsadas();
         $antes = Cache::get(self::CLAVE_EXPULSADAS);
         Cache::forever(self::CLAVE_EXPULSADAS, $expulsadas);
         if (is_int($antes) && $expulsadas > $antes) {
-            $senales[] = sprintf('evicted_keys subió de %d a %d: Redis expulsó claves (sesiones, caché o copias del sitio).', $antes, $expulsadas);
+            $senales[] = ['publico' => self::PUBLICO_EXPULSADAS, 'detalle' => sprintf(
+                'evicted_keys subió de %d a %d: Redis expulsó claves (sesiones, caché o copias del sitio).', $antes, $expulsadas,
+            )];
         }
 
         $usuario = (string) config('monitoreo.usuario_acl');
@@ -86,25 +101,28 @@ final class VigilarRedis extends Command
         $visto = Cache::get(self::CLAVE_RECHAZOS);
         Cache::forever(self::CLAVE_RECHAZOS, $rechazos);
         if (is_int($visto) && $rechazos > $visto) {
-            $senales[] = sprintf('ACL LOG: el usuario %s suma %d rechazo(s) nuevo(s) (de %d a %d).', $usuario, $rechazos - $visto, $visto, $rechazos);
+            $senales[] = ['publico' => self::PUBLICO_RECHAZOS, 'detalle' => sprintf(
+                'ACL LOG: el usuario %s suma %d rechazo(s) nuevo(s) (de %d a %d).', $usuario, $rechazos - $visto, $visto, $rechazos,
+            )];
         }
 
         return $senales;
     }
 
-    /** @param list<string> $senales */
-    private function avisar(array $senales): void
+    /**
+     * Envía el aviso; si no se puede, lo dice en la consola y en el registro (el comando ya termina con error).
+     *
+     * @param  list<string>  $senales  El texto público de cada señal de esta corrida.
+     */
+    private function avisar(AvisoPorIncidencia $aviso, array $senales): void
     {
-        $correo = (string) config('monitoreo.correo');
-        if ($correo === '') {
-            return;
-        }
-
         try {
-            Mail::to($correo)->send(new AvisoRedis($senales));
+            $aviso->avisar($senales);
         } catch (Throwable $e) {
-            $this->error('No se pudo enviar el aviso por correo: '.$e->getMessage());
-            Log::error('monitoreo:redis no se pudo enviar el correo: '.$e->getMessage());
+            // Frontera del aviso: cualquier fallo del canal, previsto (AvisoNoEnviado) o no, deja su línea; el comando
+            // ya termina con error por las señales.
+            $this->error('No se pudo avisar por GitHub: '.$e->getMessage());
+            Log::error('monitoreo:redis no se pudo avisar por GitHub: '.$e->getMessage());
         }
     }
 

@@ -11,6 +11,7 @@ implementado**.
 |---|---|
 | D4 SMTP | No se hará. |
 | D6 canal de las alertas | Una tarea en el servidor abre una incidencia de GitHub con un token de grano fino (solo incidencias), guardado únicamente en `/etc/sede/<entorno>.secretos.env` (ADR-0019). |
+| D6 contenido del aviso (2026-11-29) | Aviso genérico: el repositorio es público, así que la incidencia dice solo qué tipo de señal saltó y remite al registro del servidor; las cifras y los mensajes de error se quedan en el registro. |
 | D6 umbral de la caché | Avisar cuando nginx sirve copias `STALE` durante 5 minutos seguidos. |
 | D2 medición | Prueba de carga en local contra la pila local, sin acceso al servidor. CAP-01 queda pendiente hasta que exista un entorno equivalente a producción. |
 | D3, D7, D8 | Cambiar las citas sin fuente por las fuentes que existen y dejar constancia de que las fichas 0C y 0D no se conservan. |

@@ -5,14 +5,18 @@ declare(strict_types=1);
 /*
 | Vigilancia interna de Redis (DISP-01, ADR-0009). Lo lee `php artisan monitoreo:redis`.
 |
-| `correo`: destinatario de los avisos. Vacío = solo registro (el comando igual termina con error).
-| Con `MAIL_MAILER=log` el «correo» también queda en el registro: hace falta un SMTP real para que llegue.
+| `github`: canal de los avisos (D6; no hay SMTP, D4). `token` es un token de grano fino con escritura de Issues
+| sobre `repositorio` (`dueño/nombre`), que solo vive en `/etc/sede/<entorno>.secretos.env`. Sin token, o sin
+| repositorio, solo queda el registro (el comando igual termina con error).
 |
 | `umbral_sitio`: fracción de `maxmemory` que pueden ocupar las claves `sitio:*` antes de avisar.
 | 10 % es decisión de José (2026-11-25) y una estimación sin datos de la Entidad.
 */
 return [
-    'correo' => (string) env('MONITOREO_NOTIFICACION_CORREO', ''),
+    'github' => [
+        'token' => (string) env('MONITOREO_GITHUB_TOKEN', ''),
+        'repositorio' => (string) env('MONITOREO_GITHUB_REPOSITORIO', ''),
+    ],
     'umbral_sitio' => (float) env('MONITOREO_UMBRAL_SITIO', 0.10),
     'usuario_acl' => 'sitio',
 ];

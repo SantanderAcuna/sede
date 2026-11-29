@@ -504,6 +504,12 @@ jobs:
           # versión que lo creó: quitar un paquete con proveedor dejaba la app sin arrancar solo
           # en los servidores donde el volumen ya existía. Detalle en el encabezado del guion.
           bash deploy/pruebas/guarda-bootstrap-cache.sh
+      - name: El pool de PHP-FPM es el del repositorio y no agota la memoria
+        run: |
+          # Sin pool propio regía el `pm.max_children = 5` de la imagen oficial. La guarda exige que la
+          # imagen copie `docker/app/php-fpm.d/zz-sede.conf` y que su valor no supere el tope del §15.3
+          # (mem_limit de `app` × 0,75 ÷ memory_limit). ADR 0011.
+          bash deploy/pruebas/guarda-pool-fpm.sh
       - name: Los montajes del compose existen en el servidor
         run: |
           # Al servidor sólo llegan compose.yaml, plantilla.env y valores-<entorno>.env. Un

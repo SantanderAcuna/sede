@@ -61,8 +61,8 @@ evidencia, lo que no se puede corregir sin una decisión de José.
 - [x] D1 José decidió (2026-11-28) llevar a `develop` los cuatro archivos de `88c48e2`; se copiaron byte a byte
   (PR #756). Nunca existió una decisión de dejarlos sin versionar: el 2026-11-17 a las 22:05Z un agente los vio sin
   versionar y no los tocó porque parecían entregas de José, y se versionaron 2 h después (ver la evidencia).
-- [ ] D2 Valor de `pm.max_children` en producción. Decidido el 2026-11-28: se mide con una prueba de carga en local
-  (tarea T5 del plan).
+- [x] D2 Valor de `pm.max_children` en producción: 9, aprobado por José el 2026-11-29 tras la prueba de carga en local
+  (tarea T5 del plan, ADR 0011). CAP-01 sigue pendiente.
 - [ ] D3 La referencia a la «auditoría H3» no tiene fuente. La añadió `a06ff56` (#741, 2026-11-26). Se buscó sin
   resultado en el disco, en las transcripciones de `~/.claude` y `~/.config/Claude`, en Engram, en todas las ramas y
   en los PR e issues de GitHub. Decidido el 2026-11-28: se cita la fuente que existe (plan archivado §15.3 y F10.3),

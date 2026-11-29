@@ -168,6 +168,8 @@ RUN addgroup -g 10001 -S sede \
 WORKDIR /app
 
 COPY docker/app/php.ini /usr/local/etc/php/conf.d/99-sede.ini
+# Pool propio (ADR 0011): sin él rige el `pm.max_children = 5` de la imagen oficial.
+COPY docker/app/php-fpm.d/zz-sede.conf /usr/local/etc/php-fpm.d/zz-sede.conf
 
 # Punto de entrada: genera las cachés de configuración, rutas y eventos de Laravel al arrancar
 # (solo si `SEDE_CACHE_MARCO=1`, que compose.yaml activa en app, horizon y scheduler) y cede

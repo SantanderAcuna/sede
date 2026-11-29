@@ -20,10 +20,13 @@ final class LectorRedisFalso implements LectorRedis
         public int $rechazos = 0,
     ) {}
 
+    /** Texto de la excepción de un Redis caído; tiene un nombre y un puerto internos a propósito. */
+    public const MENSAJE_CAIDO = 'Connection refused (redis:6379)';
+
     private function leer(): void
     {
         if ($this->caido) {
-            throw new RuntimeException('Connection refused');
+            throw new RuntimeException(self::MENSAJE_CAIDO);
         }
     }
 

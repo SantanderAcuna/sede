@@ -3,6 +3,10 @@
 Estado: **cerrada por José el 2026-11-22.** Este documento solo registra lo medido; las decisiones están en
 `docs/adr/0007-guarda-del-esquema-con-trinquete.md` y `docs/adr/0008-mediateca-uso-y-archivo-sin-dueno-polimorfico.md`.
 
+La ficha de la fase 0D (`ficha-fase-0d-integridad-bd-2026-11-18`, citada en los PR #637–#642) no se conserva: nunca se
+versionó, y no está en ninguna rama, PR ni carpeta de este equipo (búsqueda del 2026-11-28). Su aprobación consta en
+el ADR 0007.
+
 ## Tareas y evidencia en el repositorio (HECHO: cada archivo existe en `develop`)
 
 | Tarea | Migración | Prueba |

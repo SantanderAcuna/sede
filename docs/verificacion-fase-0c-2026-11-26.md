@@ -5,6 +5,10 @@ Estado: **cerrada por José el 2026-11-26.** Este documento solo registra lo med
 `docs/adr/0010-cache-de-nginx-para-imagenes-y-documentos-de-politicas.md`.
 Los archivos 0009 y 0010 figuran como ACEPTADA.
 
+La ficha de la fase 0C no se conserva: nunca se versionó, y no está en ninguna rama, PR ni carpeta de este equipo
+(búsqueda del 2026-11-28). Sus hallazgos H35 y B4, que citan `ci.yml` y `almacen-respaldo.ts`, constan en el cuerpo
+del PR #704.
+
 ## Tareas y evidencia en el repositorio (HECHO: cada commit está en `develop`)
 
 | Tarea | PR y commit | Prueba |
@@ -48,12 +52,12 @@ Conteo de pruebas en `develop` `8be202d`, medido el 2026-11-26: sitio 1083 pasan
 ## Pendientes que no bloquean el cierre
 
 - Umbral de memoria de `sitio:*` en 10 % de `maxmemory` (44,8 MiB), estimación sin datos de la Entidad; la alerta se aplazó a la fase de monitoreo (DISP-01). Hoy 0,009 %.
-- El valor por omisión de 60 s de conexión sigue en las demás rutas de la API (`/api/v1`, `/sanctum/csrf-cookie`, `/health`): decisión de producción junto con `pm.max_children = 5` (auditoría H3), con diseño de Kubernetes y prueba de carga.
+- Conexión con PHP: desde #746 (`6d855dd`) el tope es de 2 s en todas las rutas dinámicas (`docker/nginx/nginx.conf:162`, ADR 0010); la lectura sigue en 60 s. `pm.max_children` era 5, el valor por omisión de la imagen; desde el 2026-11-29 es 9, la fórmula del §15.3 del plan archivado (`docs/archivo/plan.md`, líneas 1839–1848), medida en local (ADR 0011). El recálculo con carga real en un entorno equivalente a producción sigue pendiente: F10.3 (línea 2604) y CAP-01. Corregido el 2026-11-28: antes esta línea citaba una «auditoría H3» que no existe en ningún documento conservado.
 - 6 descargas simultáneas del mismo documento sin copia y con `app` detenido dan 504 escalonados entre 2 y 12 s (hacen cola en el bloqueo); documentado en el ADR 0010.
-- No visto en el servidor: que el barrido borre archivos de más de 24 h (nada es tan viejo todavía); solo lo cubre `guarda-cache-nginx.sh` en CI.
+- Barrido de más de 24 h, medido en staging el 2026-11-27 a las 01:50:34Z: el servicio real `cache-barrido` borró un archivo de prueba con fecha del 2026-11-24, conservó uno nuevo y registró `barrido: 1 archivo(s) con más de 1429 min` (1429 y no 1440 a propósito: busybox borra desde N+1 minutos, ADR 0010, punto 7); después se retiraron los archivos de prueba. En CI lo cubre `guarda-cache-nginx.sh`.
 - Sin probar con réplicas reales del sitio: medido con dos procesos Node contra un mismo Redis (ADR 0009).
 - `publicar-entorno.sh` reescribe `.env` y `compose.yaml` sin guardar `.anterior` (comportamiento medido, 2026-11-25). Revisado el 2026-11-26: **no se cambia**, porque `desplegar` copia a `.anterior` el `.env` que encuentra justo antes de sustituirlo; si `publicar` guardara el anterior, ese guardado lo pisaría el siguiente despliegue, y un retroceso tras rotar secretos volvería a las contraseñas viejas. El riesgo que queda es acotado: publicar desde un commit más nuevo que la versión en marcha y que el despliegue siguiente falle (el retroceso devuelve el `compose.yaml` publicado, no el de la versión previa). El daño no está demostrado; solo se decide con una medición de ese caso.
 - Decisión pendiente sobre `rotar-secretos.py --github`.
-- Antes de promover a `main`: comprobar en GitHub la variable `SEDE_DESPLIEGUE_PRODUCCION` (no se puede leer desde el entorno de Claude). `main` (`9d91290`) está 105 archivos atrás de `staging`.
+- Antes de promover a `main` (leído el 2026-11-28): la variable `SEDE_DESPLIEGUE_PRODUCCION` vale `true`; `main` (`9d91290`) está 132 archivos atrás de `staging`; y la política de ramas del entorno `production` admite `master` y `staging`, pero no `main`, así que GitHub rechaza el despliegue (ejecución `40796242910`: «Branch "main" is not allowed to deploy to production due to environment protection rules»).
 - Comprobación local de José (`make local`, 2026-11-26): terminó con «Listo» y la siembra completa. `sede-redis-1`, `sede-postgres-1`, `sede-app-1` y `sede-sitio-1` en `Healthy`; `sede-nginx-1`, `sede-cache-barrido-1` y `sede-correo-1` arriba. Faltan en lo que pegó los pasos 3 y 4 (migraciones) y las comprobaciones desde el navegador en `https://localhost:8443`; no se leen como verificadas. Necesitó `POSTGRES_PUERTO_LOCAL=5434 REDIS_PUERTO_LOCAL=6380` porque su PC tiene otros contenedores en 5432, 5433, 6379 y otros puertos (conflicto de su máquina, no de la pila).
 - Defecto hallado en esa corrida y corregido en #742: `make local` con un `.env` anterior a T9.5 no agregaba `REDIS_SITIO_PASSWORD` y Compose se negaba a arrancar; prueba nueva `deploy/pruebas/prueba-local-env.sh` (3 fallas en rojo antes, verde después). #742 está fusionada en `develop`.

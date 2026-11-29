@@ -22,25 +22,24 @@ Ambos entornos —`staging` y `production`— tienen su propio juego de credenci
 **distinto en cada uno**. Compartir la contraseña de la base entre entornos haría
 que un incidente en `staging` alcanzara a producción.
 
-| Secreto | Entorno | Quién lo genera | Por qué GitHub puede generarlo |
+| Secreto | Entorno | Quién lo genera y dónde se registra | Dónde vive |
 |---|---|---|---|
-| `APP_KEY` | staging, production | La canalización | Clave de cifrado de Laravel; ambos extremos son de la sede |
-| `DB_PASSWORD` | staging, production | La canalización | La base es de la sede |
-| `REDIS_PASSWORD` | staging, production | La canalización | Redis es de la sede |
-| `REDIS_SITIO_PASSWORD` | staging, production | `deploy/agregar-secretos-roles.py` (registro local) y `deploy/publicar-entorno.sh` (servidor) | Contraseña del usuario ACL `sitio` de Redis (T9.5, archivo 0009). **Distinta** de `REDIS_PASSWORD`: el sitio no debe poder entrar como `default` |
-| `S3_ACCESS_KEY` | staging, production | La canalización | El almacenamiento es SeaweedFS self-hosted (`docker/s3/Dockerfile`) |
-| `S3_SECRET_KEY` | staging, production | La canalización | Igual que el anterior |
+| `APP_KEY` | staging, production | `deploy/rotar-secretos.py --aplicacion`, en `.accesos.local.env` (no se versiona) | `/etc/sede/<entorno>.secretos.env`, instalado por `deploy/publicar-entorno.sh` (ADR-0019) |
+| `DB_PASSWORD` | staging, production | Igual que el anterior | Igual que el anterior |
+| `DB_APP_PASSWORD` | staging, production | `rotar-secretos.py --aplicacion`; `deploy/agregar-secretos-roles.py` lo añade a un registro anterior | Igual que el anterior |
+| `DB_LECTURA_PASSWORD` | staging, production | Igual que el anterior | Igual que el anterior |
+| `REDIS_PASSWORD` | staging, production | `deploy/rotar-secretos.py --aplicacion` | Igual que el anterior |
+| `REDIS_SITIO_PASSWORD` | staging, production | Igual que `DB_APP_PASSWORD` | Igual que el anterior. Es la contraseña del usuario ACL `sitio` de Redis (T9.5, ADR 0009). **Distinta** de `REDIS_PASSWORD`: el sitio no debe poder entrar como `default` |
+| `BACKUP_PASSPHRASE` | staging, production | `rotar-secretos.py --aplicacion --frase-copias`, solo si se pide: cifra las copias, y la anterior se guarda para poder abrirlas | `/etc/sede/<entorno>.secretos.env` |
 
-Estos seis **no son intercambiables ni decorativos**: `compose.yaml` los declara
-obligatorios con `:?`, así que sin ellos la pila ni siquiera se resuelve. Las
-credenciales de `S3_*` llegaron a estar horneadas en la imagen con los valores de
-ejemplo (`sede_local`), de modo que la aplicación se autenticaba con una cosa y
-SeaweedFS esperaba otra: la sede arrancaba, respondía y fallaba al guardar
-cualquier documento con un 403 que no señalaba a su causa. Ahora se renderizan al
-arrancar desde el entorno, en `docker/s3/entrypoint.sh`, y el servicio las recibe
-solo a él —no por `env_file`—, porque no necesita ningún otro secreto de la sede.
+Estos siete **no son intercambiables ni decorativos**: `compose.yaml` los declara obligatorios con `:?`, así que sin
+ellos la pila ni siquiera se resuelve. Es la misma lista que marca «obligatorio» `deploy/secretos-requeridos.txt`.
+`S3_ACCESS_KEY` y `S3_SECRET_KEY` son **opcionales**: `compose.yaml` no los usa, solo `deploy/plantilla.env` los pasa a
+`AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Corregido el 2026-11-28: esta tabla decía que eran seis, que los
+generaba «la canalización» y que S3 era obligatorio sobre un `docker/s3/` que ya no existe.
 
-Los valores generados quedaron guardados **fuera del control de versiones**, en
+Registro histórico (antes de ADR-0019; hoy el registro es `.accesos.local.env`, ver la tabla): los valores generados
+entonces quedaron guardados **fuera del control de versiones**, en
 `.scratch/secretos-generados.env` (permisos `600`, ruta ignorada por
 `.gitignore`). Ese archivo es un puente, no un destino: hay que trasladar
 `APP_KEY` al gestor de secretos de la entidad y borrarlo. **Si se pierde
@@ -63,9 +62,9 @@ de presencia y falla solo en la verificación de firma, ya en caliente.
 
 ## Lo que falta para que exista un despliegue
 
-No hay canalización de despliegue todavía —`entrega.yml` construye, escanea y
-firma, pero no publica en servidor alguno—, y su diseño es decisión aparte.
-Cuando se escriba, necesitará estos secretos, que solo la entidad puede aportar:
+La canalización existe: `.github/workflows/despliegue.yml` construye, escanea y despliega por SSH. Corregido el
+2026-11-28: antes este apartado decía que no había canalización y nombraba un `entrega.yml` que no existe. Usa estos
+secretos de repositorio, que solo la entidad puede aportar y que ya están definidos:
 
 | Secreto | Contenido |
 |---|---|
@@ -80,7 +79,12 @@ presenten y el despliegue se vuelve vulnerable a interposición.
 
 ## Reglas de protección: bloqueadas por plan
 
-Los entornos `staging` y `production` existen, pero **sin reglas de protección**.
+**Actualizado el 2026-11-28:** el repositorio es público y los dos entornos tienen política de ramas: `staging`
+admite `develop`, `master` y `staging`; `production` admite `master` y `staging`. `master` no existe y `production` no
+admite `main`, que es de donde se despliega producción; por eso GitHub rechaza ese despliegue. Lo que sigue es el
+registro de cuando el repositorio era privado.
+
+Los entornos `staging` y `production` existían, pero **sin reglas de protección**.
 GitHub rechaza con `422` revisores requeridos, temporizador de espera y política
 de ramas cuando el repositorio es privado y el plan no es Pro o Team:
 

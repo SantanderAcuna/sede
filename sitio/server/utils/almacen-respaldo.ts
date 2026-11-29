@@ -138,7 +138,7 @@ export interface ConfigRedis {
 }
 
 /**
- * Las opciones de `ioredis` que se comprobaron contra Redis 8 con la ACL mínima (ficha 0C, H35 y B4):
+ * Las opciones de `ioredis` que se comprobaron contra Redis 8 con la ACL mínima (hallazgos H35 y B4, PR #704):
  * - `enableReadyCheck: false`: el chequeo de «listo» envía `INFO`, que la ACL no permite.
  * - `disableClientInfo: true`: sin él, cada conexión envía `CLIENT SETINFO` y la ACL lo rechaza.
  * - `enableOfflineQueue: false` y `maxRetriesPerRequest: 0`: sin conexión, el comando falla al

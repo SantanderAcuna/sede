@@ -278,9 +278,12 @@ final class VigilarNginxTest extends TestCase
         // `error_log … crit` escribe [crit], [alert] y [emerg]: un [emerg] no puede quedar sin aviso.
         $this->anadir('crit.log', '2026/11/29 10:29:58 [emerg] 1#1: bind() to 0.0.0.0:443 failed');
         $this->assertSame(1, $this->correr());
+        // El código de salida 1 también sale si el canal falla: lo que prueba el aviso es la incidencia abierta.
+        $this->assertCount(1, $this->incidencias());
 
         $this->anadir('crit.log', '2026/11/29 10:29:59 [alert] 31#31: worker process exited on signal 9');
         $this->assertSame(1, $this->correr());
+        $this->assertCount(2, $this->incidencias());
     }
 
     public function test_si_github_falla_la_linea_crit_se_avisa_en_la_corrida_siguiente(): void

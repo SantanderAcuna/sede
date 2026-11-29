@@ -112,12 +112,18 @@ disparador de delegación van en su PR.
     `github.ref_name == 'main'` (línea 478), así que no se ejecuta nunca.
   - Se corrige la frase del ADR-0019 sobre los secretos en GitHub Actions (`docs/adr/README.md:711`) con los hechos
     de D9.
-- [ ] **T5 D2 `pm.max_children`** (escritor delegado: archivo de pool, Dockerfile, prueba y ADR). Cargar la pila
+- [x] **T5 D2 `pm.max_children`** (escritor delegado: archivo de pool, Dockerfile, prueba y ADR). Cargar la pila
   local con `ab` en `/`, `/api/v1/tramites` y `/api/v1/entidad` y muestrear el pico de memoria de cada worker de FPM;
   calcular el valor con la fórmula del §15.3 usando ese pico medido en vez de `memory_limit`, con el tope de
   1,5 GB × 0,75. Añadir un archivo de pool versionado que copie `docker/app/Dockerfile`, una guarda de que el
   `pm.max_children` efectivo de la imagen coincide con él (`php-fpm -tt`) y un registro de la decisión.
   **Compuerta:** José aprueba el número antes de fusionar el PR. CAP-01 sigue abierto.
+  - Hecho (rama `feat/pool-fpm-9-workers`). José aprobó 9 el 2026-11-29. Dos desvíos del plan: la carga fue directa a
+    PHP-FPM por FastCGI, porque nginx limita la API a 10 r/s por IP (`nginx.conf:130`); y la guarda es estática
+    (`deploy/pruebas/guarda-pool-fpm.sh`), porque la CI no construye la imagen de la aplicación (#691). La
+    comprobación con `php-fpm -tt` se hizo en local sobre la imagen. Medido: 2569 peticiones en 60 s con 5 workers y
+    4494 con 9, con unos 24 MB privados por worker como pico. Decisión en
+    `docs/adr/0011-pool-de-php-fpm-de-9-workers.md`.
 - [ ] **T6 Alertas de D6 como incidencias de GitHub** (escritor delegado; en dos PR).
   - **T6a** `monitoreo:redis` abre o actualiza una incidencia por tipo de señal en lugar de mandar correo, sin
     duplicarlas, como `sonda.yml` (una etiqueta y una sola incidencia abierta). Habla con la API de GitHub mediante

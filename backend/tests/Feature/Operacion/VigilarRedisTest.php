@@ -7,6 +7,7 @@ namespace Tests\Feature\Operacion;
 use App\Services\Monitoreo\LectorRedis;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -24,7 +25,9 @@ use Tests\TestCase;
  *
  * Con token avisa con una incidencia de GitHub asignada al dueño del repositorio, como la sonda de fuera: la
  * etiqueta `alerta-redis` se crea si falta, y si ya hay una incidencia abierta con ella se comenta en vez de abrir
- * otra. Sin token, o si GitHub falla, solo deja el error en el registro, y el comando termina con error igual.
+ * otra. El repositorio es público: la incidencia solo dice QUÉ tipo de señal saltó y remite al registro del servidor;
+ * las cifras y los mensajes de error se quedan en el registro (decisión de José, 2026-11-29). Sin token, o si GitHub
+ * falla, solo deja el error en el registro, y el comando termina con error igual.
  * La API de GitHub nunca se llama de verdad: `Http::fake()` responde como ella.
  */
 final class VigilarRedisTest extends TestCase
@@ -95,7 +98,11 @@ final class VigilarRedisTest extends TestCase
         $this->assertSame(['alerta-redis'], $incidencia['labels']);
         // El dueño es lo que va antes de la barra: GitHub le avisa porque la incidencia queda asignada a él.
         $this->assertSame(['dueno-de-prueba'], $incidencia['assignees']);
-        $this->assertStringContainsString('sitio:*', $incidencia['body']);
+        $this->assertStringContainsString('memoria de las claves sitio:*', $incidencia['body']);
+        // Sin cifras: el repositorio es público y la ocupación de Redis es información interna.
+        $this->assertStringNotContainsString('MiB', $incidencia['body']);
+        $this->assertStringNotContainsString('%', $incidencia['body']);
+        $this->assertStringContainsString('registro del servidor', $incidencia['body']);
         $this->assertSame('Bearer token-de-prueba', $incidencia->header('Authorization')[0]);
         $this->assertSame('2022-11-28', $incidencia->header('X-GitHub-Api-Version')[0]);
         // La etiqueta se crea antes, como en `sonda.yml`: la documentación de GitHub no dice que se cree sola.
@@ -112,7 +119,7 @@ final class VigilarRedisTest extends TestCase
         $this->assertNull($this->incidenciaCreada(), 'abrió una incidencia nueva habiendo una abierta');
         Http::assertSent(fn (Request $r): bool => $r->method() === 'POST'
             && $r->url() === self::API.'/issues/7/comments'
-            && str_contains($r['body'], 'sitio:*'));
+            && str_contains($r['body'], 'memoria de las claves sitio:*'));
     }
 
     public function test_un_pr_abierto_con_la_etiqueta_no_cuenta_como_incidencia(): void
@@ -232,9 +239,11 @@ final class VigilarRedisTest extends TestCase
         $this->assertSame(1, $this->correr());
         $this->assertCount(1, Http::recorded(fn (Request $r): bool => $r->url() === self::API.'/issues'));
         $cuerpo = (string) $this->incidenciaCreada()?->offsetGet('body');
-        $this->assertStringContainsString('sitio:*', $cuerpo);
-        $this->assertStringContainsString('evicted_keys', $cuerpo);
-        $this->assertStringContainsString('ACL LOG', $cuerpo);
+        $this->assertStringContainsString('memoria de las claves sitio:*', $cuerpo);
+        $this->assertStringContainsString('expulsó claves', $cuerpo);
+        $this->assertStringContainsString('rechazos nuevos del usuario ACL', $cuerpo);
+        // Las cifras (de cuántas a cuántas claves, cuántos rechazos) solo van al registro.
+        $this->assertDoesNotMatchRegularExpression('/\d+ a \d+/', $cuerpo);
     }
 
     public function test_sin_token_deja_el_error_en_el_registro_y_no_llama_a_github(): void
@@ -255,7 +264,10 @@ final class VigilarRedisTest extends TestCase
         $this->lector->caido = true;
 
         $this->assertSame(1, $this->correr());
-        $this->assertStringContainsString('No se pudo leer Redis', (string) $this->incidenciaCreada()?->offsetGet('body'));
+        $cuerpo = (string) $this->incidenciaCreada()?->offsetGet('body');
+        $this->assertStringContainsString('No se pudo leer Redis', $cuerpo);
+        // El texto de la excepción puede llevar nombres o puertos internos: se queda en el registro.
+        $this->assertStringNotContainsString(LectorRedisFalso::MENSAJE_CAIDO, $cuerpo);
     }
 
     public function test_si_github_falla_el_comando_termina_con_error_y_lo_registra(): void
@@ -267,6 +279,41 @@ final class VigilarRedisTest extends TestCase
         $this->assertSame(1, $this->correr());
         $registro->shouldHaveReceived('error')->atLeast()->twice();
         $this->assertStringContainsString('No se pudo avisar por GitHub', Artisan::output());
+    }
+
+    public function test_si_github_no_responde_el_comando_termina_con_error_y_lo_registra(): void
+    {
+        Http::fake(fn () => throw new ConnectionException('Connection timed out'));
+        $this->lector->bytesSitio = (int) (448 * 1024 * 1024 * 0.3);
+        $registro = Log::spy();
+
+        $this->assertSame(1, $this->correr());
+        $registro->shouldHaveReceived('error')->atLeast()->twice();
+        $this->assertStringContainsString('No se pudo avisar por GitHub', Artisan::output());
+    }
+
+    public function test_un_fallo_inesperado_del_aviso_tambien_se_registra(): void
+    {
+        // Cualquier fallo del canal, no solo los previstos, debe dejar su línea en el registro y en la consola.
+        Http::fake(fn () => throw new \RuntimeException('respuesta imposible'));
+        $this->lector->bytesSitio = (int) (448 * 1024 * 1024 * 0.3);
+
+        $this->assertSame(1, $this->correr());
+        $this->assertStringContainsString('No se pudo avisar por GitHub', Artisan::output());
+    }
+
+    public function test_sin_repositorio_valido_no_llama_a_github(): void
+    {
+        $this->github();
+        $this->lector->bytesSitio = (int) (448 * 1024 * 1024 * 0.3);
+
+        foreach (['', 'sin-barra', '/nombre', 'dueno/', 'dueno/nombre/extra'] as $repositorio) {
+            config(['monitoreo.github.repositorio' => $repositorio]);
+            Cache::flush();
+            $this->assertSame(1, $this->correr(), "repositorio «{$repositorio}»");
+            $this->assertStringContainsString('MONITOREO_GITHUB_REPOSITORIO', Artisan::output(), "repositorio «{$repositorio}»");
+        }
+        Http::assertNothingSent();
     }
 
     public function test_esta_en_la_agenda_cada_15_minutos_sin_solaparse(): void

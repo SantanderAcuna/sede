@@ -47,13 +47,18 @@ final class AvisoPorIncidencia
     {
         $token = (string) config('monitoreo.github.token');
         $repositorio = (string) config('monitoreo.github.repositorio');
-        if ($token === '' || ! str_contains($repositorio, '/')) {
+        if ($token === '' || preg_match('#^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$#', $repositorio) !== 1) {
             throw AvisoNoEnviado::sinCanal();
         }
 
         $cliente = $this->cliente($token);
         $base = self::API.'/repos/'.$repositorio;
-        $cuerpo = "monitoreo:redis encontró:\n\n- ".implode("\n- ", $senales);
+        $cuerpo = sprintf(
+            "monitoreo:redis encontró (%s):\n\n- %s\n\nEl detalle (cifras y mensajes de error) está en el registro del "
+            .'servidor, `storage/logs/laravel.log`, en las líneas `monitoreo:redis`: el repositorio es público.',
+            now()->format('Y-m-d H:i T'),
+            implode("\n- ", $senales),
+        );
 
         try {
             $cliente->post($base.'/labels', [
@@ -91,7 +96,7 @@ final class AvisoPorIncidencia
     /** Número de la incidencia abierta con la etiqueta, o 0 si no hay ninguna. */
     private function incidenciaAbierta(PendingRequest $cliente, string $base): int
     {
-        $respuesta = $cliente->get($base.'/issues', ['labels' => self::ETIQUETA, 'state' => 'open', 'per_page' => 10]);
+        $respuesta = $cliente->get($base.'/issues', ['labels' => self::ETIQUETA, 'state' => 'open', 'per_page' => 100]);
         $this->exigir($respuesta, 'buscar la incidencia abierta');
 
         foreach ((array) $respuesta->json() as $incidencia) {

@@ -38,7 +38,8 @@ ellos la pila ni siquiera se resuelve. Es la misma lista que marca «obligatorio
 `AWS_ACCESS_KEY_ID` y `AWS_SECRET_ACCESS_KEY`. Corregido el 2026-11-28: esta tabla decía que eran seis, que los
 generaba «la canalización» y que S3 era obligatorio sobre un `docker/s3/` que ya no existe.
 
-Los valores generados quedaron guardados **fuera del control de versiones**, en
+Registro histórico (antes de ADR-0019; hoy el registro es `.accesos.local.env`, ver la tabla): los valores generados
+entonces quedaron guardados **fuera del control de versiones**, en
 `.scratch/secretos-generados.env` (permisos `600`, ruta ignorada por
 `.gitignore`). Ese archivo es un puente, no un destino: hay que trasladar
 `APP_KEY` al gestor de secretos de la entidad y borrarlo. **Si se pierde

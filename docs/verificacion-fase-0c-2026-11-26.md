@@ -5,6 +5,10 @@ Estado: **cerrada por José el 2026-11-26.** Este documento solo registra lo med
 `docs/adr/0010-cache-de-nginx-para-imagenes-y-documentos-de-politicas.md`.
 Los archivos 0009 y 0010 figuran como ACEPTADA.
 
+La ficha de la fase 0C no se conserva: nunca se versionó, y no está en ninguna rama, PR ni carpeta de este equipo
+(búsqueda del 2026-11-28). Sus hallazgos H35 y B4, que citan `ci.yml` y `almacen-respaldo.ts`, constan en el cuerpo
+del PR #704.
+
 ## Tareas y evidencia en el repositorio (HECHO: cada commit está en `develop`)
 
 | Tarea | PR y commit | Prueba |
@@ -48,7 +52,7 @@ Conteo de pruebas en `develop` `8be202d`, medido el 2026-11-26: sitio 1083 pasan
 ## Pendientes que no bloquean el cierre
 
 - Umbral de memoria de `sitio:*` en 10 % de `maxmemory` (44,8 MiB), estimación sin datos de la Entidad; la alerta se aplazó a la fase de monitoreo (DISP-01). Hoy 0,009 %.
-- El valor por omisión de 60 s de conexión sigue en las demás rutas de la API (`/api/v1`, `/sanctum/csrf-cookie`, `/health`): decisión de producción junto con `pm.max_children = 5` (auditoría H3), con diseño de Kubernetes y prueba de carga.
+- Conexión con PHP: desde #746 (`6d855dd`) el tope es de 2 s en todas las rutas dinámicas (`docker/nginx/nginx.conf:162`, ADR 0010); la lectura sigue en 60 s. `pm.max_children = 5` (valor por omisión de la imagen) queda pendiente de una prueba de carga: la fórmula es la del §15.3 del plan archivado (`docs/archivo/plan.md`, líneas 1839–1848) y su recálculo con carga real es la tarea F10.3 (línea 2604). Corregido el 2026-11-28: antes esta línea citaba una «auditoría H3» que no existe en ningún documento conservado.
 - 6 descargas simultáneas del mismo documento sin copia y con `app` detenido dan 504 escalonados entre 2 y 12 s (hacen cola en el bloqueo); documentado en el ADR 0010.
 - No visto en el servidor: que el barrido borre archivos de más de 24 h (nada es tan viejo todavía); solo lo cubre `guarda-cache-nginx.sh` en CI.
 - Sin probar con réplicas reales del sitio: medido con dos procesos Node contra un mismo Redis (ADR 0009).

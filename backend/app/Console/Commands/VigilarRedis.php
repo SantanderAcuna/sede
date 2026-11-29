@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
-use App\Mail\AvisoRedis;
+use App\Exceptions\AvisoNoEnviado;
+use App\Services\Monitoreo\AvisoPorIncidencia;
 use App\Services\Monitoreo\LectorRedis;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -19,8 +19,8 @@ use Throwable;
  *  2. `evicted_keys` creció desde la corrida anterior (la primera solo toma la medida; si el contador baja, Redis se reinició);
  *  3. el usuario ACL `sitio` sumó rechazos en `ACL LOG` desde la corrida anterior (la primera solo toma la medida).
  *
- * Con destinatario (`MONITOREO_NOTIFICACION_CORREO`) envía UN correo con todas las señales; siempre deja el
- * error en el registro y termina con error, para que se note aunque no haya SMTP. Las medidas anteriores
+ * Avisa con UNA incidencia de GitHub por corrida con todas las señales (AvisoPorIncidencia; no hay SMTP, D4); siempre
+ * deja el error en el registro y termina con error, también si el aviso no se pudo enviar. Las medidas anteriores
  * viven en la caché: si se pierden, se vuelve a tomar la medida y no se inventa un aumento.
  */
 final class VigilarRedis extends Command
@@ -35,7 +35,7 @@ final class VigilarRedis extends Command
 
     protected $description = 'Vigila Redis: memoria de sitio:*, claves expulsadas y rechazos ACL del usuario sitio.';
 
-    public function handle(LectorRedis $lector): int
+    public function handle(LectorRedis $lector, AvisoPorIncidencia $aviso): int
     {
         try {
             $senales = $this->senales($lector);
@@ -54,7 +54,7 @@ final class VigilarRedis extends Command
             Log::error('monitoreo:redis '.$senal);
         }
 
-        $this->avisar($senales);
+        $this->avisar($aviso, $senales);
 
         return self::FAILURE;
     }
@@ -92,19 +92,18 @@ final class VigilarRedis extends Command
         return $senales;
     }
 
-    /** @param list<string> $senales */
-    private function avisar(array $senales): void
+    /**
+     * Envía el aviso; si no se puede, lo dice en la consola y en el registro (el comando ya termina con error).
+     *
+     * @param  list<string>  $senales  Las señales de esta corrida.
+     */
+    private function avisar(AvisoPorIncidencia $aviso, array $senales): void
     {
-        $correo = (string) config('monitoreo.correo');
-        if ($correo === '') {
-            return;
-        }
-
         try {
-            Mail::to($correo)->send(new AvisoRedis($senales));
-        } catch (Throwable $e) {
-            $this->error('No se pudo enviar el aviso por correo: '.$e->getMessage());
-            Log::error('monitoreo:redis no se pudo enviar el correo: '.$e->getMessage());
+            $aviso->avisar($senales);
+        } catch (AvisoNoEnviado $e) {
+            $this->error('No se pudo avisar por GitHub: '.$e->getMessage());
+            Log::error('monitoreo:redis no se pudo avisar por GitHub: '.$e->getMessage());
         }
     }
 

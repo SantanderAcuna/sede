@@ -124,6 +124,12 @@ disparador de delegación van en su PR.
     el `Http` de Laravel, simulado en las pruebas (sin llamadas reales). Lee el token de la configuración y suma una
     entrada opcional a `deploy/secretos-requeridos.txt`; sin token registra el error y sale con 1, como hoy. Retira
     `AvisoRedis` y el envío de correo que este cambio deja sin uso.
+    - Hecho en código (rama `feat/avisos-redis-por-incidencia`): `AvisoPorIncidencia` abre la incidencia con la etiqueta
+      `alerta-redis` asignada al dueño, comenta si ya hay una abierta e ignora los PR. 18 pruebas con `Http::fake`.
+      `AvisoRedis` y su vista se retiran, y el despliegue pasa de `MONITOREO_NOTIFICACION_CORREO` a
+      `MONITOREO_GITHUB_TOKEN` (secreto) y `MONITOREO_GITHUB_REPOSITORIO` (`valores-<entorno>.env`), por la misma vía,
+      sin reinstalar `despliegue-remoto.sh`. Pendiente: `backend/.env.example` (bloqueado por permisos) y la comprobación
+      en vivo, que espera a J5.
   - **T6b** Líneas `[crit]` y copias `STALE` durante 5 minutos seguidos. nginx escribe el registro de accesos en
     stdout y el de errores en stderr (`nginx.conf:11,81`), así que el `scheduler` no puede leerlos. El diseño (un
     registro extra en un volumen compartido u otra fuente) se mide primero, dentro de esta tarea.

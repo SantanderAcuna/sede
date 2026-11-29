@@ -60,7 +60,7 @@ Fuente: `docs/privado/auditoria-pendientes-fase-0c-revision-2-2026-11-27.md`, §
 | La sonda toma `cf-mitigated` por caída; comprueba `X-Sede-Respaldo` | Corregido | #751; `sonda-sitio.sh:57,71` → «NO VERIFICABLE»; ADR 0009 línea 77 corregida |
 | ADR 0009 «Redis 8 sin medir» | Corregido | ADR 0009 línea 79 |
 | Contenedor local `sede-prism` | Corregido | no aparece en `docker ps -a` |
-| Política de ramas y dominio de producción | **Abierto, bloquea D5** | La política admite `master` (no existe) y `staging`; el último despliegue a producción (ejecución `40796242910`) se rechazó: «Branch "main" is not allowed to deploy to production due to environment protection rules». El entorno `production` no tiene variables (`SEDE_DOMINIO` sin definir). |
+| Política de ramas y dominio de producción | **Ramas corregidas (J1); dominio abierto, bloquea D5** | Antes la política admitía `master` (no existe) y `staging`; el último despliegue a producción (ejecución `40796242910`) se rechazó: «Branch "main" is not allowed to deploy to production due to environment protection rules». El entorno `production` no tiene variables (`SEDE_DOMINIO` sin definir). |
 | `SEDE_DESPLIEGUE_PRODUCCION=false` hasta estar listo | **Abierto** | La variable del repositorio vale `true` |
 | Destinatario y SMTP de las alertas de Redis | Sustituido | D4 descartado; lo reemplaza el canal de incidencias de D6 |
 | Retirar `rotar-secretos.py --github` | Excluido | Es parte de D9, fuera del plan |
@@ -93,12 +93,13 @@ disparador de delegación van en su PR.
     alternativa ignorada (falla la nueva), revisión cortada tras un flujo ilegible (falla «informa la lectura de
     b.yml»). Revisión de 4 lentes aprobada dos veces; el aviso de la primera (salida engañosa de la autoprueba mixta)
     se corrigió en `bed40c3`.
-- [ ] **T3 Citas de D3, D7 y D8** (escritor delegado: 4 archivos). `docs/verificacion-fase-0c-2026-11-26.md:51` cita
+- [x] **T3 Citas de D3, D7 y D8** (escritor delegado: 4 archivos). `docs/verificacion-fase-0c-2026-11-26.md:51` cita
   el plan archivado §15.3 y F10.3 en lugar de «auditoría H3», y dice que el tope global de conexión ya es de 2 s
   (`nginx.conf:162`). `ci.yml:206,211` y `sitio/server/utils/almacen-respaldo.ts:141` citan el PR #704 en lugar de
   «ficha 0C». Los dos documentos de verificación dejan constancia de que las fichas 0C y 0D no se conservan.
   `ci.yml` es configuración de CI: el cambio es solo de comentarios y se señala en el PR.
-- [ ] **T4 Documentación que contradice el código** (escritor delegado: 4 documentos).
+  - Hecho (PR #762, `9aca02b` y la aclaración `0abf766`, fusionado el 2026-11-29 como `02d0836`).
+- [x] **T4 Documentación que contradice el código** (escritor delegado: 4 documentos).
   Verificado hoy:
   - `verificacion-fase-0c:53` dice que no se ha visto el barrido; la auditoría de la revisión 2 registra una prueba
     controlada el 2026-11-27 a las 01:50. Como esa auditoría es privada, el documento público dice qué se midió y
@@ -112,6 +113,7 @@ disparador de delegación van en su PR.
     `github.ref_name == 'main'` (línea 478), así que no se ejecuta nunca.
   - Se corrige la frase del ADR-0019 sobre los secretos en GitHub Actions (`docs/adr/README.md:711`) con los hechos
     de D9.
+  - Hecho (PR #762, `c1faea7` y la aclaración `0abf766`, fusionado el 2026-11-29 como `02d0836`).
 - [x] **T5 D2 `pm.max_children`** (escritor delegado: archivo de pool, Dockerfile, prueba y ADR). Cargar la pila
   local con `ab` en `/`, `/api/v1/tramites` y `/api/v1/entidad` y muestrear el pico de memoria de cada worker de FPM;
   calcular el valor con la fórmula del §15.3 usando ese pico medido en vez de `memory_limit`, con el tope de
@@ -139,7 +141,11 @@ disparador de delegación van en su PR.
 
 ## Acciones de José (no son código)
 
-- [ ] J1 Política de ramas de producción: cambiar `master` por `main` (GitHub → Environments → production). Bloquea D5.
+- [x] J1 Política de ramas de producción: cambiar `master` por `main` (GitHub → Environments → production). Bloquea D5.
+  - Hecho el 2026-11-29 por instrucción de José. `master` ya figuraba como `main` (id `61458609`) al aplicarlo.
+    Además se retiró `staging` (id `61778161`), que el plan no mencionaba: producción solo se lanza desde `main`
+    (`despliegue.yml:478`), así que `staging` sobraba en la lista. Verificado con
+    `gh api repos/SantanderAcuna/sede/environments/production/deployment-branch-policies`: queda solo `main`.
 - [ ] J2 Decidir `SEDE_DESPLIEGUE_PRODUCCION` (hoy `true`) y el dominio de producción `SEDE_DOMINIO` (D-20).
 - [ ] J3 En local: `git pull` en la copia principal (12 commits por detrás) y recrear `horizon`/`scheduler` con la
   imagen actual.
@@ -154,4 +160,4 @@ completa contra `585bcde`.
 ## Orden
 
 T1, T2, T3 y T4 son independientes. T5 y T6 no dependen entre sí; la comprobación en vivo de T6 espera a J5. D5
-(promover a `main`) espera a J1 y J2.
+(promover a `main`) espera a J2; J1 ya está hecho.

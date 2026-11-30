@@ -216,4 +216,31 @@ final class CatalogosPanelTest extends TestCase
             'nivel_jerarquia' => 9,
         ])->assertStatus(422)->assertJsonPath('success', false);
     }
+
+    public function test_sede_con_horarios_se_crea_y_actualiza(): void
+    {
+        $gestor = $this->gestor('sedes');
+
+        $alta = $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/sedes', [
+            'entidad_id' => $this->entidadId(),
+            'nombre' => 'Sede de prueba',
+            'direccion' => 'Calle de prueba 1',
+            'horarios' => [
+                ['dia_semana' => 1, 'hora_inicio' => '08:00', 'hora_fin' => '12:00'],
+                ['dia_semana' => 3, 'hora_inicio' => '14:00', 'hora_fin' => '18:00'],
+            ],
+        ]);
+
+        $alta->assertCreated()
+            ->assertJsonPath('data.nombre', 'Sede de prueba')
+            ->assertJsonCount(2, 'data.horarios');
+
+        $id = (int) $alta->json('data.id');
+
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/sedes/{$id}", [
+            'entidad_id' => $this->entidadId(),
+            'direccion' => 'Calle de prueba 2',
+            'horarios' => [['dia_semana' => 5, 'hora_inicio' => '09:00', 'hora_fin' => '11:00']],
+        ])->assertOk()->assertJsonCount(1, 'data.horarios');
+    }
 }

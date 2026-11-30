@@ -92,6 +92,8 @@ final class Entidad extends Model
             'redes' => 'array',
             'politicas' => 'array',
             'datos_por_confirmar' => 'array',
+            'fecha_publicacion' => 'datetime',
+            'retirado_en' => 'datetime',
         ];
     }
 

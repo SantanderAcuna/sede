@@ -127,6 +127,11 @@ useHead({ title: 'Canales de atención y sedes · Sede Electrónica' })
       </div>
     </div>
 
+    <p>
+      Consulte también el <NuxtLink to="/dependencias">directorio de dependencias</NuxtLink>
+      y la <NuxtLink to="/sedes">lista completa de sedes</NuxtLink>.
+    </p>
+
     <h2 class="h3 mt-5">Sede principal</h2>
 
     <dl class="row datos-contacto">

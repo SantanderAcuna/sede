@@ -8,6 +8,8 @@ use App\Models\Traits\HasUuids;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * Entidad institucional titular de la sede electrónica.
@@ -30,10 +32,16 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $horario
  * @property string|null $codigo_postal
  * @property string|null $dominio
+ * @property int|null $entidad_padre_id
+ * @property string|null $mision
+ * @property string|null $vision
  * @property string|null $logo
  * @property list<array{red:string,url:string}> $redes
  * @property list<array{slug:string,nombre:string}> $politicas
  * @property list<string> $datos_por_confirmar
+ * @property Carbon|null $fecha_publicacion
+ * @property Carbon|null $retirado_en
+ * @property string|null $motivo_retiro
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *
@@ -43,11 +51,18 @@ final class Entidad extends Model
 {
     use HasFactory, HasUuids;
 
-    protected $table = 'entidads';
+    protected $table = 'ent.entidad';
 
     /** @var list<string> */
     protected $fillable = [
         'uuid',
+        'entidad_padre_id',
+        'mision',
+        'vision',
+        'fecha_publicacion',
+        'retirado_en',
+        'motivo_retiro',
+        'funciones',
         'nombre',
         'sigla',
         'nit',
@@ -78,5 +93,29 @@ final class Entidad extends Model
             'politicas' => 'array',
             'datos_por_confirmar' => 'array',
         ];
+    }
+
+    /** @return BelongsTo<self, $this> */
+    public function padre(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'entidad_padre_id');
+    }
+
+    /** @return HasMany<self, $this> */
+    public function hijas(): HasMany
+    {
+        return $this->hasMany(self::class, 'entidad_padre_id');
+    }
+
+    /** @return HasMany<Dependencia, $this> */
+    public function dependencias(): HasMany
+    {
+        return $this->hasMany(Dependencia::class, 'entidad_id');
+    }
+
+    /** @return HasMany<Sede, $this> */
+    public function sedes(): HasMany
+    {
+        return $this->hasMany(Sede::class, 'entidad_id');
     }
 }

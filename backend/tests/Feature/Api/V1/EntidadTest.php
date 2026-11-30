@@ -89,7 +89,7 @@ final class EntidadTest extends TestCase
             ->assertJsonPath('data.sigla', 'AM.SAS')
             ->assertJsonPath('data.telefono', '+57 601 555 1234');
 
-        $this->assertDatabaseHas('entidads', [
+        $this->assertDatabaseHas('ent.entidad', [
             'nombre' => 'Alcaldía Modificada SAS',
             'sigla' => 'AM.SAS',
         ]);

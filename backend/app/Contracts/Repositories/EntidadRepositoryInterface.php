@@ -19,6 +19,11 @@ interface EntidadRepositoryInterface
     public function findFirst(): ?Entidad;
 
     /**
+     * La entidad con sus catálogos públicos cargados: sedes, dependencias y contactos.
+     */
+    public function findFirstConCatalogos(): ?Entidad;
+
+    /**
      * Actualiza la primera entidad con los datos proporcionados.
      *
      * @param  array<string, mixed>  $datos

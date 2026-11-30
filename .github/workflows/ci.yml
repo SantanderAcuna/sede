@@ -47,6 +47,29 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx --yes @redocly/cli@2.55.0 lint ../contract/openapi.yaml
+      - name: Simulador del contrato (Prism)
+        run: |
+          docker run -d --name contrato-simulador -p 4010:4010 \
+            -v "${{ github.workspace }}/contract/openapi.yaml:/tmp/openapi.yaml" \
+            stoplight/prism:4 mock -h 0.0.0.0 /tmp/openapi.yaml
+          for intento in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4010/entidad > /dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          for ruta in entidad dependencias sedes contactos; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:4010/$ruta")
+            if [ "$codigo" != "200" ]; then
+              echo "El simulador devolvió $codigo en /$ruta"
+              docker logs contrato-simulador || true
+              exit 1
+            fi
+          done
+      - name: Tipos del contrato al día
+        run: |
+          make tipos > /dev/null
+          git diff --exit-code -- panel/src/types/openapi.d.ts sitio/types/openapi.d.ts
 
   # ---------------------------------------------------------------------------
   # Backend

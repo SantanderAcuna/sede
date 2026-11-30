@@ -8,17 +8,23 @@ use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\BusquedaController;
 use App\Http\Controllers\Api\V1\ConsentimientoController;
+use App\Http\Controllers\Api\V1\ContactoPublicoController;
+use App\Http\Controllers\Api\V1\DependenciaPublicaController;
 use App\Http\Controllers\Api\V1\EntidadController;
 use App\Http\Controllers\Api\V1\IdentidadController;
 use App\Http\Controllers\Api\V1\ImagenContenidoController;
 use App\Http\Controllers\Api\V1\NoticiaController;
 use App\Http\Controllers\Api\V1\PanelBannerController;
+use App\Http\Controllers\Api\V1\PanelContactoController;
+use App\Http\Controllers\Api\V1\PanelDependenciaController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
 use App\Http\Controllers\Api\V1\PanelRolController;
+use App\Http\Controllers\Api\V1\PanelSedeController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
+use App\Http\Controllers\Api\V1\SedePublicaController;
 use App\Http\Controllers\Api\V1\TramiteController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
 use App\Http\Middleware\SesionDelPanelVigente;
@@ -54,6 +60,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
         // Datos institucionales — pública (sin autenticación)
         Route::get('/entidad', [EntidadController::class, 'mostrar'])
             ->name('entidad.mostrar')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        // Fase 1: catálogos públicos que alimentan el sitio (formulario, atención y accesibilidad).
+        Route::get('/dependencias', [DependenciaPublicaController::class, 'index'])
+            ->name('dependencias.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/sedes', [SedePublicaController::class, 'index'])
+            ->name('sedes.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/contactos', [ContactoPublicoController::class, 'index'])
+            ->name('contactos.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
 
@@ -177,6 +197,36 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             // Entidad — datos institucionales.
             Route::patch('/entidad', [EntidadController::class, 'actualizar'])
                 ->name('entidad.actualizar')->middleware('can:entidad.editar');
+            Route::delete('/entidad', [EntidadController::class, 'retirar'])
+                ->name('entidad.retirar')->middleware('can:entidad.editar');
+
+            // Catálogos de la Fase 1 — dependencias, contactos y sedes.
+            Route::get('/catalogos/dependencias', [PanelDependenciaController::class, 'index'])
+                ->name('catalogos.dependencias.index')->middleware('can:dependencias.ver');
+            Route::post('/catalogos/dependencias', [PanelDependenciaController::class, 'store'])
+                ->name('catalogos.dependencias.store')->middleware('can:dependencias.crear');
+            Route::patch('/catalogos/dependencias/{dependencia}', [PanelDependenciaController::class, 'update'])
+                ->name('catalogos.dependencias.update')->middleware('can:dependencias.editar');
+            Route::delete('/catalogos/dependencias/{dependencia}', [PanelDependenciaController::class, 'destroy'])
+                ->name('catalogos.dependencias.destroy')->middleware('can:dependencias.eliminar');
+
+            Route::get('/catalogos/contactos', [PanelContactoController::class, 'index'])
+                ->name('catalogos.contactos.index')->middleware('can:contactos.ver');
+            Route::post('/catalogos/contactos', [PanelContactoController::class, 'store'])
+                ->name('catalogos.contactos.store')->middleware('can:contactos.crear');
+            Route::patch('/catalogos/contactos/{contacto}', [PanelContactoController::class, 'update'])
+                ->name('catalogos.contactos.update')->middleware('can:contactos.editar');
+            Route::delete('/catalogos/contactos/{contacto}', [PanelContactoController::class, 'destroy'])
+                ->name('catalogos.contactos.destroy')->middleware('can:contactos.eliminar');
+
+            Route::get('/catalogos/sedes', [PanelSedeController::class, 'index'])
+                ->name('catalogos.sedes.index')->middleware('can:sedes.ver');
+            Route::post('/catalogos/sedes', [PanelSedeController::class, 'store'])
+                ->name('catalogos.sedes.store')->middleware('can:sedes.crear');
+            Route::patch('/catalogos/sedes/{sede}', [PanelSedeController::class, 'update'])
+                ->name('catalogos.sedes.update')->middleware('can:sedes.editar');
+            Route::delete('/catalogos/sedes/{sede}', [PanelSedeController::class, 'destroy'])
+                ->name('catalogos.sedes.destroy')->middleware('can:sedes.eliminar');
 
             // Políticas — edición del texto.
             Route::get('/politicas', [PanelPoliticaController::class, 'index'])

@@ -25,7 +25,7 @@ final class EntidadServiceTest extends TestCase
     {
         /** @var MockInterface&EntidadRepositoryInterface $mockRepo */
         $mockRepo = Mockery::mock(EntidadRepositoryInterface::class);
-        $mockRepo->shouldReceive('findFirst')->andReturn(null);
+        $mockRepo->shouldReceive('findFirstConCatalogos')->andReturn(null);
 
         $service = new EntidadService($mockRepo);
 

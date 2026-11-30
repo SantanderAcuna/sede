@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Las 38 fechas `timestamp(0) without time zone` pasan a `timestamptz(0)` (0D, D2; R3 del plan).
@@ -59,6 +60,21 @@ return new class extends Migration
             DB::statement("set local lock_timeout = '3s'");
 
             foreach (self::COLUMNAS as $tabla => $columnas) {
+                // Fase 1: `entidads` se renombró a `entidades` (migración 2026_12_01_000001).
+                if ($tabla === 'entidads') {
+                    foreach (['ent.entidad', 'entidades', 'entidads'] as $candidata) {
+                        if (Schema::hasTable($candidata)) {
+                            $tabla = $candidata;
+                            break;
+                        }
+                    }
+                }
+                if ($tabla === 'dependencias' && Schema::hasTable('ent.dependencia')) {
+                    $tabla = 'ent.dependencia';
+                }
+                if (! Schema::hasTable($tabla)) {
+                    continue;
+                }
                 $cambios = array_map(
                     fn (string $c): string => "alter column {$c} type {$tipo} using ".$usando($c),
                     $columnas,

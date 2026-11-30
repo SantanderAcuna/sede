@@ -127,7 +127,7 @@ disparador de delegación van en su PR.
     comprobación con `php-fpm -tt` se hizo en local sobre la imagen. Medido: 2569 peticiones en 60 s con 5 workers y
     4494 con 9, con unos 24 MB privados por worker como pico. Decisión en
     `docs/adr/0011-pool-de-php-fpm-de-9-workers.md`.
-- [ ] **T6 Alertas de D6 como incidencias de GitHub** (escritor delegado; en dos PR).
+- [x] **T6 Alertas de D6 como incidencias de GitHub** (escritor delegado; en dos PR).
   - **T6a** `monitoreo:redis` abre o actualiza una incidencia por tipo de señal en lugar de mandar correo, sin
     duplicarlas, como `sonda.yml` (una etiqueta y una sola incidencia abierta). Habla con la API de GitHub mediante
     el `Http` de Laravel, simulado en las pruebas (sin llamadas reales). Lee el token de la configuración y suma una
@@ -148,9 +148,12 @@ disparador de delegación van en su PR.
       con su propia incidencia `alerta-nginx` (`CanalDeAviso` separa las de Redis y nginx) y su estado en disco.
       Detalle y contrapartidas en el archivo 0010. 22 pruebas en `VigilarNginxTest`; `prueba-cache-nginx.sh`
       comprueba con nginx real que la copia vieja queda en `stale.log` (en CI: en local el puerto 443 lo ocupa la
-      pila). Pendiente: la comprobación en vivo en staging.
+      pila). Comprobado en vivo en staging (2026-11-29): con los registros vacíos, `monitoreo:nginx` dio «sin
+      novedades» (salida 0); tras añadir una línea `[crit]` a `crit.log` detectó 1 línea nueva (salida 1) y abrió la
+      incidencia 773 (`alerta-nginx`, asignada al dueño, texto genérico). Queda sin probar en vivo la racha de
+      copias `STALE`.
   - **José:** crea el token de grano fino (Issues: lectura y escritura, solo este repositorio) y lo instala con
-    `publicar-entorno.sh`. La comprobación en vivo va después.
+    `publicar-entorno.sh`. La comprobación en vivo ya se hizo (ver T6b).
 
 ## Acciones de José (no son código)
 

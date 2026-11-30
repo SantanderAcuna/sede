@@ -147,3 +147,21 @@ La ronda anterior se registró como `PARCIAL` y solo cubrió T1–T11 con suites
   `dependencias`, textos de auditoría y lista de límites de lecturas públicas); la corrida final
   quedó en verde.
 - Pendiente para `archive`: despliegue y verificación en **staging** (T13) y firma del acta.
+
+
+## 10. Staging verificado (2026-11-30)
+
+Despliegue `46533941050` (rama `staging`, commit del merge `develop`): «Desplegar en pruebas» en
+verde. Comprobación en línea:
+
+| Comprobación | Resultado |
+|---|---|
+| `GET /api/v1/entidad` | 200; `contactos` 5, `sedes` 1, `dependencias` 13 |
+| `GET /api/v1/dependencias` | 200; 13 elementos |
+| `GET /api/v1/sedes` | 200; 1 sede con horarios |
+| `GET /api/v1/contactos` | 200; 5 contactos con su tipo |
+| `/atencion` | 200; dirección y teléfonos de la API |
+| `/accesibilidad` | 200; nombre, NIT y correo de la API |
+| `/realizar-una-peticion` | 200; dependencias del API (Hacienda, Movilidad, Planeación…) |
+
+Con esto **T13 queda cumplido** y el cambio puede archivarse.

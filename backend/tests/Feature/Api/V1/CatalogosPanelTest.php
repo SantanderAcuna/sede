@@ -130,8 +130,10 @@ final class CatalogosPanelTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.nombre', $dependencia->nombre);
 
-        $this->assertNotNull($dependencia->fresh()->retirado_en);
-        $this->assertSame('Duplicada', $dependencia->fresh()->motivo_retiro);
+        $retirada = $dependencia->fresh();
+        $this->assertNotNull($retirada);
+        $this->assertNotNull($retirada->retirado_en);
+        $this->assertSame('Duplicada', $retirada->motivo_retiro);
 
         $listado = $this->actingAs($gestor)->getJson('/api/v1/panel/catalogos/dependencias');
         $listado->assertOk()->assertJsonPath('meta.total', 12);

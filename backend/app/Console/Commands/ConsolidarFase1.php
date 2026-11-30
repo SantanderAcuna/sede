@@ -45,10 +45,10 @@ final class ConsolidarFase1 extends Command
         $sinEntidad = (int) DB::table('ent.dependencia')->whereNull('entidad_id')->count();
         $this->line("Dependencias sin entidad: {$sinEntidad}");
 
-        $redes = $entidad?->redes ?? [];
+        $redes = $entidad === null ? [] : $entidad->redes;
         $this->line('Redes en JSON: '.count($redes));
 
-        $pendientes = $entidad?->datos_por_confirmar ?? [];
+        $pendientes = $entidad === null ? [] : $entidad->datos_por_confirmar;
         $this->line('Datos por confirmar en JSON: '.count($pendientes));
 
         if (! $aplicar) {

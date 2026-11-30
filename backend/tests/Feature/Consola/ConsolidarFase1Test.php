@@ -17,9 +17,21 @@ final class ConsolidarFase1Test extends TestCase
 {
     use RefreshDatabase;
 
+    /** @param array<string, mixed> $argumentos */
+    private function ejecutar(array $argumentos = []): void
+    {
+        $resultado = $this->artisan('sede:f1-consolidar', $argumentos);
+        if (is_int($resultado)) {
+            $this->assertSame(0, $resultado);
+
+            return;
+        }
+        $resultado->assertExitCode(0);
+    }
+
     public function test_el_ensayo_no_escribe_nada(): void
     {
-        $this->artisan('sede:f1-consolidar')->assertExitCode(0);
+        $this->ejecutar();
 
         $this->assertSame(0, DB::table('ent.red_social')->count());
         $this->assertSame(0, DB::table('ent.dato_por_confirmar')->count());
@@ -33,7 +45,7 @@ final class ConsolidarFase1Test extends TestCase
             'datos_por_confirmar' => ['mision', 'vision'],
         ]);
 
-        $this->artisan('sede:f1-consolidar', ['--aplicar' => true])->assertExitCode(0);
+        $this->ejecutar(['--aplicar' => true]);
 
         $this->assertSame(1, DB::table('ent.red_social')->count());
         $this->assertSame(2, DB::table('ent.dato_por_confirmar')->count());

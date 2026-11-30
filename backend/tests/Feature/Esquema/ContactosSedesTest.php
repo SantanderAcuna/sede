@@ -38,6 +38,7 @@ final class ContactosSedesTest extends TestCase
         return [(int) $departamento, (int) $municipio];
     }
 
+    /** @param array<string, mixed> $datos */
     private function sede(array $datos = []): Sede
     {
         [$departamento, $municipio] = $this->ubicacion();
@@ -58,7 +59,9 @@ final class ContactosSedesTest extends TestCase
             'valor' => '(+57) 605 420 9600',
         ]);
 
-        $this->assertSame('telefono', $contacto->tipo->codigo);
+        $tipo = $contacto->tipo;
+        $this->assertNotNull($tipo);
+        $this->assertSame('telefono', $tipo->codigo);
     }
 
     public function test_solo_hay_una_sede_principal_por_entidad(): void

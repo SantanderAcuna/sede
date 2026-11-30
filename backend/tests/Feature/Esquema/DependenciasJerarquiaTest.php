@@ -26,6 +26,7 @@ final class DependenciasJerarquiaTest extends TestCase
         return Entidad::create(['nombre' => 'Alcaldía Distrital']);
     }
 
+    /** @param array<string, mixed> $datos */
     private function dependencia(array $datos = []): Dependencia
     {
         return Dependencia::create(array_merge([
@@ -78,7 +79,9 @@ final class DependenciasJerarquiaTest extends TestCase
         $nivel4 = $this->dependencia(['entidad_id' => $entidad, 'dependencia_padre_id' => $nivel3->id]);
         $nivel5 = $this->dependencia(['entidad_id' => $entidad, 'dependencia_padre_id' => $nivel4->id]);
 
-        $this->assertSame($nivel4->id, $nivel5->padre->id);
+        $padre = $nivel5->padre;
+        $this->assertNotNull($padre);
+        $this->assertSame($nivel4->id, $padre->id);
 
         $this->expectException(QueryException::class);
         $this->expectExceptionMessageMatches('/5 niveles/');

@@ -14,17 +14,21 @@ use Illuminate\Support\Carbon;
  * Una dependencia de la Alcaldía responsable de trámites (Hacienda, Movilidad, Planeación…).
  *
  * @property int $id
+ * @property string $uuid
  * @property string $nombre
  * @property int|null $entidad_id
  * @property int|null $dependencia_padre_id
- * @property int|null $tipo_dependencia_id
  * @property string|null $codigo
- * @property string|null $sigla
- * @property string|null $descripcion
- * @property bool $activa
- * @property bool $es_destino_solicitudes
  * @property int $nivel_jerarquia
+ * @property string|null $extension
+ * @property string|null $correo
+ * @property string|null $funciones
+ * @property string|null $responsable_nombre
+ * @property string|null $responsable_cargo
  * @property int $orden
+ * @property Carbon|null $fecha_publicacion
+ * @property Carbon|null $retirado_en
+ * @property string|null $motivo_retiro
  * @property Carbon $created_at
  * @property Carbon $updated_at
  */

@@ -19,6 +19,7 @@ final class EntidadesRaizTest extends TestCase
 {
     use RefreshDatabase;
 
+    /** @param array<string, mixed> $datos */
     private function crear(array $datos = []): Entidad
     {
         return Entidad::create(array_merge([
@@ -41,7 +42,9 @@ final class EntidadesRaizTest extends TestCase
         $raiz = $this->crear(['nombre' => 'Alcaldía Distrital']);
         $hija = $this->crear(['nombre' => 'INRED', 'entidad_padre_id' => $raiz->id]);
 
-        $this->assertTrue($hija->padre->is($raiz));
+        $padre = $hija->padre;
+        $this->assertNotNull($padre);
+        $this->assertTrue($padre->is($raiz));
         $this->assertTrue($raiz->hijas->contains($hija));
     }
 

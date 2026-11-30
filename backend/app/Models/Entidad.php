@@ -35,11 +35,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int|null $entidad_padre_id
  * @property string|null $mision
  * @property string|null $vision
- * @property string|null $funciones
  * @property string|null $logo
  * @property list<array{red:string,url:string}> $redes
  * @property list<array{slug:string,nombre:string}> $politicas
  * @property list<string> $datos_por_confirmar
+ * @property Carbon|null $fecha_publicacion
+ * @property Carbon|null $retirado_en
+ * @property string|null $motivo_retiro
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  *

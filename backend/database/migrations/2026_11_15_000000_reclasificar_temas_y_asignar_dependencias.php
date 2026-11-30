@@ -6,6 +6,7 @@ use App\Support\Tramites\DependenciaDeTramite;
 use App\Support\Tramites\TemaDeTramite;
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Corrige la clasificación inicial de los trámites ya cargados y les asigna dependencia.
@@ -23,7 +24,8 @@ return new class extends Migration
     public function up(): void
     {
         $temas = DB::table('tramite_categorias')->pluck('id', 'slug')->all();
-        $dependencias = DB::table('dependencias')->pluck('id', 'nombre')->all();
+        $tablaDependencias = Schema::hasTable('dependencias') ? 'dependencias' : 'ent.dependencia';
+        $dependencias = DB::table($tablaDependencias)->pluck('id', 'nombre')->all();
 
         DB::table('tramites')->whereNull('deleted_at')->orderBy('id')->chunkById(100, function ($filas) use ($temas, $dependencias): void {
             foreach ($filas as $fila) {

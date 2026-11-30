@@ -33,6 +33,8 @@ final class ActualizarEntidadRequest extends FormRequest
     {
         return [
             'nombre' => ['sometimes', 'string', 'max:200'],
+            'mision' => ['sometimes', 'nullable', 'string', 'max:5000'],
+            'vision' => ['sometimes', 'nullable', 'string', 'max:5000'],
             'sigla' => ['sometimes', 'nullable', 'string', 'max:20'],
             'nit' => ['sometimes', 'nullable', 'string', 'max:30'],
             'direccion' => ['sometimes', 'nullable', 'string', 'max:240'],

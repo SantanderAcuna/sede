@@ -28,10 +28,29 @@ useHead({
   title: 'Declaración de accesibilidad · Sede Electrónica',
 })
 
-// — Datos de la entidad (alineados con PiePaginaGovco.vue) —
-const entidad = 'Alcaldía Distrital de Santa Marta'
-const nit = 'NIT 891.780.009-4'
-const sedeUrl = 'https://www.santamarta.gov.co'
+// — Datos de la entidad, leídos de la API (GET /entidad) —
+interface ContactoApi {
+  tipo?: { codigo?: string | null } | null
+  valor: string
+  canal?: string | null
+}
+
+const ETIQUETAS: Record<string, string> = {
+  conmutador: 'Teléfono conmutador',
+  linea_gratuita: 'Línea gratuita nacional',
+  anticorrupcion: 'Línea anticorrupción',
+  atencion: 'Correo de atención al ciudadano',
+  notificaciones_judiciales: 'Correo de notificaciones judiciales',
+}
+
+const api = useClienteApi()
+const { data: entidadApi } = await useAsyncData('entidad-accesibilidad', () =>
+  api.leer<{ data?: { nombre?: string; nit?: string | null; dominio?: string | null; contactos?: ContactoApi[] } }>('/entidad'),
+)
+
+const entidad = computed(() => entidadApi.value?.data?.nombre ?? '')
+const nit = computed(() => (entidadApi.value?.data?.nit ? `NIT ${entidadApi.value.data.nit}` : ''))
+const sedeUrl = computed(() => entidadApi.value?.data?.dominio ?? '')
 
 // — Norma de referencia —
 const norma = {
@@ -85,22 +104,18 @@ const prestaciones = [
   },
 ]
 
-// — Canales para reportar barreras (alineados con el pie) —
-const telefonos = [
-  { etiqueta: 'Teléfono conmutador', numero: '(+57) 605 420 9600' },
-  { etiqueta: 'Línea gratuita nacional', numero: '018000 955 532' },
-  { etiqueta: 'Línea anticorrupción', numero: '(+57) 605 435 1719' },
-]
-const correos = [
-  {
-    etiqueta: 'Correo de atención al ciudadano',
-    direccion: 'atencionalciudadano@santamarta.gov.co',
-  },
-  {
-    etiqueta: 'Correo de notificaciones judiciales',
-    direccion: 'notificacionesalcaldiadistrital@santamarta.gov.co',
-  },
-]
+// — Canales para reportar barreras, desde la API (/entidad → contactos) —
+const telefonos = computed(() =>
+  (entidadApi.value?.data?.contactos ?? [])
+    .filter((c) => c.tipo?.codigo === 'telefono')
+    .map((c) => ({ etiqueta: ETIQUETAS[c.canal ?? ''] ?? 'Teléfono', numero: c.valor })),
+)
+const correos = computed(() =>
+  (entidadApi.value?.data?.contactos ?? [])
+    .filter((c) => c.tipo?.codigo === 'correo')
+    .map((c) => ({ etiqueta: ETIQUETAS[c.canal ?? ''] ?? 'Correo electrónico', direccion: c.valor })),
+)
+
 </script>
 
 <template>

@@ -151,10 +151,10 @@ final class TramiteRepository implements TramiteRepositoryInterface
     {
         return array_values($consulta
             ->getQuery()
-            ->join('dependencias', 'tramites.dependencia_id', '=', 'dependencias.id')
-            ->select('dependencias.id', 'dependencias.nombre', DB::raw('count(*) as total'))
-            ->groupBy('dependencias.id', 'dependencias.nombre', 'dependencias.orden')
-            ->orderBy('dependencias.orden')
+            ->join('ent.dependencia', 'tramites.dependencia_id', '=', 'ent.dependencia.id')
+            ->select('ent.dependencia.id', 'ent.dependencia.nombre', DB::raw('count(*) as total'))
+            ->groupBy('ent.dependencia.id', 'ent.dependencia.nombre', 'ent.dependencia.orden')
+            ->orderBy('ent.dependencia.orden')
             ->get()
             ->map(static fn (object $fila): array => [
                 'id' => (int) $fila->id,

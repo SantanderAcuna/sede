@@ -25,6 +25,16 @@ return new class extends Migration
     public function up(): void
     {
         foreach (self::TABLAS as $tabla) {
+            // Fase 1: `entidads` se renombró a `entidades` (migración 2026_12_01_000001).
+            // Al reejecutar esta migración histórica después del renombre, se apunta a la tabla nueva.
+            if ($tabla === 'entidads') {
+                foreach (['ent.entidad', 'entidades', 'entidads'] as $candidata) {
+                    if (Schema::hasTable($candidata)) {
+                        $tabla = $candidata;
+                        break;
+                    }
+                }
+            }
             // `ingesta_tramites` desapareció al pasar el catálogo a base propia; se comprueba que la
             // tabla exista para que esta migración histórica siga corriendo en limpio y al reejecutarse.
             if (! Schema::hasTable($tabla)) {

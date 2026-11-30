@@ -49,6 +49,8 @@ final class CatalogoPermisos
             'menus' => ['Menús', ['ver', 'crear', 'editar', 'eliminar']],
             'temas' => ['Temas de trámites', ['ver', 'crear', 'editar', 'eliminar']],
             'dependencias' => ['Dependencias', ['ver', 'crear', 'editar', 'eliminar']],
+            'contactos' => ['Contactos de la entidad', ['ver', 'crear', 'editar', 'eliminar']],
+            'sedes' => ['Sedes físicas', ['ver', 'crear', 'editar', 'eliminar']],
             'cms' => ['Contenidos generales', ['ver', 'crear', 'editar', 'eliminar']],
             'portal' => ['Portal', ['ver', 'publicar']],
             'sede' => ['Sede electrónica', ['ver', 'publicar']],

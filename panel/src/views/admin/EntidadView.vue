@@ -13,7 +13,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useRouter } from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
-import { actualizar, obtener, politicasDisponibles } from '@/api/entidad'
+import { actualizar, obtener, politicasDisponibles, retirar as retirarEntidadApi } from '@/api/entidad'
 import {
   REDES_SOCIALES,
   entradaDesde,
@@ -109,6 +109,18 @@ function erroresDelServidor(e: unknown): { motivos: string[]; porCampo: Partial<
 async function enfocarResumen(): Promise<void> {
   await nextTick()
   resumen.value?.focus()
+}
+
+async function retirarEntidad(): Promise<void> {
+  if (!window.confirm('La entidad quedará retirada lógicamente: no se borra, pero deja de considerarse activa. ¿Continuar?')) return
+  const motivo = window.prompt('Motivo del retiro (opcional):') ?? null
+  try {
+    await retirarEntidadApi(motivo)
+    exito.value = 'Entidad retirada lógicamente. La fila se conserva.'
+    await cargar()
+  } catch {
+    motivos.value = ['No se pudo retirar la entidad. Inténtelo de nuevo.']
+  }
 }
 
 async function guardar(): Promise<void> {
@@ -247,6 +259,24 @@ onBeforeUnmount(() => {
         />
       </section>
 
+      <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="entidad-institucional">
+        <h2 id="entidad-institucional" class="text-lg font-semibold text-slate-900">Misión y visión</h2>
+        <FormField
+          v-model="formulario.mision"
+          label="Misión"
+          type="textarea"
+          :rows="4"
+          :error="errorDe('mision')"
+        />
+        <FormField
+          v-model="formulario.vision"
+          label="Visión"
+          type="textarea"
+          :rows="4"
+          :error="errorDe('vision')"
+        />
+      </section>
+
       <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6" aria-labelledby="entidad-atencion">
         <h2 id="entidad-atencion" class="font-medium text-slate-900">Atención al público</h2>
         <FormField v-model="formulario.direccion" label="Dirección" :error="errorDe('direccion')" />
@@ -376,6 +406,10 @@ onBeforeUnmount(() => {
       <div v-if="!soloLectura" class="fixed inset-x-0 bottom-0 z-20 border-t border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:left-auto lg:sticky lg:inset-x-auto lg:rounded-xl lg:border">
         <div class="mx-auto flex max-w-3xl flex-wrap items-center justify-end gap-3">
           <span v-if="hayCambios" class="mr-auto text-sm font-medium text-amber-700">Hay cambios sin guardar</span>
+          <BaseButton type="button" variant="secondary" :disabled="guardando" @click="retirarEntidad">
+            <FaIcon icon="ban" class="h-4 w-4" aria-hidden="true" />
+            Retirar entidad
+          </BaseButton>
           <BaseButton type="submit" variant="primary" :loading="guardando" :disabled="guardando">
             <FaIcon icon="floppy-disk" class="h-4 w-4" aria-hidden="true" />
             Guardar

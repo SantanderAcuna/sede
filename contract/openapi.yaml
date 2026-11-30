@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Sede Electrónica — Alcaldía Distrital de Santa Marta
-  version: 1.0.0
+  version: 1.2.0
   summary: API REST de la sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta.
   description: |
     Fuente de verdad única del intercambio HTTP entre el backend y sus dos clientes:
@@ -38,6 +38,8 @@ info:
 
     | Fecha | Versión | Cambio |
     |---|---|---|
+    | 2026-11-30 | 1.1.0 | Fase 1: `/dependencias`, `/sedes`, `/contactos`; `EntidadItem` con misión, visión y catálogos. |
+    | 2026-11-30 | 1.2.0 | T11: catálogos del panel (`/panel/catalogos/*`) y `EntidadInput` con misión y visión. |
     | 2026-10-02 | 1.0.0 | Unificación de contract/openapi.yaml + entidad-transparencia/openapi-3.1.yaml |
   contact:
     name: Equipo de la Sede Electrónica
@@ -1448,6 +1450,24 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
+    delete:
+      tags: [Panel · Entidad]
+      operationId: panelRetirarEntidad
+      summary: Retirar la entidad
+      description: Retiro lógico (`retirado_en`); nunca borra la fila. Requiere permiso de entidad.editar.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      responses:
+        '200':
+          description: Entidad retirada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
 
   # ══════════════════════════════════════════════════════════════════════════════
   # PANEL — NOTICIAS
@@ -3236,6 +3256,443 @@ paths:
       security:
         - cookieSesion: []
 
+  # ══════════════════════════════════════════════════════════════════════════════
+  # FASE 1 — CATÁLOGOS PÚBLICOS
+  # ══════════════════════════════════════════════════════════════════════════════
+  /dependencias:
+    get:
+      tags: [Dependencias]
+      operationId: listarDependenciasPublicas
+      summary: Dependencias públicas de la entidad
+      description: |
+        Lista las dependencias activas que el formulario de petición y el directorio
+        pueden ofrecer. Ordenadas por `orden` y luego por nombre.
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Dependencias paginadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependenciaCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /sedes:
+    get:
+      tags: [Sedes]
+      operationId: listarSedes
+      summary: Sedes físicas de atención
+      description: |
+        Sedes con su ubicación del catálogo DANE y sus horarios de atención.
+        La sede principal viaja primero.
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Sedes paginadas
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SedeCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /contactos:
+    get:
+      tags: [Contactos]
+      operationId: listarContactosPublicos
+      summary: Canales de contacto públicos
+      description: |
+        Teléfonos y correos con su tipo del catálogo `ref.tipos_contacto`.
+        El sitio usa esta lista para la página de atención y la declaración de accesibilidad.
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Contactos paginados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactoCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+
+  /panel/catalogos/dependencias:
+    get:
+      tags: [Panel · Dependencias]
+      operationId: panelListarDependencias
+      summary: Dependencias (listado del panel)
+      description: Requiere el permiso `dependencias.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DependenciaCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Dependencias]
+      operationId: panelCrearDependencias
+      summary: Crear dependencias
+      description: Requiere el permiso `dependencias.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DependenciaInput' }
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DependenciaItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/catalogos/dependencias/{dependencia}:
+    patch:
+      tags: [Panel · Dependencias]
+      operationId: panelActualizarDependencias
+      summary: Actualizar dependencias
+      description: Requiere el permiso `dependencias.editar`. Se usa PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/DependenciaInput' }
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DependenciaItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Catálogos]
+      operationId: panelRetirarDependencia
+      summary: Retirar dependencia
+      description: Retiro lógico (`retirado_en`); nunca borra la fila. Requiere permiso de eliminar.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoRetiro' }
+      responses:
+        '200':
+          description: Registro retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
+  /panel/catalogos/contactos:
+    get:
+      tags: [Panel · Contactos]
+      operationId: panelListarContactos
+      summary: Contactos (listado del panel)
+      description: Requiere el permiso `contactos.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ContactoCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Contactos]
+      operationId: panelCrearContactos
+      summary: Crear contactos
+      description: Requiere el permiso `contactos.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactoInput' }
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContactoItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/catalogos/contactos/{contacto}:
+    patch:
+      tags: [Panel · Contactos]
+      operationId: panelActualizarContactos
+      summary: Actualizar contactos
+      description: Requiere el permiso `contactos.editar`. Se usa PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: contacto
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContactoInput' }
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContactoItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Catálogos]
+      operationId: panelRetirarContacto
+      summary: Retirar contacto
+      description: Retiro lógico (`retirado_en`); nunca borra la fila. Requiere permiso de eliminar.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: contacto
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoRetiro' }
+      responses:
+        '200':
+          description: Registro retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
+  /panel/catalogos/sedes:
+    get:
+      tags: [Panel · Sedes]
+      operationId: panelListarSedes
+      summary: Sedes (listado del panel)
+      description: Requiere el permiso `sedes.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SedeCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Sedes]
+      operationId: panelCrearSedes
+      summary: Crear sedes
+      description: Requiere el permiso `sedes.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SedeInput' }
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SedeItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/catalogos/sedes/{sede}:
+    patch:
+      tags: [Panel · Sedes]
+      operationId: panelActualizarSedes
+      summary: Actualizar sedes
+      description: Requiere el permiso `sedes.editar`. Se usa PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: sede
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SedeInput' }
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SedeItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+    delete:
+      tags: [Panel · Catálogos]
+      operationId: panelRetirarSede
+      summary: Retirar sede
+      description: Retiro lógico (`retirado_en`); nunca borra la fila. Requiere permiso de eliminar.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: sede
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MotivoRetiro' }
+      responses:
+        '200':
+          description: Registro retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
 # ══════════════════════════════════════════════════════════════════════════════
 # COMPONENTS
 # ══════════════════════════════════════════════════════════════════════════════
@@ -3350,6 +3807,16 @@ components:
   # ══════════════════════════════════════════════════════════════════════════════
   # SCHEMAS
   # ══════════════════════════════════════════════════════════════════════════════
+    Prohibido:
+      description: La cuenta no tiene el permiso de la acción
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ApiEnvelope'
+          examples:
+            sin_permiso:
+              value: { success: false, message: "No tiene permiso para esta acción.", data: null, errors: null }
+
   schemas:
     PoliticaActo:
       type: object
@@ -3547,6 +4014,24 @@ components:
             Campos que la entidad todavía no ha ratificado formalmente. Se publican
             como pendientes en lugar de inventarse.
           items: { type: string }
+        mision:
+          type: [string, 'null']
+          description: Misión publicable de la entidad.
+        vision:
+          type: [string, 'null']
+          description: Visión publicable de la entidad.
+        contactos:
+          type: array
+          description: Canales de contacto de la entidad (sin sede ni dependencia).
+          items: { $ref: '#/components/schemas/ContactoItem' }
+        sedes:
+          type: array
+          description: Sedes físicas de la entidad con sus horarios.
+          items: { $ref: '#/components/schemas/SedeItem' }
+        dependencias:
+          type: array
+          description: Dependencias activas de la entidad.
+          items: { $ref: '#/components/schemas/DependenciaItem' }
 
     FileMediaItem:
       type: object
@@ -3585,6 +4070,8 @@ components:
       description: Datos para actualizar la entidad institucional desde el panel.
       properties:
         nombre: { type: string, maxLength: 200 }
+        mision: { type: [string, 'null'], maxLength: 5000 }
+        vision: { type: [string, 'null'], maxLength: 5000 }
         sigla: { type: [string, 'null'], maxLength: 20 }
         nit: { type: [string, 'null'], maxLength: 30 }
         direccion: { type: [string, 'null'], maxLength: 240 }
@@ -4802,3 +5289,138 @@ components:
       properties:
         campo: { type: string, maxLength: 60 }
         regla: { type: string, maxLength: 500 }
+
+    DependenciaItem:
+      type: object
+      required: [id, uuid, nombre]
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        nombre: { type: string, maxLength: 160 }
+        codigo: { type: [string, 'null'], maxLength: 40 }
+        nivel_jerarquia: { type: integer, minimum: 1, maximum: 5 }
+        padre_id: { type: [integer, 'null'] }
+        correo: { type: [string, 'null'], format: email }
+        extension: { type: [string, 'null'], maxLength: 20 }
+
+    SedeItem:
+      type: object
+      required: [id, uuid, direccion]
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        nombre: { type: [string, 'null'], maxLength: 160 }
+        direccion: { type: string, maxLength: 240 }
+        departamento: { type: [string, 'null'] }
+        municipio: { type: [string, 'null'] }
+        telefono: { type: [string, 'null'], maxLength: 40 }
+        correo: { type: [string, 'null'], format: email }
+        es_principal: { type: boolean }
+        horarios:
+          type: array
+          items: { $ref: '#/components/schemas/HorarioAtencionItem' }
+
+    HorarioAtencionItem:
+      type: object
+      required: [dia_semana, hora_inicio, hora_fin]
+      properties:
+        dia_semana: { type: integer, minimum: 1, maximum: 7, description: 'Día ISO: 1 lunes … 7 domingo.' }
+        hora_inicio: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$', example: '08:00' }
+        hora_fin: { type: string, pattern: '^[0-2][0-9]:[0-5][0-9]$', example: '12:00' }
+
+    TipoContactoItem:
+      type: object
+      properties:
+        id: { type: [integer, 'null'] }
+        codigo: { type: [string, 'null'] }
+        nombre: { type: [string, 'null'] }
+
+    ContactoItem:
+      type: object
+      required: [id, uuid, valor]
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        tipo: { $ref: '#/components/schemas/TipoContactoItem' }
+        valor: { type: string, maxLength: 240 }
+        prefijo_pais: { type: [string, 'null'], maxLength: 6 }
+        canal: { type: [string, 'null'], maxLength: 40 }
+        sede_id: { type: [integer, 'null'] }
+        dependencia_id: { type: [integer, 'null'] }
+
+    DependenciaCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DependenciaItem' }
+
+    SedeCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/SedeItem' }
+
+    ContactoCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/ContactoItem' }
+
+    DependenciaInput:
+      type: object
+      required: [nombre, entidad_id, nivel_jerarquia, orden]
+      properties:
+        nombre: { type: string, maxLength: 160 }
+        codigo: { type: [string, 'null'], maxLength: 40 }
+        entidad_id: { type: integer }
+        dependencia_padre_id: { type: [integer, 'null'] }
+        nivel_jerarquia: { type: integer, minimum: 1, maximum: 5 }
+        extension: { type: [string, 'null'], maxLength: 20 }
+        correo: { type: [string, 'null'], format: email }
+        funciones: { type: [string, 'null'] }
+        responsable_nombre: { type: [string, 'null'], maxLength: 200 }
+        responsable_cargo: { type: [string, 'null'], maxLength: 200 }
+        orden: { type: integer, minimum: 0, maximum: 65535 }
+
+    ContactoInput:
+      type: object
+      required: [tipo_contacto_id, valor]
+      properties:
+        tipo_contacto_id: { type: integer }
+        valor: { type: string, maxLength: 240 }
+        prefijo_pais: { type: [string, 'null'], maxLength: 6 }
+        canal: { type: [string, 'null'], maxLength: 40 }
+        sede_id: { type: [integer, 'null'] }
+        dependencia_id: { type: [integer, 'null'] }
+
+    SedeInput:
+      type: object
+      required: [entidad_id, direccion]
+      properties:
+        entidad_id: { type: integer }
+        nombre: { type: [string, 'null'], maxLength: 160 }
+        direccion: { type: string, maxLength: 240 }
+        departamento_id: { type: [integer, 'null'] }
+        municipio_id: { type: [integer, 'null'] }
+        corregimiento: { type: [string, 'null'], maxLength: 160 }
+        telefono: { type: [string, 'null'], maxLength: 40 }
+        correo: { type: [string, 'null'], format: email }
+        codigo_postal: { type: [string, 'null'], maxLength: 20 }
+        es_principal: { type: boolean }
+
+    MotivoRetiro:
+      type: object
+      properties:
+        motivo_retiro:
+          type: [string, 'null']
+          maxLength: 500
+          description: Motivo del retiro lógico; queda en la fila y en la auditoría.

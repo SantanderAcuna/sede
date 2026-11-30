@@ -16,7 +16,7 @@ Leyenda: `[ ]` abierta · `[x]` hecha. TDD en las tareas de esquema y API.
 | T10 | API y contrato OpenAPI de la Fase 1 | `contract` + suites | [x] |
 | T11 | Panel de entidad, dependencias, contactos y sedes | Vitest + puerta visual | [x] |
 | T12 | Migrar `redes`/`politicas`/`datos_por_confirmar` a tablas y retirar JSON | `GuardaEsquemaTest` | [ ] |
-| T13 | Verificación en staging y ficha de cierre de fase | acta de José | [ ] |
+| T13 | Verificación en staging y ficha de cierre de fase | acta de José | [ ] (CI y merge hechos; staging en curso) |
 
 ## Asignación de agentes (intento registrado)
 

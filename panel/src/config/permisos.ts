@@ -50,6 +50,9 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/reportes': 'reportes.ver',
   '/asignacion': 'asignacion.ver',
   '/configuracion/entidad': 'entidad.ver',
+  '/configuracion/catalogos/dependencias': 'dependencias.ver',
+  '/configuracion/catalogos/contactos': 'contactos.ver',
+  '/configuracion/catalogos/sedes': 'sedes.ver',
   '/configuracion/politicas': 'politicas.ver',
   '/configuracion': 'configuracion.ver',
 

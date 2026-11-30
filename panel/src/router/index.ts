@@ -93,6 +93,28 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/EntidadView.vue'),
         meta: { requiereSesion: true, titulo: 'Entidad', permiso: PERMISO_POR_RUTA['/configuracion/entidad'] },
       },
+      // Catálogos de la Fase 1: dependencias, contactos y sedes (T11).
+      {
+        path: 'configuracion/catalogos/dependencias',
+        name: 'panel.catalogos.dependencias',
+        component: () => import('@/views/admin/CatalogosView.vue'),
+        props: { recurso: 'dependencias' },
+        meta: { requiereSesion: true, titulo: 'Dependencias', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/dependencias'] },
+      },
+      {
+        path: 'configuracion/catalogos/contactos',
+        name: 'panel.catalogos.contactos',
+        component: () => import('@/views/admin/CatalogosView.vue'),
+        props: { recurso: 'contactos' },
+        meta: { requiereSesion: true, titulo: 'Contactos', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/contactos'] },
+      },
+      {
+        path: 'configuracion/catalogos/sedes',
+        name: 'panel.catalogos.sedes',
+        component: () => import('@/views/admin/CatalogosView.vue'),
+        props: { recurso: 'sedes' },
+        meta: { requiereSesion: true, titulo: 'Sedes', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/sedes'] },
+      },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {
         path: 'configuracion/politicas',

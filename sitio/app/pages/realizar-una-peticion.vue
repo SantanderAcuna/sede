@@ -253,7 +253,18 @@ const CANALES_DE_RESPUESTA: readonly { valor: string; etiqueta: string }[] = [
  * documentada, y el día que la Entidad entregue su catálogo se amplía esta lista
  * y nada más: el desplegable se construye a partir de ella.
  */
-const DEPENDENCIAS: readonly string[] = ['Despacho del Alcalde']
+const api = useClienteApi()
+const { data: dependenciasPublicas } = await useAsyncData('dependencias-publicas', () =>
+  api.leer<{ data?: Array<{ nombre: string }> }>('/dependencias'),
+)
+/**
+ * Catálogo de dependencias desde la API (`GET /dependencias`), no escrito en el código.
+ * Si la API no responde, el desplegable queda vacío y el formulario lo declara: no se
+ * inventa una dependencia que la Entidad no haya publicado.
+ */
+const DEPENDENCIAS = computed<readonly string[]>(() =>
+  (dependenciasPublicas.value?.data ?? []).map((dependencia) => dependencia.nombre),
+)
 
 const MINIMO_DE_DESCRIPCION = 10
 

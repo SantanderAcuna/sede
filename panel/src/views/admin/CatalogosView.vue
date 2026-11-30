@@ -10,9 +10,9 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import * as apiContactos from '@/api/contactos'
 import * as apiDependencias from '@/api/dependencias'
 import * as apiSedes from '@/api/sedes'
-import type { ContactoInput, ContactoPanelItem } from '@/api/contactos'
-import type { DependenciaInput, DependenciaPanelItem } from '@/api/dependencias'
-import type { SedeInput, SedePanelItem } from '@/api/sedes'
+import type { ContactoInput } from '@/api/contactos'
+import type { DependenciaInput } from '@/api/dependencias'
+import type { SedeInput } from '@/api/sedes'
 import { CAMPOS, cuerpoDesde, validar, type CampoCatalogo, type RecursoCatalogo } from './catalogos-logica'
 
 const props = defineProps<{ recurso: RecursoCatalogo }>()

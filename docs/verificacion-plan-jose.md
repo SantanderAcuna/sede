@@ -74,7 +74,7 @@ el resultado; «Leído» que se comprobó en el código sin ejecutarlo.
   Lo mismo con la `etiqueta` de un menú (volvió a «Inicio»). El mismo ensayo con una política **no** perdió la edición,
   y los conteos no cambiaron (8 menús, 5 políticas): no hay duplicados.
 - Contradice lo que el propio código afirma: el comentario de `despliegue-remoto.sh` anterior a la línea 606 dice que
-  los cuatro sembradores que corren en cada despliegue no pisan «lo que haya corregido una persona». Solo es cierto
+  los sembradores que corren en cada despliegue (el comentario dice cuatro y `SedeSeeder` llama a seis) no pisan «lo que haya corregido una persona». Solo es cierto
   para trámites, políticas y super-admin.
 - Efecto en la Fase 1: la pantalla de Entidad que ya existe y la nueva perderían sus cambios en el siguiente
   despliegue. Con `confirmado_en` (plan `§5`) sería peor: un dato ratificado volvería a no estar ratificado.
@@ -125,7 +125,7 @@ el resultado; «Leído» que se comprobó en el código sin ejecutarlo.
 ### B6. Datos institucionales que la guardia no detecta — Media — Leído
 
 - La guardia busca: correo `@santamarta.gov.co`, teléfono `(+57) …`, dirección (`Calle|Carrera|…`), código postal
-  `4700xx`, `NIT …` y arreglos `DEPENDENCIAS` (`sitio/tests/ayudas/datos-institucionales.ts:38-63`). Solo recorre el sitio.
+  `4700xx`, `NIT …` y arreglos `DEPENDENCIAS`. **No detecta `018000 955 532`**, porque el patrón de teléfono exige `(+57)` (`sitio/tests/ayudas/datos-institucionales.ts:38-63`). Solo recorre el sitio.
 - Quedan fuera y están en el código: el nombre de la Entidad escrito en los metadatos de los documentos de políticas
   (`backend/app/Services/Politicas/PoliticaDocumentos.php:38,74,150`), la lista `DOMINIOS_CONFIANZA`
   (`sitio/app/composables/useAvisoSalida.ts:24`), las URL de redes (`sitio/app/config/redes-sociales.ts:83`), el NIT en

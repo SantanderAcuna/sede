@@ -8,16 +8,21 @@ use App\Models\Entidad;
 use Illuminate\Database\Seeder;
 
 /**
- *Seeder para los datos institucionales de la Alcaldía Distrital de Santa Marta.
+ * Carga inicial de los datos institucionales de la Alcaldía Distrital de Santa Marta.
+ *
+ * El despliegue corre este sembrador en cada despliegue, a través de `SedeSeeder`. La Entidad se edita
+ * desde el panel, así que aquí solo se crea si no existe: si se sobrescribiera, cada despliegue borraría
+ * lo que la Entidad corrigió. Por la misma razón, cambiar un valor en este archivo no corrige un entorno
+ * que ya tiene la Entidad: ese cambio se hace desde el panel o con una migración de datos.
  */
 final class EntidadSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Crea la Entidad raíz (id 1) con los valores de partida, solo si todavía no existe.
      */
     public function run(): void
     {
-        Entidad::updateOrCreate(
+        Entidad::query()->firstOrCreate(
             ['id' => 1],
             [
                 'nombre' => 'Alcaldía Distrital de Santa Marta',

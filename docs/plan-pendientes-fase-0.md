@@ -148,7 +148,10 @@ disparador de delegación van en su PR.
       con su propia incidencia `alerta-nginx` (`CanalDeAviso` separa las de Redis y nginx) y su estado en disco.
       Detalle y contrapartidas en el archivo 0010. 22 pruebas en `VigilarNginxTest`; `prueba-cache-nginx.sh`
       comprueba con nginx real que la copia vieja queda en `stale.log` (en CI: en local el puerto 443 lo ocupa la
-      pila). Pendiente: la comprobación en vivo en staging.
+      pila). Comprobado en vivo en staging (2026-11-29): con los registros vacíos, `monitoreo:nginx` dio «sin
+      novedades» (salida 0); tras añadir una línea `[crit]` a `crit.log` detectó 1 línea nueva (salida 1) y abrió la
+      incidencia 773 (`alerta-nginx`, asignada al dueño, texto genérico). Queda sin probar en vivo la racha de
+      copias `STALE`.
   - **José:** crea el token de grano fino (Issues: lectura y escritura, solo este repositorio) y lo instala con
     `publicar-entorno.sh`. La comprobación en vivo va después.
 

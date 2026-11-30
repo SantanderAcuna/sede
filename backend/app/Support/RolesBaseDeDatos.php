@@ -72,6 +72,32 @@ final class RolesBaseDeDatos
         ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO sede_lectura;
         SQL);
 
+        // Esquemas de la arquitectura D-10 (`ent`, `ref`, y los que lleguen): los roles de la
+        // aplicación necesitan USAGE y DML. Se descubre el catálogo, así que un esquema nuevo
+        // queda cubierto en el siguiente despliegue sin tocar este código.
+        $bd->unprepared(<<<'SQL'
+        DO $$
+        DECLARE
+            esquema text;
+        BEGIN
+            FOR esquema IN
+                SELECT nspname FROM pg_namespace
+                WHERE nspname NOT IN ('public', 'pg_catalog', 'information_schema')
+                  AND nspname NOT LIKE 'pg\_%'
+            LOOP
+                EXECUTE format('GRANT USAGE ON SCHEMA %I TO sede_app, sede_lectura', esquema);
+                EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO sede_app', esquema);
+                EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO sede_app', esquema);
+                EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO sede_lectura', esquema);
+                EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA %I TO sede_lectura', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sede_app', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO sede_app', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO sede_lectura', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON SEQUENCES TO sede_lectura', esquema);
+            END LOOP;
+        END $$;
+        SQL);
+
         // La bitácora es de solo inserción (0D, D6). Va AQUÍ y no en una migración porque el
         // `GRANT … ON ALL TABLES` de arriba corre en cada despliegue y la volvería a abrir.
         $bd->unprepared(<<<'SQL'

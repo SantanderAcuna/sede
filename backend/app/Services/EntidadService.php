@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Services\EntidadServiceInterface;
 use App\Http\Resources\EntidadResource;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -19,7 +20,7 @@ final class EntidadService implements EntidadServiceInterface
     ) {}
 
     /**
-     * @throws \RuntimeException si no hay entidad configurada
+     * @throws ModelNotFoundException si no hay entidad configurada
      */
     public function obtenerEntidad(): EntidadResource
     {
@@ -28,7 +29,7 @@ final class EntidadService implements EntidadServiceInterface
         if ($entidad === null) {
             Log::warning('No se encontró entidad configurada en la base de datos');
 
-            throw new \RuntimeException('No se encontró la entidad configurada.');
+            throw new ModelNotFoundException('No se encontró la entidad configurada.');
         }
 
         return new EntidadResource($entidad);
@@ -37,7 +38,7 @@ final class EntidadService implements EntidadServiceInterface
     /**
      * @param  array<string, mixed>  $datos  Datos ya validados por ActualizarEntidadRequest
      *
-     * @throws \RuntimeException si no hay entidad configurada
+     * @throws ModelNotFoundException si no hay entidad configurada
      */
     public function actualizar(array $datos): EntidadResource
     {

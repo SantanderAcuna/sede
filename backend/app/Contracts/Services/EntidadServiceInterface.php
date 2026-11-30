@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Services;
 
 use App\Http\Resources\EntidadResource;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Contrato para el servicio de Entidad.
@@ -14,7 +15,7 @@ interface EntidadServiceInterface
     /**
      * Obtiene los datos de la entidad para mostrar en el sitio.
      *
-     * @throws \RuntimeException si no hay entidad configurada
+     * @throws ModelNotFoundException si no hay entidad configurada
      */
     public function obtenerEntidad(): EntidadResource;
 
@@ -23,7 +24,7 @@ interface EntidadServiceInterface
      *
      * @param  array<string, mixed>  $datos  Datos validados por ActualizarEntidadRequest
      *
-     * @throws \RuntimeException si no hay entidad configurada
+     * @throws ModelNotFoundException si no hay entidad configurada
      */
     public function actualizar(array $datos): EntidadResource;
 }

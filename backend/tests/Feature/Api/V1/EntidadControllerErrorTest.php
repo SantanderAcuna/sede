@@ -9,6 +9,7 @@ use App\Models\Entidad;
 use App\Models\User;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\SuperAdminSeeder;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Mockery;
 use Tests\TestCase;
@@ -16,7 +17,9 @@ use Tests\TestCase;
 /**
  * Casos de error del controlador de Entidad.
  *
- * Usa mock del servicio para forzar los paths de error en el controlador.
+ * Usa mock del servicio para forzar los paths de error en el controlador. El servicio señala «no hay
+ * entidad» con `ModelNotFoundException` (404); cualquier otra excepción, incluida una `RuntimeException`
+ * como `QueryException`, es un 500.
  */
 final class EntidadControllerErrorTest extends TestCase
 {
@@ -45,11 +48,11 @@ final class EntidadControllerErrorTest extends TestCase
         parent::tearDown();
     }
 
-    public function test_mostrar_devuelve_404_cuando_servicio_lanza_runtime_exception(): void
+    public function test_mostrar_devuelve_404_cuando_el_servicio_no_encuentra_la_entidad(): void
     {
         $mock = Mockery::mock(EntidadServiceInterface::class);
         $mock->shouldReceive('obtenerEntidad')
-            ->andThrow(new \RuntimeException('No se encontró la entidad.'));
+            ->andThrow(new ModelNotFoundException('No se encontró la entidad.'));
 
         $this->app->instance(EntidadServiceInterface::class, $mock);
 
@@ -73,11 +76,11 @@ final class EntidadControllerErrorTest extends TestCase
             ->assertJsonPath('success', false);
     }
 
-    public function test_actualizar_devuelve_404_cuando_servicio_lanza_runtime_exception(): void
+    public function test_actualizar_devuelve_404_cuando_el_servicio_no_encuentra_la_entidad(): void
     {
         $mock = Mockery::mock(EntidadServiceInterface::class);
         $mock->shouldReceive('actualizar')
-            ->andThrow(new \RuntimeException('No se encontró la entidad.'));
+            ->andThrow(new ModelNotFoundException('No se encontró la entidad.'));
 
         $this->app->instance(EntidadServiceInterface::class, $mock);
 

@@ -10,6 +10,7 @@ use App\Http\Requests\ActualizarEntidadRequest;
 use App\Models\Entidad;
 use App\Support\Acceso\Huella;
 use App\Support\Api\ApiResponse;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -48,7 +49,7 @@ final class EntidadController extends Controller
             $entidadResource = $this->entidadService->obtenerEntidad();
 
             return ApiResponse::objeto($entidadResource);
-        } catch (\RuntimeException $e) {
+        } catch (ModelNotFoundException $e) {
             return ApiResponse::notFound($e->getMessage());
         } catch (\Throwable $e) {
             Log::error('Error al obtener entidad', [
@@ -83,7 +84,7 @@ final class EntidadController extends Controller
             });
 
             return ApiResponse::ok($entidadResource, 'Entidad actualizada correctamente.');
-        } catch (\RuntimeException $e) {
+        } catch (ModelNotFoundException $e) {
             return ApiResponse::notFound($e->getMessage());
         } catch (\Throwable $e) {
             Log::error('Error al actualizar entidad', [

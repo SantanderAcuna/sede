@@ -6,6 +6,7 @@ namespace App\Repositories\Eloquent;
 
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Models\Entidad;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Implementación Eloquent del repositorio de Entidad.
@@ -25,14 +26,14 @@ final class EntidadRepository implements EntidadRepositoryInterface
      *
      * @param  array<string, mixed>  $datos
      *
-     * @throws \RuntimeException si no existe la entidad
+     * @throws ModelNotFoundException si no existe la entidad
      */
     public function update(array $datos): Entidad
     {
         $entidad = Entidad::first();
 
         if ($entidad === null) {
-            throw new \RuntimeException('No existe la entidad configurada.');
+            throw new ModelNotFoundException('No existe la entidad configurada.');
         }
 
         $entidad->update($datos);

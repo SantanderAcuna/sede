@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Contracts\Repositories;
 
 use App\Models\Entidad;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 
 /**
  * Contrato para el repositorio de Entidad.
@@ -23,7 +24,7 @@ interface EntidadRepositoryInterface
      *
      * @param  array<string, mixed>  $datos
      *
-     * @throws \RuntimeException si no existe la entidad
+     * @throws ModelNotFoundException si no existe la entidad
      */
     public function update(array $datos): Entidad;
 }

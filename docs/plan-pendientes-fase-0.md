@@ -153,7 +153,7 @@ disparador de delegación van en su PR.
       incidencia 773 (`alerta-nginx`, asignada al dueño, texto genérico). Queda sin probar en vivo la racha de
       copias `STALE`.
   - **José:** crea el token de grano fino (Issues: lectura y escritura, solo este repositorio) y lo instala con
-    `publicar-entorno.sh`. La comprobación en vivo va después.
+    `publicar-entorno.sh`. La comprobación en vivo ya se hizo (ver T6b).
 
 ## Acciones de José (no son código)
 

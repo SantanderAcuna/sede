@@ -32,8 +32,11 @@
 - D-12: solo staging; producción aplazada.
 - P-055 y P-091: excepción/override aprobados y documentados.
 - Retiro físico de las columnas JSON: diferido a F4/F7 (datos ya consolidados).
-- Verificación en staging: **en curso**; el acta se firma cuando el despliegue de `staging`
-  termine y la comprobación en línea quede registrada.
+- **Verificación en staging (2026-11-30, despliegue `46533941050`)**: «Desplegar en pruebas» en
+  verde (1m20s). Comprobación en línea: `/api/v1/entidad`, `/dependencias`, `/sedes` y
+  `/contactos` responden 200 con datos reales (5 contactos, 1 sede, 13 dependencias); las páginas
+  `/atencion`, `/accesibilidad` y `/realizar-una-peticion` responden 200 y muestran esos datos
+  (dirección, teléfonos, NIT, correo y dependencias).
 
 ## 4. Retroceso
 

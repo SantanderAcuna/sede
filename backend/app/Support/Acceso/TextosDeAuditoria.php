@@ -53,6 +53,10 @@ final class TextosDeAuditoria
         'tramite_actualizado' => 'Cambió un trámite',
         'tramite_eliminado' => 'Eliminó un trámite',
         'entidad_actualizada' => 'Cambió los datos de la entidad',
+        // Catálogos de la Fase 1
+        'creado' => 'Creó un registro del catálogo',
+        'actualizado' => 'Cambió un registro del catálogo',
+        'retirado' => 'Retiró un registro del catálogo',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',
@@ -69,6 +73,9 @@ final class TextosDeAuditoria
         'usuarios' => 'Usuarios',
         'roles' => 'Roles',
         'archivos' => 'Archivos',
+        'dependencias' => 'Dependencias',
+        'contactos' => 'Contactos',
+        'sedes' => 'Sedes',
         'contenido' => 'Imágenes del contenido',
         'session' => 'Sesión',
     ];

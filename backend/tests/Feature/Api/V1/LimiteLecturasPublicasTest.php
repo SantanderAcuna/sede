@@ -36,6 +36,9 @@ final class LimiteLecturasPublicasTest extends TestCase
         'v1.tramites.mostrar',
         'v1.noticias.index',
         'v1.noticias.mostrar',
+        'v1.dependencias.index',
+        'v1.sedes.index',
+        'v1.contactos.index',
     ];
 
     public function test_el_valor_por_defecto_es_300_por_minuto(): void

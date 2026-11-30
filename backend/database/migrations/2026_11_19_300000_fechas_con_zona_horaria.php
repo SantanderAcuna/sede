@@ -69,6 +69,9 @@ return new class extends Migration
                         }
                     }
                 }
+                if ($tabla === 'dependencias' && Schema::hasTable('ent.dependencia')) {
+                    $tabla = 'ent.dependencia';
+                }
                 if (! Schema::hasTable($tabla)) {
                     continue;
                 }

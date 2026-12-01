@@ -101,6 +101,7 @@ const grupos: GrupoNavegacion[] = [
       { label: 'Políticas del sitio', ruta: '/configuracion/politicas', icono: 'file-contract' },
       { label: 'Servidores públicos', ruta: '/configuracion/servidores', icono: 'users' },
       { label: 'Escalas salariales', ruta: '/configuracion/escalas', icono: 'money-bill' },
+      { label: 'Hojas de vida', ruta: '/configuracion/hojas-vida', icono: 'id-card-clip' },
       { label: 'Configuración', ruta: '/configuracion', icono: 'gear' },
     ],
   },

@@ -93,6 +93,7 @@ const grupos: GrupoNavegacion[] = [
       { label: 'Reportes', ruta: '/reportes', icono: 'chart-line' },
       { label: 'Motor de asignación', ruta: '/asignacion', icono: 'sliders' },
       { label: 'Entidad', ruta: '/configuracion/entidad', icono: 'building' },
+      { label: 'Entidades adscritas', ruta: '/configuracion/entidad/entes', icono: 'building-columns' },
       { label: 'Dependencias', ruta: '/configuracion/catalogos/dependencias', icono: 'sitemap' },
       { label: 'Contactos', ruta: '/configuracion/catalogos/contactos', icono: 'address-book' },
       { label: 'Sedes', ruta: '/configuracion/catalogos/sedes', icono: 'location-dot' },

@@ -91,15 +91,37 @@ final class CatalogoAdminRepository implements CatalogoAdminRepositoryInterface
     /** @param array<string, mixed> $datos */
     public function crearSede(array $datos): Sede
     {
-        return Sede::create($datos);
+        $horarios = $this->extraerHorarios($datos);
+        $sede = Sede::create($datos);
+        $sede->horarios()->createMany($horarios);
+
+        return $sede->load(['horarios', 'departamento', 'municipio']);
     }
 
     /** @param array<string, mixed> $datos */
     public function actualizarSede(Sede $sede, array $datos): Sede
     {
+        $horarios = $this->extraerHorarios($datos);
         $sede->update($datos);
 
-        return $sede->fresh() ?? $sede;
+        $sede->horarios()->delete();
+        $sede->horarios()->createMany($horarios);
+
+        return $sede->fresh()?->load(['horarios', 'departamento', 'municipio']) ?? $sede;
+    }
+
+    /**
+     * Separa las franjas del cuerpo de la sede; si no vienen, no se tocan.
+     *
+     * @param  array<string, mixed>  $datos
+     * @return list<array<string, mixed>>
+     */
+    private function extraerHorarios(array &$datos): array
+    {
+        $horarios = $datos['horarios'] ?? [];
+        unset($datos['horarios']);
+
+        return is_array($horarios) ? array_values($horarios) : [];
     }
 
     public function retirarSede(Sede $sede, ?string $motivo): Sede

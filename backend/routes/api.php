@@ -17,8 +17,10 @@ use App\Http\Controllers\Api\V1\NoticiaController;
 use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
+use App\Http\Controllers\Api\V1\PanelEntidadController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
+use App\Http\Controllers\Api\V1\PanelReferenciasController;
 use App\Http\Controllers\Api\V1\PanelRolController;
 use App\Http\Controllers\Api\V1\PanelSedeController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
@@ -199,6 +201,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('entidad.actualizar')->middleware('can:entidad.editar');
             Route::delete('/entidad', [EntidadController::class, 'retirar'])
                 ->name('entidad.retirar')->middleware('can:entidad.editar');
+
+            // Entidades: la raíz y los entes adscritos (jerarquía de dos niveles).
+            Route::get('/entidades', [PanelEntidadController::class, 'index'])
+                ->name('entidades.index')->middleware('can:entidad.ver');
+            Route::post('/entidades', [PanelEntidadController::class, 'store'])
+                ->name('entidades.store')->middleware('can:entidad.crear');
+            Route::patch('/entidades/{entidad:id}', [PanelEntidadController::class, 'update'])
+                ->name('entidades.update')->middleware('can:entidad.editar');
+            Route::delete('/entidades/{entidad:id}', [PanelEntidadController::class, 'destroy'])
+                ->name('entidades.destroy')->middleware('can:entidad.editar');
+
+            // Referencias para los selectores de los formularios (solo sesión del panel).
+            Route::get('/catalogos/referencias', [PanelReferenciasController::class, 'index'])
+                ->name('catalogos.referencias');
 
             // Catálogos de la Fase 1 — dependencias, contactos y sedes.
             Route::get('/catalogos/dependencias', [PanelDependenciaController::class, 'index'])

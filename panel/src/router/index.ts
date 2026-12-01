@@ -93,6 +93,12 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/EntidadView.vue'),
         meta: { requiereSesion: true, titulo: 'Entidad', permiso: PERMISO_POR_RUTA['/configuracion/entidad'] },
       },
+      {
+        path: 'configuracion/entidad/entes',
+        name: 'panel.entidades',
+        component: () => import('@/views/admin/EntidadesView.vue'),
+        meta: { requiereSesion: true, titulo: 'Entidades', permiso: PERMISO_POR_RUTA['/configuracion/entidad/entes'] },
+      },
       // Catálogos de la Fase 1: dependencias, contactos y sedes (T11).
       {
         path: 'configuracion/catalogos/dependencias',

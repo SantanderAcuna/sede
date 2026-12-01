@@ -27,6 +27,11 @@ final class DependenciaResource extends JsonResource
             'padre_id' => $this->dependencia_padre_id,
             'correo' => $this->correo,
             'extension' => $this->extension,
+            'entidad_id' => $this->entidad_id,
+            'funciones' => $this->funciones,
+            'responsable_nombre' => $this->responsable_nombre,
+            'responsable_cargo' => $this->responsable_cargo,
+            'orden' => (int) $this->orden,
         ];
     }
 }

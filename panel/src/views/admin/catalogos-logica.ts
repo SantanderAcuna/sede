@@ -1,38 +1,60 @@
 /**
- * Lógica pura de las pantallas de catálogos (T11, Fase 1).
+ * Lógica pura de las pantallas de catálogos (Fase 1).
  *
- * Los tres recursos comparten formulario genérico: cada campo declara su tipo y
- * si es obligatorio, y la validación devuelve los problemas por campo antes de
- * enviar. Así el panel no repite tres formularios casi iguales.
+ * Cada campo declara su tipo y, si es una lista, la fuente de sus opciones. El
+ * panel no teclea ids: los elige de los catálogos que entrega el servidor
+ * (`/panel/catalogos/referencias`). Las dependencias hijas se filtran por la
+ * entidad elegida y los municipios por el departamento; así no se pueden
+ * combinar datos de entidades o territorios distintos.
  */
 export type RecursoCatalogo = 'dependencias' | 'contactos' | 'sedes'
+
+/** De dónde salen las opciones de un campo de selección. */
+export type FuenteOpciones =
+  | 'entidades'
+  | 'dependencias'
+  | 'tiposContacto'
+  | 'sedes'
+  | 'departamentos'
+  | 'municipios'
 
 export interface CampoCatalogo {
   clave: string
   etiqueta: string
-  tipo: 'texto' | 'numero' | 'correo' | 'booleano' | 'seleccion'
+  tipo: 'texto' | 'numero' | 'correo' | 'booleano' | 'seleccion' | 'area'
   obligatorio: boolean
+  fuente?: FuenteOpciones
   ayuda?: string
 }
 
 export const CAMPOS: Record<RecursoCatalogo, CampoCatalogo[]> = {
   dependencias: [
+    { clave: 'entidad_id', etiqueta: 'Entidad', tipo: 'seleccion', obligatorio: true, fuente: 'entidades' },
+    { clave: 'dependencia_padre_id', etiqueta: 'Dependencia padre', tipo: 'seleccion', obligatorio: false, fuente: 'dependencias', ayuda: 'Opcional: déjelo vacío para una dependencia de primer nivel.' },
     { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto', obligatorio: true },
     { clave: 'codigo', etiqueta: 'Código', tipo: 'texto', obligatorio: false },
     { clave: 'nivel_jerarquia', etiqueta: 'Nivel jerárquico (1-5)', tipo: 'numero', obligatorio: true },
     { clave: 'orden', etiqueta: 'Orden', tipo: 'numero', obligatorio: true },
     { clave: 'correo', etiqueta: 'Correo', tipo: 'correo', obligatorio: false },
     { clave: 'extension', etiqueta: 'Extensión', tipo: 'texto', obligatorio: false },
+    { clave: 'funciones', etiqueta: 'Funciones', tipo: 'area', obligatorio: false },
+    { clave: 'responsable_nombre', etiqueta: 'Responsable', tipo: 'texto', obligatorio: false },
+    { clave: 'responsable_cargo', etiqueta: 'Cargo del responsable', tipo: 'texto', obligatorio: false },
   ],
   contactos: [
+    { clave: 'tipo_contacto_id', etiqueta: 'Tipo de contacto', tipo: 'seleccion', obligatorio: true, fuente: 'tiposContacto' },
     { clave: 'valor', etiqueta: 'Valor (teléfono o correo)', tipo: 'texto', obligatorio: true },
-    { clave: 'tipo_contacto_id', etiqueta: 'Tipo de contacto (id)', tipo: 'numero', obligatorio: true },
     { clave: 'canal', etiqueta: 'Canal', tipo: 'texto', obligatorio: false },
     { clave: 'prefijo_pais', etiqueta: 'Prefijo del país', tipo: 'texto', obligatorio: false },
+    { clave: 'sede_id', etiqueta: 'Sede', tipo: 'seleccion', obligatorio: false, fuente: 'sedes' },
+    { clave: 'dependencia_id', etiqueta: 'Dependencia', tipo: 'seleccion', obligatorio: false, fuente: 'dependencias' },
   ],
   sedes: [
+    { clave: 'entidad_id', etiqueta: 'Entidad', tipo: 'seleccion', obligatorio: true, fuente: 'entidades' },
     { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto', obligatorio: false },
     { clave: 'direccion', etiqueta: 'Dirección', tipo: 'texto', obligatorio: true },
+    { clave: 'departamento_id', etiqueta: 'Departamento', tipo: 'seleccion', obligatorio: false, fuente: 'departamentos' },
+    { clave: 'municipio_id', etiqueta: 'Municipio', tipo: 'seleccion', obligatorio: false, fuente: 'municipios' },
     { clave: 'telefono', etiqueta: 'Teléfono', tipo: 'texto', obligatorio: false },
     { clave: 'correo', etiqueta: 'Correo', tipo: 'correo', obligatorio: false },
     { clave: 'codigo_postal', etiqueta: 'Código postal', tipo: 'texto', obligatorio: false },
@@ -40,16 +62,34 @@ export const CAMPOS: Record<RecursoCatalogo, CampoCatalogo[]> = {
   ],
 }
 
+/** Una fila del editor de horarios de una sede. */
+export interface HorarioFormulario {
+  dia_semana: string
+  hora_inicio: string
+  hora_fin: string
+}
+
+export const DIAS = [
+  { id: 1, nombre: 'Lunes' },
+  { id: 2, nombre: 'Martes' },
+  { id: 3, nombre: 'Miércoles' },
+  { id: 4, nombre: 'Jueves' },
+  { id: 5, nombre: 'Viernes' },
+  { id: 6, nombre: 'Sábado' },
+  { id: 7, nombre: 'Domingo' },
+]
+
 export interface ProblemaCatalogo {
   campo: string
   mensaje: string
 }
 
-/**
- * Valida los campos declarados antes de enviar. No sustituye al servidor: la
- * API vuelve a validar y devuelve sus propios errores por campo.
- */
-export function validar(recurso: RecursoCatalogo, datos: Record<string, unknown>): ProblemaCatalogo[] {
+/** Valida los campos declarados antes de enviar; el servidor vuelve a validar. */
+export function validar(
+  recurso: RecursoCatalogo,
+  datos: Record<string, string | boolean>,
+  horarios: HorarioFormulario[] = [],
+): ProblemaCatalogo[] {
   const problemas: ProblemaCatalogo[] = []
 
   for (const campo of CAMPOS[recurso]) {
@@ -61,8 +101,7 @@ export function validar(recurso: RecursoCatalogo, datos: Record<string, unknown>
     }
 
     if (campo.tipo === 'numero' && valor !== '' && valor !== null && valor !== undefined) {
-      const numero = Number(valor)
-      if (!Number.isInteger(numero)) {
+      if (!Number.isInteger(Number(valor))) {
         problemas.push({ campo: campo.clave, mensaje: `${campo.etiqueta} debe ser un número entero.` })
       }
     }
@@ -72,21 +111,59 @@ export function validar(recurso: RecursoCatalogo, datos: Record<string, unknown>
     }
   }
 
+  if (recurso === 'sedes') {
+    horarios.forEach((horario, indice) => {
+      if (!horario.dia_semana || !horario.hora_inicio || !horario.hora_fin) {
+        problemas.push({ campo: `horarios.${indice}`, mensaje: 'Cada franja necesita día, hora de inicio y hora de fin.' })
+      }
+    })
+  }
+
   return problemas
 }
 
-/** Convierte el formulario (todo texto) al cuerpo que espera la API. */
-export function cuerpoDesde(recurso: RecursoCatalogo, datos: Record<string, string | boolean>): Record<string, unknown> {
+/** Convierte el formulario (texto) al cuerpo que espera la API. */
+export function cuerpoDesde(
+  recurso: RecursoCatalogo,
+  datos: Record<string, string | boolean>,
+  horarios: HorarioFormulario[] = [],
+): Record<string, unknown> {
   const cuerpo: Record<string, unknown> = {}
   for (const campo of CAMPOS[recurso]) {
     const valor = datos[campo.clave]
-    if (campo.tipo === 'numero') {
-      cuerpo[campo.clave] = valor === '' || valor === undefined ? null : Number(valor)
+    if (campo.tipo === 'numero' || campo.tipo === 'seleccion') {
+      cuerpo[campo.clave] = valor === '' || valor === undefined || valor === null ? null : Number(valor)
     } else if (campo.tipo === 'booleano') {
       cuerpo[campo.clave] = Boolean(valor)
     } else {
       cuerpo[campo.clave] = valor === '' || valor === undefined ? null : valor
     }
   }
+  if (recurso === 'sedes') {
+    cuerpo.horarios = horarios
+      .filter((h) => h.dia_semana && h.hora_inicio && h.hora_fin)
+      .map((h) => ({ dia_semana: Number(h.dia_semana), hora_inicio: h.hora_inicio, hora_fin: h.hora_fin }))
+  }
   return cuerpo
+}
+
+/**
+ * Filtra las opciones que dependen de otro campo: las dependencias hijas por la
+ * entidad elegida y los municipios por el departamento.
+ */
+export function opcionesDependientes<T extends { id: number }>(
+  fuente: FuenteOpciones,
+  opciones: { entidades: T[]; dependencias: (T & { entidad_id: number | null })[]; municipios: (T & { departamento_id: number })[]; departamentos: T[]; tiposContacto: T[]; sedes: T[] },
+  datos: Record<string, string | boolean>,
+  clave: string,
+): T[] {
+  if (fuente === 'dependencias' && clave === 'dependencia_padre_id') {
+    const entidad = Number(datos.entidad_id)
+    return entidad ? (opciones.dependencias.filter((d) => d.entidad_id === entidad) as unknown as T[]) : (opciones.dependencias as unknown as T[])
+  }
+  if (fuente === 'municipios' && clave === 'municipio_id') {
+    const departamento = Number(datos.departamento_id)
+    return departamento ? (opciones.municipios.filter((m) => m.departamento_id === departamento) as unknown as T[]) : (opciones.municipios as unknown as T[])
+  }
+  return opciones[fuente] as T[]
 }

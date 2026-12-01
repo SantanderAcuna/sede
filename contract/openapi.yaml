@@ -3335,6 +3335,150 @@ paths:
           $ref: '#/components/responses/DemasiadasSolicitudes'
 
 
+  /panel/entidades:
+    get:
+      tags: [Panel · Entidades]
+      operationId: panelListarEntidades
+      summary: Entidades (raíz y entes adscritos)
+      description: Requiere el permiso `entidad.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EntidadPanelCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Entidades]
+      operationId: panelCrearEntidad
+      summary: Crear una entidad hija (ente adscrito)
+      description: Requiere el permiso `entidad.crear`. La raíz es única; la jerarquía es de dos niveles.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntidadPanelInput'
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EntidadPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/entidades/{entidad}:
+    patch:
+      tags: [Panel · Entidades]
+      operationId: panelActualizarEntidad
+      summary: Actualizar una entidad
+      description: Requiere el permiso `entidad.editar`. Se usa PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: entidad
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EntidadPanelInput'
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EntidadPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Entidades]
+      operationId: panelRetirarEntidadAdscrita
+      summary: Retirar lógicamente una entidad
+      description: Requiere el permiso `entidad.editar`. No borra la fila.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: entidad
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Retirada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EntidadPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
+  /panel/catalogos/referencias:
+    get:
+      tags: [Panel · Catálogos]
+      operationId: panelReferenciasCatalogos
+      summary: Catálogos para los selectores del panel
+      description: Requiere sesión del panel. Devuelve entidades, dependencias, tipos de contacto, sedes, departamentos y municipios.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      responses:
+        '200':
+          description: Referencias
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ReferenciasPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+
   /panel/catalogos/dependencias:
     get:
       tags: [Panel · Dependencias]
@@ -5290,6 +5434,95 @@ components:
         campo: { type: string, maxLength: 60 }
         regla: { type: string, maxLength: 500 }
 
+    EntidadPanelItem:
+      type: object
+      required: [id, uuid, nombre]
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        nombre: { type: string, maxLength: 160 }
+        sigla: { type: [string, 'null'], maxLength: 40 }
+        nit: { type: [string, 'null'], maxLength: 40 }
+        entidad_padre_id: { type: [integer, 'null'] }
+        mision: { type: [string, 'null'] }
+        vision: { type: [string, 'null'] }
+        retirado_en: { type: [string, 'null'], format: date-time }
+
+    EntidadPanelInput:
+      type: object
+      required: [nombre]
+      properties:
+        nombre: { type: string, maxLength: 160 }
+        sigla: { type: [string, 'null'], maxLength: 40 }
+        nit: { type: [string, 'null'], maxLength: 40 }
+        mision: { type: [string, 'null'] }
+        vision: { type: [string, 'null'] }
+        entidad_padre_id: { type: [integer, 'null'], description: 'Vacío solo para la raíz; la raíz es única.' }
+
+    EntidadPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/EntidadPanelItem' }
+
+    ReferenciasPanel:
+      type: object
+      required: [entidades, dependencias, tipos_contacto, sedes, departamentos, municipios]
+      properties:
+        entidades:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              nombre: { type: string }
+              entidad_padre_id: { type: [integer, 'null'] }
+        dependencias:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              nombre: { type: string }
+              entidad_id: { type: [integer, 'null'] }
+              dependencia_padre_id: { type: [integer, 'null'] }
+              nivel_jerarquia: { type: integer }
+        tipos_contacto:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              codigo: { type: string }
+              nombre: { type: string }
+        sedes:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              nombre: { type: [string, 'null'] }
+        departamentos:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              codigo: { type: string }
+              nombre: { type: string }
+        municipios:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              codigo: { type: string }
+              nombre: { type: string }
+              departamento_id: { type: integer }
+
     DependenciaItem:
       type: object
       required: [id, uuid, nombre]
@@ -5302,6 +5535,11 @@ components:
         padre_id: { type: [integer, 'null'] }
         correo: { type: [string, 'null'], format: email }
         extension: { type: [string, 'null'], maxLength: 20 }
+        entidad_id: { type: [integer, 'null'] }
+        funciones: { type: [string, 'null'] }
+        responsable_nombre: { type: [string, 'null'] }
+        responsable_cargo: { type: [string, 'null'] }
+        orden: { type: integer }
 
     SedeItem:
       type: object
@@ -5416,6 +5654,9 @@ components:
         correo: { type: [string, 'null'], format: email }
         codigo_postal: { type: [string, 'null'], maxLength: 20 }
         es_principal: { type: boolean }
+        horarios:
+          type: array
+          items: { $ref: '#/components/schemas/HorarioAtencionItem' }
 
     MotivoRetiro:
       type: object

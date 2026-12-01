@@ -1,0 +1,70 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1;
+
+use App\Http\Controllers\Controller;
+use App\Models\Departamento;
+use App\Models\Dependencia;
+use App\Models\Entidad;
+use App\Models\Municipio;
+use App\Models\Sede;
+use App\Models\TipoContacto;
+use App\Support\Api\ApiResponse;
+use Illuminate\Http\JsonResponse;
+
+/**
+ * Los catálogos que alimentan los formularios del panel.
+ *
+ * Devuelve solo lo necesario para pintar selectores (id + etiqueta). No es una
+ * lectura pública: exige sesión del panel.
+ *
+ * @tags Panel · Catálogos
+ */
+final class PanelReferenciasController extends Controller
+{
+    /**
+     * @operationId panelReferenciasCatalogos
+     */
+    public function index(): JsonResponse
+    {
+        return ApiResponse::ok([
+            'entidades' => Entidad::query()
+                ->whereNull('retirado_en')
+                ->orderByRaw('entidad_padre_id NULLS FIRST')
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'entidad_padre_id'])
+                ->map(static fn (Entidad $e): array => [
+                    'id' => $e->id,
+                    'nombre' => $e->nombre,
+                    'entidad_padre_id' => $e->entidad_padre_id,
+                ])->all(),
+            'dependencias' => Dependencia::query()
+                ->whereNull('retirado_en')
+                ->orderBy('orden')
+                ->orderBy('nombre')
+                ->get(['id', 'nombre', 'entidad_id', 'dependencia_padre_id', 'nivel_jerarquia'])
+                ->map(static fn (Dependencia $d): array => [
+                    'id' => $d->id,
+                    'nombre' => $d->nombre,
+                    'entidad_id' => $d->entidad_id,
+                    'dependencia_padre_id' => $d->dependencia_padre_id,
+                    'nivel_jerarquia' => (int) $d->nivel_jerarquia,
+                ])->all(),
+            'tipos_contacto' => TipoContacto::query()
+                ->orderBy('orden')->orderBy('nombre')
+                ->get(['id', 'codigo', 'nombre'])->all(),
+            'sedes' => Sede::query()
+                ->whereNull('retirado_en')
+                ->orderBy('nombre')
+                ->get(['id', 'nombre'])->all(),
+            'departamentos' => Departamento::query()
+                ->orderBy('nombre')
+                ->get(['id', 'codigo', 'nombre'])->all(),
+            'municipios' => Municipio::query()
+                ->orderBy('nombre')
+                ->get(['id', 'codigo', 'nombre', 'departamento_id'])->all(),
+        ]);
+    }
+}

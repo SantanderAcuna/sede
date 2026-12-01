@@ -8,7 +8,7 @@ use App\Models\Entidad;
 use App\Models\User;
 
 /**
- * Datos institucionales: se pueden ver y editar; la entidad es un registro único y no se crea ni se elimina desde la API.
+ * Datos institucionales: se ven, se editan y se crean entes adscritos; la raíz es única y no se elimina físicamente.
  *
  * Cada acción es un permiso propio del módulo `entidad` (ver `CatalogoPermisos`).
  */
@@ -31,7 +31,7 @@ final class EntidadPolicy extends PoliticaDeModulo
 
     public function create(User $user): bool
     {
-        return false;
+        return $this->puede($user, 'crear');
     }
 
     public function update(User $user, Entidad $entidad): bool

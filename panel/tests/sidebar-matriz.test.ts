@@ -28,7 +28,8 @@ const SECCIONES_B = [
   '1. Información de la entidad', '2. Normativa', '3. Contratación',
   '4. Planeación, presupuesto e informes', '5. Trámites', '6. Participa',
   '7. Datos abiertos', '8. Grupos de interés', '9. Reporte de información',
-  '10. Información tributaria', 'Atención y Servicios a la Ciudadanía',
+  '10. Información tributaria', 'Anexo 3. Condiciones técnicas y de seguridad digital',
+  'Informes de solicitudes de acceso a información', 'Atención y Servicios a la Ciudadanía',
   'Noticias', 'Sistema y administración',
 ] as const
 

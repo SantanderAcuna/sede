@@ -137,8 +137,10 @@ sede/
 | Cambio | Estado | Ubicación |
 |---|---|---|
 | `f1-entidad-dependencias` | **archivado** 2026-12-01 | `docs/sdd/archive/2026-12-01-f1-entidad-dependencias/` |
-| `f2-roles-permisos-menus` | **planificación**: ficha en borrador, pendiente de aprobación | `docs/sdd/changes/f2-roles-permisos-menus/` |
+| `f2-roles-permisos-menus` | **archivado** 2026-12-01 | `docs/sdd/archive/2026-12-01-f2-roles-permisos-menus/` |
+| `f3-usuarios-servidores` | **ficha aprobada** 2026-12-01; D-22 incluye escalas; pendiente specs/design/tasks y ejecución | `docs/sdd/changes/f3-usuarios-servidores/` |
 | Especificación canónica F1 | vigente | `docs/sdd/specs/f1-entidad-dependencias.md` |
+| Especificación canónica F2 | vigente | `docs/sdd/specs/f2-roles-permisos-menus.md` |
 
 Los cambios nuevos se crean en `docs/sdd/changes/<nombre>/` y, al cerrarse, se archivan con
 prefijo de fecha en `docs/sdd/archive/`, sincronizando antes su delta de especificación en

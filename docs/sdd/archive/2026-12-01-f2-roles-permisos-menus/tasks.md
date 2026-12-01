@@ -14,4 +14,4 @@ Leyenda: `[ ]` abierta · `[x]` hecha. TDD en esquema, API y sitio.
 | T8 | Panel: lista y formulario de menús con componentes base | Vitest + type-check | [x] |
 | T9 | Sitio: cabecera, sitemap.xml y mapa del sitio desde la API con respaldo | Vitest/sitio + build | [x] |
 | T10 | Permisos, rutas y menú del panel | `permisos.test.ts`, `estructura-api.test.ts` | [x] |
-| T11 | Verificación completa local y staging | suites + capturas | [ ] |
+| T11 | Verificación completa local y staging | suites + capturas | [x] |

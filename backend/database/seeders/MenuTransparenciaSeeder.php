@@ -1,0 +1,85 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Database\Seeders;
+
+use App\Models\Menu;
+use App\Models\MenuUbicacion;
+use Illuminate\Database\Seeder;
+
+/**
+ * Índice de transparencia construido desde la matriz de trazabilidad normativa
+ * (`01_Matriz_Trazabilidad_Normativa.xlsx`, columnas B y C).
+ *
+ * La columna B son las secciones del menú de transparencia (información de la
+ * entidad, normativa, contratación, planeación, trámites, Participa, datos
+ * abiertos, grupos de interés, reporte, información tributaria) y la columna C
+ * sus elementos. Se siembran en la ubicación `lateral`, que alimentará el
+ * índice de la página de Transparencia; el menú principal conserva sus siete
+ * opciones normadas.
+ */
+final class MenuTransparenciaSeeder extends Seeder
+{
+    public function run(): void
+    {
+        $lateral = MenuUbicacion::query()->where('codigo', 'lateral')->value('id');
+        if ($lateral === null) {
+            return;
+        }
+
+        $datos = json_decode((string) file_get_contents(database_path('seeders/data/menu_transparencia.json')), true);
+        if (! is_array($datos)) {
+            return;
+        }
+
+        $raiz = Menu::updateOrCreate(['slug' => 'transparencia-indice'], [
+            'etiqueta' => 'Transparencia',
+            'ruta' => '/transparencia',
+            'descripcion' => 'Índice de la información pública de la entidad (matriz ITA, columnas B y C).',
+            'orden' => 1,
+            'visible' => true,
+            'activo' => true,
+            'ambito' => 'sitio',
+            'ubicacion_id' => $lateral,
+            'en_sitemap' => false,
+            'en_mapa_sitio' => false,
+            'tipo' => 'interno',
+            'roles' => null,
+        ]);
+
+        foreach ($datos as $indice => $seccion) {
+            $menuSeccion = Menu::updateOrCreate(['slug' => $seccion['slug']], [
+                'etiqueta' => mb_substr((string) $seccion['titulo'], 0, 255),
+                'ruta' => '/transparencia',
+                'orden' => $indice + 1,
+                'menu_id' => $raiz->id,
+                'visible' => true,
+                'activo' => true,
+                'ambito' => 'sitio',
+                'ubicacion_id' => $lateral,
+                'en_sitemap' => false,
+                'en_mapa_sitio' => false,
+                'tipo' => 'interno',
+                'roles' => null,
+            ]);
+
+            foreach ($seccion['items'] as $orden => $item) {
+                Menu::updateOrCreate(['slug' => $item['slug']], [
+                    'etiqueta' => mb_substr((string) $item['etiqueta'], 0, 255),
+                    'ruta' => '/transparencia',
+                    'orden' => $orden + 1,
+                    'menu_id' => $menuSeccion->id,
+                    'visible' => true,
+                    'activo' => true,
+                    'ambito' => 'sitio',
+                    'ubicacion_id' => $lateral,
+                    'en_sitemap' => false,
+                    'en_mapa_sitio' => false,
+                    'tipo' => 'interno',
+                    'roles' => null,
+                ]);
+            }
+        }
+    }
+}

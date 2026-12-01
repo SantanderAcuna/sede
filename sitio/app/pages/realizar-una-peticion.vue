@@ -10,15 +10,13 @@
  * leyenda «Los campos en asterisco (*) son obligatorios» y, dentro de los datos,
  * el tipo de persona y el primer nombre con su asterisco.
  *
- * **Este formulario no radica nada, y lo dice dos veces.** El sistema de
- * radicación de la Entidad no está conectado. Un formulario que parece enviar y
- * no envía haría creer al ciudadano que presentó una petición, y con ella
- * empezarían a correr términos que en realidad nunca empezaron: es el peor fallo
- * posible en una sede electrónica. Por eso el aviso está antes del formulario,
- * vuelve a estar en la descripción accesible del botón de envío, y al enviar
- * aparece un mensaje que dice sin rodeos que no se ha registrado ninguna
- * solicitud. Nada de lo escrito se borra, para que nadie vuelva a escribirlo
- * creyendo que el envío lo consumió.
+ * **Radicar es la promesa, y solo se hace cuando la API la cumple.** Al enviar,
+ * la solicitud va a `POST /pqrsd` y solo si vuelve con radicado y código de
+ * seguimiento se le dice al ciudadano que quedó registrada (filas 252 y 257 de la
+ * matriz ITA). Cualquier otro resultado lo dice sin rodeos y remite a los canales
+ * de atención: un formulario que parece enviar y no envía haría correr en la cabeza
+ * del ciudadano términos que nunca empezaron. Nada de lo escrito se borra si el
+ * envío falla, para que nadie tenga que volver a escribirlo.
  *
  * **Anónima significa anónima.** Al elegir «Anónima» desaparecen todos los campos
  * que identifican a una persona —tipo de persona, nombres, apellidos, documento,
@@ -37,6 +35,14 @@
  * etiquetas está repetida; el módulo compartido es lo que falta.
  */
 import type { LocationQueryValue } from 'vue-router'
+
+import {
+  clasificarFalloDeEnvio,
+  formularioDeRadicacion,
+  leerRadicacion,
+  type FalloDeEnvio,
+  type Radicacion,
+} from '~/utils/pqrsd'
 
 useHead({
   title: 'Realizar una petición · Sede Electrónica',
@@ -58,6 +64,7 @@ const SLUGS_DE_TIPO = [
   'peticion',
   'queja',
   'reclamo',
+  'solicitud_informacion',
   'sugerencia',
   'denuncia',
   'felicitacion',
@@ -69,6 +76,7 @@ const OPCIONES_DE_TIPO: readonly { valor: SlugDeTipo; etiqueta: string }[] = [
   { valor: 'peticion', etiqueta: 'Petición (derecho de petición)' },
   { valor: 'queja', etiqueta: 'Queja' },
   { valor: 'reclamo', etiqueta: 'Reclamo' },
+  { valor: 'solicitud_informacion', etiqueta: 'Solicitud de información' },
   { valor: 'sugerencia', etiqueta: 'Sugerencia' },
   { valor: 'denuncia', etiqueta: 'Denuncia' },
   { valor: 'felicitacion', etiqueta: 'Felicitación' },
@@ -473,8 +481,18 @@ function validar(): Partial<Record<Campo, string>> {
 const refFormulario = ref<HTMLFormElement | null>(null)
 const refAvisoDeEnvio = ref<HTMLElement | null>(null)
 
-/** Si ya se intentó enviar y el aviso de que no se radica nada está a la vista. */
-const intentoDeEnvio = ref(false)
+/** Lo que pasó con el último envío: radicada o el motivo por el que no. */
+type ResultadoDelEnvio = { kind: 'radicada'; constancia: Radicacion } | FalloDeEnvio
+
+const resultadoDelEnvio = ref<ResultadoDelEnvio | null>(null)
+/** Mientras la API contesta: evita radicar dos veces la misma solicitud. */
+const enviando = ref(false)
+/**
+ * Campo trampa (fila 254). Una persona no lo ve ni lo alcanza con el teclado, así
+ * que queda vacío; un programa que rellena todo lo llena y el servidor descarta la
+ * solicitud sin guardarla.
+ */
+const trampa = ref('')
 
 /* ==========================================================================
    Pasos del formulario (RF-B2-077, CAG-20, Sección 3:360)
@@ -571,7 +589,7 @@ function avanzar(): void {
   const falla = Object.keys(errores.value).length > 0
 
   if (falla) {
-    intentoDeEnvio.value = false
+    resultadoDelEnvio.value = null
     void nextTick(() => {
       refFormulario.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     })
@@ -594,22 +612,26 @@ watch(
   () => datos.modalidad,
   () => {
     errores.value = {}
-    intentoDeEnvio.value = false
+    resultadoDelEnvio.value = null
   },
 )
 
 /**
- * Enviar no radica nada, y el resultado lo dice.
+ * Valida y radica la solicitud en la API.
  *
- * Cuando exista el módulo de radicación, esta función será la que llame a la API
- * y muestre el número de radicado. Hoy no hay a dónde llamar, así que el único
- * resultado honesto es el aviso.
+ * Solo una respuesta con radicado y código de seguimiento cuenta como radicada;
+ * todo lo demás se clasifica (datos inválidos, límite de envíos, API caída) y se
+ * le dice al ciudadano qué hacer. El resultado recibe el foco para que el lector
+ * de pantalla lo anuncie en cuanto llega.
  */
 async function enviar(): Promise<void> {
+  if (enviando.value) {
+    return
+  }
   errores.value = validar()
 
   if (Object.keys(errores.value).length > 0) {
-    intentoDeEnvio.value = false
+    resultadoDelEnvio.value = null
 
     /*
       Si el primer fallo está en un paso **anterior** —cosa posible porque CAG-20
@@ -637,7 +659,20 @@ async function enviar(): Promise<void> {
     return
   }
 
-  intentoDeEnvio.value = true
+  enviando.value = true
+  try {
+    const respuesta = await api.leer<unknown>('/pqrsd', {
+      method: 'POST',
+      body: formularioDeRadicacion(datos, adjuntos.value, trampa.value),
+    })
+    const constancia = leerRadicacion(respuesta)
+    resultadoDelEnvio.value = constancia === null ? { kind: 'no_disponible' } : { kind: 'radicada', constancia }
+  } catch (fallo: unknown) {
+    resultadoDelEnvio.value = clasificarFalloDeEnvio(fallo)
+  } finally {
+    enviando.value = false
+  }
+
   await nextTick()
   // El aviso tiene que recibir el foco: es la respuesta al botón que se acaba de
   // pulsar, y sin foco un lector de pantalla lo leería cuando le tocara el turno.
@@ -656,22 +691,6 @@ async function enviar(): Promise<void> {
           una denuncia o una felicitación a la Alcaldía Distrital de Santa Marta.
         </p>
       </div>
-    </div>
-
-    <!--
-      El aviso de que este formulario no radica nada. Va antes de los campos, y su
-      texto es también la descripción accesible del botón de envío, para que quien
-      llegue al botón con el teclado vuelva a oírlo justo antes de pulsarlo.
-    -->
-    <div id="aviso-radicacion" class="aviso-radicacion" role="status">
-      <p class="mb-0">
-        <strong>Este formulario todavía no radica solicitudes.</strong>
-        Puede recorrerlo para conocerlo, pero no está conectado al sistema de radicación de
-        la Entidad: al enviarlo <strong>no se registrará nada</strong> y su solicitud no
-        llegará a la Alcaldía. Para presentarla hoy, use los
-        <NuxtLink to="/atencion">canales de atención</NuxtLink>. Los seis tipos de solicitud,
-        con su definición, están en <NuxtLink to="/pqrsd">PQRSD</NuxtLink>.
-      </p>
     </div>
 
     <form
@@ -876,13 +895,8 @@ async function enviar(): Promise<void> {
               <p id="ayuda-adjuntos" class="texto-ayuda">
                 Puede adjuntar los archivos que necesite, en cualquier formato y sin
                 límite de cantidad: el derecho de petición no admite restricciones
-                técnicas. El único límite es el del servidor que los reciba, que no
-                rechaza por formato ni por nombre.
-              </p>
-              <p class="texto-ayuda">
-                Mientras este formulario no radique, los archivos
-                <strong>no salen de su equipo</strong>: se quedan aquí y desaparecen al
-                recargar la página.
+                técnicas. El único límite es el del servidor que los recibe: 20 MB por
+                archivo y 25 MB por envío.
               </p>
 
               <ul v-if="adjuntos.length > 0" class="lista-adjuntos">
@@ -1525,13 +1539,22 @@ async function enviar(): Promise<void> {
       </div>
 
       <!--
-        Recordatorio pegado al botón. Es el tercer sitio donde se dice que aquí no
-        se radica nada, y no es de más: es el único punto donde el ciudadano está a
-        un clic de creer que ya presentó su solicitud.
+        Recordatorio pegado al botón: es el punto donde el ciudadano está a un clic
+        de presentar su solicitud, y le dice qué va a recibir.
       -->
-      <p class="recordatorio-envio">
-        Recuerde: al pulsar este botón <strong>no se radica ninguna solicitud</strong>.
+      <p id="recordatorio-envio" class="recordatorio-envio">
+        Al pulsar este botón la solicitud se radica y recibirá su número de radicado y
+        su código de seguimiento.
       </p>
+
+      <!--
+        Campo trampa (fila 254). Fuera de la pantalla y de la tecnología de apoyo, y
+        sin parada de tabulación: solo lo rellena un programa.
+      -->
+      <div class="campo-trampa" aria-hidden="true">
+        <label for="sitioWeb">Sitio web</label>
+        <input id="sitioWeb" v-model="trampa" type="text" name="sitio_web" tabindex="-1" autocomplete="off" />
+      </div>
 
       <p class="pasos-navegacion">
         <button type="button" class="btn-govco outline-btn-govco" @click="retroceder">
@@ -1540,9 +1563,10 @@ async function enviar(): Promise<void> {
         <button
           class="btn-govco fill-btn-govco boton-enviar"
           type="submit"
-          aria-describedby="aviso-radicacion"
+          aria-describedby="recordatorio-envio"
+          :aria-busy="enviando ? 'true' : 'false'"
         >
-          Enviar la solicitud
+          {{ enviando ? 'Enviando…' : 'Enviar la solicitud' }}
         </button>
       </p>
       </div>
@@ -1554,30 +1578,54 @@ async function enviar(): Promise<void> {
       desde el propio formulario.
     -->
     <div
-      v-if="intentoDeEnvio"
+      v-if="resultadoDelEnvio"
       ref="refAvisoDeEnvio"
-      class="aviso-no-radicado"
-      role="alert"
+      :class="resultadoDelEnvio.kind === 'radicada' ? 'aviso-radicada' : 'aviso-envio-fallido'"
+      :role="resultadoDelEnvio.kind === 'radicada' ? 'status' : 'alert'"
       tabindex="-1"
     >
-      <h2 class="h4">Su solicitud no ha sido enviada ni registrada</h2>
+      <template v-if="resultadoDelEnvio.kind === 'radicada'">
+        <h2 class="h4">Su solicitud quedó radicada</h2>
+        <dl class="constancia-radicacion">
+          <dt>Número de radicado</dt>
+          <dd>{{ resultadoDelEnvio.constancia.radicado }}</dd>
+          <dt>Código de seguimiento</dt>
+          <dd><code>{{ resultadoDelEnvio.constancia.codigoSeguimiento }}</code></dd>
+        </dl>
+        <p>
+          Guarde estos dos datos: con el código puede consultar el estado de su solicitud en
+          <NuxtLink to="/seguimiento">Seguimiento de una solicitud</NuxtLink>.
+        </p>
+        <p v-if="resultadoDelEnvio.constancia.acusePorCorreo" class="mb-0">
+          También le enviamos el acuse de recibo a su correo electrónico.
+        </p>
+      </template>
 
-      <p>
-        La radicación en línea todavía no está disponible: este formulario no está
-        conectado al sistema de radicación de la Entidad, así que
-        <strong>no se ha registrado ninguna solicitud</strong> y lo que escribió no ha
-        llegado a la Alcaldía.
-      </p>
+      <template v-else-if="resultadoDelEnvio.kind === 'rechazada'">
+        <h2 class="h4">Su solicitud no se radicó: revise estos datos</h2>
+        <ul class="mb-0">
+          <li v-for="(mensaje, indice) in resultadoDelEnvio.mensajes" :key="indice">{{ mensaje }}</li>
+        </ul>
+      </template>
 
-      <p>
-        Lo que escribió sigue en pantalla y no se ha borrado, pero tampoco se ha guardado
-        en ninguna parte: si cierra o recarga esta página, se perderá.
-      </p>
+      <template v-else-if="resultadoDelEnvio.kind === 'limite'">
+        <h2 class="h4">Su solicitud no se radicó: demasiados envíos seguidos</h2>
+        <p class="mb-0">
+          Espere un minuto y vuelva a pulsar «Enviar la solicitud». Lo que escribió sigue en pantalla.
+        </p>
+      </template>
 
-      <p class="mb-0">
-        Para presentar su solicitud hoy, use los
-        <NuxtLink to="/atencion">canales de atención</NuxtLink> de la Entidad.
-      </p>
+      <template v-else>
+        <h2 class="h4">Su solicitud no se radicó</h2>
+        <p>
+          El sistema de radicación no respondió. Lo que escribió sigue en pantalla: inténtelo de
+          nuevo en unos minutos.
+        </p>
+        <p class="mb-0">
+          Si el problema continúa, presente su solicitud por los
+          <NuxtLink to="/atencion">canales de atención</NuxtLink> de la Entidad.
+        </p>
+      </template>
     </div>
 
     <div class="row">
@@ -1611,28 +1659,6 @@ async function enviar(): Promise<void> {
 */
 
 /*
-  Aviso de radicación. Mismos tokens y mismo criterio de contraste que el aviso de
-  `SeccionEnPreparacion`: el amarillo institucional del Kit (`--govcolor-vis-vis`)
-  con el Matterhorn para el texto da 7,6:1, por encima del 4,5:1 que exige
-  WCAG 2.1 AA.
-
-  **Sin filete lateral.** Antes llevaba una barra de 6 px a la izquierda, que es el
-  recurso que hace que un aviso parezca una plantilla: el amarillo entero y un
-  borde completo de 1 px —Matterhorn al 35 %, que es un token del Kit y no un color
-  nuevo— dicen lo mismo sin el tic. Lo que separa este aviso del informativo es el
-  amarillo, que está reservado para lo que impide terminar.
-*/
-.aviso-radicacion {
-  margin-top: 1.5rem;
-  margin-bottom: 2rem;
-  padding: 1rem 1.25rem;
-  border: 1px solid rgba(76, 76, 76, 0.35);
-  border-radius: 0.25rem;
-  background-color: var(--govcolor-vis-vis, #fee697);
-  color: var(--govcolor-matterhorn, #4c4c4c);
-}
-
-/*
   Aviso de tratamiento de datos. El azul claro es el token `--govcolor-solitude`
   del Kit, que con el Matterhorn para el texto da 7,2:1: es un aviso informativo
   y no debe competir con el amarillo, que está reservado para lo que impide
@@ -1649,22 +1675,49 @@ async function enviar(): Promise<void> {
 }
 
 /*
-  Respuesta al envío. Va en rojo institucional y con el texto en el Matterhorn
-  oscuro en lugar del rojo claro de Bootstrap, que sobre blanco se queda en
-  4,5:1 justos y no admite ninguna variación; el rojo del Kit
-  (`--govcolor-red`) da 7,7:1.
+  Respuesta al envío. Los colores son los tokens de estado del Kit (K-04): verde
+  para lo radicado (4,72:1 sobre blanco) y rojo para lo que no (7,75:1). El borde
+  entero y el título en el color del estado; el texto sigue en el color corriente,
+  y el estado lo dice también el título, no solo el color.
 */
-.aviso-no-radicado {
+.aviso-radicada,
+.aviso-envio-fallido {
   margin-top: 2rem;
-  padding: 1.25rem 1.5rem;
-  border: 2px solid var(--govcolor-red, #a80521);
+  border: 2px solid var(--color-exito);
   border-radius: 0.313rem;
-  background-color: #fff;
-  color: var(--govcolor-matterhorn, #4c4c4c);
+  padding: 1.25rem 1.5rem;
+  color: var(--color-texto);
 }
 
-.aviso-no-radicado h2 {
-  color: var(--govcolor-red, #a80521);
+.aviso-envio-fallido {
+  border-color: var(--color-error);
+}
+
+.aviso-radicada h2 {
+  color: var(--color-exito);
+}
+
+.aviso-envio-fallido h2 {
+  color: var(--color-error);
+}
+
+.constancia-radicacion dd {
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  color: var(--color-texto-fuerte);
+}
+
+/*
+  Campo trampa (fila 254). Fuera de la pantalla y no con `display: none`: algunos
+  programas se saltan los campos que el navegador no pinta, y justo esos son los
+  que tiene que atrapar.
+*/
+.campo-trampa {
+  position: absolute;
+  left: -10000px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 
 /*

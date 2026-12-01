@@ -55,3 +55,45 @@ describe('fila 267 · dirección de correspondencia', () => {
     }
   })
 })
+
+describe('fila 261 · opciones de la PQRSD', () => {
+  it('ofrece «Solicitud de información», que la matriz nombra entre las opciones', () => {
+    // «3.2.1 Selección de opción de la PQRSD (Petición, Queja/Reclamo, Solicitud de
+    // Información, Denuncia, Sugerencia/ Propuesta).»
+    expect(pagina).toMatch(/valor: 'solicitud_informacion', etiqueta: 'Solicitud de información'/)
+  })
+})
+
+describe('fila 254 · campo trampa contra el spam', () => {
+  // Bloque que contiene el campo trampa, con su envoltorio.
+  const bloque = plantilla.match(/<div[^>]*class="campo-trampa"[^>]*>[\s\S]*?<\/div>/)?.[0] ?? ''
+
+  it('existe, oculto para las personas y para la tecnología de apoyo', () => {
+    expect(bloque, 'no hay bloque .campo-trampa').not.toBe('')
+    expect(bloque).toMatch(/aria-hidden="true"/)
+  })
+
+  it('no se alcanza con el teclado ni se autocompleta', () => {
+    expect(control('sitioWeb')).toMatch(/tabindex="-1"/)
+    expect(control('sitioWeb')).toMatch(/autocomplete="off"/)
+    expect(control('sitioWeb')).toMatch(/v-model="trampa"/)
+  })
+})
+
+describe('filas 252 y 257 · el formulario radica de verdad', () => {
+  it('envía con el cliente de la API y lee la constancia', () => {
+    expect(pagina).toMatch(/api\.leer(<[^>]*>)?\(\s*'\/pqrsd'/)
+    expect(pagina).toContain('formularioDeRadicacion(')
+    expect(pagina).toContain('leerRadicacion(')
+    expect(pagina).toContain('clasificarFalloDeEnvio(')
+  })
+
+  it('muestra el radicado y el código de seguimiento al ciudadano', () => {
+    expect(plantilla).toContain('constancia.radicado')
+    expect(plantilla).toContain('constancia.codigoSeguimiento')
+  })
+
+  it('ya no afirma que el formulario no radica', () => {
+    expect(plantilla).not.toMatch(/no radica|no se radica ninguna|todavía no radica/i)
+  })
+})

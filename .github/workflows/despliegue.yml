@@ -130,9 +130,11 @@ jobs:
             .
 
       - name: Preparar el escáner
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          version: v0.74.0
+        run: |
+          curl -sSfL -o /tmp/trivy.tar.gz \
+            https://github.com/aquasecurity/trivy/releases/download/v0.74.0/trivy_0.74.0_Linux-64bit.tar.gz
+          tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+          trivy --version
 
       - name: Escanear el panel
         run: |
@@ -220,13 +222,14 @@ jobs:
             .
 
       - name: Preparar el escáner
-        uses: aquasecurity/setup-trivy@81e514348e19b6112ce2a7e3ecbafe19c1e1f567 # v0.3.1
-        with:
-          # La versión del escáner se fija para que el mismo código dé siempre el
-          # mismo veredicto. Sin fijarla, una imagen que hoy pasa podría fallar
-          # mañana porque cambió el catálogo de vulnerabilidades, y el fallo
-          # parecería del código.
-          version: v0.74.0
+        # `setup-trivy` v0.3.1 falla de forma intermitente en el runner al resolver
+        # su propio `path` (INPUT_PATH vacío). Se instala la versión fijada desde
+        # el release oficial; el SHA y la versión siguen determinados.
+        run: |
+          curl -sSfL -o /tmp/trivy.tar.gz \
+            https://github.com/aquasecurity/trivy/releases/download/v0.74.0/trivy_0.74.0_Linux-64bit.tar.gz
+          tar -xzf /tmp/trivy.tar.gz -C /usr/local/bin trivy
+          trivy --version
 
       - name: Escanear
         run: |

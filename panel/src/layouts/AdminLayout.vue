@@ -277,6 +277,24 @@ const posicionBarra = ref(0)
 const barraVisible = ref(false)
 const arrastrando = ref(false)
 let observador: ResizeObserver | null = null
+let observadorContenido: MutationObserver | null = null
+let cuadroPendiente = 0
+
+/**
+ * Recalcular la barra se pide muchas veces (scroll, cambio de grupo, carga de
+ * fuentes, cambio de ancho). Se agrupa en un cuadro para no medir el DOM en cada
+ * evento: la barra sigue el contenido, no lo frena.
+ */
+function programarBarra(): void {
+  if (cuadroPendiente !== 0 || typeof requestAnimationFrame === 'undefined') {
+    if (cuadroPendiente === 0 && typeof requestAnimationFrame === 'undefined') actualizarBarra()
+    return
+  }
+  cuadroPendiente = requestAnimationFrame(() => {
+    cuadroPendiente = 0
+    actualizarBarra()
+  })
+}
 
 function actualizarBarra(): void {
   const nav = navegacion.value
@@ -284,7 +302,10 @@ function actualizarBarra(): void {
   const recorrido = nav.scrollHeight - nav.clientHeight
   barraVisible.value = recorrido > 1
   if (!barraVisible.value) return
-  const alto = Math.max(32, Math.round((nav.clientHeight * nav.clientHeight) / nav.scrollHeight))
+  // Proporción real contenido/ventana, con un mínimo de 44 px: el pulgar es
+  // pequeño pero sigue siendo un blanco táctil cómodo (WCAG 2.5.5). Nunca crece
+  // más que la pista, para que al llegar al final el pulgar toque el borde.
+  const alto = Math.min(nav.clientHeight, Math.max(44, Math.round((nav.clientHeight * nav.clientHeight) / nav.scrollHeight)))
   const maximo = Math.max(1, nav.clientHeight - alto)
   alturaBarra.value = alto
   posicionBarra.value = Math.round((nav.scrollTop / recorrido) * maximo)
@@ -298,7 +319,7 @@ function saltarEnBarra(evento: MouseEvent): void {
   const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
   const centro = evento.clientY - caja.top - alturaBarra.value / 2
   const proporcion = Math.min(1, Math.max(0, centro / maximo))
-  nav.scrollTop = proporcion * (nav.scrollHeight - nav.clientHeight)
+  nav.scrollTop = Math.min(nav.scrollHeight - nav.clientHeight, proporcion * (nav.scrollHeight - nav.clientHeight))
   actualizarBarra()
 }
 
@@ -312,7 +333,7 @@ function arrastrarBarra(evento: PointerEvent): void {
   const mover = (movimiento: PointerEvent): void => {
     const recorrido = nav.scrollHeight - nav.clientHeight
     const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
-    nav.scrollTop = inicioScroll + ((movimiento.clientY - inicioY) * recorrido) / maximo
+    nav.scrollTop = Math.min(recorrido, Math.max(0, inicioScroll + ((movimiento.clientY - inicioY) * recorrido) / maximo))
     actualizarBarra()
   }
   const soltar = (): void => {
@@ -325,11 +346,19 @@ function arrastrarBarra(evento: PointerEvent): void {
 }
 
 onMounted(() => {
-  if (navegacion.value !== null) {
+  const nav = navegacion.value
+  if (nav !== null) {
     if (typeof ResizeObserver !== 'undefined') {
-      observador = new ResizeObserver(() => actualizarBarra())
-      observador.observe(navegacion.value)
+      observador = new ResizeObserver(() => programarBarra())
+      observador.observe(nav)
     }
+    // Los grupos se pliegan/despliegan y los ítems se filtran por permisos: el
+    // alto del contenido cambia sin que cambie el alto del contenedor.
+    if (typeof MutationObserver !== 'undefined') {
+      observadorContenido = new MutationObserver(() => programarBarra())
+      observadorContenido.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
+    }
+    if (typeof window !== 'undefined') window.addEventListener('resize', programarBarra)
     actualizarBarra()
   }
 })
@@ -337,6 +366,10 @@ onMounted(() => {
 onBeforeUnmount(() => {
   observador?.disconnect()
   observador = null
+  observadorContenido?.disconnect()
+  observadorContenido = null
+  if (typeof window !== 'undefined') window.removeEventListener('resize', programarBarra)
+  if (typeof cancelAnimationFrame !== 'undefined' && cuadroPendiente !== 0) cancelAnimationFrame(cuadroPendiente)
 })
 
 /**
@@ -477,18 +510,21 @@ const migas = computed(() =>
           </ul>
         </div>
       </nav>
-      <div
-        v-if="barraVisible"
-        class="absolute inset-y-2 right-0.5 w-2.5 rounded-full bg-slate-100"
-        aria-hidden="true"
-        @click="saltarEnBarra"
-      >
+      <div v-if="barraVisible" class="absolute inset-y-2 right-0 w-5" aria-hidden="true" @click="saltarEnBarra">
+        <!-- La pista visible son 6 px; el área de agarre mide 20 px para cumplir
+             el objetivo táctil sin engordar la estética del menú. -->
+        <div class="absolute inset-y-0 right-1.5 w-1.5 rounded-full bg-slate-200/90" />
         <div
-          class="absolute -left-0.5 w-3.5 cursor-grab rounded-full bg-slate-400 hover:bg-slate-500"
-          :class="arrastrando ? 'cursor-grabbing bg-slate-600' : ''"
+          class="group absolute right-0 w-5 cursor-grab touch-none"
+          :class="arrastrando ? 'cursor-grabbing' : ''"
           :style="{ top: `${posicionBarra}px`, height: `${alturaBarra}px` }"
-          @pointerdown="arrastrarBarra"
-        />
+          @pointerdown.stop="arrastrarBarra"
+        >
+          <div
+            class="absolute right-1.5 top-0 h-full w-1.5 rounded-full bg-slate-400 transition-[width,background-color] duration-150 group-hover:w-2.5 group-hover:bg-slate-500"
+            :class="arrastrando ? 'w-2.5 bg-slate-600' : ''"
+          />
+        </div>
       </div>
       </div>
 

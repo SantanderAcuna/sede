@@ -13,12 +13,13 @@ use Spatie\Permission\Models\Role;
 /**
  * Menú de navegación de la sede.
  *
- * Fase 2: cada ítem declara ámbito (`sitio`/`panel`), ubicación, estado y flags
- * de publicación. El menú del sitio se administra desde el panel; el del panel
- * sigue en código (`AdminLayout.vue`) y aquí solo queda como dato histórico.
+ * F2: el menú público se administra desde el panel y se siembra con la misma
+ * estructura normada que tenía `sitio/app/config/sitemap.ts` (Anexo 2 §4.1.2):
+ * Transparencia, Servicios a la Ciudadanía y Participa, con PQRSD, Normativa y
+ * Noticias después. Así el traslado a la base de datos no cambia la navegación.
  *
- * Es idempotente: la clave es `slug`; además sincroniza los roles de acceso en
- * `menu_role` a partir del JSON legado, que se conserva hasta F7.
+ * El menú del panel se conserva como dato histórico; la navegación del panel
+ * sigue en `AdminLayout.vue` con `PERMISO_POR_RUTA`.
  */
 final class MenuSeeder extends Seeder
 {
@@ -27,37 +28,85 @@ final class MenuSeeder extends Seeder
         $principal = MenuUbicacion::query()->where('codigo', 'principal')->value('id');
         $mapa = MenuUbicacion::query()->where('codigo', 'mapa_sitio')->value('id');
 
-        $sitioItems = [
-            ['slug' => 'inicio', 'etiqueta' => 'Inicio', 'ruta' => '/', 'orden' => 1],
-            ['slug' => 'tramites', 'etiqueta' => 'Trámites y servicios', 'ruta' => '/tramites', 'orden' => 2],
-            ['slug' => 'transparencia', 'etiqueta' => 'Transparencia', 'ruta' => '/transparencia', 'orden' => 3],
-            ['slug' => 'contacto', 'etiqueta' => 'Contacto', 'ruta' => '/contacto', 'orden' => 4],
-        ];
-
-        foreach ($sitioItems as $item) {
-            Menu::updateOrCreate(['slug' => $item['slug']], [
-                ...$item,
+        $item = function (array $datos, ?Menu $padre = null, array $roles = []) use ($principal): Menu {
+            $menu = Menu::updateOrCreate(['slug' => $datos['slug']], [
+                ...$datos,
+                'menu_id' => $padre?->id,
                 'visible' => true,
                 'activo' => true,
                 'ambito' => 'sitio',
                 'ubicacion_id' => $principal,
-                'en_sitemap' => true,
-                'en_mapa_sitio' => true,
+                'en_mapa_sitio' => $datos['en_mapa_sitio'] ?? true,
                 'tipo' => 'interno',
                 'roles' => null,
             ]);
+            if ($roles !== [] && Schema::hasTable('roles')) {
+                $menu->rolesAsignados()->sync(Role::query()->whereIn('name', $roles)->pluck('id')->all());
+            }
+
+            return $menu;
+        };
+
+        // Estructura normada del menú principal (máximo 7 opciones).
+        $item(['slug' => 'inicio', 'etiqueta' => 'Inicio', 'ruta' => '/', 'orden' => 1, 'en_sitemap' => true]);
+        $item(['slug' => 'transparencia', 'etiqueta' => 'Transparencia y acceso a la información pública', 'ruta' => '/transparencia', 'orden' => 2, 'en_sitemap' => false]);
+
+        $atencion = $item(['slug' => 'atencion-servicios', 'etiqueta' => 'Atención y Servicios a la Ciudadanía', 'ruta' => null, 'orden' => 3, 'en_sitemap' => false]);
+        $item(['slug' => 'tramites', 'etiqueta' => 'Trámites y servicios', 'ruta' => '/tramites', 'orden' => 1, 'en_sitemap' => true], $atencion);
+        $item(['slug' => 'atencion', 'etiqueta' => 'Canales de atención', 'ruta' => '/atencion', 'orden' => 2, 'en_sitemap' => true], $atencion);
+        $item(['slug' => 'realizar-una-peticion', 'etiqueta' => 'Realizar una petición', 'ruta' => '/realizar-una-peticion', 'orden' => 3, 'en_sitemap' => true], $atencion);
+        $item(['slug' => 'seguimiento', 'etiqueta' => 'Seguimiento de una solicitud', 'ruta' => '/seguimiento', 'orden' => 4, 'en_sitemap' => false], $atencion);
+
+        $participa = $item(['slug' => 'participa', 'etiqueta' => 'Participa', 'ruta' => '/participa', 'orden' => 4, 'en_sitemap' => true]);
+        foreach ([
+            ['identificacion-de-problemas', 'Participación para la identificación de problemas y diagnóstico de necesidades'],
+            ['presupuesto-participativo', 'Planeación y/o presupuesto participativo'],
+            ['consulta-ciudadana', 'Participación y consulta ciudadana de proyectos, normas, políticas o programas'],
+            ['innovacion-abierta', 'Colaboración e innovación abierta'],
+            ['rendicion-de-cuentas', 'Rendición de cuentas'],
+            ['control-ciudadano', 'Control ciudadano'],
+        ] as $indice => [$slug, $etiqueta]) {
+            $item([
+                'slug' => 'participa-'.$slug,
+                'etiqueta' => $etiqueta,
+                'ruta' => '/participa/'.$slug,
+                'orden' => $indice + 1,
+                'en_sitemap' => false,
+            ], $participa);
         }
 
-        $panelItems = [
-            ['slug' => 'panel-inicio', 'etiqueta' => 'Dashboard', 'ruta' => '/admin', 'orden' => 1, 'roles' => ['panel', 'admin']],
-            ['slug' => 'panel-tramites', 'etiqueta' => 'Trámites', 'ruta' => '/admin/tramites', 'orden' => 2, 'roles' => ['panel', 'admin']],
-            ['slug' => 'panel-entidad', 'etiqueta' => 'Entidad', 'ruta' => '/admin/configuracion/entidad', 'orden' => 3, 'roles' => ['admin']],
-            ['slug' => 'panel-usuarios', 'etiqueta' => 'Usuarios', 'ruta' => '/admin/usuarios', 'orden' => 4, 'roles' => ['admin']],
-        ];
+        $item(['slug' => 'pqrsd', 'etiqueta' => 'PQRSD', 'ruta' => '/pqrsd', 'orden' => 5, 'en_sitemap' => true]);
+        $item(['slug' => 'normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 6, 'en_sitemap' => true]);
+        $item(['slug' => 'noticias', 'etiqueta' => 'Noticias', 'ruta' => '/noticias', 'orden' => 7, 'en_sitemap' => true]);
 
-        foreach ($panelItems as $item) {
-            $menu = Menu::updateOrCreate(['slug' => $item['slug']], [
-                ...$item,
+        // Entradas del sembrador anterior que ya no pertenecen al menú normado.
+        Menu::query()
+            ->where('ambito', 'sitio')
+            ->whereNull('retirado_en')
+            ->whereNotIn('slug', [
+                'inicio', 'transparencia', 'atencion-servicios', 'participa', 'pqrsd', 'normativa', 'noticias',
+                'tramites', 'atencion', 'realizar-una-peticion', 'seguimiento', 'mapa-del-sitio',
+                'participa-identificacion-de-problemas', 'participa-presupuesto-participativo',
+                'participa-consulta-ciudadana', 'participa-innovacion-abierta',
+                'participa-rendicion-de-cuentas', 'participa-control-ciudadano',
+            ])
+            ->update([
+                'activo' => false,
+                'retirado_en' => now(),
+                'motivo_retiro' => 'Entrada heredada reemplazada por el menú normado de la Fase 2.',
+            ]);
+
+        // Menú del panel: dato histórico, no gobierna la navegación del panel.
+        foreach ([
+            ['panel-inicio', 'Dashboard', '/admin', 1, ['panel', 'admin']],
+            ['panel-tramites', 'Trámites', '/admin/tramites', 2, ['panel', 'admin']],
+            ['panel-entidad', 'Entidad', '/admin/configuracion/entidad', 3, ['admin']],
+            ['panel-usuarios', 'Usuarios', '/admin/usuarios', 4, ['admin']],
+        ] as [$slug, $etiqueta, $ruta, $orden, $roles]) {
+            $panel = Menu::updateOrCreate(['slug' => $slug], [
+                'etiqueta' => $etiqueta,
+                'ruta' => $ruta,
+                'orden' => $orden,
                 'visible' => true,
                 'activo' => true,
                 'ambito' => 'panel',
@@ -65,17 +114,14 @@ final class MenuSeeder extends Seeder
                 'en_sitemap' => false,
                 'en_mapa_sitio' => false,
                 'tipo' => 'interno',
+                'roles' => $roles,
             ]);
-
             if (Schema::hasTable('roles')) {
-                $nombres = in_array('admin', $item['roles'], true) ? ['admin', 'super-admin'] : [];
-                $ids = Role::query()->whereIn('name', $nombres)->pluck('id')->all();
-                $menu->rolesAsignados()->sync($ids);
+                $nombres = in_array('admin', $roles, true) ? ['admin', 'super-admin'] : [];
+                $panel->rolesAsignados()->sync(Role::query()->whereIn('name', $nombres)->pluck('id')->all());
             }
         }
 
-        // Una fila para el índice del mapa del sitio: el sitio la usa como
-        // entrada del endpoint, no como enlace de navegación visible.
         Menu::updateOrCreate(['slug' => 'mapa-del-sitio'], [
             'etiqueta' => 'Mapa del sitio',
             'ruta' => '/mapa-del-sitio',

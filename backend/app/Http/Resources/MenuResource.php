@@ -31,7 +31,10 @@ final class MenuResource extends JsonResource
             'ruta' => $this->ruta,
             'descripcion' => $this->descripcion,
             'orden' => $this->orden,
-            'visible' => $this->visible,
+            'visible' => $this->activo,
+            'activo' => $this->activo,
+            'ambito' => $this->ambito,
+            'ubicacion' => $this->ubicacion?->codigo,
             'tipo' => $this->tipo,
             'hijos' => MenuResource::collection($this->whenLoaded('hijos')),
         ];

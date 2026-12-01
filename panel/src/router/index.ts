@@ -176,6 +176,25 @@ const rutas: RouteRecordRaw[] = [
         props: { recurso: 'sedes' },
         meta: { requiereSesion: true, titulo: 'Editar sede', permiso: permisoDe('sedes', 'editar') },
       },
+      // Menú del sitio (Fase 2): lista y formulario propios.
+      {
+        path: 'contenido/menus',
+        name: 'panel.menus',
+        component: () => import('@/views/admin/contenido/MenusListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Menús', permiso: PERMISO_POR_RUTA['/contenido/menus'] },
+      },
+      {
+        path: 'contenido/menus/nuevo',
+        name: 'panel.menus.nuevo',
+        component: () => import('@/views/admin/contenido/MenuFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nueva entrada del menú', permiso: permisoDe('menus', 'crear') },
+      },
+      {
+        path: 'contenido/menus/:id(\\d+)/editar',
+        name: 'panel.menus.editar',
+        component: () => import('@/views/admin/contenido/MenuFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar menú', permiso: permisoDe('menus', 'editar') },
+      },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {
         path: 'configuracion/politicas',

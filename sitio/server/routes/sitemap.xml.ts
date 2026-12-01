@@ -101,6 +101,33 @@ export default defineEventHandler(async (evento): Promise<string> => {
     })
   }
 
+  /*
+   * Entradas del menú administrable (F2). Se añaden las rutas que todavía no
+   * estén en la configuración estática y se toman prioridad/frecuencia de la
+   * configuración cuando la ruta existe allí.
+   */
+  const porRuta = new Map(todasLasRutas().map((ruta) => [ruta.ruta, ruta]))
+  const yaIncluidas = new Set(fijas.map((entrada) => entrada.ruta))
+  try {
+    const respuestaMenu = await api.leer<{ data?: Array<{ ruta?: string; etiqueta?: string; actualizado_en?: string | null }> }>(
+      '/identidad/sitemap',
+      { timeout: 3000 },
+    )
+    for (const entrada of respuestaMenu.data ?? []) {
+      if (!entrada.ruta || yaIncluidas.has(entrada.ruta)) continue
+      const configurada = porRuta.get(entrada.ruta)
+      fijas.push({
+        ruta: entrada.ruta,
+        frecuencia: configurada?.frecuenciaSitemap ?? 'monthly',
+        prioridad: configurada?.prioridadSitemap ?? 0.5,
+        modificado: entrada.actualizado_en ?? undefined,
+      })
+      yaIncluidas.add(entrada.ruta)
+    }
+  } catch {
+    // Sin API de menú se mantiene el sitemap estático: no se anuncia nada inventado.
+  }
+
   // Las fichas de trámite se leen de la API. Si falla, el mapa sale con las rutas fijas.
   const fichas = await tramitesDe(api)()
 

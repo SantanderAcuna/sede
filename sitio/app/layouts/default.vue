@@ -102,7 +102,47 @@ const { visible, enlacePendiente, origenDelAviso, confirmarNavegacion, cancelarN
  * configuración, añadir una sección es tocar un solo fichero y los tres
  * artefactos quedan de acuerdo sin que nadie tenga que acordarse (RF-B1-010).
  */
-const menu: MenuPrincipal = menuPrincipal
+/**
+ * Menú principal: se administra en el panel (F2). Si la API no responde se
+ * mantiene el menú estático de `sitemap.ts` para no dejar la cabecera vacía.
+ */
+interface MenuApiItem {
+  etiqueta: string
+  ruta: string | null
+  hijos?: MenuApiItem[]
+}
+
+function menuDesdeApi(datos: unknown): MenuPrincipal | null {
+  if (!Array.isArray(datos) || datos.length === 0) return null
+  const items = (datos as MenuApiItem[]).filter((item) => typeof item.etiqueta === 'string')
+  if (items.length === 0) return null
+
+  return items.map((item) => {
+    const hijos = Array.isArray(item.hijos) ? item.hijos.filter((h) => h.ruta !== null) : []
+    if (hijos.length === 0) {
+      return item.ruta ? { etiqueta: item.etiqueta, ruta: item.ruta } : { etiqueta: item.etiqueta }
+    }
+    return {
+      etiqueta: item.etiqueta,
+      ...(item.ruta ? { ruta: item.ruta } : {}),
+      subsecciones: [{
+        titulo: item.etiqueta,
+        enlaces: hijos.map((h) => ({ etiqueta: h.etiqueta, ruta: String(h.ruta) })),
+      }],
+    }
+  })
+}
+
+const { data: menuRemoto } = await useAsyncData('menu-principal', async () => {
+  try {
+    const respuesta = await api.leer<{ data?: unknown }>('/identidad/menu', { query: { ubicacion: 'principal' }, timeout: 3000 })
+    return respuesta.data ?? null
+  } catch {
+    return null
+  }
+})
+
+const menu = computed<MenuPrincipal>(() => menuDesdeApi(menuRemoto.value) ?? menuPrincipal)
 
 /**
  * Recorrido de la miga de pan, derivado de la ruta.
@@ -127,10 +167,10 @@ function alElegirSugerencia(url: string): void {
 }
 
 /** Todos los destinos del menú, en un solo nivel, para poder buscarlos. */
-const destinosDelMenu = menu.flatMap((item) => [
+const destinosDelMenu = computed(() => menu.value.flatMap((item) => [
   ...(item.ruta ? [{ ruta: item.ruta, etiqueta: item.etiqueta }] : []),
   ...(item.subsecciones ?? []).flatMap((sub) => sub.enlaces),
-])
+]))
 
 /** El título de la ficha en la que se está (noticia o trámite), si el middleware ya la leyó. */
 const fichaPrecargada = useFichaPrecargada()
@@ -143,7 +183,7 @@ const tituloDeLaPagina = computed(() => {
 
 const migaDePan = computed<NivelMigaDePan[]>(() =>
   construirMiga(ruta.path, {
-    destinos: destinosDelMenu,
+    destinos: destinosDelMenu.value,
     fueraDelMenu: etiquetaFueraDelMenu,
     titulo: tituloDeLaPagina.value,
   }),

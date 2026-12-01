@@ -18,7 +18,7 @@ describe('AdminLayout — el menú lateral tiene su propio scroll', () => {
   })
 
   it('la lista de módulos se desplaza por dentro y puede encogerse (min-h-0)', () => {
-    const nav = fuente.match(/<nav class="([^"]*)">\s*<!--\s*Sin nada/)?.[1] ?? ''
+    const nav = fuente.match(/<nav[^>]*class="([^"]*)"[^>]*>\s*<!--\s*Sin nada/)?.[1] ?? ''
     expect(nav).toContain('overflow-y-auto')
     expect(nav).toContain('min-h-0')
   })

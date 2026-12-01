@@ -12,7 +12,7 @@
  * (D-33). La cabecera no muestra usuario ni notificaciones inventadas: sin
  * sesión real dice que no la hay.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { construirMigas } from './migas'
 
@@ -236,6 +236,32 @@ const iniciales = computed(() => {
 const menuMovilAbierto = ref(false)
 
 /**
+ * El menú tiene más módulos que alto de pantalla. Al abrir una ruta que queda
+ * por debajo (las de configuración, por ejemplo), el elemento activo se lleva a
+ * la vista: si no, la persona aterriza en una pantalla cuyo módulo no ve marcado
+ * y parece que el menú no lo tiene.
+ */
+const navegacion = ref<HTMLElement | null>(null)
+
+async function llevarActivoALaVista(): Promise<void> {
+  await nextTick()
+  const contenedor = navegacion.value
+  if (contenedor === null) return
+  const activo = contenedor.querySelector<HTMLElement>('[data-activo="true"]')
+  if (activo === null) return
+  const cajaContenedor = contenedor.getBoundingClientRect()
+  const cajaActivo = activo.getBoundingClientRect()
+  const fueraArriba = cajaActivo.top < cajaContenedor.top
+  const fueraAbajo = cajaActivo.bottom > cajaContenedor.bottom
+  if (fueraArriba || fueraAbajo) {
+    activo.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+}
+
+onMounted(() => { void llevarActivoALaVista() })
+watch(() => ruta.fullPath, () => { void llevarActivoALaVista() })
+
+/**
  * En móvil el menú se muestra siempre con texto, aunque en escritorio esté
  * plegado: una columna de iconos sueltos a pantalla completa no se entiende.
  */
@@ -301,7 +327,7 @@ const migas = computed(() =>
         <AppLogo variant="dark" :size="38" :show-text="menuExpandido" />
       </div>
 
-      <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+      <nav ref="navegacion" class="panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-8">
         <!--
           Sin nada que mostrar se dice POR QUÉ, que no es lo mismo en los dos
           casos: no haber entrado y haber entrado sin permiso para ningún
@@ -339,6 +365,7 @@ const migas = computed(() =>
               <RouterLink
                 :to="item.ruta"
                 :title="menuExpandido ? undefined : item.label"
+                :data-activo="estaActiva(item.ruta) ? 'true' : undefined"
                 :class="[
                   'group relative flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all',
                   estaActiva(item.ruta)

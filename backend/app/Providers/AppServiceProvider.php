@@ -11,6 +11,7 @@ use App\Contracts\Repositories\CatalogoPublicoRepositoryInterface;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Repositories\MenuRepositoryInterface;
 use App\Contracts\Repositories\NoticiaRepositoryInterface;
+use App\Contracts\Repositories\PqrsdRepositoryInterface;
 use App\Contracts\Repositories\TramitePanelRepositoryInterface;
 use App\Contracts\Repositories\TramiteRepositoryInterface;
 use App\Contracts\Services\AuthServiceInterface;
@@ -23,6 +24,7 @@ use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Contracts\Services\IdentidadServiceInterface;
 use App\Contracts\Services\ImagenContenidoServiceInterface;
 use App\Contracts\Services\NoticiaServiceInterface;
+use App\Contracts\Services\PqrsdServiceInterface;
 use App\Contracts\Services\RolPanelServiceInterface;
 use App\Contracts\Services\TramitePanelServiceInterface;
 use App\Contracts\Services\TramiteServiceInterface;
@@ -65,6 +67,7 @@ use App\Repositories\Eloquent\CatalogoPublicoRepository;
 use App\Repositories\Eloquent\EntidadRepository;
 use App\Repositories\Eloquent\MenuRepository;
 use App\Repositories\Eloquent\NoticiaRepository;
+use App\Repositories\Eloquent\PqrsdRepository;
 use App\Repositories\Eloquent\TramitePanelRepository;
 use App\Repositories\Eloquent\TramiteRepository;
 use App\Services\AuthService;
@@ -79,6 +82,7 @@ use App\Services\ImagenContenidoService;
 use App\Services\Monitoreo\LectorRedis;
 use App\Services\Monitoreo\LectorRedisReal;
 use App\Services\NoticiaService;
+use App\Services\PqrsdService;
 use App\Services\RolPanelService;
 use App\Services\TramitePanelService;
 use App\Services\TramiteService;
@@ -112,6 +116,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(NoticiaRepositoryInterface::class, NoticiaRepository::class);
         $this->app->bind(NoticiaServiceInterface::class, NoticiaService::class);
         $this->app->bind(BannerServiceInterface::class, BannerService::class);
+
+        // PQRSD público: radicación y seguimiento
+        $this->app->bind(PqrsdRepositoryInterface::class, PqrsdRepository::class);
+        $this->app->bind(PqrsdServiceInterface::class, PqrsdService::class);
 
         // Trámites en el panel
         $this->app->bind(TramitePanelRepositoryInterface::class, TramitePanelRepository::class);
@@ -217,6 +225,18 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('valoraciones', function (Request $peticion) {
             return Limit::perMinute((int) config('valoraciones.limite_por_minuto'))
                 ->by('valoraciones|'.$peticion->ip());
+        });
+
+        // La radicación de PQRSD es una escritura abierta a internet que además envía correo: cupo
+        // ajustado por IP. El seguimiento tiene el suyo, separado, para que consultar no gaste el
+        // cupo de radicar. Los valores se leen dentro del cierre para que una prueba los cambie.
+        RateLimiter::for('pqrsd-radicacion', function (Request $peticion) {
+            return Limit::perMinute((int) config('pqrsd.radicacion_por_minuto'))
+                ->by('pqrsd-radicacion|'.$peticion->ip());
+        });
+        RateLimiter::for('pqrsd-seguimiento', function (Request $peticion) {
+            return Limit::perMinute((int) config('pqrsd.seguimiento_por_minuto'))
+                ->by('pqrsd-seguimiento|'.$peticion->ip());
         });
 
         // La búsqueda se llama mientras el ciudadano escribe (una petición por cada

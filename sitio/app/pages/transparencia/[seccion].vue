@@ -58,6 +58,10 @@ useHead({ title: `${seccion.value.etiqueta} · Transparencia · Sede Electrónic
     </ul>
     <p v-else class="text-muted">Este bloque aún no tiene elementos publicados.</p>
 
+    <div v-if="seccion?.slug === 'transparencia-seccion-1'" class="d-flex flex-wrap gap-2 my-4">
+      <NuxtLink to="/transparencia/informacion-entidad/directorio-servidores" class="btn btn-primary">Directorio de servidores públicos</NuxtLink>
+      <NuxtLink to="/transparencia/informacion-entidad/hojas-de-vida" class="btn btn-outline-primary">Hojas de vida de aspirantes</NuxtLink>
+    </div>
     <NuxtLink to="/transparencia" class="btn btn-outline-primary">Volver al índice de transparencia</NuxtLink>
   </div>
 </template>

@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests;
+
+use App\Models\Persona;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+
+/**
+ * Alta y edición de un servidor público con su vinculación.
+ *
+ * El documento llega en claro solo al panel autorizado; el modelo lo cifra y
+ * guarda el hash. Las validaciones de unicidad se resuelven por hash en el servicio.
+ */
+final class GuardarServidorRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /** @return list<int> */
+    private function ids(string $tabla): array
+    {
+        return array_values(DB::table($tabla)->pluck('id')->map(static fn ($id): int => (int) $id)->all());
+    }
+
+    /** @return array<string, list<mixed>> */
+    public function rules(): array
+    {
+        /** @var Persona|null $persona */
+        $persona = $this->route('persona');
+
+        return [
+            'tipo_documento_id' => ['required', 'integer', Rule::in($this->ids('ref.tipos_documento_identidad'))],
+            'numero_documento' => [$persona === null ? 'required' : 'sometimes', 'string', 'max:30'],
+            'nombres_apellidos' => ['required', 'string', 'max:250'],
+            'departamento_nacimiento_id' => ['nullable', 'integer', Rule::in($this->ids('ref.departamentos'))],
+            'ciudad_nacimiento' => ['nullable', 'string', 'max:120'],
+            'es_pep' => ['sometimes', 'boolean'],
+            'dependencia_id' => ['required', 'integer', Rule::in($this->ids('ent.dependencia'))],
+            'tipo_vinculacion_id' => ['required', 'integer', Rule::in($this->ids('ref.tipos_vinculacion'))],
+            'cargo' => ['required', 'string', 'max:200'],
+            'correo_institucional' => ['nullable', 'email', 'max:254'],
+            'telefono_institucional' => ['nullable', 'string', 'max:30'],
+            'escala_salarial_id' => ['nullable', 'integer', Rule::in($this->ids('per.escala_salarial'))],
+            'desde' => ['required', 'date'],
+            'hasta' => ['nullable', 'date', 'after_or_equal:desde'],
+            'acto' => ['nullable', 'string', 'max:200'],
+            'fecha_publicacion' => ['nullable', 'date'],
+            'formaciones' => ['sometimes', 'array'],
+            'formaciones.*.nivel_educativo_id' => ['required', 'integer', Rule::in($this->ids('ref.niveles_educativos'))],
+            'formaciones.*.titulo' => ['nullable', 'string', 'max:250'],
+            'formaciones.*.institucion' => ['nullable', 'string', 'max:250'],
+            'formaciones.*.anio' => ['nullable', 'integer', 'min:1900', 'max:2100'],
+            'experiencias' => ['sometimes', 'array'],
+            'experiencias.*.entidad' => ['nullable', 'string', 'max:250'],
+            'experiencias.*.cargo' => ['nullable', 'string', 'max:200'],
+            'experiencias.*.desde' => ['nullable', 'date'],
+            'experiencias.*.hasta' => ['nullable', 'date', 'after_or_equal:experiencias.*.desde'],
+            'publicar' => ['sometimes', 'boolean'],
+        ];
+    }
+}

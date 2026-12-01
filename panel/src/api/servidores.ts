@@ -1,0 +1,65 @@
+/** API del directorio de servidores públicos (F3). */
+import { http, desenvolver, desenvolverPagina } from './client'
+import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
+
+export interface ServidorPanelItem {
+  uuid: string
+  nombres_apellidos: string
+  numero_documento: string | null
+  tipo_documento: { id: number; codigo: string; nombre: string } | null
+  departamento_nacimiento_id: number | null
+  ciudad_nacimiento: string | null
+  es_pep: boolean
+  fecha_publicacion: string | null
+  retirado_en: string | null
+  vinculacion: {
+    id: number
+    dependencia_id: number
+    tipo_vinculacion_id: number
+    cargo: string
+    correo_institucional: string | null
+    telefono_institucional: string | null
+    escala_salarial_id: number | null
+    desde: string
+    hasta: string | null
+    acto: string | null
+    fecha_publicacion: string | null
+  } | null
+}
+
+export interface ServidorInput {
+  tipo_documento_id: number
+  numero_documento?: string
+  nombres_apellidos: string
+  departamento_nacimiento_id: number | null
+  ciudad_nacimiento: string | null
+  es_pep: boolean
+  dependencia_id: number
+  tipo_vinculacion_id: number
+  cargo: string
+  correo_institucional: string | null
+  telefono_institucional: string | null
+  escala_salarial_id: number | null
+  desde: string
+  hasta: string | null
+  acto: string | null
+  publicar: boolean
+}
+
+export async function listar(perPage = 100): Promise<{ data: ServidorPanelItem[]; meta: PageMeta }> {
+  const respuesta = await http.get<PaginatedEnvelope<ServidorPanelItem>>('/panel/servidores', { params: { per_page: perPage } })
+  const pagina = desenvolverPagina(respuesta.data)
+  return { data: pagina.datos, meta: pagina.meta }
+}
+
+export async function crear(datos: ServidorInput): Promise<ServidorPanelItem> {
+  return desenvolver((await http.post<ApiEnvelope<ServidorPanelItem>>('/panel/servidores', datos)).data)
+}
+
+export async function actualizar(uuid: string, datos: ServidorInput): Promise<ServidorPanelItem> {
+  return desenvolver((await http.patch<ApiEnvelope<ServidorPanelItem>>(`/panel/servidores/${uuid}`, datos)).data)
+}
+
+export async function retirar(uuid: string, motivo: string | null = null): Promise<ServidorPanelItem> {
+  return desenvolver((await http.delete<ApiEnvelope<ServidorPanelItem>>(`/panel/servidores/${uuid}`, { data: { motivo_retiro: motivo } })).data)
+}

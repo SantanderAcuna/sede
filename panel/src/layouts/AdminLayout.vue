@@ -99,6 +99,8 @@ const grupos: GrupoNavegacion[] = [
       { label: 'Contactos', ruta: '/configuracion/catalogos/contactos', icono: 'address-book' },
       { label: 'Sedes', ruta: '/configuracion/catalogos/sedes', icono: 'location-dot' },
       { label: 'Políticas del sitio', ruta: '/configuracion/politicas', icono: 'file-contract' },
+      { label: 'Servidores públicos', ruta: '/configuracion/servidores', icono: 'users' },
+      { label: 'Escalas salariales', ruta: '/configuracion/escalas', icono: 'money-bill' },
       { label: 'Configuración', ruta: '/configuracion', icono: 'gear' },
     ],
   },

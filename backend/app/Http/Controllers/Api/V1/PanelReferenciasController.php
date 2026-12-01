@@ -8,10 +8,14 @@ use App\Http\Controllers\Controller;
 use App\Models\Departamento;
 use App\Models\Dependencia;
 use App\Models\Entidad;
+use App\Models\EscalaSalarial;
 use App\Models\MenuUbicacion;
 use App\Models\Municipio;
+use App\Models\NivelEducativo;
 use App\Models\Sede;
 use App\Models\TipoContacto;
+use App\Models\TipoDocumentoIdentidad;
+use App\Models\TipoVinculacion;
 use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Spatie\Permission\Models\Role;
@@ -73,6 +77,15 @@ final class PanelReferenciasController extends Controller
             'roles' => Role::query()
                 ->orderBy('name')
                 ->get(['id', 'name'])->all(),
+            'tipos_documento' => TipoDocumentoIdentidad::query()
+                ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
+            'tipos_vinculacion' => TipoVinculacion::query()
+                ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
+            'niveles_educativos' => NivelEducativo::query()
+                ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
+            'escalas' => EscalaSalarial::query()
+                ->whereNull('retirado_en')->orderBy('codigo')
+                ->get(['id', 'codigo', 'grado', 'categoria'])->all(),
         ]);
     }
 }

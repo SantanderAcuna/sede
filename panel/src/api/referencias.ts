@@ -49,6 +49,10 @@ export interface Referencias {
   municipios: MunicipioReferencia[]
   ubicaciones_menu: Array<{ id: number; codigo: string; nombre: string }>
   roles: Array<{ id: number; name: string }>
+  tipos_documento: Array<{ id: number; codigo: string; nombre: string }>
+  tipos_vinculacion: Array<{ id: number; codigo: string; nombre: string }>
+  niveles_educativos: Array<{ id: number; codigo: string; nombre: string }>
+  escalas: Array<{ id: number; codigo: string; grado: string | null; categoria: string | null }>
 }
 
 export async function obtener(): Promise<Referencias> {

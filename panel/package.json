@@ -61,17 +61,20 @@
     "fast-glob": "^3.3.3",
     "micromatch": "^4.0.8",
     "editorconfig": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
     },
-    "glob": "^14.0.2",
+    "glob": {
+      ".": "^14.0.6",
+      "minimatch": "^11.0.10"
+    },
     "eslint": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
     },
     "@eslint/config-array": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
     },
     "@typescript-eslint/typescript-estree": {
-      "minimatch": "^11.0.1"
+      "minimatch": "^11.0.10"
     }
   }
 }

@@ -40,6 +40,19 @@ const sobre = (data, extra = {}) => ({ success: true, message: null, data, error
 const pie = () => sobre({ redes: [] })
 
 /**
+ * `GET /identidad/menu` y `GET /identidad/sitemap` (F2, menú administrable). Vacíos,
+ * con la forma de lista del contrato (`MenuItem[]`, `SitemapItem[]`).
+ *
+ * Vacío es deliberado y no inventa un solo ítem: la cabecera usa entonces su menú
+ * estático (`menuDesdeApi` devuelve null con una lista vacía) y el mapa del sitio
+ * las páginas propias, que es lo mismo que veía la puerta cuando la ruta daba 404.
+ * La puerta mide estructura, no el menú que apruebe la Entidad. Lo que se
+ * comprueba aquí es que el sitio no pida nada que el simulador desconozca.
+ */
+const menu = () => sobre([])
+const mapaDelSitio = () => sobre([])
+
+/**
  * `GET /tramites`. Catálogo vacío pero con la forma paginada del contrato
  * (`PageMeta`): es el estado en que el entorno de pruebas se ha medido, y el que
  * ejercita el estado «sin resultados» sin inventar un solo trámite.
@@ -360,6 +373,8 @@ const RUTAS = new Map([
   ['/api/v1/sedes', sedes],
   ['/api/v1/contactos', contactos],
   ['/api/v1/identidad/footer', pie],
+  ['/api/v1/identidad/menu', menu],
+  ['/api/v1/identidad/sitemap', mapaDelSitio],
   ['/api/v1/buscar', resultadosDeBusqueda],
   ['/api/v1/busqueda/sugerencias', sugerenciasDeBusqueda],
   ['/api/v1/tramites', tramites],

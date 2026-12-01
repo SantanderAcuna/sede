@@ -162,6 +162,17 @@ describe('API simulada de la puerta de diseño', () => {
     expect(cuerpo.data).toEqual({ redes: [] })
   })
 
+  it('el menú y el mapa del sitio responden listas vacías: el sitio usa su menú estático y no pide nada desconocido (F2)', async () => {
+    const menu = await pedir('/api/v1/identidad/menu?ubicacion=principal')
+    const mapa = await pedir('/api/v1/identidad/sitemap')
+    expect(menu.estado).toBe(200)
+    expect(menu.cuerpo.data).toEqual([])
+    expect(mapa.estado).toBe(200)
+    expect(mapa.cuerpo.data).toEqual([])
+    expect(simulada.rutasDesconocidas()).not.toContain('GET /api/v1/identidad/menu')
+    expect(simulada.rutasDesconocidas()).not.toContain('GET /api/v1/identidad/sitemap')
+  })
+
   it('una ruta desconocida responde 404 con el sobre real y queda registrada', async () => {
     const { estado, cuerpo } = await pedir('/api/v1/ruta-que-no-existe')
     expect(estado).toBe(404)

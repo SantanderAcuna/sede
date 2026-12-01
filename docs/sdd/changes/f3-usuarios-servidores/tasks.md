@@ -13,4 +13,4 @@
 | T9 | Panel Servidores, Escalas y Hojas de vida | Vitest + type-check | [x] |
 | T10 | Sitio: índice, ficha y hojas de vida | Vitest/sitio + build | [x] |
 | T11 | Contrato OpenAPI y tipos regenerados | Redocly + `DerivaDelContratoTest` | [x] |
-| T12 | Verificación completa y staging | suites + capturas | [ ] |
+| T12 | Verificación completa y staging | suites + capturas | [x] |

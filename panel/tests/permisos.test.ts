@@ -57,8 +57,8 @@ describe('el mapa de permisos y las rutas', () => {
     expect(rutas.find((ruta) => ruta.path === '/')?.meta.permiso).toBe('panel-administrative')
   })
 
-  it('hay treinta rutas con permiso declarado, incluida la portada y «roles»', () => {
-    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(30)
+  it('hay treinta y dos rutas con permiso declarado, incluida la portada y «roles»', () => {
+    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(32)
     expect(modulos.filter((ruta) => ruta.path !== '/').length).toBeGreaterThanOrEqual(20)
   })
 })

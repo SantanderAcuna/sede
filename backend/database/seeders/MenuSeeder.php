@@ -83,6 +83,7 @@ final class MenuSeeder extends Seeder
         Menu::query()
             ->where('ambito', 'sitio')
             ->whereNull('retirado_en')
+            ->where('slug', 'not like', 'transparencia-%')
             ->whereNotIn('slug', [
                 'inicio', 'transparencia', 'atencion-servicios', 'participa', 'pqrsd', 'normativa', 'noticias',
                 'tramites', 'atencion', 'realizar-una-peticion', 'seguimiento', 'mapa-del-sitio',

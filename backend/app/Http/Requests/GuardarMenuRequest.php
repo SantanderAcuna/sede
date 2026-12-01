@@ -34,7 +34,7 @@ final class GuardarMenuRequest extends FormRequest
 
         return [
             'slug' => ['required', 'string', 'max:120', 'regex:/^[a-z0-9]+(?:-[a-z0-9]+)*$/', Rule::unique('menus', 'slug')->ignore($idActual)],
-            'etiqueta' => ['required', 'string', 'max:200'],
+            'etiqueta' => ['required', 'string', 'max:255'],
             'ruta' => ['nullable', 'string', 'max:500'],
             'descripcion' => ['nullable', 'string'],
             'ambito' => ['required', 'in:sitio,panel'],

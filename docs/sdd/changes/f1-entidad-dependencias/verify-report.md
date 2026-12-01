@@ -213,3 +213,29 @@ real del panel:
 | `/atencion` | 200; enlaza al directorio de dependencias y a la lista de sedes |
 
 Los registros de prueba se retiraron al terminar; no queda contenido de verificación publicado.
+
+
+## 13. CRUD del panel con la experiencia de `/admin/tramites` (2026-12-01)
+
+A petición de José, las pantallas de entidades adscritas y de los catálogos de la Fase 1
+adoptan el patrón visual y de interacción del CRUD de trámites, y se apoyan en los mismos
+componentes base:
+
+| Pieza | Componente / patrón |
+|---|---|
+| Tabla con búsqueda, orden y paginación | `DataTable` (`ColumnDef` de TanStack), como trámites y noticias |
+| Botones y enlaces de acción | `BaseButton` y `RouterLink` con las clases de la guía |
+| Estados | `BaseBadge` (raíz/ente, principal, nivel) |
+| Formularios | `FormField` y `SelectField`, tarjetas por bloque y barra de acciones fija |
+| Confirmación de retiro | `ConfirmModal` con motivo |
+| Listas vacías | `EmptyState` |
+| Avisos de resultado | aviso al volver al listado (`dejarAviso`/`tomarAviso`) |
+
+Se cumplen las preferencias aplicables al frontend: P-043 (`<script setup>`, sin Options
+API), P-044 (TypeScript estricto, sin `any`), P-046 (stack fijo Vue 3/Vite/Pinia/TanStack),
+P-056 (componentes y funciones con una sola responsabilidad) y la paleta del panel
+(`gov-blue`/`slate`, la misma del CRUD de referencia), con diseño responsive (rejillas
+`sm`/`md`, tablas desplazables y acciones fijas al pie).
+
+La convención queda establecida: **todo CRUD nuevo del panel se construye con la lista en
+`DataTable` y el alta/edición en vista propia**, reutilizando los componentes base.

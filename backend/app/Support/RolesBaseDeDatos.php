@@ -124,7 +124,42 @@ final class RolesBaseDeDatos
         END $$;
         SQL);
 
+        self::restringirPqrsd($bd);
         self::fijarLimites($bd);
+    }
+
+    /**
+     * Privilegios de las solicitudes ciudadanas (PQRSD), más estrechos que los del resto de esquemas.
+     *
+     * Las solicitudes se conservan por ley y llevan datos personales (Ley 1581/2012): la aplicación
+     * no borra ni vacía tablas, y el rol de reportes ve el estado de cada solicitud, nunca a la
+     * persona. Las columnas que `sede_lectura` puede leer van en lista blanca: una columna nueva no
+     * queda expuesta por omisión. Va aquí, y no solo en la migración, porque el `GRANT … ON ALL
+     * TABLES` de `aplicar()` corre en cada despliegue y la volvería a abrir.
+     *
+     * @param  Connection  $bd  Conexión del dueño del esquema; si `pqrsd` aún no existe, no hace nada.
+     */
+    public static function restringirPqrsd(Connection $bd): void
+    {
+        $bd->unprepared(<<<'SQL'
+        DO $$
+        BEGIN
+            IF to_regclass('pqrsd.solicitud') IS NULL
+               OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sede_lectura') THEN
+                RETURN;
+            END IF;
+            REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA pqrsd FROM sede_app;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA pqrsd REVOKE DELETE, TRUNCATE ON TABLES FROM sede_app;
+
+            REVOKE SELECT ON pqrsd.solicitud, pqrsd.anexo FROM sede_lectura;
+            GRANT SELECT (id, uuid, radicado_anio, radicado_consecutivo, tipo, estado, es_anonima,
+                          tipo_persona, canal_respuesta, dependencia_id, anexos_count,
+                          aceptacion_condiciones_en, created_at, updated_at)
+                ON pqrsd.solicitud TO sede_lectura;
+            GRANT SELECT (id, solicitud_id, mime, tamano_bytes, created_at, updated_at)
+                ON pqrsd.anexo TO sede_lectura;
+        END $$;
+        SQL);
     }
 
     /**

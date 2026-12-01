@@ -58,6 +58,7 @@ type SlugDeTipo =
   | 'peticion'
   | 'queja'
   | 'reclamo'
+  | 'solicitud_informacion'
   | 'sugerencia'
   | 'denuncia'
   | 'felicitacion'
@@ -82,8 +83,9 @@ interface TipoDeSolicitud {
 }
 
 /**
- * Los seis tipos del PQRSD colombiano, en el orden en que el anexo los presenta:
- * primero los tres que desarrolla y luego los tres restantes.
+ * Los siete tipos de solicitud, en el orden en que el anexo los presenta: primero
+ * los tres que desarrolla, luego la solicitud de información que la matriz ITA
+ * nombra en la fila 261 y después los tres restantes.
  */
 const tipos: TipoDeSolicitud[] = [
   {
@@ -106,6 +108,13 @@ const tipos: TipoDeSolicitud[] = [
     definicion:
       'Es el derecho que tiene toda persona de exigir, reivindicar o demandar una solución, ya sea por motivo general o particular, referente a la prestación indebida de un servicio o a la falta de atención de una solicitud.',
     boton: 'Enviar un reclamo',
+  },
+  {
+    slug: 'solicitud_informacion',
+    nombre: 'Solicitud de información',
+    definicion:
+      'Es la solicitud con la que toda persona ejerce su derecho a conocer la existencia de la información pública en posesión o bajo control de la Entidad y a acceder a ella (Ley 1712 de 2014, artículo 4).',
+    boton: 'Enviar una solicitud de información',
   },
   {
     slug: 'sugerencia',
@@ -335,7 +344,7 @@ const FILAS_TERMINOS: FilaTabla[] = [
 
   Las fichas de tipo de solicitud usan el botón relleno del Kit, que escribe su
   etiqueta en blanco sobre el cobalto. Cualquier regla de enlace que no excluya
-  `[class*="btn-"]` lo repinta del color del fondo y las seis etiquetas
+  `[class*="btn-"]` lo repinta del color del fondo y las siete etiquetas
   desaparecen: es un fallo que el corrector automático no ve, porque el texto del
   botón es un elemento anónimo de una caja flexible. Se vio midiendo el color
   calculado, y se comprueba así en cada verificación.
@@ -359,8 +368,8 @@ const FILAS_TERMINOS: FilaTabla[] = [
 }
 
 /*
-  Ficha de un tipo de solicitud. El filete superior es lo que hace que las seis
-  fichas se lean como una lista de opciones y no como seis párrafos sueltos.
+  Ficha de un tipo de solicitud. El filete superior es lo que hace que las siete
+  fichas se lean como una lista de opciones y no como siete párrafos sueltos.
 */
 .tipo-solicitud {
   padding: 1.25rem;

@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Sede Electrónica — Alcaldía Distrital de Santa Marta
-  version: 1.2.0
+  version: 1.3.0
   summary: API REST de la sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta.
   description: |
     Fuente de verdad única del intercambio HTTP entre el backend y sus dos clientes:
@@ -38,6 +38,7 @@ info:
 
     | Fecha | Versión | Cambio |
     |---|---|---|
+    | 2026-12-03 | 1.3.0 | PQRSD: `POST /pqrsd` (radicación con adjuntos) y `GET /pqrsd/seguimiento/{codigo}`. |
     | 2026-11-30 | 1.1.0 | Fase 1: `/dependencias`, `/sedes`, `/contactos`; `EntidadItem` con misión, visión y catálogos. |
     | 2026-11-30 | 1.2.0 | T11: catálogos del panel (`/panel/catalogos/*`) y `EntidadInput` con misión y visión. |
     | 2026-10-02 | 1.0.0 | Unificación de contract/openapi.yaml + entidad-transparencia/openapi-3.1.yaml |
@@ -63,6 +64,8 @@ tags:
     description: Edición de las políticas desde el panel
   - name: Consentimientos
     description: Registro del consentimiento de cookies (Ley 1581 de 2012)
+  - name: PQRSD
+    description: Radicación pública de peticiones, quejas, reclamos, solicitudes de información, sugerencias, denuncias y felicitaciones, y su seguimiento en línea
   - name: Salud
     description: Health check
   - name: Identidad
@@ -355,6 +358,142 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      security: []
+
+  /pqrsd:
+    post:
+      tags: [PQRSD]
+      operationId: radicarPqrsd
+      summary: Radicar una petición, queja, reclamo, sugerencia, denuncia o felicitación
+      description: |
+        Escritura pública (matriz filas 252-254 y 270). Recibe el formulario como `multipart/form-data`
+        —por los adjuntos— y devuelve el **acuse de recibo**: el radicado (año y consecutivo por año,
+        `2026-000001`) y un **código de seguimiento** al azar, que sólo se entrega aquí. Si la persona
+        dio un correo, el acuse también se encola por correo.
+
+        - `modalidad: anonima` no guarda ningún dato de identidad: si el cliente los manda, se descartan.
+        - `modalidad: personal` exige `tipo_persona`, el documento y el `canal_respuesta`; `correo` es
+          obligatorio cuando el canal es `correo`.
+        - `sitio_web` es un campo trampa (honeypot): debe ir vacío u omitido. Si llega con algo se
+          responde `422` y no se guarda nada. El sitio lo oculta a las personas y a la tecnología de apoyo.
+        - Adjuntos: sin restricción de formato ni de cantidad (RN-B1-010; Art. 23 CP, Ley 1755/2015).
+          Sólo se rechaza, con `422` en `anexos.N`, un archivo que supere los 20 MB: el límite físico
+          del servidor (`upload_max_filesize` de `docker/app/php.ini`). Se guardan en un disco privado
+          que no se sirve; un nombre de más de 255 caracteres se recorta conservando la extensión.
+        - `modalidad: anonima` tampoco conserva la IP de origen.
+        - Si llega `sitio_web` con algo, la respuesta es un `422` genérico, sin `errors` por campo.
+        - Límite propio por IP (`PQRSD_RADICACION_POR_MINUTO`, 5 por defecto).
+      x-status: implemented
+      x-criterios: [RF-B1-031, RF-B1-033, RN-B1-010]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [modalidad, tipo_solicitud, descripcion, autorizacion]
+              properties:
+                modalidad: { type: string, enum: [personal, anonima] }
+                tipo_solicitud: { type: string, enum: [peticion, queja, reclamo, solicitud_informacion, sugerencia, denuncia, felicitacion] }
+                descripcion: { type: string, minLength: 10, maxLength: 2000 }
+                autorizacion:
+                  type: boolean
+                  description: Aceptación del tratamiento de datos. Debe ser verdadera.
+                tipo_persona: { type: string, enum: [natural, juridica], description: Obligatorio en la modalidad personal. }
+                razon_social: { type: string, maxLength: 240, description: Obligatorio si `tipo_persona` es `juridica`. }
+                primer_nombre: { type: string, maxLength: 80, description: Obligatorio si `tipo_persona` es `natural`. }
+                segundo_nombre: { type: string, maxLength: 80 }
+                primer_apellido: { type: string, maxLength: 80, description: Obligatorio si `tipo_persona` es `natural`. }
+                segundo_apellido: { type: string, maxLength: 80 }
+                tipo_documento:
+                  type: string
+                  enum: [cedula_ciudadania, cedula_extranjeria, nit, pasaporte, tarjeta_identidad]
+                  description: Obligatorio en la modalidad personal.
+                numero_documento:
+                  type: string
+                  pattern: '^[A-Za-z0-9.\-]{3,30}$'
+                  description: Obligatorio en la modalidad personal.
+                correo: { type: string, format: email, maxLength: 240, description: Obligatorio si `canal_respuesta` es `correo`. }
+                confirmacion_correo: { type: string, format: email, maxLength: 240, description: Obligatorio con `correo`; debe ser igual. }
+                telefono: { type: string, maxLength: 40 }
+                direccion: { type: string, maxLength: 240 }
+                barrio_vereda: { type: string, maxLength: 160, description: 'Barrio, vereda o corregimiento (matriz fila 267).' }
+                municipio: { type: string, maxLength: 160, description: Municipio o distrito. }
+                pais: { type: string, maxLength: 80, default: Colombia }
+                canal_respuesta:
+                  type: string
+                  enum: [correo, sms, certificado, aviso, fisico]
+                  description: Obligatorio en la modalidad personal.
+                dependencia:
+                  type: string
+                  maxLength: 200
+                  description: Nombre exacto de una dependencia de `GET /dependencias`.
+                anexos:
+                  type: array
+                  items: { type: string, format: binary }
+                sitio_web:
+                  type: string
+                  maxLength: 0
+                  description: Campo trampa. Debe ir vacío u omitido.
+      responses:
+        '201':
+          description: Solicitud radicada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/PqrsdRadicacion' }
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+      security: []
+
+  /pqrsd/seguimiento/{codigo}:
+    get:
+      tags: [PQRSD]
+      operationId: consultarSeguimientoPqrsd
+      summary: Consultar el estado de una solicitud por su código de seguimiento
+      description: |
+        Seguimiento en línea (matriz fila 255). Devuelve **sólo** el radicado, el tipo, el estado, la
+        fecha de radicación y la línea de eventos (estado y fecha): nunca nombre, documento, correo,
+        teléfono, dirección ni el texto de la solicitud.
+
+        El código se acepta en mayúsculas o minúsculas y con o sin guiones. Un código desconocido y
+        uno mal formado reciben **la misma respuesta 404**, para que la consulta no sirva para averiguar
+        qué códigos existen. Límite propio por IP (`PQRSD_SEGUIMIENTO_POR_MINUTO`, 20 por defecto).
+      x-status: implemented
+      x-criterios: [RF-B1-031]
+      parameters:
+        - name: codigo
+          in: path
+          required: true
+          description: Código de seguimiento entregado al radicar (`ABCDE-FGHJK-LMNPQ-RSTUV`).
+          schema: { type: string, maxLength: 64 }
+      responses:
+        '200':
+          description: Estado de la solicitud
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/PqrsdSeguimiento' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
         '429':
           $ref: '#/components/responses/DemasiadasSolicitudes'
         '503':
@@ -2885,7 +3024,7 @@ paths:
       tags: [Panel — Carrusel]
       operationId: subirImagenBanner
       summary: Subir o reemplazar la imagen de una diapositiva
-      description: Requiere `banners.editar`. Imagen y texto alternativo (`alt`) van siempre juntos; sin `alt` es 422. PNG, JPG o WebP, hasta 5 MB.
+      description: "Requiere `banners.editar`. Imagen y texto alternativo (`alt`) van siempre juntos; sin `alt` es 422. PNG, JPG o WebP, hasta 5 MB. Cualquier proporción: el servidor la vuelve a dibujar y la adapta a la franja de la portada SIN recortarla. El archivo guardado mide siempre 1920 × 667 px: la imagen completa se escala hasta caber y lo que sobre se rellena con una versión difuminada de ella (si es más pequeña que la franja, se amplía). Conserva el formato, endereza las fotos de celular según su orientación EXIF y elimina EXIF, GPS y bytes añadidos. Se rechaza con 422 la imagen de más de 40 millones de píxeles y la que no se puede decodificar (un WebP animado, un archivo dañado): nunca se guarda una imagen sin volver a dibujarla."
       x-status: implemented
       x-criterios: [CAG-04]
       parameters:
@@ -4532,6 +4671,46 @@ components:
               value: { success: false, message: "No tiene permiso para esta acción.", data: null, errors: null }
 
   schemas:
+    PqrsdEstado:
+      type: string
+      enum: [radicada, en_tramite, respondida, cerrada]
+
+    PqrsdRadicacion:
+      type: object
+      description: 'El acuse de recibo en pantalla. El código de seguimiento sólo se entrega aquí.'
+      required: [type, radicado, codigo_seguimiento, tipo, estado, fecha_radicacion, acuse]
+      properties:
+        type: { type: string, enum: [pqrsd] }
+        radicado: { type: string, example: 2026-000001 }
+        codigo_seguimiento: { type: string, example: ABCDE-FGHJK-LMNPQ-RSTUV }
+        tipo: { type: string, enum: [peticion, queja, reclamo, solicitud_informacion, sugerencia, denuncia, felicitacion] }
+        estado: { $ref: '#/components/schemas/PqrsdEstado' }
+        fecha_radicacion: { type: string, format: date-time }
+        acuse:
+          type: object
+          required: [emitido_en, enviado_por_correo]
+          properties:
+            emitido_en: { type: string, format: date-time }
+            enviado_por_correo: { type: boolean }
+
+    PqrsdSeguimiento:
+      type: object
+      description: 'Lista cerrada: ningún dato personal ni el texto de la solicitud.'
+      required: [radicado, tipo, estado, fecha_radicacion, eventos]
+      properties:
+        radicado: { type: string, example: 2026-000001 }
+        tipo: { type: string, enum: [peticion, queja, reclamo, solicitud_informacion, sugerencia, denuncia, felicitacion] }
+        estado: { $ref: '#/components/schemas/PqrsdEstado' }
+        fecha_radicacion: { type: string, format: date-time }
+        eventos:
+          type: array
+          items:
+            type: object
+            required: [estado, fecha]
+            properties:
+              estado: { $ref: '#/components/schemas/PqrsdEstado' }
+              fecha: { type: string, format: date-time }
+
     PoliticaActo:
       type: object
       properties:
@@ -5434,6 +5613,14 @@ components:
           properties:
             url: { type: string }
             alt: { type: [string, 'null'] }
+            ancho: { type: [integer, 'null'], description: "Ancho en píxeles, leído del archivo. `null` si no se pudo leer." }
+            alto: { type: [integer, 'null'], description: "Alto en píxeles, leído del archivo. `null` si no se pudo leer." }
+            adecuada:
+              type: [boolean, 'null']
+              description: "`true` si la imagen tiene la medida de la franja de la portada (1920 × 667 px, proporción 2,88:1). Toda imagen subida ahora queda así; `false` solo en las guardadas antes de la adaptación automática; `null` si no se pudo leer."
+            aviso:
+              type: [string, 'null']
+              description: "Por qué conviene volver a subirla (se guardó antes de la adaptación y el sitio la muestra tal cual), con sus medidas. Es un aviso, no impide publicar."
         problemas: { type: array, items: { type: string } }
         actualizado_en: { type: [string, 'null'], format: date-time }
 

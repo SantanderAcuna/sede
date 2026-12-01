@@ -10,7 +10,9 @@ import { describe, expect, it } from 'vitest'
 import type { BannerPanelItem } from '../src/types/api'
 import {
   ALT_MAX,
+  adaptacionDeBanner,
   DESCRIPCION_MAX,
+  MEDIDAS_BANNER,
   TITULO_MAX,
   enlaceValido,
   entradaDesde,
@@ -129,5 +131,52 @@ describe('textoDeEstado', () => {
     expect(textoDeEstado('programado')).toBe('Programada')
     expect(textoDeEstado('vigente')).toBe('Publicada')
     expect(textoDeEstado('vencido')).toBe('Vencida')
+  })
+})
+
+describe('adaptación de la imagen a la franja de la portada (sin recortar)', () => {
+  it('la franja es la de referencia: 1920 × 667', () => {
+    expect(MEDIDAS_BANNER.anchoFranja).toBe(1920)
+    expect(MEDIDAS_BANNER.altoFranja).toBe(667)
+    expect(MEDIDAS_BANNER.ejemplo).toBe('1920 × 667')
+  })
+
+  // Las mismas cuentas que el servidor (AdaptadorDeBanner::primerPlano): la imagen completa, escalada hasta caber.
+  it.each([
+    [1920, 667, 1920, 667, false, false],
+    [1024, 1536, 445, 667, true, false],
+    [1600, 1600, 667, 667, true, false],
+    [1920, 1080, 1186, 667, true, false],
+    [3200, 800, 1920, 480, true, false],
+    [4000, 3000, 889, 667, true, false],
+    [2560, 930, 1836, 667, true, false],
+    [300, 210, 953, 667, true, true],
+  ])('%i × %i se ve completa en %i × %i (relleno: %s, ampliada: %s)', (ancho, alto, anchoVisto, altoVisto, rellena, amplia) => {
+    const r = adaptacionDeBanner(ancho, alto)
+    expect([r.ancho, r.alto]).toEqual([1920, 667])
+    expect([r.primerPlanoAncho, r.primerPlanoAlto]).toEqual([anchoVisto, altoVisto])
+    expect(r.rellena).toBe(rellena)
+    expect(r.amplia).toBe(amplia)
+  })
+
+  it('nunca habla de recortar: la imagen no se corta', () => {
+    for (const [ancho, alto] of [[1024, 1536], [3200, 800], [300, 200]] as const) {
+      const r = adaptacionDeBanner(ancho, alto)
+      expect(JSON.stringify(r)).not.toMatch(/recort/i)
+    }
+  })
+
+  it('avisa que puede verse borrosa solo cuando hay que ampliarla', () => {
+    const chica = adaptacionDeBanner(300, 200)
+    expect(chica.aviso).toContain('borrosa')
+    expect(chica.aviso).toContain('1920 × 667')
+    expect(adaptacionDeBanner(1024, 1536).aviso).toBeNull()
+    expect(adaptacionDeBanner(1920, 1080).aviso).toBeNull()
+  })
+
+  it('no opina si no se pudieron leer las medidas (eso lo resuelve el servidor)', () => {
+    const r = adaptacionDeBanner(0, 0)
+    expect(r.aviso).toBeNull()
+    expect(r.rellena).toBe(false)
   })
 })

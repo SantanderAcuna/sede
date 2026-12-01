@@ -35,7 +35,11 @@ final class MenuRepository implements MenuRepositoryInterface
         return Menu::query()
             ->sitio($ubicacion)
             ->roots()
-            ->with(['ubicacion', 'hijos' => fn ($q) => $q->sitio($ubicacion)->orderBy('orden')])
+            ->with([
+                'ubicacion',
+                'hijos' => fn ($q) => $q->sitio($ubicacion)->orderBy('orden'),
+                'hijos.hijos' => fn ($q) => $q->sitio($ubicacion)->orderBy('orden'),
+            ])
             ->orderBy('orden')
             ->get();
     }

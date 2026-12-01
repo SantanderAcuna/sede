@@ -47,7 +47,9 @@ final class MenuSeeder extends Seeder
             return $menu;
         };
 
-        // Estructura normada del menú principal (máximo 7 opciones).
+        // 7 opciones principales (CAG-09/FUN-012). Transparencia es un enlace
+        // directo a su página: sus ocho bloques viven dentro de la página, no
+        // en un desplegable del nav.
         $item(['slug' => 'inicio', 'etiqueta' => 'Inicio', 'ruta' => '/', 'orden' => 1, 'en_sitemap' => true]);
         $item(['slug' => 'transparencia', 'etiqueta' => 'Transparencia y acceso a la información pública', 'ruta' => '/transparencia', 'orden' => 2, 'en_sitemap' => false]);
 
@@ -56,6 +58,7 @@ final class MenuSeeder extends Seeder
         $item(['slug' => 'atencion', 'etiqueta' => 'Canales de atención', 'ruta' => '/atencion', 'orden' => 2, 'en_sitemap' => true], $atencion);
         $item(['slug' => 'realizar-una-peticion', 'etiqueta' => 'Realizar una petición', 'ruta' => '/realizar-una-peticion', 'orden' => 3, 'en_sitemap' => true], $atencion);
         $item(['slug' => 'seguimiento', 'etiqueta' => 'Seguimiento de una solicitud', 'ruta' => '/seguimiento', 'orden' => 4, 'en_sitemap' => false], $atencion);
+        $item(['slug' => 'pqrsd', 'etiqueta' => 'PQRSD', 'ruta' => '/pqrsd', 'orden' => 5, 'en_sitemap' => true], $atencion);
 
         $participa = $item(['slug' => 'participa', 'etiqueta' => 'Participa', 'ruta' => '/participa', 'orden' => 4, 'en_sitemap' => true]);
         foreach ([
@@ -75,7 +78,12 @@ final class MenuSeeder extends Seeder
             ], $participa);
         }
 
-        $item(['slug' => 'pqrsd', 'etiqueta' => 'PQRSD', 'ruta' => '/pqrsd', 'orden' => 5, 'en_sitemap' => true]);
+        $nuestra = $item(['slug' => 'nuestra-entidad', 'etiqueta' => 'Nuestra Entidad', 'ruta' => null, 'orden' => 5, 'en_sitemap' => false]);
+        $item(['slug' => 'nuestra-informacion', 'etiqueta' => 'Información institucional', 'ruta' => '/transparencia#informacion-de-la-entidad', 'orden' => 1, 'en_sitemap' => false], $nuestra);
+        $item(['slug' => 'nuestra-dependencias', 'etiqueta' => 'Dependencias', 'ruta' => '/dependencias', 'orden' => 2, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-sedes', 'etiqueta' => 'Sedes', 'ruta' => '/sedes', 'orden' => 3, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 4, 'en_sitemap' => true], $nuestra);
+
         $item(['slug' => 'normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 6, 'en_sitemap' => true]);
         $item(['slug' => 'noticias', 'etiqueta' => 'Noticias', 'ruta' => '/noticias', 'orden' => 7, 'en_sitemap' => true]);
 
@@ -85,11 +93,12 @@ final class MenuSeeder extends Seeder
             ->whereNull('retirado_en')
             ->where('slug', 'not like', 'transparencia-%')
             ->whereNotIn('slug', [
-                'inicio', 'transparencia', 'atencion-servicios', 'participa', 'pqrsd', 'normativa', 'noticias',
-                'tramites', 'atencion', 'realizar-una-peticion', 'seguimiento', 'mapa-del-sitio',
+                'inicio', 'transparencia', 'atencion-servicios', 'participa', 'nuestra-entidad', 'normativa', 'noticias',
+                'tramites', 'atencion', 'realizar-una-peticion', 'seguimiento', 'pqrsd', 'mapa-del-sitio',
                 'participa-identificacion-de-problemas', 'participa-presupuesto-participativo',
                 'participa-consulta-ciudadana', 'participa-innovacion-abierta',
                 'participa-rendicion-de-cuentas', 'participa-control-ciudadano',
+                'nuestra-informacion', 'nuestra-dependencias', 'nuestra-sedes', 'nuestra-normativa',
             ])
             ->update([
                 'activo' => false,

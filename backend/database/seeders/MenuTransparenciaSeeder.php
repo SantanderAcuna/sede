@@ -23,9 +23,8 @@ final class MenuTransparenciaSeeder extends Seeder
 {
     public function run(): void
     {
-        $principal = MenuUbicacion::query()->where('codigo', 'principal')->value('id');
-        $transparencia = Menu::query()->where('slug', 'transparencia')->first();
-        if ($principal === null || $transparencia === null) {
+        $lateral = MenuUbicacion::query()->where('codigo', 'lateral')->value('id');
+        if ($lateral === null) {
             return;
         }
 
@@ -34,17 +33,33 @@ final class MenuTransparenciaSeeder extends Seeder
             return;
         }
 
+        $raiz = Menu::updateOrCreate(['slug' => 'transparencia-indice'], [
+            'etiqueta' => 'Transparencia',
+            'ruta' => '/transparencia',
+            'descripcion' => 'Índice de la información pública (matriz ITA, columnas B y C).',
+            'orden' => 1,
+            'visible' => true,
+            'activo' => true,
+            'retirado_en' => null,
+            'ambito' => 'sitio',
+            'ubicacion_id' => $lateral,
+            'en_sitemap' => false,
+            'en_mapa_sitio' => false,
+            'tipo' => 'interno',
+            'roles' => null,
+        ]);
+
         foreach ($datos as $indice => $seccion) {
             $menuSeccion = Menu::updateOrCreate(['slug' => $seccion['slug']], [
                 'etiqueta' => mb_substr((string) $seccion['titulo'], 0, 255),
                 'ruta' => '/transparencia',
                 'orden' => $indice + 1,
-                'menu_id' => $transparencia->id,
+                'menu_id' => $raiz->id,
                 'visible' => true,
                 'activo' => true,
                 'retirado_en' => null,
                 'ambito' => 'sitio',
-                'ubicacion_id' => $principal,
+                'ubicacion_id' => $lateral,
                 'en_sitemap' => false,
                 'en_mapa_sitio' => false,
                 'tipo' => 'interno',
@@ -61,7 +76,7 @@ final class MenuTransparenciaSeeder extends Seeder
                     'activo' => true,
                     'retirado_en' => null,
                     'ambito' => 'sitio',
-                    'ubicacion_id' => $principal,
+                    'ubicacion_id' => $lateral,
                     'en_sitemap' => false,
                     'en_mapa_sitio' => false,
                     'tipo' => 'interno',

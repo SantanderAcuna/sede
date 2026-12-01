@@ -47,3 +47,33 @@
 | RNF-F2-03 | Pint/PHPStan 8; suites backend/panel/sitio en verde |
 | RNF-F2-04 | Respaldo estático del menú si la API falla (sin cabecera vacía) |
 | RNF-F2-05 | Sin enlaces muertos: paridad rutas BD ↔ registro del sitio |
+
+## Decisiones aprobadas que cierran el alcance
+
+| ID | Decisión |
+|---|---|
+| D-16 | El menú **público** es editable; el menú del panel sigue en código con `PERMISO_POR_RUTA`. |
+| D-17 | Se normaliza `public.menus` + `public.menu_role` en F2; `cms.menu`/`cms.menu_item` se abordan en F7 con tabla de conversión. |
+| D-18 | `sitio/panel` son **ámbito**; `admin` es **acceso** (roles Spatie). Los roles editoriales del CMS se crean en F7. |
+| D-19 | Catálogo de ubicaciones alineado con `cms.ubicacion_menu`; F2 activa `principal` y `mapa_sitio`; las rutas publicadas se validan contra el registro del sitio. |
+| D-20 | Fuente de datos: base real de staging (`public.menus` + `sitemap.ts`), no el `cms.menu` de prueba del paquete. |
+
+## Estructura final verificada del menú público
+
+- **7 opciones principales:** Inicio, Transparencia y acceso a la información pública, Atención y Servicios a la Ciudadanía, Participa, Nuestra Entidad, Normativa y Noticias.
+- **Transparencia no tiene submenú en el `nav`:** es un enlace directo a `/transparencia`; sus 10 bloques se desarrollan en la página.
+- **Atención** contiene 5 hijos, incluido PQRSD.
+- **Participa** contiene 6 subcategorías.
+- **Nuestra Entidad** contiene Información institucional, Dependencias, Sedes y Normativa.
+- **Índice de transparencia:** 10 secciones de la matriz ITA (columnas B) y 41 elementos (columna C), en la ubicación `lateral`, renderizados como acordeón con «Ver más» por bloque.
+
+## Criterios de aceptación de cierre
+
+| ID | Criterio | Evidencia |
+|---|---|---|
+| AC-F2-01 | El `nav` público tiene 7 raíces y Transparencia sin hijos | API staging: 7 raíces; `transparencia.hijos = 0` |
+| AC-F2-02 | El índice de transparencia tiene 10 bloques y 41 elementos | API `lateral`: 1 raíz, 10 secciones, 41 elementos |
+| AC-F2-03 | El panel lista y edita menús con permisos `menus.*` y auditoría | `PanelMenuTest` (17 pruebas F2) y panel staging |
+| AC-F2-04 | El sitemap y el mapa del sitio leen datos publicados | `/identidad/sitemap` 200; `/sitemap.xml` 200 |
+| AC-F2-05 | Las rutas internas se validan contra el registro del sitio | `RegistroRutasPublicasTest` + `GuardarMenuRequest` |
+| AC-F2-06 | El panel no pierde acceso por editar el menú | El menú del panel sigue en `AdminLayout.vue` con `PERMISO_POR_RUTA` |

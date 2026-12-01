@@ -7,6 +7,7 @@ namespace Tests\Feature\Esquema;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Tests\TestCase;
 
@@ -133,5 +134,26 @@ final class PqrsdMigracionTest extends TestCase
 
         $this->assertSame(1, DB::table('pqrsd.solicitud')->where('objeto', 'conservar en rollback')->count());
         $this->assertTrue(Schema::hasTable('pqrsd.anexo'));
+    }
+
+    /**
+     * Fuera de local y pruebas el rollback no borra, y quien lo ejecuta tiene que saberlo: sin aviso
+     * creería que el esquema se fue mientras sus tablas y datos siguen ahí.
+     */
+    public function test_en_produccion_el_rollback_avisa_que_conserva_los_datos(): void
+    {
+        $registro = Log::spy();
+        $this->app['env'] = 'production';
+
+        try {
+            (require database_path('migrations/2026_12_03_000001_pqrsd_esquema_y_solicitud.php'))->down();
+            (require database_path('migrations/2026_12_03_000002_pqrsd_anexo_evento_y_acuse.php'))->down();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+
+        $registro->shouldHaveReceived('warning')->withArgs(
+            static fn (string $mensaje): bool => $mensaje === 'pqrsd.rollback_conserva_datos',
+        )->twice();
     }
 }

@@ -16,6 +16,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -383,7 +384,7 @@ final class PqrsdTest extends TestCase
     {
         Mail::fake();
         $disco = \Mockery::mock(Filesystem::class);
-        $disco->shouldReceive('putFile')->andReturn(false);
+        $disco->shouldReceive('putFileAs')->andReturn(false);
         $disco->shouldReceive('delete')->andReturn(true);
         Storage::shouldReceive('disk')->with(PqrsdSolicitud::ANEXO_DISCO)->andReturn($disco);
         $cuerpo = $this->cuerpoPersonal() + ['anexos' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]];
@@ -642,5 +643,30 @@ final class PqrsdTest extends TestCase
         $eventos = $this->getJson("/api/v1/pqrsd/seguimiento/{$codigo}")->assertOk()->json('data.eventos');
 
         $this->assertSame(['en_tramite', 'radicada'], array_column($eventos, 'estado'));
+    }
+
+    /**
+     * Si un adjunto ya escrito no se puede borrar tras una radicación fallida, queda en el disco un
+     * archivo con datos personales sin fila que lo explique: se deja constancia de su ruta.
+     */
+    public function test_un_adjunto_que_no_se_puede_borrar_deja_constancia_de_su_ruta(): void
+    {
+        Mail::fake();
+        $registro = Log::spy();
+        $disco = \Mockery::mock(Filesystem::class);
+        $disco->shouldReceive('putFileAs')->andReturn('pqrsd/2026/x/archivo.pdf');
+        $disco->shouldReceive('delete')->andReturn(false);
+        Storage::shouldReceive('disk')->with(PqrsdSolicitud::ANEXO_DISCO)->andReturn($disco);
+        $this->repositorioCon('registrarAnexo', function (): void {
+            throw new RuntimeException('base caída');
+        });
+        $cuerpo = $this->cuerpoPersonal() + ['anexos' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]];
+
+        $this->post(self::RUTA, $cuerpo, ['Accept' => 'application/json'])->assertStatus(500);
+
+        $registro->shouldHaveReceived('error')->withArgs(
+            static fn (string $mensaje, array $contexto): bool => $mensaje === 'pqrsd.anexos_huerfanos'
+                && $contexto === ['rutas' => ['pqrsd/2026/x/archivo.pdf']],
+        )->once();
     }
 }

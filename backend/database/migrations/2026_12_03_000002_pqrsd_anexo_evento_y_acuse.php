@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -55,6 +56,12 @@ return new class extends Migration
         // Fuera de local y pruebas el rollback no borra: las solicitudes se conservan por ley. El
         // `up()` es idempotente, así que volver a migrar después no falla.
         if (! app()->environment(['local', 'testing'])) {
+            // Sin aviso, quien deshace un despliegue creería que el esquema se fue.
+            Log::warning('pqrsd.rollback_conserva_datos', ['migracion' => basename(__FILE__)]);
+            if (app()->runningInConsole()) {
+                fwrite(STDERR, 'pqrsd: el rollback conserva las tablas y los datos fuera de local y pruebas ('.basename(__FILE__).').'.PHP_EOL);
+            }
+
             return;
         }
 

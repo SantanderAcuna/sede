@@ -65,8 +65,10 @@ La especificación delta del cambio se copió a la fuente principal:
 - Retiro físico de `ent.entidad.redes`, `ent.entidad.politicas` y
   `ent.entidad.datos_por_confirmar`: **F4** (`ent.politica_web`) y **F7**
   (`cms.pie_red_social`).
-- Datos de prueba retirados; limpieza física del registro de verificación en staging pendiente
-  de acceso al servidor.
+- Datos de prueba retirados; **limpieza física del registro de verificación en staging hecha**
+  el 2026-12-01: se eliminaría la fila `ent.entidad` id 2 («Ente de verificación actualizado»,
+  ya retirada), previa comprobación de que no tenía dependencias ni sedes. Quedó únicamente
+  la entidad raíz.
 
 ## 7. Próximo paso recomendado
 

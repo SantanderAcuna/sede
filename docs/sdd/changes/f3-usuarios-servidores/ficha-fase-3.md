@@ -1,6 +1,6 @@
 # Ficha de fase 3 — Usuarios y servidores públicos
 
-**Estado:** **borrador** · pendiente de la decisión de José sobre `escalas_salariales` antes de ejecutar.
+**Estado:** **ficha aprobada** el 2026-12-01 · D-22 resuelta: **incluir escalas en F3** · pendiente generar `specs`, `design` y `tasks` y ejecutar.
 **Rama prevista:** `feat/f3-usuarios-servidores` (desde `develop` con F1/F2 archivadas).
 **Arquitectura:** D-10 = 24 esquemas; F3 introduce el subconjunto mínimo de `per` y enlaza `public.users`.
 **Entorno de verificación:** staging (producción aplazada, D-12).
@@ -18,8 +18,8 @@ público 1.5 y la publicación 1.14, con privacidad por vistas de lista blanca.
 La única decisión abierta es **`escalas_salariales`**. Si se incluye, el directorio muestra
 categoría, grado, código y valor; si se difiere, el ítem 1.5.9 queda pendiente y se documenta.
 
-**Decisiones:** D-21 (directorio propio) y D-23 (modelo `per`) **resueltas**; D-22
-(`escalas_salariales`) **pendiente**.
+**Decisiones:** D-21 (directorio propio), D-22 (**incluir `escalas_salariales`**) y D-23
+(modelo `per`) **resueltas**.
 
 ---
 
@@ -31,7 +31,7 @@ categoría, grado, código y valor; si se difiere, el ítem 1.5.9 queda pendient
 | 2 | No existe el esquema `per` aplicado en la app | `backend/database/migrations` solo tiene F1/F2 |
 | 3 | El modelo objetivo tiene `per.persona`, `per.vinculacion`, `per.formacion_academica`, `per.experiencia_laboral`, `per.escala_salarial` y `per.vinculacion_contrato` | `04_BD_PostgreSQL18/02_tables.sql` |
 | 4 | `per.v_servidor_publico` y `per.v_hoja_vida_publica` son las vistas públicas con PII protegida | `06_rls_policies.sql` |
-| 5 | `ent.dependencia.responsable_id` ya existe en el modelo objetivo | `02_tables.sql` línea 4151 |
+| 5 | `ent.dependencia` **no** tiene `responsable_id` en el DDL objetivo; F3 lo agrega | `02_tables.sql` líneas 1770-1791 |
 | 6 | El diseño 1.5 exige cargo, dependencia, vinculación, correo, teléfono, escala y contrato | `diseño-01` §5.5 |
 | 7 | El diseño 1.14 exige aspirante, cargo, proceso, fecha, hoja de vida y correo de comentarios | `diseño-01` §5.14 |
 | 8 | El directorio 1.5 y la página 1.14 están marcados «Por construir» en panel y sitio | `diseño-01` §10 |
@@ -60,8 +60,8 @@ Se usa el modelo objetivo `per`:
 - `per.hoja_vida_publicada` para 1.14.
 - `public.users` se vincula con `per.persona` mediante `users.persona_id` (FK), porque el modelo
   objetivo no tiene una tabla `servidores_publicos` separada; la persona es la entidad canónica.
-- `ent.dependencia.responsable_id` sigue apuntando a `users`, con índice único parcial de
-  responsables activos.
+- `ent.dependencia.responsable_id` se **agrega en F3** como FK a `users`, con índice único parcial
+  de responsables activos (el DDL objetivo no lo trae).
 
 **Nota de nomenclatura:** el plan v3.5 dice `users.servidor_publico_id`; el DDL objetivo no tiene
 `per.servidor_publico`. Se usa `users.persona_id` para no duplicar identidad y se documenta la
@@ -69,7 +69,7 @@ desviación en el diseño.
 
 ---
 
-## 4. Decisión D-22 · `escalas_salariales` (pendiente)
+## 4. Decisión D-22 · `escalas_salariales` — **resuelta: opción A**
 
 | Opción | Qué implica | Costo | Efecto |
 |---|---|---|---|
@@ -77,8 +77,8 @@ desviación en el diseño.
 | **B. No incluir** | No se crea tabla ni se muestra escala; se documenta 1.5.9 pendiente | Menor | 1.5 parcial |
 | **C. Diferir a F7** | Se implementa con el CMS | Sin costo ahora | Deuda ITA |
 
-**Recomendación:** **A**, porque el diseño 1.5 exige la escala y es el único campo que obliga a una
-tabla adicional; sin ella el directorio nace incompleto.
+**Elegida:** **A. Incluir en F3.** Se creará `per.escala_salarial`, se asignará a la vinculación y la
+ficha 1.5 mostrará categoría, grado, código y valor. El diseño 1.5.9 queda completo.
 
 ---
 

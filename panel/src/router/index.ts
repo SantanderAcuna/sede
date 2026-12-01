@@ -96,30 +96,85 @@ const rutas: RouteRecordRaw[] = [
       {
         path: 'configuracion/entidad/entes',
         name: 'panel.entidades',
-        component: () => import('@/views/admin/EntidadesView.vue'),
+        component: () => import('@/views/admin/EntidadesListaView.vue'),
         meta: { requiereSesion: true, titulo: 'Entidades', permiso: PERMISO_POR_RUTA['/configuracion/entidad/entes'] },
       },
-      // Catálogos de la Fase 1: dependencias, contactos y sedes (T11).
+      {
+        path: 'configuracion/entidad/entes/nueva',
+        name: 'panel.entidades.nueva',
+        component: () => import('@/views/admin/EntidadFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nuevo ente adscrito', permiso: permisoDe('entidad', 'crear') },
+      },
+      {
+        path: 'configuracion/entidad/entes/:id(\\d+)/editar',
+        name: 'panel.entidades.editar',
+        component: () => import('@/views/admin/EntidadFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar entidad', permiso: permisoDe('entidad', 'editar') },
+      },
+      // Catálogos de la Fase 1: dependencias, contactos y sedes (T11). La lista y el
+      // formulario son vistas propias, como en trámites y noticias.
       {
         path: 'configuracion/catalogos/dependencias',
         name: 'panel.catalogos.dependencias',
-        component: () => import('@/views/admin/CatalogosView.vue'),
+        component: () => import('@/views/admin/catalogos/CatalogosListaView.vue'),
         props: { recurso: 'dependencias' },
         meta: { requiereSesion: true, titulo: 'Dependencias', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/dependencias'] },
       },
       {
+        path: 'configuracion/catalogos/dependencias/nueva',
+        name: 'panel.catalogos.dependencias.nueva',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'dependencias' },
+        meta: { requiereSesion: true, titulo: 'Nueva dependencia', permiso: permisoDe('dependencias', 'crear') },
+      },
+      {
+        path: 'configuracion/catalogos/dependencias/:id(\\d+)/editar',
+        name: 'panel.catalogos.dependencias.editar',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'dependencias' },
+        meta: { requiereSesion: true, titulo: 'Editar dependencia', permiso: permisoDe('dependencias', 'editar') },
+      },
+      {
         path: 'configuracion/catalogos/contactos',
         name: 'panel.catalogos.contactos',
-        component: () => import('@/views/admin/CatalogosView.vue'),
+        component: () => import('@/views/admin/catalogos/CatalogosListaView.vue'),
         props: { recurso: 'contactos' },
         meta: { requiereSesion: true, titulo: 'Contactos', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/contactos'] },
       },
       {
+        path: 'configuracion/catalogos/contactos/nuevo',
+        name: 'panel.catalogos.contactos.nuevo',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'contactos' },
+        meta: { requiereSesion: true, titulo: 'Nuevo contacto', permiso: permisoDe('contactos', 'crear') },
+      },
+      {
+        path: 'configuracion/catalogos/contactos/:id(\\d+)/editar',
+        name: 'panel.catalogos.contactos.editar',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'contactos' },
+        meta: { requiereSesion: true, titulo: 'Editar contacto', permiso: permisoDe('contactos', 'editar') },
+      },
+      {
         path: 'configuracion/catalogos/sedes',
         name: 'panel.catalogos.sedes',
-        component: () => import('@/views/admin/CatalogosView.vue'),
+        component: () => import('@/views/admin/catalogos/CatalogosListaView.vue'),
         props: { recurso: 'sedes' },
         meta: { requiereSesion: true, titulo: 'Sedes', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/sedes'] },
+      },
+      {
+        path: 'configuracion/catalogos/sedes/nueva',
+        name: 'panel.catalogos.sedes.nueva',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'sedes' },
+        meta: { requiereSesion: true, titulo: 'Nueva sede', permiso: permisoDe('sedes', 'crear') },
+      },
+      {
+        path: 'configuracion/catalogos/sedes/:id(\\d+)/editar',
+        name: 'panel.catalogos.sedes.editar',
+        component: () => import('@/views/admin/catalogos/CatalogoFormularioView.vue'),
+        props: { recurso: 'sedes' },
+        meta: { requiereSesion: true, titulo: 'Editar sede', permiso: permisoDe('sedes', 'editar') },
       },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {

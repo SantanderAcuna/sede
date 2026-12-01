@@ -75,7 +75,8 @@ final class IdentidadController extends Controller
     {
         try {
             $rol = $request->validated()['rol'] ?? null;
-            $menu = $this->identidadService->obtenerMenu($rol);
+            $ubicacion = $request->validated()['ubicacion'] ?? 'principal';
+            $menu = $this->identidadService->obtenerMenu($rol, $ubicacion);
 
             return ApiResponse::ok($menu);
         } catch (\Throwable $e) {

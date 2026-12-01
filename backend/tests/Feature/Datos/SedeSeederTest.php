@@ -50,8 +50,8 @@ final class SedeSeederTest extends TestCase
     {
         $this->seed(SedeSeeder::class);
 
-        // Cuatro del sitio público y cuatro del panel.
-        $this->assertSame(8, Menu::query()->count(), 'El menú no se sembró completo.');
+        // Cuatro del sitio público, cuatro del panel y la entrada del mapa del sitio.
+        $this->assertSame(9, Menu::query()->count(), 'El menú no se sembró completo.');
 
         $tramites = Menu::query()->where('slug', 'tramites')->first();
 

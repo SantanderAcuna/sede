@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
+use App\Http\Controllers\Api\V1\PanelMenuController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
 use App\Http\Controllers\Api\V1\PanelReferenciasController;
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
+use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TramiteController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
 use App\Http\Middleware\SesionDelPanelVigente;
@@ -108,6 +110,10 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->middleware('throttle:lecturas-publicas');
         Route::get('/identidad/menu', [IdentidadController::class, 'menu'])
             ->name('identidad.menu')
+            ->withoutMiddleware('throttle:api')
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/identidad/sitemap', [SitemapController::class, 'index'])
+            ->name('identidad.sitemap')
             ->withoutMiddleware('throttle:api')
             ->middleware('throttle:lecturas-publicas');
 
@@ -211,6 +217,16 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('entidades.update')->middleware('can:entidad.editar');
             Route::delete('/entidades/{entidad:id}', [PanelEntidadController::class, 'destroy'])
                 ->name('entidades.destroy')->middleware('can:entidad.editar');
+
+            // Menús del sitio (F2): el menú del panel sigue en código.
+            Route::get('/menus', [PanelMenuController::class, 'index'])
+                ->name('menus.index')->middleware('can:menus.ver');
+            Route::post('/menus', [PanelMenuController::class, 'store'])
+                ->name('menus.store')->middleware('can:menus.crear');
+            Route::patch('/menus/{menu:id}', [PanelMenuController::class, 'update'])
+                ->name('menus.update')->middleware('can:menus.editar');
+            Route::delete('/menus/{menu:id}', [PanelMenuController::class, 'destroy'])
+                ->name('menus.destroy')->middleware('can:menus.eliminar');
 
             // Referencias para los selectores de los formularios (solo sesión del panel).
             Route::get('/catalogos/referencias', [PanelReferenciasController::class, 'index'])

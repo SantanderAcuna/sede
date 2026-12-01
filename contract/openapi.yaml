@@ -372,6 +372,158 @@ paths:
   # ══════════════════════════════════════════════════════════════════════════════
   # IDENTIDAD
   # ══════════════════════════════════════════════════════════════════════════════
+  /identidad/sitemap:
+    get:
+      tags: [Identidad]
+      operationId: obtenerSitemap
+      summary: Entradas publicadas para el sitemap y el mapa del sitio
+      description: Devuelve los ítems del menú del sitio activos con `en_sitemap` o `en_mapa_sitio`.
+      x-status: implemented
+      x-criterios: [RF-F2-02]
+      security: []
+      responses:
+        '200':
+          description: Entradas publicadas
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SitemapItem' }
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /panel/menus:
+    get:
+      tags: [Panel · Menús]
+      operationId: panelListarMenus
+      summary: Menú del sitio (listado del panel)
+      description: Requiere el permiso `menus.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+        - name: ambito
+          in: query
+          schema: { type: string, enum: [sitio, panel] }
+        - name: ubicacion
+          in: query
+          schema: { type: string }
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/MenuCollection' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Menús]
+      operationId: panelCrearMenu
+      summary: Crear una entrada del menú
+      description: Requiere el permiso `menus.crear`. La ruta interna debe existir en el registro de rutas del sitio.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuPanelInput' }
+      responses:
+        '201':
+          description: Recurso creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MenuPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/menus/{menu}:
+    patch:
+      tags: [Panel · Menús]
+      operationId: panelActualizarMenu
+      summary: Actualizar una entrada del menú
+      description: Requiere el permiso `menus.editar`. PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: menu
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MenuPanelInput' }
+      responses:
+        '200':
+          description: Recurso actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MenuPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Menús]
+      operationId: panelRetirarMenu
+      summary: Retirar lógicamente una entrada del menú
+      description: Requiere el permiso `menus.eliminar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: menu
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Entrada retirada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/MenuPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
   /identidad/top-bar:
     get:
       tags: [Identidad]
@@ -475,15 +627,20 @@ paths:
       tags: [Identidad]
       operationId: obtenerMenu
       summary: Menú principal de navegación
-      description: Árbol de navegación del sitio. RF-01-007.
-      x-status: pending
-      x-criterios: [RF-01-007]
+      description: Árbol de navegación del sitio, administrado desde el panel (F2). Devuelve solo ítems activos del ámbito sitio.
+      x-status: implemented
+      x-criterios: [RF-01-007, RF-F2-01]
       parameters:
         - name: rol
           in: query
           required: false
-          description: Filtrar menú por rol (panel)
-          schema: { type: string }
+          description: Compatibilidad heredada (sitio, panel, admin). Para el sitio se usa `ubicacion`.
+          schema: { type: string, enum: [sitio, panel, admin] }
+        - name: ubicacion
+          in: query
+          required: false
+          description: Ubicación del menú.
+          schema: { type: string, enum: [principal, topbar, menu_destacado, lateral, migas, mapa_sitio, pie], default: principal }
       responses:
         '200':
           description: Árbol de menú
@@ -4294,6 +4451,83 @@ components:
           items: { $ref: '#/components/schemas/EntidadPolitica' }
 
     # ─── Menú ─────────────────────────────────────────────────────────────
+    SitemapItem:
+      type: object
+      required: [ruta, etiqueta]
+      properties:
+        ruta: { type: string }
+        etiqueta: { type: string }
+        en_sitemap: { type: boolean }
+        en_mapa_sitio: { type: boolean }
+        actualizado_en: { type: [string, 'null'], format: date-time }
+
+    MenuUbicacionItem:
+      type: object
+      required: [id, codigo]
+      properties:
+        id: { type: integer }
+        codigo: { type: string, enum: [principal, topbar, menu_destacado, lateral, migas, mapa_sitio, pie] }
+
+    MenuPanelItem:
+      type: object
+      required: [id, slug, etiqueta, ambito, orden, tipo, activo]
+      properties:
+        id: { type: integer }
+        uuid: { type: string, format: uuid }
+        slug: { type: string }
+        etiqueta: { type: string }
+        ruta: { type: [string, 'null'] }
+        descripcion: { type: [string, 'null'] }
+        ambito: { type: string, enum: [sitio, panel] }
+        ubicacion: { anyOf: [{ $ref: '#/components/schemas/MenuUbicacionItem' }, { type: 'null' }] }
+        menu_id: { type: [integer, 'null'] }
+        orden: { type: integer }
+        tipo: { type: string, enum: [interno, externo, ancla, modal] }
+        activo: { type: boolean }
+        en_sitemap: { type: boolean }
+        en_mapa_sitio: { type: boolean }
+        icono: { type: [string, 'null'] }
+        permiso: { type: [string, 'null'] }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
+        retirado_en: { type: [string, 'null'], format: date-time }
+
+    MenuPanelInput:
+      type: object
+      required: [slug, etiqueta, ambito, ubicacion_id, orden, tipo]
+      properties:
+        slug: { type: string, maxLength: 120, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        etiqueta: { type: string, maxLength: 200 }
+        ruta: { type: [string, 'null'], maxLength: 500 }
+        descripcion: { type: [string, 'null'] }
+        ambito: { type: string, enum: [sitio, panel] }
+        ubicacion_id: { type: integer }
+        menu_id: { type: [integer, 'null'] }
+        orden: { type: integer, minimum: 0 }
+        tipo: { type: string, enum: [interno, externo, ancla, modal] }
+        activo: { type: boolean }
+        en_sitemap: { type: boolean }
+        en_mapa_sitio: { type: boolean }
+        icono: { type: [string, 'null'], maxLength: 80 }
+        permiso: { type: [string, 'null'], maxLength: 120 }
+        role_ids:
+          type: array
+          items: { type: integer }
+
+    MenuCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/MenuPanelItem' }
+
     MenuItem:
       type: object
       required: [id, type, slug, etiqueta, orden, visible, tipo]
@@ -4306,6 +4540,9 @@ components:
         descripcion: { type: [string, 'null'] }
         orden: { type: integer }
         visible: { type: boolean }
+        activo: { type: boolean }
+        ambito: { type: string, enum: [sitio, panel] }
+        ubicacion: { type: [string, 'null'] }
         tipo: { type: string, enum: [interno, externo, ancla, modal] }
         hijos:
           type: array
@@ -5522,6 +5759,21 @@ components:
               codigo: { type: string }
               nombre: { type: string }
               departamento_id: { type: integer }
+        ubicaciones_menu:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              codigo: { type: string }
+              nombre: { type: string }
+        roles:
+          type: array
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              name: { type: string }
 
     DependenciaItem:
       type: object

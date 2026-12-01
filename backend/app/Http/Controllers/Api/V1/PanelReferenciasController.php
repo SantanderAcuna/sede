@@ -8,11 +8,13 @@ use App\Http\Controllers\Controller;
 use App\Models\Departamento;
 use App\Models\Dependencia;
 use App\Models\Entidad;
+use App\Models\MenuUbicacion;
 use App\Models\Municipio;
 use App\Models\Sede;
 use App\Models\TipoContacto;
 use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
+use Spatie\Permission\Models\Role;
 
 /**
  * Los catálogos que alimentan los formularios del panel.
@@ -65,6 +67,12 @@ final class PanelReferenciasController extends Controller
             'municipios' => Municipio::query()
                 ->orderBy('nombre')
                 ->get(['id', 'codigo', 'nombre', 'departamento_id'])->all(),
+            'ubicaciones_menu' => MenuUbicacion::query()
+                ->orderBy('orden')
+                ->get(['id', 'codigo', 'nombre'])->all(),
+            'roles' => Role::query()
+                ->orderBy('name')
+                ->get(['id', 'name'])->all(),
         ]);
     }
 }

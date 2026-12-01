@@ -64,6 +64,7 @@ const grupos: GrupoNavegacion[] = [
     label: 'Contenidos',
     items: [
       { label: 'CMS', ruta: '/cms', icono: 'pen-to-square' },
+      { label: 'Menús', ruta: '/contenido/menus', icono: 'bars-staggered' },
       { label: 'Noticias', ruta: '/contenidos/noticias', icono: 'newspaper' },
       { label: 'Carrusel de la portada', ruta: '/contenidos/carrusel', icono: 'image' },
       { label: 'Portal Ciudadano', ruta: '/portal', icono: 'display' },

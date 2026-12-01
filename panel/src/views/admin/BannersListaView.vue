@@ -154,6 +154,7 @@ const claseBoton =
           <ul v-if="b.problemas.length > 0" class="mt-1 list-disc pl-5 text-sm text-amber-800">
             <li v-for="p in b.problemas" :key="p">{{ p }}</li>
           </ul>
+          <p v-if="b.imagen?.aviso" data-aviso-imagen class="mt-1 text-sm text-amber-800">{{ b.imagen.aviso }}</p>
         </div>
         <div class="flex shrink-0 items-center gap-2">
           <button

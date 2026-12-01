@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace Tests\Feature\Api\V1;
 
 use App\Models\AuditLog;
+use App\Models\Banner;
+use App\Models\FileMedia;
 use App\Models\User;
 use App\Support\Acceso\CatalogoPermisos;
+use App\Support\Imagenes\MedidasDeBanner;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
@@ -25,8 +29,6 @@ use Tests\TestCase;
 final class BannersTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 
     protected function setUp(): void
     {
@@ -44,9 +46,16 @@ final class BannersTest extends TestCase
         return $usuario;
     }
 
+    /** Una imagen que cumple la franja de la portada (1920 × 667, proporción 2,88:1). */
     private function png(): UploadedFile
     {
-        return UploadedFile::fake()->createWithContent('portada.png', (string) base64_decode(self::PNG, true));
+        return UploadedFile::fake()->image('portada.png', 1920, 667);
+    }
+
+    /** Imagen de las medidas dadas, para probar lo que el servidor acepta y rechaza. */
+    private function imagenDe(int $ancho, int $alto): UploadedFile
+    {
+        return UploadedFile::fake()->image('prueba.png', $ancho, $alto);
     }
 
     /**
@@ -113,6 +122,289 @@ final class BannersTest extends TestCase
         $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
             'imagen' => UploadedFile::fake()->createWithContent('x.svg', '<svg onload="alert(1)"/>'), 'alt' => 'x',
         ], ['Accept' => 'application/json'])->assertUnprocessable()->assertJsonValidationErrors(['imagen'], 'errors');
+    }
+
+    /**
+     * La franja de la portada mide 1920 × 667. Lo que se sube se adapta a ella SIN recortar nada: la
+     * imagen se escala hasta caber entera y lo que sobre se rellena con una versión difuminada de la
+     * propia imagen. Cualquiera que sea su forma, el archivo guardado mide siempre 1920 × 667.
+     *
+     * @return array<string, array{int, int}> ancho y alto de la imagen que se sube
+     */
+    public static function imagenesQueSeAdaptan(): array
+    {
+        return [
+            'ya tiene la franja (1920 × 667)' => [1920, 667],
+            'vertical (1024 × 1536)' => [1024, 1536],
+            'cuadrada (1600 × 1600)' => [1600, 1600],
+            'de pantalla 16:9 (1920 × 1080)' => [1920, 1080],
+            'panorámica (3200 × 800)' => [3200, 800],
+            'foto grande (4000 × 3000)' => [4000, 3000],
+            'la que ya se publicó (2560 × 930)' => [2560, 930],
+            'pequeña (300 × 200): se amplía para llenar la franja' => [300, 200],
+        ];
+    }
+
+    /** El archivo guardado del banner, decodificado. */
+    private function imagenGuardada(string $bannerUuid): \GdImage
+    {
+        $banner = Banner::query()->where('uuid', $bannerUuid)->firstOrFail();
+        $archivo = $banner->imagenPrincipal;
+        $this->assertNotNull($archivo);
+        $imagen = imagecreatefromstring((string) Storage::disk($archivo->disk)->get($archivo->path));
+        $this->assertInstanceOf(\GdImage::class, $imagen);
+
+        return $imagen;
+    }
+
+    /**
+     * El color del píxel (x, y) de la imagen guardada.
+     *
+     * @return array{r: int, g: int, b: int}
+     */
+    private function colorEn(\GdImage $imagen, int $x, int $y): array
+    {
+        $c = imagecolorat($imagen, $x, $y);
+
+        return ['r' => ($c >> 16) & 0xFF, 'g' => ($c >> 8) & 0xFF, 'b' => $c & 0xFF];
+    }
+
+    /**
+     * Una imagen de tres zonas de color, para comprobar que ninguna se pierde.
+     *
+     * @param  'horizontal'|'vertical'  $sentido  `horizontal`: franjas de arriba abajo (rojo, azul, verde); `vertical`: de izquierda a derecha.
+     * @param  int<1, max>  $ancho  Ancho en píxeles.
+     * @param  int<1, max>  $alto  Alto en píxeles.
+     */
+    private function imagenDeTresZonas(string $sentido, int $ancho, int $alto): UploadedFile
+    {
+        $lienzo = imagecreatetruecolor($ancho, $alto);
+        $this->assertNotFalse($lienzo);
+        $colores = [imagecolorallocate($lienzo, 220, 30, 30), imagecolorallocate($lienzo, 30, 60, 220), imagecolorallocate($lienzo, 30, 180, 60)];
+        foreach ($colores as $i => $color) {
+            if ($sentido === 'horizontal') {
+                imagefilledrectangle($lienzo, 0, intdiv($alto * $i, 3), $ancho, intdiv($alto * ($i + 1), 3), (int) $color);
+            } else {
+                imagefilledrectangle($lienzo, intdiv($ancho * $i, 3), 0, intdiv($ancho * ($i + 1), 3), $alto, (int) $color);
+            }
+        }
+        ob_start();
+        imagepng($lienzo);
+
+        return UploadedFile::fake()->createWithContent('zonas.png', (string) ob_get_clean());
+    }
+
+    #[DataProvider('imagenesQueSeAdaptan')]
+    public function test_la_imagen_que_se_sube_queda_siempre_en_1920_por_667(int $ancho, int $alto): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => $this->imagenDe($ancho, $alto), 'alt' => 'Descripción',
+        ], ['Accept' => 'application/json'])
+            ->assertOk()
+            ->assertJsonPath('data.imagen.ancho', 1920)
+            ->assertJsonPath('data.imagen.alto', 667)
+            ->assertJsonPath('data.imagen.adecuada', true)
+            ->assertJsonPath('data.imagen.aviso', null);
+
+        $guardada = $this->imagenGuardada($banner['uuid']);
+        $this->assertSame([1920, 667], [imagesx($guardada), imagesy($guardada)]);
+    }
+
+    public function test_una_imagen_vertical_se_ve_completa_de_arriba_a_abajo_y_los_lados_se_rellenan_sin_recortar(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        // Cartel vertical: rojo arriba, azul en medio, verde abajo. Si se recortara, solo se vería el azul del centro.
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => $this->imagenDeTresZonas('horizontal', 1024, 1536), 'alt' => 'Cartel',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $guardada = $this->imagenGuardada($banner['uuid']);
+        $arriba = $this->colorEn($guardada, 960, 6);
+        $medio = $this->colorEn($guardada, 960, 333);
+        $abajo = $this->colorEn($guardada, 960, 660);
+
+        $this->assertGreaterThan($arriba['b'] + 80, $arriba['r'], 'arriba del cartel (rojo) sigue a la vista');
+        $this->assertGreaterThan($medio['r'] + 80, $medio['b'], 'el centro del cartel (azul) sigue a la vista');
+        $this->assertGreaterThan($abajo['r'] + 60, $abajo['g'], 'abajo del cartel (verde) sigue a la vista');
+
+        // A los lados no queda un hueco vacío: hay relleno difuminado de la propia imagen (no negro ni blanco).
+        $lado = $this->colorEn($guardada, 10, 333);
+        $this->assertGreaterThan(40, $lado['r'] + $lado['g'] + $lado['b'], 'el relleno no es negro');
+        $this->assertLessThan(740, $lado['r'] + $lado['g'] + $lado['b'], 'el relleno no es blanco');
+    }
+
+    public function test_una_imagen_panoramica_se_ve_completa_de_izquierda_a_derecha_y_arriba_y_abajo_se_rellenan(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        // Panorámica: rojo a la izquierda, azul en medio, verde a la derecha. Si se recortara, se perderían los extremos.
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => $this->imagenDeTresZonas('vertical', 3200, 800), 'alt' => 'Panorámica',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $guardada = $this->imagenGuardada($banner['uuid']);
+        $izquierda = $this->colorEn($guardada, 4, 333);
+        $centro = $this->colorEn($guardada, 960, 333);
+        $derecha = $this->colorEn($guardada, 1915, 333);
+
+        $this->assertGreaterThan($izquierda['b'] + 80, $izquierda['r'], 'el extremo izquierdo (rojo) sigue a la vista');
+        $this->assertGreaterThan($centro['r'] + 80, $centro['b'], 'el centro (azul) sigue a la vista');
+        $this->assertGreaterThan($derecha['r'] + 60, $derecha['g'], 'el extremo derecho (verde) sigue a la vista');
+
+        $franja = $this->colorEn($guardada, 960, 8);
+        $this->assertGreaterThan(40, $franja['r'] + $franja['g'] + $franja['b'], 'arriba hay relleno, no negro');
+    }
+
+    public function test_la_foto_de_celular_con_orientacion_exif_se_endereza_y_se_ve_completa(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        // 600 × 400 apaisada, con la mitad izquierda roja y la derecha verde, marcada «girar 90°» (orientación 6):
+        // enderezada es vertical con el rojo ARRIBA y el verde ABAJO. Sin enderezar, ambos colores quedarían a los lados.
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => $this->jpegConOrientacion(600, 400, 6), 'alt' => 'Descripción',
+        ], ['Accept' => 'application/json'])->assertOk()->assertJsonPath('data.imagen.ancho', 1920)->assertJsonPath('data.imagen.alto', 667);
+
+        $guardada = $this->imagenGuardada($banner['uuid']);
+        $arriba = $this->colorEn($guardada, 960, 40);
+        $abajo = $this->colorEn($guardada, 960, 630);
+
+        $this->assertGreaterThan($arriba['g'] + 60, $arriba['r'], 'arriba quedó el rojo');
+        $this->assertGreaterThan($abajo['r'] + 40, $abajo['g'], 'abajo quedó el verde');
+    }
+
+    /**
+     * Un JPEG de las medidas dadas, rojo a la izquierda y verde a la derecha, con la etiqueta EXIF de orientación.
+     *
+     * @param  int<1, max>  $ancho  Ancho en píxeles.
+     * @param  int<1, max>  $alto  Alto en píxeles.
+     */
+    private function jpegConOrientacion(int $ancho, int $alto, int $orientacion): UploadedFile
+    {
+        $lienzo = imagecreatetruecolor($ancho, $alto);
+        $this->assertNotFalse($lienzo);
+        imagefilledrectangle($lienzo, 0, 0, intdiv($ancho, 2), $alto, (int) imagecolorallocate($lienzo, 220, 30, 30));
+        imagefilledrectangle($lienzo, intdiv($ancho, 2), 0, $ancho, $alto, (int) imagecolorallocate($lienzo, 30, 180, 60));
+        ob_start();
+        imagejpeg($lienzo, null, 95);
+        $jpeg = (string) ob_get_clean();
+
+        // APP1 «Exif» con una sola entrada (0x0112, SHORT) en orden de bytes grande.
+        $tiff = 'MM'."\x00\x2A"."\x00\x00\x00\x08"."\x00\x01"."\x01\x12"."\x00\x03"."\x00\x00\x00\x01".pack('n', $orientacion)."\x00\x00"."\x00\x00\x00\x00";
+        $app1 = "\xFF\xE1".pack('n', 2 + 6 + strlen($tiff))."Exif\x00\x00".$tiff;
+
+        return UploadedFile::fake()->createWithContent('celular.jpg', substr($jpeg, 0, 2).$app1.substr($jpeg, 2));
+    }
+
+    public function test_aunque_ya_tenga_la_franja_la_imagen_se_vuelve_a_dibujar_sin_exif_ni_bytes_ocultos(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        // Ya mide 1920 × 667: no hay nada que ajustar, pero trae una etiqueta EXIF (donde viajan el GPS y
+        // los datos de la cámara) y un PHP pegado tras el final del JPEG.
+        $original = $this->jpegConOrientacion(1920, 667, 1);
+        $contenido = (string) file_get_contents($original->getPathname()).'<?php echo "oculto"; ?>';
+        $this->assertStringContainsString('Exif', $contenido);
+
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => UploadedFile::fake()->createWithContent('camara.jpg', $contenido), 'alt' => 'Descripción',
+        ], ['Accept' => 'application/json'])->assertOk();
+
+        $modelo = Banner::query()->where('uuid', $banner['uuid'])->firstOrFail();
+        $guardado = (string) Storage::disk($modelo->imagenPrincipal?->disk)->get((string) $modelo->imagenPrincipal?->path);
+        $this->assertStringNotContainsString('Exif', $guardado, 'la etiqueta EXIF no sobrevive');
+        $this->assertStringNotContainsString('<?php', $guardado, 'los bytes añadidos no sobreviven');
+    }
+
+    /**
+     * Un WebP animado de dos cuadros, armado a mano: GD no sabe decodificar animaciones.
+     *
+     * Toma el cuadro (`VP8L`) de un WebP fijo que genera GD y lo envuelve en la estructura animada:
+     * `VP8X` con la marca de animación, `ANIM` y un `ANMF` por cuadro. El tipo (`image/webp`) y las
+     * medidas se leen bien, así que pasa `mimes` y el límite de píxeles: solo falla al decodificarlo.
+     */
+    private function webpAnimado(): UploadedFile
+    {
+        $lienzo = imagecreatetruecolor(4, 4);
+        ob_start();
+        imagewebp($lienzo, null, IMG_WEBP_LOSSLESS);
+        $fijo = (string) ob_get_clean();
+        // El WebP fijo es «RIFF» + tamaño + «WEBP» y luego un único fragmento con el cuadro.
+        $cuadro = substr($fijo, 12);
+
+        $fragmento = static fn (string $tipo, string $datos): string => $tipo.pack('V', strlen($datos)).$datos.(strlen($datos) % 2 === 1 ? "\x00" : '');
+        $medida = static fn (int $valor): string => substr(pack('V', $valor), 0, 3);
+        $anmf = $fragmento('ANMF', $medida(0).$medida(0).$medida(3).$medida(3).$medida(100)."\x00".$cuadro);
+        $cuerpo = 'WEBP'
+            .$fragmento('VP8X', "\x02\x00\x00\x00".$medida(3).$medida(3))
+            .$fragmento('ANIM', "\x00\x00\x00\x00\x00\x00")
+            .$anmf.$anmf;
+
+        return UploadedFile::fake()->createWithContent('animado.webp', 'RIFF'.pack('V', strlen($cuerpo)).$cuerpo);
+    }
+
+    public function test_un_webp_animado_se_rechaza_en_vez_de_guardarse_sin_adaptar(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+        $animado = $this->webpAnimado();
+        // Precondición: es un WebP válido que el validador de tipo acepta y del que se leen las medidas.
+        $this->assertSame([4, 4], array_slice((array) getimagesize($animado->getPathname()), 0, 2));
+
+        // Si se guardara tal cual, quedaría sin la medida de la franja y con todo lo que traiga dentro.
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner['uuid']}/imagen", [
+            'imagen' => $animado, 'alt' => 'Descripción',
+        ], ['Accept' => 'application/json'])
+            ->assertUnprocessable()
+            ->assertJsonPath('errors.imagen.0', 'No se pudo leer la imagen. Si es animada o está dañada, súbala como foto fija en PNG, JPG o WebP.');
+
+        $this->assertNull(Banner::query()->where('uuid', $banner['uuid'])->firstOrFail()->imagen_uuid, 'la diapositiva sigue sin imagen');
+    }
+
+    public function test_rechaza_la_imagen_con_tantos_pixeles_que_no_se_puede_procesar(): void
+    {
+        $this->assertNull(MedidasDeBanner::motivoDeExceso(8000, 4000));
+        $this->assertStringContainsString('píxeles', (string) MedidasDeBanner::motivoDeExceso(9000, 9000));
+    }
+
+    public function test_el_panel_avisa_de_la_imagen_que_se_subio_antes_de_la_adaptacion_sin_impedir_publicarla(): void
+    {
+        $gestor = $this->gestor();
+        $banner = $this->crear($gestor);
+
+        // Una imagen guardada antes de existir la adaptación: tiene otra forma y el sitio la muestra tal cual.
+        $modelo = Banner::query()->where('uuid', $banner['uuid'])->firstOrFail();
+        $archivo = FileMedia::query()->create([
+            'uso' => 'imagen', 'filename' => 'vieja.png', 'original_filename' => 'vieja.png', 'mime_type' => 'image/png',
+            'size' => 1, 'disk' => (string) config('filesystems.default'), 'path' => 'file_media/imagen/vieja.png',
+            'hash_sha256' => hash('sha256', 'vieja'),
+        ]);
+        ob_start();
+        imagepng(imagecreatetruecolor(1024, 1536));
+        Storage::disk((string) config('filesystems.default'))->put('file_media/imagen/vieja.png', (string) ob_get_clean());
+        $modelo->imagen_uuid = $archivo->uuid;
+        $modelo->imagen_alt = 'Cartel vertical';
+        $modelo->save();
+
+        $respuesta = $this->actingAs($gestor)->getJson("/api/v1/panel/banners/{$banner['uuid']}")->assertOk();
+        $respuesta->assertJsonPath('data.imagen.adecuada', false)
+            ->assertJsonPath('data.imagen.ancho', 1024)
+            ->assertJsonPath('data.imagen.alto', 1536);
+        $aviso = (string) $respuesta->json('data.imagen.aviso');
+        $this->assertStringContainsString('antes de la adaptación', $aviso);
+        $this->assertStringContainsString('1920 × 667', $aviso);
+        $this->assertStringContainsString('vuelva a subirla', $aviso);
+
+        // Es un aviso, no un impedimento: lo ya publicado sigue pudiéndose publicar.
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/banners/{$banner['uuid']}", ['activo' => true])->assertOk();
     }
 
     public function test_con_imagen_y_alt_se_publica_y_el_panel_ve_la_imagen_aunque_sea_borrador(): void

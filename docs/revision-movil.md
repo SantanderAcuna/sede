@@ -104,6 +104,14 @@ Criterios de aceptación (de `estructura-identidad.md`, el plan del botón y el 
 - **Imagen del carrusel en teléfono: de 216 a 136 px** (≤ 575 px), a petición de José
   sobre una captura (la franja gris entre el menú y el texto azul). Es un valor de
   diseño en `sitio.css`; sube si la Entidad prefiere más foto.
+  **Actualización 2026-12-01:** la franja ya no tiene alturas fijas por tramo (667 / 271 / 136 px);
+  usa `aspect-ratio: 1920 / 667` con un piso de 136 px (8,5 rem) y un tope de 667 px. En 320 y
+  390 px mide 136 px. Entre 391 y 575 px la proporción la hacía crecer (167 px a 480, 200 px a 575);
+  un `max-height: 8.5rem` en `@media (max-width: 575px)` la deja en **136 px en todo el tramo de
+  teléfono** (medido en navegador a 320, 390, 480 y 575 px; desde 576 px sigue la proporción).
+  `tests/movil.mjs` comprueba ahora esos cuatro anchos.
+  La imagen **nunca se recorta**: lo que se sube se adapta a 1920 × 667 en el servidor (escala la imagen
+  completa y rellena con su versión difuminada) y el CSS usa `object-fit: contain`.
 - La diapositiva de la portada sigue usando la imagen gris de marcador del Kit. **AC-23.3 exige que ninguna imagen sea
   `fondo-gris-carrusel.jpg`**: es trabajo de T-23 (carrusel con contenido) y necesita
   las imágenes de la Entidad; inventarlas contradice la regla de no crear contenido

@@ -49,6 +49,26 @@ final class MenuTransparenciaSeeder extends Seeder
             'roles' => null,
         ]);
 
+        // La página de Transparencia de referencia tiene diez bloques (1–10).
+        // Si una versión anterior dejó secciones de Atención/Noticias, se retiran.
+        $validos = ['transparencia-indice'];
+        foreach ($datos as $seccion) {
+            $validos[] = $seccion['slug'];
+            foreach ($seccion['items'] as $item) {
+                $validos[] = $item['slug'];
+            }
+        }
+        Menu::query()
+            ->where('ubicacion_id', $lateral)
+            ->where('slug', 'like', 'transparencia-%')
+            ->whereNotIn('slug', $validos)
+            ->whereNull('retirado_en')
+            ->update([
+                'activo' => false,
+                'retirado_en' => now(),
+                'motivo_retiro' => 'Bloque retirado del índice de transparencia (matriz 1–10).',
+            ]);
+
         foreach ($datos as $indice => $seccion) {
             $menuSeccion = Menu::updateOrCreate(['slug' => $seccion['slug']], [
                 'etiqueta' => mb_substr((string) $seccion['titulo'], 0, 255),

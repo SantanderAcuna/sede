@@ -12,7 +12,7 @@
  * (D-33). La cabecera no muestra usuario ni notificaciones inventadas: sin
  * sesión real dice que no la hay.
  */
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { construirMigas } from './migas'
 
@@ -181,10 +181,12 @@ function grupoAbierto(id: string): boolean {
 
 function alternarGrupo(id: string): void {
   interfaz.value.gruposAbiertos[id] = !grupoAbierto(id)
+  void nextTick(actualizarBarra)
 }
 
 function alternarMenu(): void {
   interfaz.value.plegado = !interfaz.value.plegado
+  void nextTick(actualizarBarra)
 }
 
 /**
@@ -261,6 +263,82 @@ async function llevarActivoALaVista(): Promise<void> {
 onMounted(() => { void llevarActivoALaVista() })
 watch(() => ruta.fullPath, () => { void llevarActivoALaVista() })
 
+/*
+ * Barra de desplazamiento propia del menú.
+ *
+ * El menú supera el alto de la pantalla y algunos navegadores (Chrome con barras
+ * superpuestas en Linux, por ejemplo) ocultan la nativa hasta que se hace scroll:
+ * parece que el menú termina en el último módulo visible. Esta barra se pinta
+ * siempre, dice cuánto queda y se puede arrastrar o pulsar para llegar a los
+ * últimos módulos (Entidades adscritas, Dependencias, Contactos, Sedes…).
+ */
+const alturaBarra = ref(0)
+const posicionBarra = ref(0)
+const barraVisible = ref(false)
+const arrastrando = ref(false)
+let observador: ResizeObserver | null = null
+
+function actualizarBarra(): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  const recorrido = nav.scrollHeight - nav.clientHeight
+  barraVisible.value = recorrido > 1
+  if (!barraVisible.value) return
+  const alto = Math.max(32, Math.round((nav.clientHeight * nav.clientHeight) / nav.scrollHeight))
+  const maximo = Math.max(1, nav.clientHeight - alto)
+  alturaBarra.value = alto
+  posicionBarra.value = Math.round((nav.scrollTop / recorrido) * maximo)
+}
+
+function saltarEnBarra(evento: MouseEvent): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  const pista = evento.currentTarget as HTMLElement
+  const caja = pista.getBoundingClientRect()
+  const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
+  const centro = evento.clientY - caja.top - alturaBarra.value / 2
+  const proporcion = Math.min(1, Math.max(0, centro / maximo))
+  nav.scrollTop = proporcion * (nav.scrollHeight - nav.clientHeight)
+  actualizarBarra()
+}
+
+function arrastrarBarra(evento: PointerEvent): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  evento.preventDefault()
+  arrastrando.value = true
+  const inicioY = evento.clientY
+  const inicioScroll = nav.scrollTop
+  const mover = (movimiento: PointerEvent): void => {
+    const recorrido = nav.scrollHeight - nav.clientHeight
+    const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
+    nav.scrollTop = inicioScroll + ((movimiento.clientY - inicioY) * recorrido) / maximo
+    actualizarBarra()
+  }
+  const soltar = (): void => {
+    arrastrando.value = false
+    window.removeEventListener('pointermove', mover)
+    window.removeEventListener('pointerup', soltar)
+  }
+  window.addEventListener('pointermove', mover)
+  window.addEventListener('pointerup', soltar)
+}
+
+onMounted(() => {
+  if (navegacion.value !== null) {
+    if (typeof ResizeObserver !== 'undefined') {
+      observador = new ResizeObserver(() => actualizarBarra())
+      observador.observe(navegacion.value)
+    }
+    actualizarBarra()
+  }
+})
+
+onBeforeUnmount(() => {
+  observador?.disconnect()
+  observador = null
+})
+
 /**
  * En móvil el menú se muestra siempre con texto, aunque en escritorio esté
  * plegado: una columna de iconos sueltos a pantalla completa no se entiende.
@@ -327,7 +405,8 @@ const migas = computed(() =>
         <AppLogo variant="dark" :size="38" :show-text="menuExpandido" />
       </div>
 
-      <nav ref="navegacion" class="panel-scroll min-h-0 flex-1 overflow-y-auto overscroll-contain py-3 pb-8">
+      <div class="relative min-h-0 flex-1">
+      <nav ref="navegacion" class="panel-scroll min-h-0 h-full overflow-y-auto overscroll-contain py-3 pr-3 pb-8" @scroll.passive="actualizarBarra">
         <!--
           Sin nada que mostrar se dice POR QUÉ, que no es lo mismo en los dos
           casos: no haber entrado y haber entrado sin permiso para ningún
@@ -398,6 +477,20 @@ const migas = computed(() =>
           </ul>
         </div>
       </nav>
+      <div
+        v-if="barraVisible"
+        class="absolute inset-y-2 right-0.5 w-2.5 rounded-full bg-slate-100"
+        aria-hidden="true"
+        @click="saltarEnBarra"
+      >
+        <div
+          class="absolute -left-0.5 w-3.5 cursor-grab rounded-full bg-slate-400 hover:bg-slate-500"
+          :class="arrastrando ? 'cursor-grabbing bg-slate-600' : ''"
+          :style="{ top: `${posicionBarra}px`, height: `${alturaBarra}px` }"
+          @pointerdown="arrastrarBarra"
+        />
+      </div>
+      </div>
 
       <!-- Plegar en escritorio. En móvil la barra siempre ocupa `w-64`, así que
            el control no tendría efecto y se oculta. -->

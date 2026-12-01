@@ -1,6 +1,6 @@
 # Ficha de fase 3 — Usuarios y servidores públicos
 
-**Estado:** **borrador** · pendiente de aprobación de José antes de ejecutar.
+**Estado:** **borrador** · pendiente de la decisión de José sobre `escalas_salariales` antes de ejecutar.
 **Rama prevista:** `feat/f3-usuarios-servidores` (desde `develop` con F1/F2 archivadas).
 **Arquitectura:** D-10 = 24 esquemas; F3 introduce el subconjunto mínimo de `per` y enlaza `public.users`.
 **Entorno de verificación:** staging (producción aplazada, D-12).
@@ -11,14 +11,15 @@
 
 ## 0. Resumen ejecutivo
 
-F3 no debe duplicar el SIGEP. La recomendación de José es correcta para **ahorrar código y reutilizar
-la fuente oficial**, pero el SIGEP **no cubre todos los campos** del ítem 1.5. La ficha propone un
-enfoque híbrido: modelo mínimo local para usuarios/responsables y para los datos que el SIGEP no
-expone, con enlace al SIGEP como fuente oficial complementaria. `escalas_salariales` queda como
-decisión explícita antes de ejecutar.
+José decidió **no usar el SIGEP**: el directorio de servidores públicos y las hojas de vida se
+construyen y publican desde la sede. F3 implementa el modelo `per`, el CRUD del panel, el directorio
+público 1.5 y la publicación 1.14, con privacidad por vistas de lista blanca.
 
-**Decisiones previas necesarias:** D-21 (alcance del directorio 1.5 frente al SIGEP), D-22
-(`escalas_salariales`) y D-23 (modelo interno mínimo).
+La única decisión abierta es **`escalas_salariales`**. Si se incluye, el directorio muestra
+categoría, grado, código y valor; si se difiere, el ítem 1.5.9 queda pendiente y se documenta.
+
+**Decisiones:** D-21 (directorio propio) y D-23 (modelo `per`) **resueltas**; D-22
+(`escalas_salariales`) **pendiente**.
 
 ---
 
@@ -26,127 +27,117 @@ decisión explícita antes de ejecutar.
 
 | # | Hecho | Evidencia |
 |---|---|---|
-| 1 | `users` existe intacta en `public`; no tiene vínculo con servidor público | Migraciones actuales del repo |
-| 2 | No existe el esquema `per` aplicado en la app; el modelo objetivo está en `04_BD_PostgreSQL18` | `backend/database/migrations` solo tiene F1/F2 |
-| 3 | El SIGEP devuelve 324 resultados de la Alcaldía y campos básicos | Consulta del 2026-12-01; ver §2 |
-| 4 | El SIGEP muestra datos básicos en el listado y cargo/dependencia/formación/experiencia/escala en el detalle | HTML del listado y de `detallarHV` |
-| 5 | El diseño 1.5 exige cargo, dependencia, vinculación, correo, teléfono, escala y contrato | `diseño-01` §5.5 |
-| 6 | El diseño 1.14 exige aspirante, cargo, proceso, fecha, hoja de vida y correo de comentarios | `diseño-01` §5.14 |
-| 7 | `dependencias.responsable_id` ya existe en el modelo objetivo | `02_tables.sql` línea 4151 |
-| 8 | `per.persona` guarda documento, nombres, nacimiento y PEP; `per.vinculacion` guarda cargo, dependencia, correo, teléfono y escala | `02_tables.sql` líneas 1232 y 4374 |
-| 9 | `per.v_servidor_publico` y `per.v_hoja_vida_publica` son las vistas públicas con PII protegida | `06_rls_policies.sql` |
-| 10 | El directorio 1.5 del diseño está marcado «Por construir» en panel y sitio | `diseño-01` §10 |
+| 1 | `users` existe intacta en `public`; no tiene vínculo con persona/servidor | Migraciones actuales del repo |
+| 2 | No existe el esquema `per` aplicado en la app | `backend/database/migrations` solo tiene F1/F2 |
+| 3 | El modelo objetivo tiene `per.persona`, `per.vinculacion`, `per.formacion_academica`, `per.experiencia_laboral`, `per.escala_salarial` y `per.vinculacion_contrato` | `04_BD_PostgreSQL18/02_tables.sql` |
+| 4 | `per.v_servidor_publico` y `per.v_hoja_vida_publica` son las vistas públicas con PII protegida | `06_rls_policies.sql` |
+| 5 | `ent.dependencia.responsable_id` ya existe en el modelo objetivo | `02_tables.sql` línea 4151 |
+| 6 | El diseño 1.5 exige cargo, dependencia, vinculación, correo, teléfono, escala y contrato | `diseño-01` §5.5 |
+| 7 | El diseño 1.14 exige aspirante, cargo, proceso, fecha, hoja de vida y correo de comentarios | `diseño-01` §5.14 |
+| 8 | El directorio 1.5 y la página 1.14 están marcados «Por construir» en panel y sitio | `diseño-01` §10 |
+| 9 | El SIGEP fue revisado y **descartado** por decisión de José el 2026-12-01 | `proposal.md`; `evidencia-sigep.md` |
 
 ---
 
-## 2. Revisión del SIGEP (corregida 2026-12-01)
+## 2. Decisión D-21 · Directorio propio (resuelta)
 
-**URL revisada:** buscador HV del SIGEP, entidad `0043`, municipio `SANTA MARTA`.
+Se implementa un directorio propio en la sede. No se enlaza al SIGEP ni se depende de un sitio externo.
 
-| Aspecto | Resultado |
-|---|---|
-| Disponibilidad desde el equipo | HTTP 200 con curl y agente de navegador; **403 del WAF** en navegador headless |
-| Resultados | **324** servidores públicos |
-| Paginación | 10 por página, 33 páginas |
-| Filtros | nombre, institución, ciudad; departamento, entidad, municipio, tipo de contrato |
-| Listado | nombre, tipo «Servidor Público», entidad, correo (algunos), teléfono, ciudad/departamento |
-| Detalle `detallarHV/{código}` | nombre, **cargo**, entidad, **dependencia**, correo, teléfono/fax, nacimiento, **formación**, **experiencia** y **tabla de escala salarial de la entidad** |
-| Campos del diseño 1.5 aún ausentes | grado/valor salarial individual, objeto y valor del contrato de prestación |
-| Enlace por persona | sí, `detallarHV/{código}` |
-| 1.14 hojas de vida de aspirantes | no: SIGEP es directorio de servidores/contratistas, no de aspirantes |
-| Accesibilidad | no verificada con axe por el bloqueo 403; página externa antigua (JSF) |
-
-**Conclusión corregida:** el **detalle** del SIGEP cubre la mayor parte del ítem 1.5, incluidos
-cargo, dependencia, formación, experiencia y escala salarial de la entidad. Puede usarse como
-**fuente oficial enlazada** para ahorrar la duplicación del directorio. Quedan fuera el grado/valor
-salarial individual, el objeto/valor del contrato y la hoja de vida de aspirantes (1.14). Si se opta
-por solo enlace, 1.5 queda **casi completo** y 1.14 debe resolverse aparte.
+- Fuente: `per.v_servidor_publico` (lista blanca de columnas).
+- Ficha individual: `per.v_servidor_publico` + formación, experiencia, escala (si D-22 A) y contrato.
+- 1.14: `per.v_hoja_vida_publica`, solo publicadas.
+- El panel es la única vía de alta, edición, publicación y retiro.
 
 ---
 
-## 3. Decisiones que José debe aprobar
+## 3. Decisión D-23 · Modelo interno (resuelta)
 
-### D-21 · Alcance del directorio 1.5
+Se usa el modelo objetivo `per`:
 
-| Opción | Qué implica | Riesgo | Recomendación |
+- `per.persona` (documento cifrado + hash, nombres, nacimiento, PEP).
+- `per.vinculacion` (persona, dependencia, tipo, cargo, correo, teléfono, escala, fechas).
+- `per.formacion_academica`, `per.experiencia_laboral`, `per.vinculacion_contrato`.
+- `per.hoja_vida_publicada` para 1.14.
+- `public.users` se vincula con `per.persona` mediante `users.persona_id` (FK), porque el modelo
+  objetivo no tiene una tabla `servidores_publicos` separada; la persona es la entidad canónica.
+- `ent.dependencia.responsable_id` sigue apuntando a `users`, con índice único parcial de
+  responsables activos.
+
+**Nota de nomenclatura:** el plan v3.5 dice `users.servidor_publico_id`; el DDL objetivo no tiene
+`per.servidor_publico`. Se usa `users.persona_id` para no duplicar identidad y se documenta la
+desviación en el diseño.
+
+---
+
+## 4. Decisión D-22 · `escalas_salariales` (pendiente)
+
+| Opción | Qué implica | Costo | Efecto |
 |---|---|---|---|
-| **A. SIGEP enlazado + página de aterrizaje** | Página propia que explica el directorio y enlaza al listado/detalles del SIGEP; sin duplicar datos | Ahorra código y usa la fuente oficial; el detalle cubre casi todo 1.5; 1.14 queda aparte | **Recomendada por José / bajo esfuerzo** |
-| **B. Híbrido local** | Directorio propio con `per.v_servidor_publico` + enlace SIGEP | Cumple 1.5 completo, pero duplica datos y añade ~3 semanas | Para cumplimiento estricto |
-| **C. Diferir 1.5/1.14 a F7** | F3 solo usuarios internos; directorio público espera CMS | Deja la obligación ITA abierta | No recomendada |
+| **A. Incluir en F3** | `per.escala_salarial` + `per.vinculacion.escala_salarial_id`; CRUD y ficha 1.5 muestra categoría/grado/código/valor | +1 semana | Cumple 1.5.9 completo |
+| **B. No incluir** | No se crea tabla ni se muestra escala; se documenta 1.5.9 pendiente | Menor | 1.5 parcial |
+| **C. Diferir a F7** | Se implementa con el CMS | Sin costo ahora | Deuda ITA |
 
-### D-22 · `escalas_salariales`
-
-| Opción | Qué implica | Riesgo | Recomendación |
-|---|---|---|---|
-| **A. Sin tabla local; usar la escala del SIGEP** | El detalle del SIGEP ya publica la tabla de rangos de la entidad; se enlaza | Ahorra ~1 semana; no hay grado/valor individual | **Recomendada si D-21 A** |
-| **B. Incluir `per.escala_salarial`** | Catálogo local y asignación individual | Cumple 1.5.9 completo; +1 semana | Solo si se exige el grado individual |
-| **C. Diferir a F7** | No se toca en F3 | Deuda ITA | No recomendada |
-
-### D-23 · Modelo interno mínimo
-
-| Opción | Qué implica | Recomendación |
-|---|---|---|
-| **A. Solo usuarios/responsables; sin directorio local** | F3 enlaza SIGEP y no crea tablas de personas; `users.servidor_publico_id` y `dependencias.responsable_id` se difieren | **Recomendada si D-21 A** |
-| B. `per.persona` + `per.vinculacion` (modelo objetivo) | Modelo completo para directorio local y responsables | Recomendada si D-21 B |
-| C. Tabla plana `servidores_publicos` | Duplica el modelo objetivo | No |
+**Recomendación:** **A**, porque el diseño 1.5 exige la escala y es el único campo que obliga a una
+tabla adicional; sin ella el directorio nace incompleto.
 
 ---
 
-## 4. Alcance propuesto (si se aprueba D-21 A + D-22 A)
+## 5. Alcance propuesto
 
 1. **Esquema**
-   - Si D-21 A: **no** se crean `per.*` en F3; se usa el SIGEP enlazado y se difieren las tablas locales.
-   - Si D-21 B: `per.persona`, `per.vinculacion`, `per.formacion_academica`,
-     `per.experiencia_laboral`, `per.escala_salarial` y `per.vinculacion_contrato`.
-   - Identificación cifrada + hash; `users.servidor_publico_id`; `ent.dependencia.responsable_id`
-     con índice único parcial, solo si D-23 B.
+   - `per.persona`, `per.vinculacion`, `per.formacion_academica`, `per.experiencia_laboral`,
+     `per.vinculacion_contrato` y `per.hoja_vida_publicada`.
+   - `per.escala_salarial` si D-22 A.
+   - Documento de identidad cifrado + hash; nunca en vistas públicas.
+   - `users.persona_id`; `ent.dependencia.responsable_id` con único parcial.
+   - Vistas `per.v_servidor_publico` y `per.v_hoja_vida_publica` con lista blanca.
 2. **API**
-   - Panel: CRUD de servidores, formación, experiencia, vinculación, escala y contrato.
-   - Público: `GET /api/v1/site/servidores?page=&dependencia=&tipo=&q=` y `/servidores/{uuid}`.
-   - Hojas de vida: `GET /api/v1/site/hojas-vida` (solo publicadas).
+   - Panel: CRUD de personas, vinculaciones, formación, experiencia, escala (si aplica), contrato y hojas de vida.
+   - Público: `GET /api/v1/site/servidores?page=&dependencia=&tipo=&q=`, `/servidores/{uuid}`.
+   - Público: `GET /api/v1/site/hojas-vida` solo publicadas.
 3. **Panel**
-   - Si D-21 A: pantalla de configuración del enlace SIGEP y editorial del texto de la página.
-   - Si D-21 B: CRUD de servidores con subpantallas, publicación y retiro lógico.
+   - Lista, alta y edición de servidores con subpantallas; publicación y retiro lógico con motivo.
+   - Permisos `servidores.*`; auditoría.
 4. **Sitio**
-   - `/transparencia/informacion-entidad/directorio-servidores`: página de aterrizaje con enlace
-     filtrado al SIGEP y explicación de qué datos contiene.
-   - `/transparencia/informacion-entidad/hojas-de-vida`: 1.14 no la cubre el SIGEP; se decide entre
-     página local o diferir a F7.
-5. **Privacidad**
-   - Documento de identidad, tipo y PEP nunca salen al sitio; solo panel autorizado.
-   - Pruebas de minimización y `robots: noindex` en fichas individuales (decisión de entidad).
+   - `/transparencia/informacion-entidad/directorio-servidores`: índice con filtros, tabla paginada y ficha.
+   - `/transparencia/informacion-entidad/hojas-de-vida`: aspirantes publicados y correo de comentarios.
+   - Fichas con `robots: noindex` (decisión de entidad).
+5. **Privacidad y seguridad**
+   - Documento, tipo de documento y PEP nunca en API pública ni HTML.
+   - Vistas de lista blanca y pruebas de minimización.
+   - Revisión de base legal y autorización antes de cargar datos reales.
 6. **Pruebas**
-   - Migraciones, jerarquía y únicos; CRUD con permisos; PII fuera de respuestas públicas; filtros y
-     paginación; accesibilidad de tabla/ficha; staging.
+   - Migraciones/rollback, únicos, jerarquía, fechas.
+   - CRUD y permisos; PII fuera de respuestas; filtros/paginación; accesibilidad; staging.
 
 ---
 
-## 5. Estimación
+## 6. Estimación
 
-**3 persona-semana** (plan v3.5): backend 1,5; panel 0,75; sitio y pruebas 0,75.
-Si se elige solo enlace al SIGEP (D-21 B), baja a ~0,5 semana, pero deja 1.5 parcial.
-Si se incluye `escalas_salariales` (D-22 A), sumar ~1 semana.
+**3 persona-semana** (plan v3.5): backend 1,5; panel 0,75; sitio/pruebas 0,75.
+Si D-22 A, sumar **~1 semana** para escalas.
 
 ---
 
-## 6. Criterios de aceptación
+## 7. Criterios de aceptación
 
-- [ ] D-21, D-22 y D-23 aprobadas por José.
-- [ ] `users.servidor_publico_id` y `dependencias.responsable_id` funcionando.
-- [ ] Documento de identidad/PEP nunca aparecen en API pública ni sitio.
-- [ ] Directorio 1.5 con filtros, paginación y enlace SIGEP.
+- [ ] D-22 aprobada por José.
+- [ ] `users.persona_id` y `dependencias.responsable_id` funcionando.
+- [ ] Documento, tipo y PEP nunca salen al sitio ni a la API pública.
+- [ ] Directorio 1.5 con filtros, paginación y ficha individual.
+- [ ] Escala salarial publicada si D-22 A; documentada como pendiente si B/C.
 - [ ] Hojas de vida 1.14 solo publicadas.
 - [ ] Pruebas backend/panel/sitio y contrato OpenAPI en verde.
 - [ ] Verificación en staging y acta de cierre.
 
 ---
 
-## 7. Riesgos
+## 8. Riesgos
 
 | Riesgo | Impacto | Mitigación |
 |---|---|---|
-| SIGEP cae o bloquea (WAF 403) | Directorio externo inaccesible | Enlace complementario y página propia con datos mínimos |
-| Publicar documento/PEP por error | Muy alto (Ley 1581) | Vistas de lista blanca, pruebas de fuga |
-| Duplicar datos con SIGEP | Medio | Enlace como fuente oficial; no copiar HV completa |
-| `escalas_salariales` sin fuente oficial | Medio | Diferir o exigir fuente antes de cargar |
+| Publicar documento/PEP por error | Muy alto (Ley 1581) | Vistas de lista blanca y pruebas de fuga |
+| Duplicar identidad entre `users` y `per.persona` | Alto | FK única por persona; no crear tabla `servidores_publicos` |
+| Escalas sin fuente oficial | Medio | D-22 A exige fuente documentada antes de cargar |
 | Datos personales sin base legal | Alto | Revisión de privacidad antes de publicar |
+| Fichas indexadas masivamente | Medio | `noindex` y revisión de la entidad |

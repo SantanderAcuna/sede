@@ -38,6 +38,20 @@
   `/atencion`, `/accesibilidad` y `/realizar-una-peticion` responden 200 y muestran esos datos
   (dirección, teléfonos, NIT, correo y dependencias).
 
+## 3-bis. Ampliación posterior al cierre (2026-12-01)
+
+A petición de José se completó el CRUD que faltaba en el panel y se publicaron
+las páginas del sitio:
+
+- Entidades adscritas: alta, edición y retiro lógico (la raíz es única).
+- Dependencias con entidad y padre por selector, funciones y responsable.
+- Contactos con tipo, sede y dependencia por selector.
+- Sedes con departamento/municipio por selector y horarios editables.
+- Páginas públicas `/dependencias` y `/sedes`, enlazadas desde `/atencion`.
+
+Evidencia: sección 11 de `verify-report.md`; CI del PR #795 y despliegue de
+staging verificados en línea.
+
 ## 4. Retroceso
 
 Rama fusionada; para revertir: `git revert 031d8a6` en `develop` y desplegar la versión anterior.

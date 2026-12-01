@@ -232,6 +232,25 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/escalas/EscalaFormularioView.vue'),
         meta: { requiereSesion: true, titulo: 'Editar escala salarial', permiso: permisoDe('escalas', 'editar') },
       },
+      // Hojas de vida de aspirantes (1.14).
+      {
+        path: 'configuracion/hojas-vida',
+        name: 'panel.hojas-vida',
+        component: () => import('@/views/admin/hojas-vida/HojasVidaListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Hojas de vida', permiso: PERMISO_POR_RUTA['/configuracion/hojas-vida'] },
+      },
+      {
+        path: 'configuracion/hojas-vida/nueva',
+        name: 'panel.hojas-vida.nueva',
+        component: () => import('@/views/admin/hojas-vida/HojaVidaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nueva hoja de vida', permiso: permisoDe('hojasvida', 'crear') },
+      },
+      {
+        path: 'configuracion/hojas-vida/:uuid([0-9a-fA-F-]{36})/editar',
+        name: 'panel.hojas-vida.editar',
+        component: () => import('@/views/admin/hojas-vida/HojaVidaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar hoja de vida', permiso: permisoDe('hojasvida', 'editar') },
+      },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {
         path: 'configuracion/politicas',

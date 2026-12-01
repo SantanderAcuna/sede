@@ -30,12 +30,14 @@ const props = defineProps<{ recurso: RecursoCatalogo }>()
 
 type Fila = Record<string, unknown>
 
-const CONFIG: Record<RecursoCatalogo, { titulo: string; descripcion: string; modulo: string; singular: string; rutaNuevo: string; rutaEditar: string }> = {
+const CONFIG: Record<RecursoCatalogo, { titulo: string; descripcion: string; modulo: string; singular: string; articulo: string; demostrativo: string; rutaNuevo: string; rutaEditar: string }> = {
   dependencias: {
     titulo: 'Dependencias',
     descripcion: 'La estructura orgánica de la entidad. Cada dependencia puede colgar de otra y publica sus funciones, su responsable y sus canales de contacto.',
     modulo: 'dependencias',
     singular: 'dependencia',
+    articulo: 'Nueva',
+    demostrativo: 'esta',
     rutaNuevo: 'panel.catalogos.dependencias.nueva',
     rutaEditar: 'panel.catalogos.dependencias.editar',
   },
@@ -44,6 +46,8 @@ const CONFIG: Record<RecursoCatalogo, { titulo: string; descripcion: string; mod
     descripcion: 'Los canales por los que la ciudadanía se comunica con la entidad o con una de sus sedes: teléfonos, correos y líneas de atención.',
     modulo: 'contactos',
     singular: 'contacto',
+    articulo: 'Nuevo',
+    demostrativo: 'este',
     rutaNuevo: 'panel.catalogos.contactos.nuevo',
     rutaEditar: 'panel.catalogos.contactos.editar',
   },
@@ -52,6 +56,8 @@ const CONFIG: Record<RecursoCatalogo, { titulo: string; descripcion: string; mod
     descripcion: 'Dónde se atiende presencialmente: dirección, territorio, horarios y los contactos de cada sede. La sede principal aparece primero en el sitio.',
     modulo: 'sedes',
     singular: 'sede',
+    articulo: 'Nueva',
+    demostrativo: 'esta',
     rutaNuevo: 'panel.catalogos.sedes.nueva',
     rutaEditar: 'panel.catalogos.sedes.editar',
   },
@@ -252,7 +258,7 @@ async function confirmarRetiro(): Promise<void> {
         :to="{ name: config.rutaNuevo }"
         class="inline-flex h-10 items-center gap-2 rounded-lg bg-gov-blue px-4 text-sm font-medium text-white hover:bg-gov-blue-dark focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue focus-visible:ring-offset-2"
       >
-        Nuevo {{ config.singular }}
+        {{ config.articulo }} {{ config.singular }}
       </RouterLink>
     </header>
 
@@ -308,7 +314,7 @@ async function confirmarRetiro(): Promise<void> {
 
     <ConfirmModal
       v-model="dialogoAbierto"
-      :title="`¿Retirar este ${config.singular}?`"
+      :title="`¿Retirar ${config.demostrativo} ${config.singular}?`"
       confirmar="Sí, retirar"
       :cargando="retirando"
       :error="errorRetirar"

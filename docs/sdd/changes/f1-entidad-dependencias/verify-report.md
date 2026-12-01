@@ -165,3 +165,32 @@ verde. Comprobación en línea:
 | `/realizar-una-peticion` | 200; dependencias del API (Hacienda, Movilidad, Planeación…) |
 
 Con esto **T13 queda cumplido** y el cambio puede archivarse.
+
+
+## 11. CRUD completo y publicación en el sitio (2026-12-01)
+
+Comprobación en staging del panel y del sitio, y correcciones derivadas:
+
+| Pantalla / ruta | Qué se comprobó |
+|---|---|
+| `/admin/configuracion/entidad/entes` | Alta, edición y retiro de entes adscritos; la raíz es única y no se puede duplicar. |
+| `/admin/configuracion/catalogos/dependencias` | Entidad y dependencia padre por selector (hijas filtradas por entidad), funciones y responsable. |
+| `/admin/configuracion/catalogos/contactos` | Tipo de contacto, sede y dependencia por selector. |
+| `/admin/configuracion/catalogos/sedes` | Departamento/municipio por selector y editor de horarios. |
+| `/dependencias` | Estructura orgánica con funciones, responsables y canales de contacto. |
+| `/sedes` | Dirección, territorio, horarios y contactos por sede. |
+
+Correcciones de causa raíz encontradas al probarlo:
+
+- La secuencia de `ent.entidad` quedaba por detrás tras sembrar la raíz con id 1
+  (`updateOrCreate(['id' => 1])`), así que el primer alta del panel chocaba con la
+  clave primaria. Se alinea en `EntidadSeeder` con `setval`.
+- La regla `nullable` de Laravel saltaba la validación de la raíz única en
+  `entidad_padre_id: null`; se sustituyó por una regla que sí evalúa el nulo.
+- El binding de `/panel/entidades/{entidad}` usaba `uuid` por el `getRouteKeyName`
+  del modelo; se fijó `{entidad:id}` para el panel.
+- `retirado_en` no estaba casteado a fecha y el recurso llamaba a
+  `toIso8601String()` sobre una cadena.
+
+Pruebas: `PanelEntidadesTest` (7) y el caso de horarios de sede en
+`CatalogosPanelTest`; panel 726, sitio 1.083, CI del PR #795 en verde.

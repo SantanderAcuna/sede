@@ -1,13 +1,32 @@
-# Verificación SDD — cambio `f1-entidad-dependencias` (T1–T13)
+# Verificación SDD — cambio `f1-entidad-dependencias` (T1–T15)
 
 **Fecha:** 2026-11-30 · **Verificador:** sdd-verify (ejecución independiente)
 **Rama:** `feat/f1-entidad-dependencias` · **Entorno:** local (PostgreSQL 18, `sede_pruebas`), staging no disponible
 **Almacén:** `docs/sdd/` (excepción declarada del proyecto; `gentle-ai 5.1.0` no expone `sdd-status`, no se fabricó estado nativo)
 **Alcance:** verificación de T1–T13 de `tasks.md` contra el código real, con evidencia de ejecución runtime.
 
-## Veredicto
+## Estado final del cambio (autoridad de cierre · 2026-12-01)
 
-**FAIL — no apto para fusión.**
+Este informe conserva por trazabilidad las rondas de verificación. La foto inicial (FAIL) fue
+superada por las rondas posteriores registradas en las secciones 9 a 13:
+
+- **CI del PR #787** (run `46530248862`): 8/8 trabajos en verde — Backend, Contrato,
+  Credenciales, Dependencias, Panel, Pila, Sitio y Puerta visual.
+- **Despliegues a staging** `46544911625` y posteriores: «Desplegar en pruebas» en verde;
+  API, panel CRUD y páginas `/dependencias` y `/sedes` verificados en línea.
+- **Suites**: backend completo en verde en CI; Pint y PHPStan nivel 8 limpios; panel 728
+  pruebas; sitio 1.083 pruebas; contrato Redocly válido.
+- **T12**: los datos de `redes`, `politicas` y `datos_por_confirmar` están consolidados en
+  tablas. El retiro físico de las columnas JSON queda **diferido por el plan a F4
+  (`ent.politica_web`) y F7 (`cms.pie_red_social`)**, con la justificación registrada.
+- **T13**: cumplido (staging verificado).
+- **T14/T15** (CRUD completo y publicación en el sitio): cumplidos.
+
+**Veredicto final: PASS — cambio archivable, sin bloqueos críticos abiertos.**
+
+## Veredicto de la ronda inicial (superado por el cierre)
+
+**FAIL — no apto para fusión en esa ronda.**
 
 Las suites focalizadas de la Fase 1 están en verde (57 pruebas backend, 726 del panel, DANE 33/1.122, contrato válido, E5 de reversibilidad probada en runtime), pero:
 

@@ -15,7 +15,7 @@ Leyenda: `[ ]` abierta · `[x]` hecha. TDD en las tareas de esquema y API.
 | T9 | Comando `divipola:importar` (33 departamentos, 1122 municipios) | `DivipolaImportarTest` | [x] |
 | T10 | API y contrato OpenAPI de la Fase 1 | `contract` + suites | [x] |
 | T11 | Panel de entidad, dependencias, contactos y sedes | Vitest + puerta visual | [x] |
-| T12 | Migrar `redes`/`politicas`/`datos_por_confirmar` a tablas y retirar JSON | `GuardaEsquemaTest` | [ ] |
+| T12 | Migrar `redes`/`politicas`/`datos_por_confirmar` a tablas y retirar JSON | `GuardaEsquemaTest` | [x] (datos consolidados; retiro físico del JSON diferido a F4/F7 por decisión del plan) |
 | T13 | Verificación en staging y ficha de cierre de fase | acta de José | [x] |
 
 ## Asignación de agentes (intento registrado)
@@ -32,3 +32,5 @@ asignan T7-T12 con los artefactos de este cambio como contexto.
 
 | T14 | CRUD completo del panel: entes adscritos, dependencias con jerarquía, contactos y sedes con horarios | José (2026-12-01) | [x] |
 | T15 | Publicar `/dependencias` y `/sedes` en el sitio y enlazarlas desde atención | José (2026-12-01) | [x] |
+
+| T16 | Archivar el cambio SDD (`archive/2026-12-01-f1-entidad-dependencias`) | `archive-report.md` + `diff -r` | [x] |

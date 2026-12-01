@@ -193,7 +193,7 @@ const tieneInicioEnLinea = computed(
             <span v-if="r.obligatorio === false" class="etiqueta-opcional">Opcional</span>
           </p>
           <p v-if="r.nota" class="requisito-nota mb-1">{{ r.nota }}</p>
-          <a v-if="r.url" class="requisito-enlace" :href="r.url" rel="external">Ver más</a>
+          <a v-if="r.url" class="requisito-enlace" :href="r.url" rel="external">Fuente del requisito<span class="visually-hidden">: {{ r.descripcion }}</span></a>
         </li>
       </ul>
     </section>

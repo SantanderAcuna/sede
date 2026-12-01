@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\V1\PanelServidorController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
+use App\Http\Controllers\Api\V1\PqrsdController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
 use App\Http\Controllers\Api\V1\ServidorPublicoController;
 use App\Http\Controllers\Api\V1\SitemapController;
@@ -186,6 +187,19 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('tramites.valorar')
             ->withoutMiddleware('throttle:api')
             ->middleware('throttle:valoraciones');
+
+        // PQRSD: radicación y seguimiento públicos. La radicación es una escritura abierta a internet
+        // (multipart, por los adjuntos) con su propio límite por IP y una trampa contra el correo
+        // basura; el seguimiento devuelve sólo estado y fechas y tiene otro límite, para que adivinar
+        // códigos sea inútil. Ambas quitan `throttle:api`: con dos limitadores manda el más estricto.
+        Route::post('/pqrsd', [PqrsdController::class, 'radicar'])
+            ->name('pqrsd.radicar')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:pqrsd-radicacion');
+        Route::get('/pqrsd/seguimiento/{codigo}', [PqrsdController::class, 'seguimiento'])
+            ->name('pqrsd.seguimiento')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:pqrsd-seguimiento');
 
         // La búsqueda de la sede (T-22). Las dos operaciones son públicas y comparten un
         // límite por IP: se llaman mientras el ciudadano escribe, así que son las más

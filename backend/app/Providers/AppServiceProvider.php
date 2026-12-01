@@ -11,6 +11,7 @@ use App\Contracts\Repositories\CatalogoPublicoRepositoryInterface;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Repositories\MenuRepositoryInterface;
 use App\Contracts\Repositories\NoticiaRepositoryInterface;
+use App\Contracts\Repositories\PqrsdRepositoryInterface;
 use App\Contracts\Repositories\TramitePanelRepositoryInterface;
 use App\Contracts\Repositories\TramiteRepositoryInterface;
 use App\Contracts\Services\AuthServiceInterface;
@@ -23,6 +24,7 @@ use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Contracts\Services\IdentidadServiceInterface;
 use App\Contracts\Services\ImagenContenidoServiceInterface;
 use App\Contracts\Services\NoticiaServiceInterface;
+use App\Contracts\Services\PqrsdServiceInterface;
 use App\Contracts\Services\RolPanelServiceInterface;
 use App\Contracts\Services\TramitePanelServiceInterface;
 use App\Contracts\Services\TramiteServiceInterface;
@@ -65,6 +67,7 @@ use App\Repositories\Eloquent\CatalogoPublicoRepository;
 use App\Repositories\Eloquent\EntidadRepository;
 use App\Repositories\Eloquent\MenuRepository;
 use App\Repositories\Eloquent\NoticiaRepository;
+use App\Repositories\Eloquent\PqrsdRepository;
 use App\Repositories\Eloquent\TramitePanelRepository;
 use App\Repositories\Eloquent\TramiteRepository;
 use App\Services\AuthService;
@@ -79,6 +82,7 @@ use App\Services\ImagenContenidoService;
 use App\Services\Monitoreo\LectorRedis;
 use App\Services\Monitoreo\LectorRedisReal;
 use App\Services\NoticiaService;
+use App\Services\PqrsdService;
 use App\Services\RolPanelService;
 use App\Services\TramitePanelService;
 use App\Services\TramiteService;
@@ -93,6 +97,12 @@ use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Radicaciones de PQRSD por minuto y por IP cuando la configuración no trae un valor válido. */
+    private const PQRSD_RADICACIONES_POR_MINUTO = 5;
+
+    /** Consultas de seguimiento por minuto y por IP cuando la configuración no trae un valor válido. */
+    private const PQRSD_CONSULTAS_POR_MINUTO = 20;
+
     /**
      * Registra las implementaciones de las interfaces del proyecto.
      *
@@ -112,6 +122,10 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(NoticiaRepositoryInterface::class, NoticiaRepository::class);
         $this->app->bind(NoticiaServiceInterface::class, NoticiaService::class);
         $this->app->bind(BannerServiceInterface::class, BannerService::class);
+
+        // PQRSD público: radicación y seguimiento
+        $this->app->bind(PqrsdRepositoryInterface::class, PqrsdRepository::class);
+        $this->app->bind(PqrsdServiceInterface::class, PqrsdService::class);
 
         // Trámites en el panel
         $this->app->bind(TramitePanelRepositoryInterface::class, TramitePanelRepository::class);
@@ -219,6 +233,19 @@ class AppServiceProvider extends ServiceProvider
                 ->by('valoraciones|'.$peticion->ip());
         });
 
+        // La radicación de PQRSD es una escritura abierta a internet que además envía correo: cupo
+        // ajustado por IP. El seguimiento tiene el suyo, separado, para que consultar no gaste el
+        // cupo de radicar. Los valores se leen dentro del cierre para que una prueba los cambie; uno
+        // vacío o en cero vuelve al de omisión, porque `perMinute(0)` cerraría el endpoint.
+        RateLimiter::for('pqrsd-radicacion', function (Request $peticion) {
+            return Limit::perMinute(self::limitePositivo(config('pqrsd.radicacion_por_minuto'), self::PQRSD_RADICACIONES_POR_MINUTO))
+                ->by('pqrsd-radicacion|'.$peticion->ip());
+        });
+        RateLimiter::for('pqrsd-seguimiento', function (Request $peticion) {
+            return Limit::perMinute(self::limitePositivo(config('pqrsd.seguimiento_por_minuto'), self::PQRSD_CONSULTAS_POR_MINUTO))
+                ->by('pqrsd-seguimiento|'.$peticion->ip());
+        });
+
         // La búsqueda se llama mientras el ciudadano escribe (una petición por cada
         // pausa), así que su límite es más holgado que el de las escrituras. El valor
         // se lee dentro del cierre y no al registrarlo: así una prueba puede bajarlo
@@ -253,5 +280,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $peticion) {
             return Limit::perMinute(60)->by($peticion->user()?->id ?: $peticion->ip());
         });
+    }
+
+    /**
+     * Un límite de peticiones utilizable a partir de un valor de configuración.
+     *
+     * @param  mixed  $valor  Valor leído de la configuración; puede llegar vacío o en cero desde el entorno.
+     * @param  int  $porOmision  Límite que se usa cuando el valor no es un entero positivo.
+     * @return int Peticiones por minuto, siempre mayor que cero.
+     */
+    private static function limitePositivo(mixed $valor, int $porOmision): int
+    {
+        $limite = is_numeric($valor) ? (int) $valor : 0;
+
+        return $limite > 0 ? $limite : $porOmision;
     }
 }

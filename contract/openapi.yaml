@@ -421,7 +421,7 @@ paths:
                 confirmacion_correo: { type: string, format: email, maxLength: 240, description: Obligatorio con `correo`; debe ser igual. }
                 telefono: { type: string, maxLength: 40 }
                 direccion: { type: string, maxLength: 240 }
-                barrio_vereda: { type: string, maxLength: 160, description: Barrio, vereda o corregimiento (matriz fila 267). }
+                barrio_vereda: { type: string, maxLength: 160, description: 'Barrio, vereda o corregimiento (matriz fila 267).' }
                 municipio: { type: string, maxLength: 160, description: Municipio o distrito. }
                 pais: { type: string, maxLength: 80, default: Colombia }
                 canal_respuesta:

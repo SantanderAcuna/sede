@@ -2,7 +2,7 @@
 
 **Cambio:** `f3-usuarios-servidores`
 **Fecha:** 2026-12-01
-**Estado:** borrador · **pendiente de la decisión de José sobre `escalas_salariales`**
+**Estado:** ficha aprobada el 2026-12-01 · D-22 resuelta: **incluir escalas en F3**
 **Plan rector:** `claude/plan-correccion-bd-modulos-2026-11-13.md` §6 (Fase 3)
 **Depende de:** F1 y F2 archivadas
 
@@ -35,8 +35,8 @@ Una ficha F3 que implemente:
 
 ## Decisión pendiente
 
-**`escalas_salariales`:** incluir el catálogo y el grado/valor en F3, o diferirlo. Es la única
-decisión que bloquea el inicio de la ejecución.
+**`escalas_salariales`:** **aprobado incluir el catálogo y el grado/valor en F3.** No quedan
+decisiones bloqueantes; el siguiente paso es generar `specs`, `design` y `tasks`.
 
 ## Fuera de alcance
 

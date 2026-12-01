@@ -2,15 +2,18 @@
 /**
  * Entidades de la sede: la raíz única y sus entes adscritos.
  *
- * La misma experiencia que el resto del panel: encabezado con la acción
- * principal, búsqueda, tabla legible y confirmación antes de retirar un ente.
- * Editar la raíz (misión, visión y datos institucionales) se hace aquí mismo.
+ * Reutiliza los componentes base del panel y la misma experiencia que la lista
+ * de trámites: DataTable con búsqueda y paginación, acciones según permisos y
+ * confirmación con motivo antes de retirar. Editar es una vista propia.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import type { ColumnDef } from '@tanstack/vue-table'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
+import DataTable from '@/components/base/DataTable.vue'
+import type { DataTableFeatures } from '@/components/base/dataTableFeatures'
 import FormField from '@/components/base/FormField.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
@@ -41,11 +44,70 @@ async function cargar(): Promise<void> {
 onMounted(cargar)
 
 const nombrePorId = computed(() => new Map(entidades.value.map((e) => [e.id, e.nombre])))
-const filtradas = computed(() => {
-  const q = busqueda.value.trim().toLowerCase()
-  return q === '' ? entidades.value : entidades.value.filter((e) => `${e.nombre} ${e.sigla ?? ''} ${e.nit ?? ''}`.toLowerCase().includes(q))
-})
 const vacio = computed(() => !cargando.value && !errorCarga.value && entidades.value.length === 0)
+
+function accionesDe(entidad: EntidadPanelItem) {
+  return h('div', { class: 'flex justify-end' }, [
+    puedeEditar.value
+      ? h(
+          RouterLink,
+          {
+            to: { name: 'panel.entidades.editar', params: { id: String(entidad.id) } },
+            class: 'inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-gov-blue ring-1 ring-slate-200 hover:bg-gov-blue-light focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue',
+          },
+          () => 'Editar',
+        )
+      : null,
+    entidad.entidad_padre_id !== null && puedeEditar.value
+      ? h(
+          'button',
+          {
+            type: 'button',
+            class: 'ml-2 inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-red-700 ring-1 ring-slate-200 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500',
+            onClick: () => { porRetirar.value = entidad },
+          },
+          () => 'Retirar',
+        )
+      : null,
+    !puedeEditar.value ? h('span', { class: 'text-xs text-slate-500' }, 'Solo lectura') : null,
+  ])
+}
+
+const columnas: ColumnDef<DataTableFeatures, EntidadPanelItem, unknown>[] = [
+  {
+    id: 'nombre',
+    accessorFn: (e) => e.nombre,
+    header: 'Entidad',
+    enableSorting: true,
+    cell: ({ row }) => h('div', { class: 'flex flex-col items-start gap-1' }, [
+      h('span', { class: 'font-medium text-slate-900' }, row.original.nombre),
+      h(BaseBadge, { variant: row.original.entidad_padre_id === null ? 'gov' : 'info', dot: true }, () => (row.original.entidad_padre_id === null ? 'Raíz' : 'Ente adscrito')),
+    ]),
+  },
+  {
+    id: 'sigla',
+    accessorFn: (e) => `${e.sigla ?? ''} ${e.nit ?? ''}`,
+    header: 'Sigla / NIT',
+    enableSorting: false,
+    cell: ({ row }) => h('div', { class: 'text-slate-600' }, [
+      h('p', {}, row.original.sigla ?? '—'),
+      h('p', { class: 'text-xs text-slate-500' }, row.original.nit ?? 'Sin NIT'),
+    ]),
+  },
+  {
+    id: 'padre',
+    accessorFn: (e) => (e.entidad_padre_id === null ? '— (raíz)' : nombrePorId.value.get(e.entidad_padre_id) ?? `#${e.entidad_padre_id}`),
+    header: 'Entidad padre',
+    enableSorting: false,
+    cell: ({ getValue }) => h('span', { class: 'text-slate-600' }, String(getValue() ?? '')),
+  },
+  {
+    id: 'acciones',
+    header: 'Acciones',
+    enableSorting: false,
+    cell: ({ row }) => accionesDe(row.original),
+  },
+]
 
 const porRetirar = ref<EntidadPanelItem | null>(null)
 const motivo = ref('')
@@ -121,50 +183,16 @@ async function confirmarRetiro(): Promise<void> {
       <EmptyState title="No hay entidades" subtitle="La raíz se siembra con la instalación; si falta, revise la siembra." />
     </div>
 
-    <div v-else class="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
-        <caption class="sr-only">Entidades de la sede</caption>
-        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-          <tr>
-            <th scope="col" class="px-4 py-3">Entidad</th>
-            <th scope="col" class="hidden px-4 py-3 sm:table-cell">Sigla / NIT</th>
-            <th scope="col" class="hidden px-4 py-3 md:table-cell">Entidad padre</th>
-            <th scope="col" class="px-4 py-3 text-right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          <tr v-for="entidad in filtradas" :key="entidad.id" class="hover:bg-slate-50/70">
-            <td class="px-4 py-3">
-              <p class="font-medium text-slate-900">{{ entidad.nombre }}</p>
-              <BaseBadge :variant="entidad.entidad_padre_id === null ? 'gov' : 'info'" dot class="mt-1">
-                {{ entidad.entidad_padre_id === null ? 'Raíz' : 'Ente adscrito' }}
-              </BaseBadge>
-            </td>
-            <td class="hidden px-4 py-3 text-slate-600 sm:table-cell">
-              <p>{{ entidad.sigla ?? '—' }}</p>
-              <p class="text-xs text-slate-500">{{ entidad.nit ?? 'Sin NIT' }}</p>
-            </td>
-            <td class="hidden px-4 py-3 text-slate-600 md:table-cell">
-              {{ entidad.entidad_padre_id === null ? '— (raíz)' : nombrePorId.get(entidad.entidad_padre_id) ?? `#${entidad.entidad_padre_id}` }}
-            </td>
-            <td class="whitespace-nowrap px-4 py-3 text-right">
-              <RouterLink
-                v-if="puedeEditar"
-                :to="{ name: 'panel.entidades.editar', params: { id: String(entidad.id) } }"
-                class="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-gov-blue ring-1 ring-slate-200 hover:bg-gov-blue-light"
-              >Editar</RouterLink>
-              <button
-                v-if="entidad.entidad_padre_id !== null && puedeEditar"
-                type="button"
-                class="ml-2 inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-red-700 ring-1 ring-slate-200 hover:bg-red-50"
-                @click="porRetirar = entidad"
-              >Retirar</button>
-              <span v-if="!puedeEditar" class="text-xs text-slate-500">Solo lectura</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :data="entidades"
+      :columns="columnas"
+      :global-filter="busqueda"
+      :page-size="10"
+      :clicable="false"
+      caption="Entidades de la sede"
+      empty="Ninguna entidad coincide con la búsqueda"
+    />
 
     <ConfirmModal
       v-model="dialogoAbierto"

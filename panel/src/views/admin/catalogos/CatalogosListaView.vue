@@ -2,15 +2,19 @@
 /**
  * Lista de un catálogo de la Fase 1 (dependencias, contactos o sedes).
  *
- * Sigue la misma experiencia que el resto del panel: encabezado con la acción
- * principal, búsqueda, estados vacíos honestos y confirmación antes de retirar.
- * Crear y editar son vistas propias, no un formulario pegado bajo la tabla.
+ * Misma experiencia y mismos componentes base que `/admin/tramites`:
+ * `DataTable` para la tabla (búsqueda, orden y paginación), `BaseButton` para
+ * las acciones, `BaseBadge` para los estados, `ConfirmModal` para el retiro y
+ * `EmptyState` cuando no hay registros. Crear y editar son vistas propias.
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed, h, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
+import type { ColumnDef } from '@tanstack/vue-table'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
+import DataTable from '@/components/base/DataTable.vue'
+import type { DataTableFeatures } from '@/components/base/dataTableFeatures'
 import FormField from '@/components/base/FormField.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
@@ -24,14 +28,9 @@ import { tomarAviso } from '../avisos'
 
 const props = defineProps<{ recurso: RecursoCatalogo }>()
 
-const CONFIG: Record<RecursoCatalogo, {
-  titulo: string
-  descripcion: string
-  modulo: string
-  singular: string
-  rutaNuevo: string
-  rutaEditar: string
-}> = {
+type Fila = Record<string, unknown>
+
+const CONFIG: Record<RecursoCatalogo, { titulo: string; descripcion: string; modulo: string; singular: string; rutaNuevo: string; rutaEditar: string }> = {
   dependencias: {
     titulo: 'Dependencias',
     descripcion: 'La estructura orgánica de la entidad. Cada dependencia puede colgar de otra y publica sus funciones, su responsable y sus canales de contacto.',
@@ -61,7 +60,7 @@ const CONFIG: Record<RecursoCatalogo, {
 const config = computed(() => CONFIG[props.recurso])
 const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo(config.value.modulo)
 
-const filas = ref<Array<Record<string, unknown>>>([])
+const filas = ref<Fila[]>([])
 const referencias = ref<Referencias | null>(null)
 const cargando = ref(true)
 const errorCarga = ref<string | null>(null)
@@ -72,9 +71,9 @@ async function cargar(): Promise<void> {
   cargando.value = true
   errorCarga.value = null
   try {
-    if (props.recurso === 'dependencias') filas.value = (await apiDependencias.listar(100)).data as unknown as Array<Record<string, unknown>>
-    else if (props.recurso === 'contactos') filas.value = (await apiContactos.listar(100)).data as unknown as Array<Record<string, unknown>>
-    else filas.value = (await apiSedes.listar(100)).data as unknown as Array<Record<string, unknown>>
+    if (props.recurso === 'dependencias') filas.value = (await apiDependencias.listar(100)).data as unknown as Fila[]
+    else if (props.recurso === 'contactos') filas.value = (await apiContactos.listar(100)).data as unknown as Fila[]
+    else filas.value = (await apiSedes.listar(100)).data as unknown as Fila[]
     referencias.value = await apiReferencias.obtener()
   } catch (e) {
     errorCarga.value = e instanceof Error ? e.message : 'No se pudo cargar el catálogo.'
@@ -89,24 +88,130 @@ const nombreEntidad = computed(() => new Map((referencias.value?.entidades ?? []
 const nombreDependencia = computed(() => new Map((referencias.value?.dependencias ?? []).map((d) => [d.id, d.nombre])))
 const nombreSede = computed(() => new Map((referencias.value?.sedes ?? []).map((s) => [s.id, s.nombre ?? `Sede ${s.id}`])))
 
-function coincide(fila: Record<string, unknown>): boolean {
-  const q = busqueda.value.trim().toLowerCase()
-  if (q === '') return true
-  const textos = [fila.nombre, fila.valor, fila.direccion, fila.codigo].filter(Boolean).join(' ').toLowerCase()
-  return textos.includes(q)
-}
-
-const filtradas = computed(() => filas.value.filter(coincide))
 const vacio = computed(() => !cargando.value && !errorCarga.value && filas.value.length === 0)
-const sinCoincidencias = computed(() => !cargando.value && !errorCarga.value && filas.value.length > 0 && filtradas.value.length === 0)
 
-function horario(sede: Record<string, unknown>): string {
-  const franjas = (sede.horarios as Array<{ dia_semana: number; hora_inicio: string; hora_fin: string }> | undefined) ?? []
-  return franjas.map((h) => `${DIAS.find((d) => d.id === h.dia_semana)?.nombre ?? h.dia_semana} ${String(h.hora_inicio).slice(0, 5)}-${String(h.hora_fin).slice(0, 5)}`).join(' · ')
+function horario(fila: Fila): string {
+  const franjas = (fila.horarios as Array<{ dia_semana: number; hora_inicio: string; hora_fin: string }> | undefined) ?? []
+  return franjas
+    .map((h) => `${DIAS.find((d) => d.id === h.dia_semana)?.nombre ?? h.dia_semana} ${String(h.hora_inicio).slice(0, 5)}-${String(h.hora_fin).slice(0, 5)}`)
+    .join(' · ')
 }
 
-// Retiro con confirmación y motivo.
-const porRetirar = ref<Record<string, unknown> | null>(null)
+function enlaceAccion(texto: string, nombreRuta: string, id: number) {
+  return h(
+    RouterLink,
+    {
+      to: { name: nombreRuta, params: { id: String(id) } },
+      class: 'inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-gov-blue ring-1 ring-slate-200 hover:bg-gov-blue-light focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue',
+    },
+    () => texto,
+  )
+}
+
+function botonRetirar(fila: Fila) {
+  return h(
+    'button',
+    {
+      type: 'button',
+      class: 'ml-2 inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-red-700 ring-1 ring-slate-200 hover:bg-red-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-red-500',
+      onClick: () => { porRetirar.value = fila },
+    },
+    () => 'Retirar',
+  )
+}
+
+function accionesDe(fila: Fila) {
+  return h('div', { class: 'flex justify-end' }, [
+    puedeEditar.value ? enlaceAccion('Editar', config.value.rutaEditar, Number(fila.id)) : null,
+    puedeEliminar.value ? botonRetirar(fila) : null,
+    !puedeEditar.value && !puedeEliminar.value ? h('span', { class: 'text-xs text-slate-500' }, 'Solo lectura') : null,
+  ])
+}
+
+const columnas = computed<ColumnDef<DataTableFeatures, Fila, unknown>[]>(() => {
+  const accion = { id: 'acciones', header: 'Acciones', enableSorting: false, cell: ({ row }: { row: { original: Fila } }) => accionesDe(row.original) }
+
+  if (props.recurso === 'dependencias') {
+    return [
+      {
+        id: 'nombre', accessorFn: (f) => String(f.nombre ?? ''), header: 'Nombre', enableSorting: true,
+        cell: ({ row }) => h('div', { class: 'flex flex-col items-start gap-1' }, [
+          h('span', { class: 'font-medium text-slate-900' }, String(row.original.nombre ?? '')),
+          row.original.correo ? h('span', { class: 'text-xs text-slate-500' }, `${row.original.correo}${row.original.extension ? ` · ext. ${row.original.extension}` : ''}`) : null,
+        ]),
+      },
+      {
+        id: 'padre', accessorFn: (f) => (f.padre_id ? nombreDependencia.value.get(Number(f.padre_id)) ?? `#${f.padre_id}` : 'Primer nivel'), header: 'Dependencia padre', enableSorting: false,
+        cell: ({ getValue }) => h('span', { class: 'text-slate-600' }, String(getValue() ?? '')),
+      },
+      {
+        id: 'entidad', accessorFn: (f) => (f.entidad_id ? nombreEntidad.value.get(Number(f.entidad_id)) ?? '' : ''), header: 'Entidad', enableSorting: false,
+        cell: ({ getValue }) => h('span', { class: 'hidden text-slate-600 md:inline' }, String(getValue() ?? '—')),
+      },
+      {
+        id: 'nivel', accessorFn: (f) => Number(f.nivel_jerarquia ?? 0), header: 'Nivel', enableSorting: true,
+        cell: ({ getValue }) => h(BaseBadge, { variant: 'gov' }, () => `Nivel ${getValue()}`),
+      },
+      {
+        id: 'responsable', accessorFn: (f) => String(f.responsable_nombre ?? ''), header: 'Responsable', enableSorting: false,
+        cell: ({ getValue }) => h('span', { class: 'hidden text-slate-600 lg:inline' }, String(getValue() || '—')),
+      },
+      accion,
+    ]
+  }
+
+  if (props.recurso === 'contactos') {
+    return [
+      {
+        id: 'valor', accessorFn: (f) => String(f.valor ?? ''), header: 'Valor', enableSorting: true,
+        cell: ({ getValue }) => h('span', { class: 'font-medium text-slate-900' }, String(getValue() ?? '')),
+      },
+      {
+        id: 'tipo', accessorFn: (f) => String((f.tipo as { nombre?: string | null } | null)?.nombre ?? ''), header: 'Tipo', enableSorting: true,
+        cell: ({ getValue }) => h('span', { class: 'text-slate-600' }, String(getValue() || '—')),
+      },
+      {
+        id: 'canal', accessorFn: (f) => String(f.canal ?? ''), header: 'Canal', enableSorting: false,
+        cell: ({ getValue }) => h('span', { class: 'hidden text-slate-600 md:inline' }, String(getValue() || '—')),
+      },
+      {
+        id: 'ubicacion', header: 'Sede / dependencia', enableSorting: false,
+        cell: ({ row }) => h('span', { class: 'hidden text-slate-600 lg:inline' }, row.original.sede_id
+          ? nombreSede.value.get(Number(row.original.sede_id)) ?? ''
+          : row.original.dependencia_id
+            ? nombreDependencia.value.get(Number(row.original.dependencia_id)) ?? ''
+            : 'Entidad'),
+      },
+      accion,
+    ]
+  }
+
+  return [
+    {
+      id: 'nombre', accessorFn: (f) => String(f.nombre ?? 'Sede'), header: 'Sede', enableSorting: true,
+      cell: ({ row }) => h('div', { class: 'flex flex-col items-start gap-1' }, [
+        h('span', { class: 'font-medium text-slate-900' }, String(row.original.nombre ?? 'Sede')),
+        row.original.es_principal ? h(BaseBadge, { variant: 'success', dot: true }, () => 'Principal') : null,
+      ]),
+    },
+    {
+      id: 'direccion', accessorFn: (f) => String(f.direccion ?? ''), header: 'Dirección', enableSorting: true,
+      cell: ({ getValue }) => h('span', { class: 'text-slate-600' }, String(getValue() ?? '')),
+    },
+    {
+      id: 'territorio', accessorFn: (f) => [f.municipio, f.departamento].filter(Boolean).join(', '), header: 'Territorio', enableSorting: false,
+      cell: ({ getValue }) => h('span', { class: 'hidden text-slate-600 lg:inline' }, String(getValue() || '—')),
+    },
+    {
+      id: 'horario', accessorFn: (f) => horario(f), header: 'Horario', enableSorting: false,
+      cell: ({ getValue }) => h('span', { class: 'hidden text-slate-600 md:inline' }, String(getValue() || '—')),
+    },
+    accion,
+  ]
+})
+
+// Retiro con confirmación y motivo, como en trámites y noticias.
+const porRetirar = ref<Fila | null>(null)
 const motivo = ref('')
 const retirando = ref(false)
 const errorRetirar = ref<string | null>(null)
@@ -189,87 +294,17 @@ async function confirmarRetiro(): Promise<void> {
       </EmptyState>
     </div>
 
-    <div v-else-if="sinCoincidencias" class="rounded-xl bg-white p-8 text-center ring-1 ring-slate-200">
-      <p class="font-medium text-slate-900">Ningún registro coincide con la búsqueda</p>
-      <p class="mt-1 text-sm text-slate-600">Pruebe con otras palabras.</p>
-    </div>
-
-    <div v-else class="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">
-      <table class="min-w-full divide-y divide-slate-200 text-sm">
-        <caption class="sr-only">{{ config.titulo }}</caption>
-        <thead class="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-          <tr v-if="recurso === 'dependencias'">
-            <th scope="col" class="px-4 py-3">Nombre</th>
-            <th scope="col" class="hidden px-4 py-3 md:table-cell">Dependencia padre</th>
-            <th scope="col" class="hidden px-4 py-3 lg:table-cell">Entidad</th>
-            <th scope="col" class="hidden px-4 py-3 sm:table-cell">Nivel</th>
-            <th scope="col" class="hidden px-4 py-3 lg:table-cell">Responsable</th>
-            <th scope="col" class="px-4 py-3 text-right">Acciones</th>
-          </tr>
-          <tr v-else-if="recurso === 'contactos'">
-            <th scope="col" class="px-4 py-3">Valor</th>
-            <th scope="col" class="px-4 py-3">Tipo</th>
-            <th scope="col" class="hidden px-4 py-3 md:table-cell">Canal</th>
-            <th scope="col" class="hidden px-4 py-3 lg:table-cell">Sede / dependencia</th>
-            <th scope="col" class="px-4 py-3 text-right">Acciones</th>
-          </tr>
-          <tr v-else>
-            <th scope="col" class="px-4 py-3">Sede</th>
-            <th scope="col" class="px-4 py-3">Dirección</th>
-            <th scope="col" class="hidden px-4 py-3 lg:table-cell">Territorio</th>
-            <th scope="col" class="hidden px-4 py-3 md:table-cell">Horario</th>
-            <th scope="col" class="px-4 py-3 text-right">Acciones</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-slate-100">
-          <tr v-for="fila in filtradas" :key="String(fila.id)" class="hover:bg-slate-50/70">
-            <template v-if="recurso === 'dependencias'">
-              <td class="px-4 py-3">
-                <p class="font-medium text-slate-900">{{ fila.nombre }}</p>
-                <p v-if="fila.correo" class="text-xs text-slate-500">{{ fila.correo }}<span v-if="fila.extension"> · ext. {{ fila.extension }}</span></p>
-              </td>
-              <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ fila.padre_id ? nombreDependencia.get(Number(fila.padre_id)) ?? `#${fila.padre_id}` : 'Primer nivel' }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 lg:table-cell">{{ fila.entidad_id ? nombreEntidad.get(Number(fila.entidad_id)) ?? `#${fila.entidad_id}` : '—' }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 sm:table-cell"><BaseBadge variant="gov">Nivel {{ fila.nivel_jerarquia }}</BaseBadge></td>
-              <td class="hidden px-4 py-3 text-slate-600 lg:table-cell">{{ fila.responsable_nombre ?? '—' }}</td>
-            </template>
-            <template v-else-if="recurso === 'contactos'">
-              <td class="px-4 py-3 font-medium text-slate-900">{{ fila.valor }}</td>
-              <td class="px-4 py-3 text-slate-600">{{ (fila.tipo as { nombre?: string | null } | null)?.nombre ?? '—' }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ fila.canal ?? '—' }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 lg:table-cell">
-                <span v-if="fila.sede_id">{{ nombreSede.get(Number(fila.sede_id)) }}</span>
-                <span v-else-if="fila.dependencia_id">{{ nombreDependencia.get(Number(fila.dependencia_id)) }}</span>
-                <span v-else>Entidad</span>
-              </td>
-            </template>
-            <template v-else>
-              <td class="px-4 py-3">
-                <p class="font-medium text-slate-900">{{ fila.nombre ?? 'Sede' }}</p>
-                <BaseBadge v-if="fila.es_principal" variant="success" dot class="mt-1">Principal</BaseBadge>
-              </td>
-              <td class="px-4 py-3 text-slate-600">{{ fila.direccion }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 lg:table-cell">{{ [fila.municipio, fila.departamento].filter(Boolean).join(', ') || '—' }}</td>
-              <td class="hidden px-4 py-3 text-slate-600 md:table-cell">{{ horario(fila) || '—' }}</td>
-            </template>
-            <td class="whitespace-nowrap px-4 py-3 text-right">
-              <RouterLink
-                v-if="puedeEditar"
-                :to="{ name: config.rutaEditar, params: { id: String(fila.id) } }"
-                class="inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-gov-blue ring-1 ring-slate-200 hover:bg-gov-blue-light"
-              >Editar</RouterLink>
-              <button
-                v-if="puedeEliminar"
-                type="button"
-                class="ml-2 inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-red-700 ring-1 ring-slate-200 hover:bg-red-50"
-                @click="porRetirar = fila"
-              >Retirar</button>
-              <span v-if="!puedeEditar && !puedeEliminar" class="text-xs text-slate-500">Solo lectura</span>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+    <DataTable
+      v-else
+      :data="filas"
+      :columns="columnas"
+      :global-filter="busqueda"
+      :page-size="10"
+      :clicable="false"
+      :caption="config.titulo"
+      :empty="`Ningún ${config.singular} coincide con la búsqueda`"
+      :loading="cargando"
+    />
 
     <ConfirmModal
       v-model="dialogoAbierto"

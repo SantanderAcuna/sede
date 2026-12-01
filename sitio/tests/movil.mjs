@@ -421,7 +421,8 @@ for (const ancho of [320, 360, 390]) {
 
 // 9. Imagen del carrusel en un teléfono --------------------------------------
 console.log('Carrusel')
-for (const ancho of [320, 390]) {
+// Todo el tramo de teléfono (≤ 575 px): la franja no debe crecer con el ancho por encima de 136 px.
+for (const ancho of [320, 390, 480, 575]) {
   const ctx = await contexto(ancho, 844)
   const p = await abrirResuelta(ctx, '/')
   const alto = await p.locator('.carousel-item img').first().evaluate((i) => Math.round(i.getBoundingClientRect().height))

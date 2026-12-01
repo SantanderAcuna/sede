@@ -156,7 +156,7 @@ async function guardar(): Promise<void> {
       if (id.value === null) await apiSedes.crear(cuerpo as unknown as SedeInput)
       else await apiSedes.actualizar(id.value, cuerpo as unknown as SedeInput)
     }
-    dejarAviso(`${config.value.singular[0].toUpperCase()}${config.value.singular.slice(1)} guardado${id.value === null ? '' : ' correctamente'}.`)
+    dejarAviso(`${config.value.singular.charAt(0).toUpperCase()}${config.value.singular.slice(1)} guardado${id.value === null ? '' : ' correctamente'}.`)
     await enrutador.push({ name: config.value.listado })
   } catch (e) {
     errorGuardar.value = e instanceof Error ? e.message : 'No se pudo guardar.'
@@ -227,13 +227,13 @@ function agregarHorario(): void {
             <template v-for="campo in campos" :key="campo.clave">
               <SelectField
                 v-if="campo.tipo === 'seleccion'"
-                v-model="datos[campo.clave]"
+                :model-value="datos[campo.clave] ?? ''"
                 :label="campo.etiqueta"
                 :opciones="opcionesDe(campo)"
                 :required="campo.obligatorio"
                 :error="errorDe(campo.clave)"
                 :vacio="campo.obligatorio ? 'Seleccione…' : 'Sin asignar'"
-                @update:model-value="campo.clave === 'entidad_id' ? (datos.dependencia_padre_id = '') : null"
+                @update:model-value="datos[campo.clave] = $event; campo.clave === 'entidad_id' ? (datos.dependencia_padre_id = '') : null"
               />
               <FormField
                 v-else-if="campo.tipo === 'area'"

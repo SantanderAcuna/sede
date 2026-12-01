@@ -27,7 +27,9 @@ final class PqrsdRadicacionResource extends JsonResource
             'estado' => $this->estado->value,
             'fecha_radicacion' => $this->created_at->toIso8601String(),
             'acuse' => [
-                'emitido_en' => $this->acuse?->emitido_en->toIso8601String(),
+                // El contrato la declara obligatoria: el acuse se emite al radicar, así que sin la
+                // relación cargada su fecha es la de la radicación.
+                'emitido_en' => ($this->acuse->emitido_en ?? $this->created_at)->toIso8601String(),
                 'enviado_por_correo' => $this->acuse->enviado_por_correo ?? false,
             ],
         ];

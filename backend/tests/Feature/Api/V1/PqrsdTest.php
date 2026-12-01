@@ -6,6 +6,7 @@ namespace Tests\Feature\Api\V1;
 
 use App\Contracts\Repositories\PqrsdRepositoryInterface;
 use App\Enums\EstadoPqrsd;
+use App\Http\Resources\PqrsdRadicacionResource;
 use App\Mail\AcuseReciboPqrsd;
 use App\Models\Dependencia;
 use App\Models\Entidad;
@@ -13,6 +14,7 @@ use App\Models\PqrsdSolicitud;
 use Closure;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -668,5 +670,22 @@ final class PqrsdTest extends TestCase
             static fn (string $mensaje, array $contexto): bool => $mensaje === 'pqrsd.anexos_huerfanos'
                 && $contexto === ['rutas' => ['pqrsd/2026/x/archivo.pdf']],
         )->once();
+    }
+
+    /**
+     * El contrato declara `acuse.emitido_en` obligatorio. Si la constancia no viniera cargada, la
+     * respuesta no puede romperlo con un `null`: el acuse se emite al radicar.
+     */
+    public function test_la_constancia_siempre_trae_la_fecha_del_acuse(): void
+    {
+        Mail::fake();
+        $this->postJson(self::RUTA, $this->cuerpoPersonal())->assertCreated();
+        $solicitud = PqrsdSolicitud::query()->firstOrFail();
+        $solicitud->setRelation('acuse', null);
+
+        $datos = (new PqrsdRadicacionResource($solicitud))->toArray(Request::create('/'));
+
+        $this->assertSame($solicitud->created_at->toIso8601String(), $datos['acuse']['emitido_en']);
+        $this->assertFalse($datos['acuse']['enviado_por_correo']);
     }
 }

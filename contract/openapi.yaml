@@ -5550,7 +5550,9 @@ components:
         nombre: { type: [string, 'null'], maxLength: 160 }
         direccion: { type: string, maxLength: 240 }
         departamento: { type: [string, 'null'] }
+        departamento_id: { type: [integer, 'null'] }
         municipio: { type: [string, 'null'] }
+        municipio_id: { type: [integer, 'null'] }
         telefono: { type: [string, 'null'], maxLength: 40 }
         correo: { type: [string, 'null'], format: email }
         es_principal: { type: boolean }

@@ -29,10 +29,10 @@ const props = defineProps<{ recurso: RecursoCatalogo }>()
 const ruta = useRoute()
 const enrutador = useRouter()
 
-const CONFIG: Record<RecursoCatalogo, { titulo: string; singular: string; modulo: string; listado: string; crear: string; editar: string }> = {
-  dependencias: { titulo: 'dependencias', singular: 'dependencia', modulo: 'dependencias', listado: 'panel.catalogos.dependencias', crear: 'panel.catalogos.dependencias.nueva', editar: 'panel.catalogos.dependencias.editar' },
-  contactos: { titulo: 'contactos', singular: 'contacto', modulo: 'contactos', listado: 'panel.catalogos.contactos', crear: 'panel.catalogos.contactos.nuevo', editar: 'panel.catalogos.contactos.editar' },
-  sedes: { titulo: 'sedes', singular: 'sede', modulo: 'sedes', listado: 'panel.catalogos.sedes', crear: 'panel.catalogos.sedes.nueva', editar: 'panel.catalogos.sedes.editar' },
+const CONFIG: Record<RecursoCatalogo, { titulo: string; singular: string; articulo: string; demostrativo: string; modulo: string; listado: string; crear: string; editar: string }> = {
+  dependencias: { titulo: 'dependencias', singular: 'dependencia', articulo: 'Nueva', demostrativo: 'esta', modulo: 'dependencias', listado: 'panel.catalogos.dependencias', crear: 'panel.catalogos.dependencias.nueva', editar: 'panel.catalogos.dependencias.editar' },
+  contactos: { titulo: 'contactos', singular: 'contacto', articulo: 'Nuevo', demostrativo: 'este', modulo: 'contactos', listado: 'panel.catalogos.contactos', crear: 'panel.catalogos.contactos.nuevo', editar: 'panel.catalogos.contactos.editar' },
+  sedes: { titulo: 'sedes', singular: 'sede', articulo: 'Nueva', demostrativo: 'esta', modulo: 'sedes', listado: 'panel.catalogos.sedes', crear: 'panel.catalogos.sedes.nueva', editar: 'panel.catalogos.sedes.editar' },
 }
 const config = computed(() => CONFIG[props.recurso])
 const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo(config.value.modulo)
@@ -193,7 +193,7 @@ function agregarHorario(): void {
       <RouterLink :to="{ name: config.listado }" class="inline-flex items-center gap-1 text-sm font-medium text-gov-blue hover:underline">
         ← Volver a {{ config.titulo }}
       </RouterLink>
-      <h1 class="mt-2 text-xl font-semibold text-slate-900">{{ esNuevo ? `Nuevo ${config.singular}` : `Editar ${config.singular}` }}</h1>
+      <h1 class="mt-2 text-xl font-semibold text-slate-900">{{ esNuevo ? `${config.articulo} ${config.singular}` : `Editar ${config.singular}` }}</h1>
       <p class="mt-1 text-sm text-slate-600">
         Los datos se publican en el sitio. Los campos con <span class="text-red-600">*</span> son obligatorios.
       </p>
@@ -303,7 +303,7 @@ function agregarHorario(): void {
 
     <ConfirmModal
       v-model="confirmandoRetiro"
-      :title="`¿Retirar este ${config.singular}?`"
+      :title="`¿Retirar ${config.demostrativo} ${config.singular}?`"
       confirmar="Sí, retirar"
       :cargando="retirando"
       :error="errorRetirar"

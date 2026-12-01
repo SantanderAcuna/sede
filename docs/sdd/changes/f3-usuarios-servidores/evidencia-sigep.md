@@ -1,3 +1,5 @@
+> **DESCARTADO:** José decidió el 2026-12-01 no usar el SIGEP. Este documento se conserva solo como antecedente de la revisión.
+
 # Evidencia — revisión del SIGEP (2026-12-01)
 
 **URL del listado:** buscador HV del SIGEP, entidad `0043` (Alcaldía Distrital de Santa Marta),

@@ -11,10 +11,15 @@
  * identificadores viajarán al backend: el nombre de un permiso es un contrato,
  * no una etiqueta de interfaz.
  *
+ * Los módulos «en construcción» de la matriz (rutas bajo `/transparencia/`) no se
+ * listan uno a uno: `permisoDeRuta` les da el permiso de Transparencia.
+ *
  * La interfaz **no** es el control de seguridad: ocultar un módulo y bloquear
  * una ruta evitan el error y la confusión, pero es el backend quien vuelve a
  * comprobar el permiso en cada petición.
  */
+import { PREFIJO_EN_CONSTRUCCION } from '@/config/navegacion'
+
 export const PERMISO_POR_RUTA: Record<string, string> = {
   '/': 'panel-administrative',
 
@@ -74,7 +79,14 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
  * son rutas que no pertenecen a ningún módulo.
  */
 export function permisoDeRuta(ruta: string): string | undefined {
-  return PERMISO_POR_RUTA[ruta]
+  if (ruta in PERMISO_POR_RUTA) {
+    return PERMISO_POR_RUTA[ruta]
+  } else if (ruta.startsWith(PREFIJO_EN_CONSTRUCCION)) {
+    // Las subsecciones de la matriz aún sin módulo (`config/navegacion.ts`) son parte de Transparencia / ITA.
+    return PERMISO_POR_RUTA['/transparencia']
+  } else {
+    return undefined
+  }
 }
 
 /**

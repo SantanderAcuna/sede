@@ -19,206 +19,12 @@ import { construirMigas } from './migas'
 import CommandPalette from '@/components/feedback/CommandPalette.vue'
 import AppLogo from '@/components/base/AppLogo.vue'
 import AccessibilityBar from '@/components/base/AccessibilityBar.vue'
+import { GRUPOS_NAVEGACION } from '@/config/navegacion'
 import { permisoDeRuta } from '@/config/permisos'
 import { useSesionStore } from '@/stores/sesion'
 
-interface ItemNavegacion {
-  label: string
-  ruta: string
-  icono: string
-}
-
-interface SubgrupoNavegacion {
-  id: string
-  label: string
-  items: ItemNavegacion[]
-  /** Sección de la matriz sin módulo de panel todavía. */
-  pendiente?: boolean
-}
-
-interface GrupoNavegacion {
-  id: string
-  label: string
-  subgrupos: SubgrupoNavegacion[]
-}
-
-const modulo = (label: string, ruta: string, icono: string): ItemNavegacion => ({ label, ruta, icono })
-
-/**
- * Sidebar alineado con la matriz de trazabilidad (columnas B y C).
- *
- * B = sección; C = submenú; los módulos del panel son las hojas. Las secciones
- * de la matriz que aún no tienen módulo se muestran como «Pendiente» y no se
- * inventan pantallas. Todos los módulos que no aparecen en la matriz se
- * conservan en «Sistema y administración»: organizar no es borrar.
- */
-const grupos: GrupoNavegacion[] = [
-  {
-    id: 'entidad',
-    label: '1. Información de la entidad',
-    subgrupos: [
-      { id: 'entidad-institucional', label: '1.1-1.3 Información institucional', items: [
-        modulo('Entidad', '/configuracion/entidad', 'building'),
-        modulo('Entidades adscritas', '/configuracion/entidad/entes', 'building-columns'),
-      ] },
-      { id: 'entidad-directorio', label: '1.4 Directorio institucional', items: [
-        modulo('Dependencias', '/configuracion/catalogos/dependencias', 'sitemap'),
-        modulo('Contactos', '/configuracion/catalogos/contactos', 'address-book'),
-        modulo('Sedes', '/configuracion/catalogos/sedes', 'location-dot'),
-      ] },
-      { id: 'entidad-servidores', label: '1.5 Directorio de servidores públicos', items: [
-        modulo('Servidores públicos', '/configuracion/servidores', 'users'),
-        modulo('Escalas salariales', '/configuracion/escalas', 'money-bill'),
-        modulo('Hojas de vida', '/configuracion/hojas-vida', 'id-card-clip'),
-      ] },
-      { id: 'entidad-directorios-externos', label: '1.6-1.7 Directorios de entidades y agremiaciones', items: [], pendiente: true },
-      { id: 'entidad-atencion', label: '1.8-1.11 Servicio al público y protocolos', items: [], pendiente: true },
-      { id: 'entidad-entes-control', label: '1.12-1.13 Decisiones y entes de control', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'normativa',
-    label: '2. Normativa',
-    subgrupos: [
-      { id: 'normativa-entidad', label: '2.1 Normativa de la entidad', items: [modulo('Políticas del sitio', '/configuracion/politicas', 'file-contract')] },
-      { id: 'normativa-busqueda', label: '2.2 Búsqueda de normas', items: [], pendiente: true },
-      { id: 'normativa-proyectos', label: '2.3 Proyectos de normas', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'contratacion',
-    label: '3. Contratación',
-    subgrupos: [
-      { id: 'contratacion-plan', label: '3.1 Plan Anual de Adquisiciones', items: [], pendiente: true },
-      { id: 'contratacion-publicacion', label: '3.2 Publicación contractual', items: [], pendiente: true },
-      { id: 'contratacion-ejecucion', label: '3.3 Ejecución de contratos', items: [], pendiente: true },
-      { id: 'contratacion-manual', label: '3.4 Manual de contratación', items: [], pendiente: true },
-      { id: 'contratacion-formatos', label: '3.5 Formatos y pliegos tipo', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'planeacion',
-    label: '4. Planeación, presupuesto e informes',
-    subgrupos: [
-      { id: 'planeacion-presupuesto', label: '4.1-4.2 Presupuesto y ejecución', items: [], pendiente: true },
-      { id: 'planeacion-accion', label: '4.3 Plan de Acción', items: [], pendiente: true },
-      { id: 'planeacion-proyectos', label: '4.4 Proyectos de inversión', items: [], pendiente: true },
-      { id: 'planeacion-informes', label: '4.5-4.10 Informes', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'tramites',
-    label: '5. Trámites',
-    subgrupos: [
-      { id: 'tramites-catalogo', label: '5.1 Trámites', items: [modulo('Trámites', '/tramites', 'file-lines')] },
-    ],
-  },
-  {
-    id: 'participa',
-    label: '6. Participa',
-    subgrupos: [
-      { id: 'participa-general', label: '6.1 Descripción general', items: [], pendiente: true },
-      { id: 'participa-estructura', label: '6.2 Estructura y secciones', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'datos-abiertos',
-    label: '7. Datos abiertos',
-    subgrupos: [
-      { id: 'datos-instrumentos', label: '7.1 Instrumentos de gestión', items: [], pendiente: true },
-      { id: 'datos-seccion', label: '7.2 Sección de Datos Abiertos', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'grupos-interes',
-    label: '8. Grupos de interés',
-    subgrupos: [
-      { id: 'grupos-especificos', label: '8.1 Información para grupos específicos', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'reporte-informacion',
-    label: '9. Reporte de información',
-    subgrupos: [
-      { id: 'reporte-normatividad', label: '9.1 Normatividad especial', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'tributaria',
-    label: '10. Información tributaria',
-    subgrupos: [
-      { id: 'tributaria-recaudo', label: '10.1 Recaudo de rentas', items: [], pendiente: true },
-      { id: 'tributaria-ica', label: '10.2 Tarifas ICA', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'anexo-3',
-    label: 'Anexo 3. Condiciones técnicas y de seguridad digital',
-    subgrupos: [
-      { id: 'anexo-3-condiciones', label: 'Condiciones de seguridad digital', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'informes-solicitudes',
-    label: 'Informes de solicitudes de acceso a información',
-    subgrupos: [
-      { id: 'informes-solicitudes-acceso', label: 'Informes de solicitudes de acceso', items: [], pendiente: true },
-    ],
-  },
-  {
-    id: 'atencion-servicios',
-    label: 'Atención y Servicios a la Ciudadanía',
-    subgrupos: [
-      { id: 'atencion-tramites', label: 'Trámites y consultas', items: [], pendiente: true },
-      { id: 'atencion-canales', label: 'Canales de atención', items: [
-        modulo('Citas y turnos', '/citas', 'calendar-check'),
-        modulo('Notificaciones', '/notificaciones', 'bell'),
-      ] },
-      { id: 'atencion-pqrsd', label: 'PQRSD', items: [modulo('PQRSD', '/pqrsd', 'inbox')] },
-    ],
-  },
-  {
-    id: 'noticias',
-    label: 'Noticias',
-    subgrupos: [
-      { id: 'noticias-seccion', label: 'Sección de Noticias', items: [modulo('Noticias', '/contenidos/noticias', 'newspaper')] },
-    ],
-  },
-  {
-    id: 'sistema',
-    label: 'Sistema y administración',
-    subgrupos: [
-      { id: 'sistema-panel', label: 'Panel', items: [modulo('Dashboard', '/', 'gauge-high')] },
-      { id: 'sistema-seguridad', label: 'Seguridad y control', items: [
-        modulo('Usuarios', '/usuarios', 'users'),
-        modulo('Roles y permisos', '/usuarios/roles', 'shield-halved'),
-        modulo('Auditoría', '/auditoria', 'magnifying-glass'),
-      ] },
-      { id: 'sistema-contenidos', label: 'Contenidos', items: [
-        modulo('CMS', '/cms', 'pen-to-square'),
-        modulo('Menús', '/contenido/menus', 'bars-staggered'),
-        modulo('Carrusel de la portada', '/contenidos/carrusel', 'image'),
-        modulo('Portal Ciudadano', '/portal', 'display'),
-        modulo('Transparencia', '/transparencia', 'landmark'),
-      ] },
-      { id: 'sistema-operacion', label: 'Operación', items: [
-        modulo('Reportes', '/reportes', 'chart-line'),
-        modulo('Motor de asignación', '/asignacion', 'sliders'),
-        modulo('Configuración', '/configuracion', 'gear'),
-      ] },
-      { id: 'sistema-ciudadano', label: 'Servicios al ciudadano', items: [
-        modulo('Sede Electrónica', '/sede', 'globe'),
-        modulo('Carpeta Ciudadana', '/carpeta', 'briefcase'),
-        modulo('Autenticación Digital', '/autenticacion', 'key'),
-      ] },
-      { id: 'sistema-documental', label: 'Gestión documental', items: [modulo('Gestión Documental', '/gestion-documental', 'folder-open')] },
-      { id: 'sistema-integraciones', label: 'Integraciones', items: [
-        modulo('Interoperabilidad SIGMI', '/sigmi', 'link'),
-        modulo('Conectores externos', '/integraciones', 'plug'),
-      ] },
-    ],
-  },
-]
+/** Árbol del menú: secciones de la matriz → subsecciones → módulos (`config/navegacion.ts`). */
+const grupos = GRUPOS_NAVEGACION
 
 const CLAVE_INTERFAZ = 'sede.panel.interfaz'
 
@@ -323,7 +129,7 @@ const gruposVisibles = computed(() =>
           ...subgrupo,
           items: subgrupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta))),
         }))
-        .filter((subgrupo) => subgrupo.items.length > 0 || subgrupo.pendiente === true),
+        .filter((subgrupo) => subgrupo.items.length > 0),
     }))
     .filter((grupo) => grupo.subgrupos.length > 0),
 )
@@ -596,18 +402,15 @@ const migas = computed(() =>
               <button
                 type="button"
                 class="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-600 hover:bg-slate-100"
-                :aria-expanded="!subgrupo.pendiente && grupoAbierto(subgrupo.id)"
-                :aria-disabled="subgrupo.pendiente ? 'true' : undefined"
-                :disabled="subgrupo.pendiente"
-                @click="!subgrupo.pendiente && alternarGrupo(subgrupo.id)"
+                :aria-expanded="grupoAbierto(subgrupo.id)"
+                @click="alternarGrupo(subgrupo.id)"
               >
                 <span class="truncate">{{ subgrupo.label }}</span>
-                <span v-if="subgrupo.pendiente" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-500">Pendiente</span>
-                <svg v-else :class="['h-3 w-3 shrink-0 transition-transform', grupoAbierto(subgrupo.id) ? 'rotate-90' : '']" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+                <svg :class="['h-3 w-3 shrink-0 transition-transform', grupoAbierto(subgrupo.id) ? 'rotate-90' : '']" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
                   <path d="M7 5l6 5-6 5V5z" />
                 </svg>
               </button>
-              <ul v-if="!subgrupo.pendiente && subgrupo.items.length > 0" v-show="!menuExpandido || grupoAbierto(subgrupo.id)" class="mt-1 space-y-0.5 pl-3">
+              <ul v-show="!menuExpandido || grupoAbierto(subgrupo.id)" class="mt-1 space-y-0.5 pl-3">
                 <li v-for="item in subgrupo.items" :key="item.ruta">
                   <RouterLink
                     :to="item.ruta"
@@ -623,6 +426,7 @@ const migas = computed(() =>
                     <span :class="['absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all', estaActiva(item.ruta) ? 'bg-gov-blue' : 'bg-transparent group-hover:bg-gov-blue/40']" aria-hidden="true" />
                     <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
                     <span v-if="menuExpandido" class="truncate">{{ item.label }}</span>
+                    <span v-if="menuExpandido && item.enConstruccion" class="ml-auto shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">En construcción</span>
                   </RouterLink>
                 </li>
               </ul>

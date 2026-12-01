@@ -46,15 +46,6 @@ useHead({ title: `${seccion.value.etiqueta} · Transparencia · Sede Electrónic
 
 <template>
   <div class="container py-5">
-    <nav aria-label="Ruta de navegación" class="mb-2">
-      <ol class="breadcrumb">
-        <li class="breadcrumb-item"><NuxtLink to="/">Inicio</NuxtLink></li>
-        <li class="breadcrumb-item">
-          <NuxtLink to="/transparencia">Transparencia y acceso a la información pública</NuxtLink>
-        </li>
-        <li class="breadcrumb-item active" aria-current="page">{{ seccion?.etiqueta }}</li>
-      </ol>
-    </nav>
 
     <h1>{{ seccion?.etiqueta }}</h1>
     <p class="lead">{{ seccion?.descripcion ?? 'Información pública de este bloque, con sus documentos y enlaces oficiales.' }}</p>

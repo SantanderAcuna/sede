@@ -11,7 +11,7 @@ describe('catálogos del panel', () => {
 
   it('exige los obligatorios y valida correo y enteros', () => {
     const problemas = validar('dependencias', { nombre: '', nivel_jerarquia: '1.5', orden: '1', correo: 'no-es-correo' })
-    expect(problemas.map((p) => p.campo)).toEqual(['nombre', 'nivel_jerarquia', 'correo'])
+    expect(problemas.map((p) => p.campo)).toEqual(['entidad_id', 'nombre', 'nivel_jerarquia', 'correo'])
   })
 
   it('convierte números y booleanos al cuerpo de la API', () => {

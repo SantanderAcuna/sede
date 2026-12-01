@@ -11,6 +11,7 @@ use App\Models\HorarioAtencion;
 use App\Models\Sede;
 use App\Models\TipoContacto;
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
 
 /**
  *Seeder para los datos institucionales de la Alcaldía Distrital de Santa Marta.
@@ -66,6 +67,12 @@ final class EntidadSeeder extends Seeder
                 'datos_por_confirmar' => [],
             ]
         );
+
+        // La raíz se siembra con id explícito (1). Eso deja la secuencia por detrás y el
+        // siguiente alta del panel chocaría con la clave primaria: se pone al día aquí.
+        if (DB::connection()->getDriverName() === 'pgsql') {
+            DB::statement("SELECT setval(pg_get_serial_sequence('ent.entidad', 'id'), (SELECT COALESCE(MAX(id), 1) FROM ent.entidad))");
+        }
 
         // Fase 1: sede principal, contactos tipados y dependencias enlazadas a la entidad.
         $sede = Sede::updateOrCreate(

@@ -45,7 +45,7 @@ final class CatalogoPermisos
             'tramites' => ['Trámites y servicios', ['ver', 'crear', 'editar', 'eliminar', 'publicar']],
             'banners' => ['Carrusel de la portada', ['ver', 'crear', 'editar', 'eliminar', 'publicar']],
             'politicas' => ['Políticas del sitio', ['ver', 'crear', 'editar', 'eliminar', 'publicar']],
-            'entidad' => ['Datos de la entidad', ['ver', 'editar']],
+            'entidad' => ['Datos de la entidad y entes adscritos', ['ver', 'crear', 'editar']],
             'menus' => ['Menús', ['ver', 'crear', 'editar', 'eliminar']],
             'temas' => ['Temas de trámites', ['ver', 'crear', 'editar', 'eliminar']],
             'dependencias' => ['Dependencias', ['ver', 'crear', 'editar', 'eliminar']],

@@ -45,6 +45,10 @@ final class GuardarSedeRequest extends FormRequest
             'correo' => ['nullable', 'email', 'max:240'],
             'codigo_postal' => ['nullable', 'string', 'max:20'],
             'es_principal' => ['sometimes', 'boolean'],
+            'horarios' => ['sometimes', 'array'],
+            'horarios.*.dia_semana' => ['required', 'integer', 'between:1,7'],
+            'horarios.*.hora_inicio' => ['required', 'date_format:H:i'],
+            'horarios.*.hora_fin' => ['required', 'date_format:H:i'],
         ];
     }
 }

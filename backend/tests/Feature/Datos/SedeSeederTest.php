@@ -51,7 +51,7 @@ final class SedeSeederTest extends TestCase
         $this->seed(SedeSeeder::class);
 
         // Menú normado, índice de transparencia (matriz B/C), panel y mapa.
-        $this->assertSame(85, Menu::query()->whereNull('retirado_en')->count(), 'El menú no se sembró completo.');
+        $this->assertSame(79, Menu::query()->whereNull('retirado_en')->count(), 'El menú no se sembró completo.');
 
         $tramites = Menu::query()->where('slug', 'tramites')->first();
 

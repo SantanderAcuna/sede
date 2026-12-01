@@ -1,7 +1,7 @@
 [
   {
     "slug": "transparencia-seccion-1",
-    "titulo": "INFORMACIÓN DE LA ENTIDAD",
+    "titulo": "1. Información de la Entidad",
     "items": [
       {
         "slug": "transparencia-1-1",
@@ -63,7 +63,7 @@
   },
   {
     "slug": "transparencia-seccion-2",
-    "titulo": "NORMATIVA",
+    "titulo": "2. Normativa",
     "items": [
       {
         "slug": "transparencia-2-1",
@@ -81,7 +81,7 @@
   },
   {
     "slug": "transparencia-seccion-3",
-    "titulo": "CONTRATACIÓN",
+    "titulo": "3. Contratación",
     "items": [
       {
         "slug": "transparencia-3-1",
@@ -107,7 +107,7 @@
   },
   {
     "slug": "transparencia-seccion-4",
-    "titulo": "PLANEACIÓN.  \"Presupuesto e Informes",
+    "titulo": "4. Planeación, Presupuesto e Informes",
     "items": [
       {
         "slug": "transparencia-4-1",
@@ -153,7 +153,7 @@
   },
   {
     "slug": "transparencia-seccion-5",
-    "titulo": "TRÁMITES",
+    "titulo": "5. Trámites",
     "items": [
       {
         "slug": "transparencia-5-1",
@@ -163,7 +163,7 @@
   },
   {
     "slug": "transparencia-seccion-6",
-    "titulo": "CONTENIDO DEL MENÚ PARTICIPA",
+    "titulo": "6. Participa",
     "items": [
       {
         "slug": "transparencia-6-1",
@@ -177,7 +177,7 @@
   },
   {
     "slug": "transparencia-seccion-7",
-    "titulo": "DATOS ABIERTOS",
+    "titulo": "7. Datos Abiertos",
     "items": [
       {
         "slug": "transparencia-7-1",
@@ -191,7 +191,7 @@
   },
   {
     "slug": "transparencia-seccion-8",
-    "titulo": "INFORMACIÓN ESPECÍFICA  PARA GRUPOS DE INTERÉS",
+    "titulo": "8. Información específica para grupos de interés",
     "items": [
       {
         "slug": "transparencia-8-1",
@@ -201,7 +201,7 @@
   },
   {
     "slug": "transparencia-seccion-9",
-    "titulo": "OBLIGACIÓN DE REPORTE DE INFORMACIÓN ESPECÍFICA POR PARTE DE LA ENTIDAD",
+    "titulo": "9. Obligación de reporte de información",
     "items": [
       {
         "slug": "transparencia-9-1",
@@ -211,7 +211,7 @@
   },
   {
     "slug": "transparencia-seccion-10",
-    "titulo": "INFORMACIÓN TRIBUTARIA EN ENTIDADES TERRITORIALES LOCALES.   *Esta sección solo aplica para entidades del nivel territorial (Municipios y Distritos) en el que se encontrará información tributaria relevante",
+    "titulo": "10. Información Tributaria en Entidades Territoriales Locales",
     "items": [
       {
         "slug": "transparencia-10-1",
@@ -220,34 +220,6 @@
       {
         "slug": "transparencia-10-2",
         "etiqueta": "10.2. Tarifas de liquidación del Impuesto de Industria y Comercio (ICA)."
-      }
-    ]
-  },
-  {
-    "slug": "transparencia-seccion-11",
-    "titulo": "ATENCIÓN Y SERVICIOS A LA CIUDADANÍA",
-    "items": [
-      {
-        "slug": "transparencia-11-1",
-        "etiqueta": "1. Trámites, Otros Procedimientos Administrativos y consultas de acceso a información pública."
-      },
-      {
-        "slug": "transparencia-11-2",
-        "etiqueta": "2. Canales de atención y pida una cita."
-      },
-      {
-        "slug": "transparencia-11-3",
-        "etiqueta": "3. PQRSD."
-      }
-    ]
-  },
-  {
-    "slug": "transparencia-seccion-12",
-    "titulo": "SECCIÓN DE NOTICIAS",
-    "items": [
-      {
-        "slug": "transparencia-12-1",
-        "etiqueta": "12.1. Sección de Noticias."
       }
     ]
   }

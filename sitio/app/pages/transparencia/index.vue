@@ -72,9 +72,8 @@ useHead({ title: 'Transparencia y acceso a la información pública · Sede Elec
         <div class="col-lg-10">
           <div class="acordeon-transparencia">
             <AcordeonGovco
-              v-for="(seccion, indice) in secciones"
+              v-for="seccion in secciones"
               :key="seccion.slug"
-              :numero="indice + 1"
               :titulo="seccion.etiqueta"
               :nivel="2"
               :abierto="abierta === seccion.slug"

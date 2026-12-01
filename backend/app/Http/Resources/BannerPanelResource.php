@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources;
 
 use App\Models\Banner;
+use App\Models\FileMedia;
+use App\Support\Imagenes\MedidasDeBanner;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -37,9 +39,34 @@ final class BannerPanelResource extends JsonResource
             'imagen' => $imagen === null ? null : [
                 'url' => '/api/v1/panel/banners/'.$banner->uuid.'/imagen',
                 'alt' => $banner->imagenAlt(),
-            ],
+            ] + $this->medidas($imagen),
             'problemas' => $banner->problemas(),
             'actualizado_en' => $banner->updated_at?->toIso8601String(),
+        ];
+    }
+
+    /**
+     * Las medidas de la imagen y si caben en la franja de la portada.
+     *
+     * Es un aviso para quien edita, no un impedimento: una imagen subida antes de la adaptación, o
+     * una que quedó angosta, se puede seguir publicando, pero el panel dice que conviene cambiarla.
+     *
+     * @return array{ancho: int|null, alto: int|null, adecuada: bool|null, aviso: string|null}
+     */
+    private function medidas(FileMedia $imagen): array
+    {
+        $medidas = MedidasDeBanner::de($imagen);
+        if ($medidas === null) {
+            return ['ancho' => null, 'alto' => null, 'adecuada' => null, 'aviso' => null];
+        }
+
+        $motivo = MedidasDeBanner::avisoDeMedidas($medidas['ancho'], $medidas['alto']);
+
+        return [
+            'ancho' => $medidas['ancho'],
+            'alto' => $medidas['alto'],
+            'adecuada' => $motivo === null,
+            'aviso' => $motivo,
         ];
     }
 }

@@ -2472,7 +2472,7 @@ paths:
       tags: [Panel — Carrusel]
       operationId: subirImagenBanner
       summary: Subir o reemplazar la imagen de una diapositiva
-      description: Requiere `banners.editar`. Imagen y texto alternativo (`alt`) van siempre juntos; sin `alt` es 422. PNG, JPG o WebP, hasta 5 MB.
+      description: "Requiere `banners.editar`. Imagen y texto alternativo (`alt`) van siempre juntos; sin `alt` es 422. PNG, JPG o WebP, hasta 5 MB. Cualquier proporción: el servidor la vuelve a dibujar y la adapta a la franja de la portada SIN recortarla. El archivo guardado mide siempre 1920 × 667 px: la imagen completa se escala hasta caber y lo que sobre se rellena con una versión difuminada de ella (si es más pequeña que la franja, se amplía). Conserva el formato, endereza las fotos de celular según su orientación EXIF y elimina EXIF, GPS y bytes añadidos. Se rechaza con 422 la imagen de más de 40 millones de píxeles y la que no se puede decodificar (un WebP animado, un archivo dañado): nunca se guarda una imagen sin volver a dibujarla."
       x-status: implemented
       x-criterios: [CAG-04]
       parameters:
@@ -4828,6 +4828,14 @@ components:
           properties:
             url: { type: string }
             alt: { type: [string, 'null'] }
+            ancho: { type: [integer, 'null'], description: "Ancho en píxeles, leído del archivo. `null` si no se pudo leer." }
+            alto: { type: [integer, 'null'], description: "Alto en píxeles, leído del archivo. `null` si no se pudo leer." }
+            adecuada:
+              type: [boolean, 'null']
+              description: "`true` si la imagen tiene la medida de la franja de la portada (1920 × 667 px, proporción 2,88:1). Toda imagen subida ahora queda así; `false` solo en las guardadas antes de la adaptación automática; `null` si no se pudo leer."
+            aviso:
+              type: [string, 'null']
+              description: "Por qué conviene volver a subirla (se guardó antes de la adaptación y el sitio la muestra tal cual), con sus medidas. Es un aviso, no impide publicar."
         problemas: { type: array, items: { type: string } }
         actualizado_en: { type: [string, 'null'], format: date-time }
 

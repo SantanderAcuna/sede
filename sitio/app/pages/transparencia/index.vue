@@ -51,12 +51,6 @@ useHead({ title: 'Transparencia y acceso a la información pública · Sede Elec
 
 <template>
   <div class="container py-5">
-    <nav aria-label="Ruta de navegación" class="mb-2">
-      <ol class="breadcrumb">
-        <li class="breadcrumb-item"><NuxtLink to="/">Inicio</NuxtLink></li>
-        <li class="breadcrumb-item active" aria-current="page">Transparencia y acceso a la información pública</li>
-      </ol>
-    </nav>
 
     <header class="mb-4">
       <h1>Transparencia y acceso a la información pública</h1>
@@ -68,9 +62,7 @@ useHead({ title: 'Transparencia y acceso a la información pública · Sede Elec
     </header>
 
     <template v-if="tieneIndice">
-      <div class="row">
-        <div class="col-lg-10">
-          <div class="acordeon-transparencia">
+      <div class="acordeon-transparencia">
             <AcordeonGovco
               v-for="seccion in secciones"
               :key="seccion.slug"
@@ -87,9 +79,7 @@ useHead({ title: 'Transparencia y acceso a la información pública · Sede Elec
               >
                 Ver más
               </NuxtLink>
-            </AcordeonGovco>
-          </div>
-        </div>
+        </AcordeonGovco>
       </div>
     </template>
 

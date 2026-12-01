@@ -12,6 +12,7 @@ use App\Models\EscalaSalarial;
 use App\Models\MenuUbicacion;
 use App\Models\Municipio;
 use App\Models\NivelEducativo;
+use App\Models\Persona;
 use App\Models\Sede;
 use App\Models\TipoContacto;
 use App\Models\TipoDocumentoIdentidad;
@@ -83,6 +84,9 @@ final class PanelReferenciasController extends Controller
                 ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
             'niveles_educativos' => NivelEducativo::query()
                 ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
+            'personas' => Persona::query()
+                ->whereNull('retirado_en')->orderBy('nombres_apellidos')
+                ->get(['id', 'uuid', 'nombres_apellidos'])->all(),
             'escalas' => EscalaSalarial::query()
                 ->whereNull('retirado_en')->orderBy('codigo')
                 ->get(['id', 'codigo', 'grado', 'categoria'])->all(),

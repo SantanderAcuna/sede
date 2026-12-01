@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
 use App\Http\Controllers\Api\V1\PanelEscalaSalarialController;
+use App\Http\Controllers\Api\V1\PanelHojaVidaController;
 use App\Http\Controllers\Api\V1\PanelMenuController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
@@ -245,6 +246,14 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('servidores.update')->middleware('can:servidores.editar');
             Route::delete('/servidores/{persona:uuid}', [PanelServidorController::class, 'destroy'])
                 ->name('servidores.destroy')->middleware('can:servidores.eliminar');
+            Route::get('/hojas-vida', [PanelHojaVidaController::class, 'index'])
+                ->name('hojas-vida.index')->middleware('can:hojasvida.ver');
+            Route::post('/hojas-vida', [PanelHojaVidaController::class, 'store'])
+                ->name('hojas-vida.store')->middleware('can:hojasvida.crear');
+            Route::patch('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'update'])
+                ->name('hojas-vida.update')->middleware('can:hojasvida.editar');
+            Route::delete('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'destroy'])
+                ->name('hojas-vida.destroy')->middleware('can:hojasvida.eliminar');
             Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
                 ->name('escalas.index')->middleware('can:escalas.ver');
             Route::post('/escalas', [PanelEscalaSalarialController::class, 'store'])

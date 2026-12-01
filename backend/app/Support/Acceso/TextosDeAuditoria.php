@@ -74,6 +74,7 @@ final class TextosDeAuditoria
         'roles' => 'Roles',
         'archivos' => 'Archivos',
         'dependencias' => 'Dependencias',
+        'menus' => 'Menús del sitio',
         'contactos' => 'Contactos',
         'sedes' => 'Sedes',
         'contenido' => 'Imágenes del contenido',

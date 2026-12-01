@@ -18,5 +18,12 @@ interface MenuRepositoryInterface
      * @param  string|null  $rol  Filtrar por rol (sitio, panel, admin). Null = todos.
      * @return Collection<int, Menu>
      */
-    public function getVisibleTree(?string $rol = null): Collection;
+    public function getVisibleTree(?string $rol = null, ?string $ubicacion = 'principal'): Collection;
+
+    /**
+     * Ítems que deben aparecer en el sitemap XML.
+     *
+     * @return Collection<int, Menu>
+     */
+    public function getSitemap(): Collection;
 }

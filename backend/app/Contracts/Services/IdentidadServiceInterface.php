@@ -29,5 +29,5 @@ interface IdentidadServiceInterface
      * @param  string|null  $rol  Filtrar por rol (sitio, panel, admin). Null = menú público.
      * @return iterable<MenuResource>
      */
-    public function obtenerMenu(?string $rol = null): iterable;
+    public function obtenerMenu(?string $rol = null, ?string $ubicacion = 'principal'): iterable;
 }

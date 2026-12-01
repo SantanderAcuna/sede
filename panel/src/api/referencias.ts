@@ -47,6 +47,8 @@ export interface Referencias {
   sedes: Referencia[]
   departamentos: DepartamentoReferencia[]
   municipios: MunicipioReferencia[]
+  ubicaciones_menu: Array<{ id: number; codigo: string; nombre: string }>
+  roles: Array<{ id: number; name: string }>
 }
 
 export async function obtener(): Promise<Referencias> {

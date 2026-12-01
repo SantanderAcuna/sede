@@ -29,3 +29,6 @@ Leyenda: `[ ]` abierta · `[x]` hecha. TDD en las tareas de esquema y API.
 
 El trabajo lo ejecuta el Lead mientras los agentes estén limitados; cuando vuelvan, se les
 asignan T7-T12 con los artefactos de este cambio como contexto.
+
+| T14 | CRUD completo del panel: entes adscritos, dependencias con jerarquía, contactos y sedes con horarios | José (2026-12-01) | [x] |
+| T15 | Publicar `/dependencias` y `/sedes` en el sitio y enlazarlas desde atención | José (2026-12-01) | [x] |

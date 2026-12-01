@@ -123,6 +123,12 @@ interface DatosDelFormulario {
   confirmacionCorreo: string
   telefono: string
   direccion: string
+  /** Barrio, vereda o corregimiento (matriz ITA, fila 267). */
+  barrioVereda: string
+  /** Municipio o distrito de la dirección de correspondencia (fila 267). */
+  municipio: string
+  /** País: la fila 267 solo lo pide si es distinto de Colombia, por eso viene puesto. */
+  pais: string
   /** Canal por el que la Entidad debe notificar la respuesta (RF-B1-031). */
   canalRespuesta: string
   /** Dependencia a la que se dirige la solicitud (RF-B1-031). */
@@ -146,6 +152,9 @@ const datos = reactive<DatosDelFormulario>({
   confirmacionCorreo: '',
   telefono: '',
   direccion: '',
+  barrioVereda: '',
+  municipio: '',
+  pais: 'Colombia',
   canalRespuesta: '',
   dependencia: '',
   autorizacion: false,
@@ -206,6 +215,9 @@ type Campo =
   | 'correo'
   | 'confirmacionCorreo'
   | 'canalRespuesta'
+  | 'direccion'
+  | 'municipio'
+  | 'pais'
   | 'autorizacion'
 
 const errores = ref<Partial<Record<Campo, string>>>({})
@@ -242,6 +254,16 @@ const CANALES_DE_RESPUESTA: readonly { valor: string; etiqueta: string }[] = [
   { valor: 'aviso', etiqueta: 'Notificación por aviso o edicto' },
   { valor: 'fisico', etiqueta: 'Dirección física de notificación' },
 ]
+
+/**
+ * Canales que llegan a una dirección postal. Con ellos la dirección de
+ * correspondencia deja de ser opcional: sin dirección, municipio y país no hay a
+ * dónde enviar la respuesta (matriz ITA, fila 267).
+ */
+const CANALES_CON_DIRECCION: readonly string[] = ['fisico', 'certificado']
+
+/** Si el canal escogido obliga a dar la dirección de correspondencia completa. */
+const requiereDireccion = computed<boolean>(() => CANALES_CON_DIRECCION.includes(datos.canalRespuesta))
 
 /**
  * Dependencias a las que se puede dirigir la solicitud.
@@ -425,6 +447,18 @@ function validar(): Partial<Record<Campo, string>> {
     fallos.confirmacionCorreo = 'Los dos correos electrónicos no coinciden.'
   }
 
+  if (requiereDireccion.value) {
+    if (datos.direccion.trim() === '') {
+      fallos.direccion = 'Escriba la dirección a la que enviaremos la respuesta.'
+    }
+    if (datos.municipio.trim() === '') {
+      fallos.municipio = 'Escriba el municipio o distrito de la dirección.'
+    }
+    if (datos.pais.trim() === '') {
+      fallos.pais = 'Escriba el país de la dirección.'
+    }
+  }
+
   if (!datos.autorizacion) {
     fallos.autorizacion = 'Debe autorizar el tratamiento de sus datos personales.'
   }
@@ -478,6 +512,9 @@ const PASOS: readonly PasoDelFormulario[] = [
       'correo',
       'confirmacionCorreo',
       'canalRespuesta',
+      'direccion',
+      'municipio',
+      'pais',
     ],
   },
   { nombre: 'Autorización y envío', campos: ['autorizacion'] },
@@ -1254,7 +1291,9 @@ async function enviar(): Promise<void> {
             </div>
 
             <div class="col-md-6 mb-4">
-              <label class="form-label" for="direccion">Dirección</label>
+              <label class="form-label" for="direccion">
+                Dirección<span v-if="requiereDireccion" class="asterisco" aria-hidden="true"> *</span>
+              </label>
 
               <input
                 id="direccion"
@@ -1262,7 +1301,80 @@ async function enviar(): Promise<void> {
                 class="form-control"
                 type="text"
                 autocomplete="street-address"
+                :aria-required="requiereDireccion ? 'true' : 'false'"
+                :aria-invalid="invalido('direccion')"
+                :aria-describedby="descritoPor('direccion')"
               />
+
+              <p
+                v-if="errores.direccion"
+                :id="idError('direccion')"
+                class="error-campo"
+                role="alert"
+              >
+                {{ errores.direccion }}
+              </p>
+            </div>
+            <div class="col-md-6 mb-4">
+              <label class="form-label" for="barrioVereda">Barrio, vereda o corregimiento</label>
+
+              <input
+                id="barrioVereda"
+                v-model="datos.barrioVereda"
+                class="form-control"
+                type="text"
+                autocomplete="address-level3"
+              />
+            </div>
+            <div class="col-md-6 mb-4">
+              <label class="form-label" for="municipio">
+                Municipio o distrito<span v-if="requiereDireccion" class="asterisco" aria-hidden="true"> *</span>
+              </label>
+
+              <input
+                id="municipio"
+                v-model="datos.municipio"
+                class="form-control"
+                type="text"
+                autocomplete="address-level2"
+                :aria-required="requiereDireccion ? 'true' : 'false'"
+                :aria-invalid="invalido('municipio')"
+                :aria-describedby="descritoPor('municipio')"
+              />
+
+              <p
+                v-if="errores.municipio"
+                :id="idError('municipio')"
+                class="error-campo"
+                role="alert"
+              >
+                {{ errores.municipio }}
+              </p>
+            </div>
+            <div class="col-md-6 mb-4">
+              <label class="form-label" for="pais">
+                País<span v-if="requiereDireccion" class="asterisco" aria-hidden="true"> *</span>
+              </label>
+
+              <input
+                id="pais"
+                v-model="datos.pais"
+                class="form-control"
+                type="text"
+                autocomplete="country-name"
+                :aria-required="requiereDireccion ? 'true' : 'false'"
+                :aria-invalid="invalido('pais')"
+                :aria-describedby="descritoPor('pais')"
+              />
+
+              <p
+                v-if="errores.pais"
+                :id="idError('pais')"
+                class="error-campo"
+                role="alert"
+              >
+                {{ errores.pais }}
+              </p>
             </div>
 
             <!-- ================= Canal de respuesta ================= -->

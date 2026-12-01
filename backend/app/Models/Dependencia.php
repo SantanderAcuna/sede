@@ -34,7 +34,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'uuid', 'entidad_id', 'dependencia_padre_id', 'codigo', 'nombre', 'nivel_jerarquia',
-    'extension', 'correo', 'funciones', 'responsable_nombre', 'responsable_cargo', 'orden',
+    'extension', 'correo', 'funciones', 'responsable_nombre', 'responsable_cargo', 'responsable_id', 'orden',
     'fecha_publicacion', 'retirado_en', 'motivo_retiro',
 ])]
 final class Dependencia extends Model
@@ -57,6 +57,12 @@ final class Dependencia extends Model
     public function hijas(): HasMany
     {
         return $this->hasMany(self::class, 'dependencia_padre_id');
+    }
+
+    /** @return BelongsTo<User, $this> */
+    public function responsable(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'responsable_id');
     }
 
     /** @return HasMany<Tramite, $this> */

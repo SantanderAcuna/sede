@@ -98,6 +98,21 @@ final class RolesBaseDeDatos
         END $$;
         SQL);
 
+        // F3: `per` contiene datos personales. El bucle anterior concede SELECT sobre todas
+        // las tablas de todos los esquemas; aquí se revierte y se dejan solo las vistas de
+        // lista blanca. Va en `aplicar()` porque el bucle corre en cada despliegue.
+        $bd->unprepared(<<<'SQL'
+        DO $$
+        BEGIN
+            IF to_regnamespace('per') IS NOT NULL THEN
+                REVOKE ALL ON ALL TABLES IN SCHEMA per FROM sede_lectura;
+                IF to_regclass('per.v_servidor_publico') IS NOT NULL THEN
+                    GRANT SELECT ON per.v_servidor_publico, per.v_hoja_vida_publica TO sede_lectura;
+                END IF;
+            END IF;
+        END $$;
+        SQL);
+
         // La bitácora es de solo inserción (0D, D6). Va AQUÍ y no en una migración porque el
         // `GRANT … ON ALL TABLES` de arriba corre en cada despliegue y la volvería a abrir.
         $bd->unprepared(<<<'SQL'

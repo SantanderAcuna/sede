@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
 use App\Http\Controllers\Api\V1\EntidadController;
+use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
 use App\Http\Controllers\Api\V1\IdentidadController;
 use App\Http\Controllers\Api\V1\ImagenContenidoController;
 use App\Http\Controllers\Api\V1\NoticiaController;
@@ -18,17 +19,21 @@ use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
+use App\Http\Controllers\Api\V1\PanelEscalaSalarialController;
+use App\Http\Controllers\Api\V1\PanelHojaVidaController;
 use App\Http\Controllers\Api\V1\PanelMenuController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
 use App\Http\Controllers\Api\V1\PanelReferenciasController;
 use App\Http\Controllers\Api\V1\PanelRolController;
 use App\Http\Controllers\Api\V1\PanelSedeController;
+use App\Http\Controllers\Api\V1\PanelServidorController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
 use App\Http\Controllers\Api\V1\PqrsdController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
+use App\Http\Controllers\Api\V1\ServidorPublicoController;
 use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TramiteController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
@@ -79,6 +84,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->middleware('throttle:lecturas-publicas');
         Route::get('/contactos', [ContactoPublicoController::class, 'index'])
             ->name('contactos.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        // F3: directorio 1.5 y hojas de vida 1.14 (vistas de lista blanca).
+        Route::get('/servidores', [ServidorPublicoController::class, 'index'])
+            ->name('servidores.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/servidores/{uuid}', [ServidorPublicoController::class, 'show'])
+            ->name('servidores.show')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/hojas-vida', [HojaVidaPublicaController::class, 'index'])
+            ->name('hojas-vida.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
 
@@ -231,6 +250,32 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('entidades.update')->middleware('can:entidad.editar');
             Route::delete('/entidades/{entidad:id}', [PanelEntidadController::class, 'destroy'])
                 ->name('entidades.destroy')->middleware('can:entidad.editar');
+
+            // Servidores públicos y escalas salariales (F3).
+            Route::get('/servidores', [PanelServidorController::class, 'index'])
+                ->name('servidores.index')->middleware('can:servidores.ver');
+            Route::post('/servidores', [PanelServidorController::class, 'store'])
+                ->name('servidores.store')->middleware('can:servidores.crear');
+            Route::patch('/servidores/{persona:uuid}', [PanelServidorController::class, 'update'])
+                ->name('servidores.update')->middleware('can:servidores.editar');
+            Route::delete('/servidores/{persona:uuid}', [PanelServidorController::class, 'destroy'])
+                ->name('servidores.destroy')->middleware('can:servidores.eliminar');
+            Route::get('/hojas-vida', [PanelHojaVidaController::class, 'index'])
+                ->name('hojas-vida.index')->middleware('can:hojasvida.ver');
+            Route::post('/hojas-vida', [PanelHojaVidaController::class, 'store'])
+                ->name('hojas-vida.store')->middleware('can:hojasvida.crear');
+            Route::patch('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'update'])
+                ->name('hojas-vida.update')->middleware('can:hojasvida.editar');
+            Route::delete('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'destroy'])
+                ->name('hojas-vida.destroy')->middleware('can:hojasvida.eliminar');
+            Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
+                ->name('escalas.index')->middleware('can:escalas.ver');
+            Route::post('/escalas', [PanelEscalaSalarialController::class, 'store'])
+                ->name('escalas.store')->middleware('can:escalas.crear');
+            Route::patch('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'update'])
+                ->name('escalas.update')->middleware('can:escalas.editar');
+            Route::delete('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'destroy'])
+                ->name('escalas.destroy')->middleware('can:escalas.eliminar');
 
             // Menús del sitio (F2): el menú del panel sigue en código.
             Route::get('/menus', [PanelMenuController::class, 'index'])

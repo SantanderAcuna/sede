@@ -195,6 +195,62 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/contenido/MenuFormularioView.vue'),
         meta: { requiereSesion: true, titulo: 'Editar menú', permiso: permisoDe('menus', 'editar') },
       },
+      // Servidores públicos y escalas salariales (F3).
+      {
+        path: 'configuracion/servidores',
+        name: 'panel.servidores',
+        component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Servidores públicos', permiso: PERMISO_POR_RUTA['/configuracion/servidores'] },
+      },
+      {
+        path: 'configuracion/servidores/nuevo',
+        name: 'panel.servidores.nuevo',
+        component: () => import('@/views/admin/servidores/ServidorFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nuevo servidor público', permiso: permisoDe('servidores', 'crear') },
+      },
+      {
+        path: 'configuracion/servidores/:uuid([0-9a-fA-F-]{36})/editar',
+        name: 'panel.servidores.editar',
+        component: () => import('@/views/admin/servidores/ServidorFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar servidor público', permiso: permisoDe('servidores', 'editar') },
+      },
+      {
+        path: 'configuracion/escalas',
+        name: 'panel.escalas',
+        component: () => import('@/views/admin/escalas/EscalasListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Escalas salariales', permiso: PERMISO_POR_RUTA['/configuracion/escalas'] },
+      },
+      {
+        path: 'configuracion/escalas/nuevo',
+        name: 'panel.escalas.nuevo',
+        component: () => import('@/views/admin/escalas/EscalaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nueva escala salarial', permiso: permisoDe('escalas', 'crear') },
+      },
+      {
+        path: 'configuracion/escalas/:id(\\d+)/editar',
+        name: 'panel.escalas.editar',
+        component: () => import('@/views/admin/escalas/EscalaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar escala salarial', permiso: permisoDe('escalas', 'editar') },
+      },
+      // Hojas de vida de aspirantes (1.14).
+      {
+        path: 'configuracion/hojas-vida',
+        name: 'panel.hojas-vida',
+        component: () => import('@/views/admin/hojas-vida/HojasVidaListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Hojas de vida', permiso: PERMISO_POR_RUTA['/configuracion/hojas-vida'] },
+      },
+      {
+        path: 'configuracion/hojas-vida/nueva',
+        name: 'panel.hojas-vida.nueva',
+        component: () => import('@/views/admin/hojas-vida/HojaVidaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nueva hoja de vida', permiso: permisoDe('hojasvida', 'crear') },
+      },
+      {
+        path: 'configuracion/hojas-vida/:uuid([0-9a-fA-F-]{36})/editar',
+        name: 'panel.hojas-vida.editar',
+        component: () => import('@/views/admin/hojas-vida/HojaVidaFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar hoja de vida', permiso: permisoDe('hojasvida', 'editar') },
+      },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {
         path: 'configuracion/politicas',

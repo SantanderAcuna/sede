@@ -511,6 +511,83 @@ paths:
   # ══════════════════════════════════════════════════════════════════════════════
   # IDENTIDAD
   # ══════════════════════════════════════════════════════════════════════════════
+  /servidores:
+    get:
+      tags: [Servidores públicos]
+      operationId: listarServidoresPublicos
+      summary: Directorio público de servidores (1.5)
+      description: Vista de lista blanca; no expone documento, tipo de documento ni PEP.
+      x-status: implemented
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: dependencia
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Directorio paginado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServidorPublicoCollection' }
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /servidores/{uuid}:
+    get:
+      tags: [Servidores públicos]
+      operationId: obtenerServidorPublico
+      summary: Ficha pública de un servidor (1.5)
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPublicoItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /hojas-vida:
+    get:
+      tags: [Servidores públicos]
+      operationId: listarHojasDeVidaPublicas
+      summary: Hojas de vida de aspirantes publicadas (1.14)
+      x-status: implemented
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: Hojas de vida publicadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HojaVidaCollection' }
+
   /identidad/sitemap:
     get:
       tags: [Identidad]
@@ -535,6 +612,342 @@ paths:
                         items: { $ref: '#/components/schemas/SitemapItem' }
         '429':
           $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /panel/servidores:
+    get:
+      tags: [Panel · Servidores]
+      operationId: panelListarServidores
+      summary: Servidores públicos (panel)
+      description: Requiere `servidores.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: publicado
+          in: query
+          schema: { type: string, enum: ['0', '1'] }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServidorPanelCollection' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Servidores]
+      operationId: panelCrearServidor
+      summary: Crear un servidor público
+      description: Requiere `servidores.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServidorPanelInput' }
+      responses:
+        '201':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/servidores/{persona}:
+    patch:
+      tags: [Panel · Servidores]
+      operationId: panelActualizarServidor
+      summary: Actualizar un servidor público
+      description: Requiere `servidores.editar`. PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ServidorPanelInput' }
+      responses:
+        '200':
+          description: Actualizado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Servidores]
+      operationId: panelRetirarServidor
+      summary: Retirar un servidor público
+      description: Requiere `servidores.eliminar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
+  /panel/escalas:
+    get:
+      tags: [Panel · Escalas]
+      operationId: panelListarEscalas
+      summary: Escalas salariales (panel)
+      description: Requiere `escalas.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/EscalaSalarialCollection' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Escalas]
+      operationId: panelCrearEscala
+      summary: Crear una escala salarial
+      description: Requiere `escalas.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EscalaSalarialInput' }
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EscalaSalarialItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/escalas/{escala}:
+    patch:
+      tags: [Panel · Escalas]
+      operationId: panelActualizarEscala
+      summary: Actualizar una escala salarial
+      description: Requiere `escalas.editar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: escala
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/EscalaSalarialInput' }
+      responses:
+        '200':
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Escalas]
+      operationId: panelRetirarEscala
+      summary: Retirar una escala salarial
+      description: Requiere `escalas.eliminar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: escala
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Retirada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
+  /panel/hojas-vida:
+    get:
+      tags: [Panel · Hojas de vida]
+      operationId: panelListarHojasVida
+      summary: Hojas de vida de aspirantes (panel)
+      description: Requiere `hojasvida.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+        - name: q
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Lista paginada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HojaVidaPanelCollection' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    post:
+      tags: [Panel · Hojas de vida]
+      operationId: panelCrearHojaVida
+      summary: Crear una hoja de vida
+      description: Requiere `hojasvida.crear`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HojaVidaPanelInput' }
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/hojas-vida/{hojaVida}:
+    patch:
+      tags: [Panel · Hojas de vida]
+      operationId: panelActualizarHojaVida
+      summary: Actualizar una hoja de vida
+      description: Requiere `hojasvida.editar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: hojaVida
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/HojaVidaPanelInput' }
+      responses:
+        '200':
+          description: Actualizada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Hojas de vida]
+      operationId: panelRetirarHojaVida
+      summary: Retirar una hoja de vida
+      description: Requiere `hojasvida.eliminar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: hojaVida
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Retirada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
 
   /panel/menus:
     get:
@@ -4630,6 +5043,199 @@ components:
           items: { $ref: '#/components/schemas/EntidadPolitica' }
 
     # ─── Menú ─────────────────────────────────────────────────────────────
+    HojaVidaPanelItem:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        persona:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: integer }
+                uuid: { type: string, format: uuid }
+                nombres_apellidos: { type: string }
+        cargo_aspirado: { type: string }
+        proceso: { type: [string, 'null'] }
+        documento_url: { type: [string, 'null'] }
+        correo_comentarios: { type: string }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        fecha_retiro: { type: [string, 'null'], format: date-time }
+
+    HojaVidaPanelInput:
+      type: object
+      required: [persona_id, cargo_aspirado, correo_comentarios]
+      properties:
+        persona_id: { type: integer }
+        cargo_aspirado: { type: string, maxLength: 200 }
+        proceso: { type: [string, 'null'], maxLength: 250 }
+        documento_url: { type: [string, 'null'], format: uri }
+        correo_comentarios: { type: string, format: email }
+        publicar: { type: boolean }
+
+    HojaVidaPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/HojaVidaPanelItem' }
+
+    ServidorPanelItem:
+      type: object
+      required: [uuid, nombres_apellidos, tipo_documento]
+      properties:
+        uuid: { type: string, format: uuid }
+        nombres_apellidos: { type: string }
+        numero_documento: { type: [string, 'null'] }
+        tipo_documento:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: integer }
+                codigo: { type: string }
+                nombre: { type: string }
+        departamento_nacimiento_id: { type: [integer, 'null'] }
+        ciudad_nacimiento: { type: [string, 'null'] }
+        es_pep: { type: boolean }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        vinculacion:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                id: { type: integer }
+                dependencia_id: { type: integer }
+                tipo_vinculacion_id: { type: integer }
+                cargo: { type: string }
+                correo_institucional: { type: [string, 'null'] }
+                telefono_institucional: { type: [string, 'null'] }
+                escala_salarial_id: { type: [integer, 'null'] }
+                desde: { type: string, format: date }
+                hasta: { type: [string, 'null'], format: date }
+        formaciones:
+          type: array
+          items: { type: object }
+        experiencias:
+          type: array
+          items: { type: object }
+
+    ServidorPanelInput:
+      type: object
+      required: [tipo_documento_id, nombres_apellidos, dependencia_id, tipo_vinculacion_id, cargo, desde]
+      properties:
+        tipo_documento_id: { type: integer }
+        numero_documento: { type: string, maxLength: 30 }
+        nombres_apellidos: { type: string, maxLength: 250 }
+        departamento_nacimiento_id: { type: [integer, 'null'] }
+        ciudad_nacimiento: { type: [string, 'null'], maxLength: 120 }
+        es_pep: { type: boolean }
+        dependencia_id: { type: integer }
+        tipo_vinculacion_id: { type: integer }
+        cargo: { type: string, maxLength: 200 }
+        correo_institucional: { type: [string, 'null'], format: email }
+        telefono_institucional: { type: [string, 'null'], maxLength: 30 }
+        escala_salarial_id: { type: [integer, 'null'] }
+        desde: { type: string, format: date }
+        hasta: { type: [string, 'null'], format: date }
+        acto: { type: [string, 'null'], maxLength: 200 }
+        publicar: { type: boolean }
+
+    ServidorPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/ServidorPanelItem' }
+
+    EscalaSalarialItem:
+      type: object
+      required: [id, codigo]
+      properties:
+        id: { type: integer }
+        codigo: { type: string }
+        grado: { type: [string, 'null'] }
+        categoria: { type: [string, 'null'] }
+        valor: { type: [string, 'null'] }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+
+    EscalaSalarialInput:
+      type: object
+      required: [codigo]
+      properties:
+        codigo: { type: string, maxLength: 40 }
+        grado: { type: [string, 'null'], maxLength: 20 }
+        categoria: { type: [string, 'null'], maxLength: 60 }
+        valor: { type: [number, 'null'], minimum: 0 }
+        publicar: { type: boolean }
+
+    EscalaSalarialCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/EscalaSalarialItem' }
+
+    ServidorPublicoItem:
+      type: object
+      required: [uuid, nombres_apellidos, cargo, dependencia, tipo_vinculacion]
+      properties:
+        uuid: { type: string, format: uuid }
+        nombres_apellidos: { type: string }
+        cargo: { type: string }
+        dependencia: { type: string }
+        tipo_vinculacion: { type: string }
+        correo_institucional: { type: [string, 'null'], format: email }
+        telefono_institucional: { type: [string, 'null'] }
+        desde: { type: string, format: date }
+        escala:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                codigo: { type: string }
+                categoria: { type: [string, 'null'] }
+                grado: { type: [string, 'null'] }
+                valor: { type: [string, 'null'] }
+
+    ServidorPublicoCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/ServidorPublicoItem' }
+
+    HojaVidaPublicaItem:
+      type: object
+      required: [uuid, aspirante, cargo_aspirado, correo_comentarios]
+      properties:
+        uuid: { type: string, format: uuid }
+        aspirante: { type: string }
+        cargo_aspirado: { type: string }
+        proceso: { type: [string, 'null'] }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        documento_url: { type: [string, 'null'], format: uri }
+        correo_comentarios: { type: string, format: email }
+
+    HojaVidaCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/HojaVidaPublicaItem' }
+
     SitemapItem:
       type: object
       required: [ruta, etiqueta]
@@ -5171,26 +5777,6 @@ components:
             data:
               type: array
               items: { $ref: '#/components/schemas/DocumentoItem' }
-
-    # ─── Servidor Público ─────────────────────────────────────────────────
-    ServidorPublicoItem:
-      type: object
-      required: [id, type, nombres, apellidos, cargo]
-      properties:
-        id: { type: integer }
-        type: { type: string, const: servidor-publico }
-        codigo_sigep: { type: [string, 'null'] }
-        nombres: { type: string }
-        apellidos: { type: string }
-        cargo: { type: string }
-        correo_institucional: { type: [string, 'null'], format: email }
-        extension: { type: [string, 'null'] }
-        dependencia:
-          type: object
-          properties:
-            id: { type: integer }
-            codigo: { type: string }
-            nombre: { type: string }
 
     # ─── Calendario Tributario ─────────────────────────────────────────────
     CalendarioTributarioItem:

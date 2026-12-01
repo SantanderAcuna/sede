@@ -372,6 +372,83 @@ paths:
   # ══════════════════════════════════════════════════════════════════════════════
   # IDENTIDAD
   # ══════════════════════════════════════════════════════════════════════════════
+  /servidores:
+    get:
+      tags: [Servidores públicos]
+      operationId: listarServidoresPublicos
+      summary: Directorio público de servidores (1.5)
+      description: Vista de lista blanca; no expone documento, tipo de documento ni PEP.
+      x-status: implemented
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+        - name: q
+          in: query
+          schema: { type: string, maxLength: 120 }
+        - name: dependencia
+          in: query
+          schema: { type: string, maxLength: 200 }
+      responses:
+        '200':
+          description: Directorio paginado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServidorPublicoCollection' }
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
+  /servidores/{uuid}:
+    get:
+      tags: [Servidores públicos]
+      operationId: obtenerServidorPublico
+      summary: Ficha pública de un servidor (1.5)
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPublicoItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /hojas-vida:
+    get:
+      tags: [Servidores públicos]
+      operationId: listarHojasDeVidaPublicas
+      summary: Hojas de vida de aspirantes publicadas (1.14)
+      x-status: implemented
+      security: []
+      parameters:
+        - name: page
+          in: query
+          schema: { type: integer, minimum: 1 }
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 50, default: 25 }
+      responses:
+        '200':
+          description: Hojas de vida publicadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HojaVidaCollection' }
+
   /identidad/sitemap:
     get:
       tags: [Identidad]
@@ -4451,6 +4528,58 @@ components:
           items: { $ref: '#/components/schemas/EntidadPolitica' }
 
     # ─── Menú ─────────────────────────────────────────────────────────────
+    ServidorPublicoItem:
+      type: object
+      required: [uuid, nombres_apellidos, cargo, dependencia, tipo_vinculacion]
+      properties:
+        uuid: { type: string, format: uuid }
+        nombres_apellidos: { type: string }
+        cargo: { type: string }
+        dependencia: { type: string }
+        tipo_vinculacion: { type: string }
+        correo_institucional: { type: [string, 'null'], format: email }
+        telefono_institucional: { type: [string, 'null'] }
+        desde: { type: string, format: date }
+        escala:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                codigo: { type: string }
+                categoria: { type: [string, 'null'] }
+                grado: { type: [string, 'null'] }
+                valor: { type: [string, 'null'] }
+
+    ServidorPublicoCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/ServidorPublicoItem' }
+
+    HojaVidaPublicaItem:
+      type: object
+      required: [uuid, aspirante, cargo_aspirado, correo_comentarios]
+      properties:
+        uuid: { type: string, format: uuid }
+        aspirante: { type: string }
+        cargo_aspirado: { type: string }
+        proceso: { type: [string, 'null'] }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        documento_url: { type: [string, 'null'], format: uri }
+        correo_comentarios: { type: string, format: email }
+
+    HojaVidaCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/HojaVidaPublicaItem' }
+
     SitemapItem:
       type: object
       required: [ruta, etiqueta]
@@ -4992,26 +5121,6 @@ components:
             data:
               type: array
               items: { $ref: '#/components/schemas/DocumentoItem' }
-
-    # ─── Servidor Público ─────────────────────────────────────────────────
-    ServidorPublicoItem:
-      type: object
-      required: [id, type, nombres, apellidos, cargo]
-      properties:
-        id: { type: integer }
-        type: { type: string, const: servidor-publico }
-        codigo_sigep: { type: [string, 'null'] }
-        nombres: { type: string }
-        apellidos: { type: string }
-        cargo: { type: string }
-        correo_institucional: { type: [string, 'null'], format: email }
-        extension: { type: [string, 'null'] }
-        dependencia:
-          type: object
-          properties:
-            id: { type: integer }
-            codigo: { type: string }
-            nombre: { type: string }
 
     # ─── Calendario Tributario ─────────────────────────────────────────────
     CalendarioTributarioItem:

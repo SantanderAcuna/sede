@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
 use App\Http\Controllers\Api\V1\EntidadController;
+use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
 use App\Http\Controllers\Api\V1\IdentidadController;
 use App\Http\Controllers\Api\V1\ImagenContenidoController;
 use App\Http\Controllers\Api\V1\NoticiaController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
+use App\Http\Controllers\Api\V1\ServidorPublicoController;
 use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TramiteController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
@@ -78,6 +80,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->middleware('throttle:lecturas-publicas');
         Route::get('/contactos', [ContactoPublicoController::class, 'index'])
             ->name('contactos.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        // F3: directorio 1.5 y hojas de vida 1.14 (vistas de lista blanca).
+        Route::get('/servidores', [ServidorPublicoController::class, 'index'])
+            ->name('servidores.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/servidores/{uuid}', [ServidorPublicoController::class, 'show'])
+            ->name('servidores.show')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/hojas-vida', [HojaVidaPublicaController::class, 'index'])
+            ->name('hojas-vida.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
 

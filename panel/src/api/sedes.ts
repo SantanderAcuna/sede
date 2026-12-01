@@ -10,7 +10,9 @@ export interface SedePanelItem {
   nombre: string | null
   direccion: string
   departamento: string | null
+  departamento_id: number | null
   municipio: string | null
+  municipio_id: number | null
   telefono: string | null
   correo: string | null
   es_principal: boolean
@@ -28,6 +30,7 @@ export interface SedeInput {
   correo: string | null
   codigo_postal: string | null
   es_principal: boolean
+  horarios: Array<{ dia_semana: number; hora_inicio: string; hora_fin: string }>
 }
 
 interface PaginaSedes {

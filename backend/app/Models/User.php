@@ -10,6 +10,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
@@ -31,7 +32,7 @@ use Spatie\Permission\Traits\HasRoles;
  *
  * @method static UserFactory factory($count = null, $state = [])
  */
-#[Fillable(['name', 'email', 'password', 'estado', 'mfa_habilitado'])]
+#[Fillable(['name', 'email', 'password', 'estado', 'mfa_habilitado', 'persona_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -52,6 +53,12 @@ class User extends Authenticatable
         'estado' => 'activo',
         'mfa_habilitado' => false,
     ];
+
+    /** @return BelongsTo<Persona, $this> */
+    public function persona(): BelongsTo
+    {
+        return $this->belongsTo(Persona::class, 'persona_id');
+    }
 
     /**
      * Get the attributes that should be cast.

@@ -152,6 +152,20 @@ const grupos: GrupoNavegacion[] = [
     ],
   },
   {
+    id: 'anexo-3',
+    label: 'Anexo 3. Condiciones técnicas y de seguridad digital',
+    subgrupos: [
+      { id: 'anexo-3-condiciones', label: 'Condiciones de seguridad digital', items: [], pendiente: true },
+    ],
+  },
+  {
+    id: 'informes-solicitudes',
+    label: 'Informes de solicitudes de acceso a información',
+    subgrupos: [
+      { id: 'informes-solicitudes-acceso', label: 'Informes de solicitudes de acceso', items: [], pendiente: true },
+    ],
+  },
+  {
     id: 'atencion-servicios',
     label: 'Atención y Servicios a la Ciudadanía',
     subgrupos: [

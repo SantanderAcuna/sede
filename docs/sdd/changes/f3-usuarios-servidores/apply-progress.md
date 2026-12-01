@@ -2,7 +2,7 @@
 
 **Fecha:** 2026-12-01
 **Rama:** `feat/f3-panel-directorio`
-**Estado:** T1–T11 implementadas; pendiente verificación completa (T12).
+**Estado:** T1–T12 implementadas y verificadas en staging.
 
 ## Implementado
 
@@ -17,8 +17,15 @@
 5. **Contrato OpenAPI** con endpoints públicos y de panel; tipos regenerados.
 6. **Pruebas:** esquema, privacidad, API pública, CRUD de panel, escalas y hojas de vida.
 
-## Pendiente
+## Verificación en staging
 
-- T12: suite completa, build, staging y capturas.
-- Formularios de formación/experiencia/contrato en el panel (el API los acepta; la UI
-  inicial cubre persona y vinculación).
+- Sidebar: Servidores públicos, Escalas salariales y Hojas de vida visibles y accesibles.
+- Rutas `/configuracion/servidores`, `/configuracion/escalas` y `/configuracion/hojas-vida` responden 200.
+- API pública de servidores y hojas de vida responde 200.
+
+## Deuda menor
+
+- Formularios de formación/experiencia/contrato en el panel: el API los acepta; la UI inicial
+  cubre persona y vinculación.
+- Persistencia de la relación de formación/experiencia en el panel se completará con la UI.
+

@@ -618,6 +618,12 @@ a:not(.btn):not([class*="btn-"]):visited:hover {
   line-height: 2;
 }
 
+/* El cuarto factor del criterio: espacio entre párrafos de al menos 2 veces el
+   tamaño de la fuente (guía de accesibilidad de MinTIC, L745-752). */
+.espaciado-govco p {
+  margin-block-end: 2em;
+}
+
 /* ============================================================================
    Modos de contraste: inverso y escala de grises
    ============================================================================
@@ -2126,4 +2132,46 @@ main {
   max-width: 100%;
   padding-inline: 2rem;
   text-align: center;
+}
+
+/* ============================================================================
+   Tipografía del cuerpo del contenido
+   ============================================================================
+
+   **Verdana para párrafos, leyendas y pies de foto; Nunito Sans para títulos.**
+   Es el reparto del Kit UI 9.2 (K:1315-1316). `all.css` pone Nunito Sans en
+   `html`, así que sin esta regla todo el texto corrido salía en Nunito Sans.
+
+   Se limita a `main` para no tocar la cabecera, el menú ni el pie, que el Kit
+   compone con sus propias clases. Las clases del Kit (`.text1-govco`, la
+   descripción de sección) siguen ganando por especificidad.
+   ============================================================================ */
+main p,
+main caption,
+main figcaption {
+  font-family: var(--fuente-cuerpo);
+}
+
+/* ============================================================================
+   Impresión
+   ============================================================================
+
+   **Se imprime el contenido, no la navegación.** La guía de usabilidad de
+   MinTIC (4.7) pide una hoja para impresión. Barra GOV.CO, menús, migas,
+   paginación, pie y controles flotantes no sirven en papel. Los `!important`
+   son necesarios porque varios de esos bloques fijan su `display` con mayor
+   especificidad (capa de modos, ver AGENTS.md §6).
+   ============================================================================ */
+@media print {
+  .barra-superior-govco,
+  nav,
+  .pie-pagina-govco,
+  .boton-accesibilidad,
+  .posicion-volver-arriba {
+    display: none !important;
+  }
+
+  main a[href^='http']::after {
+    content: ' (' attr(href) ')';
+  }
 }

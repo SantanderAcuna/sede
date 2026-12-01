@@ -565,9 +565,9 @@ function alSoltarLista(): void {
   height: 2.75rem;
   padding: 0.5rem 0.75rem;
   border: none;
-  border-bottom: 0.125rem solid #767676;
+  border-bottom: 0.125rem solid var(--buscador-borde);
   background-color: transparent;
-  color: #1a1a1a;
+  color: var(--buscador-texto);
   font-family: 'Nunito_Sans-Regular', system-ui, sans-serif;
   font-size: 1rem; /* 16px mínimo - CC4 */
   line-height: 1.5;
@@ -577,13 +577,13 @@ function alSoltarLista(): void {
 
 /* Placeholder con contraste 4.5:1 (CC5) */
 .input-search-basic-govco::placeholder {
-  color: #4a4a4a;
+  color: var(--buscador-marcador);
   opacity: 1;
 }
 
 /* Foco en el campo - indicador visible (CC17) */
 .input-search-basic-govco:focus {
-  border-bottom-color: #00ade7;
+  border-bottom-color: var(--buscador-foco);
   border-bottom-width: 0.1875rem;
 }
 
@@ -599,7 +599,7 @@ function alSoltarLista(): void {
   padding: 0;
   border: none;
   background: transparent;
-  color: #767676;
+  color: var(--buscador-borde);
   cursor: pointer;
   opacity: 0;
   visibility: hidden;
@@ -613,12 +613,12 @@ function alSoltarLista(): void {
 
 /* Hover del botón limpiar */
 .btn-clean-basic-govco:hover {
-  color: #1a1a1a;
+  color: var(--buscador-texto);
 }
 
 /* Foco visible en botón limpiar - CC17 (contraste 3:1) */
 .btn-clean-basic-govco:focus-visible {
-  outline: 0.125rem solid #00ade7;
+  outline: 0.125rem solid var(--buscador-foco);
   outline-offset: 0.125rem;
   border-radius: 50%;
 }
@@ -627,7 +627,7 @@ function alSoltarLista(): void {
 .line-basic-govco {
   width: 0;
   height: 0.125rem;
-  background-color: #00ade7;
+  background-color: var(--buscador-acento);
   transition: width 0.2s ease;
 }
 
@@ -645,7 +645,7 @@ function alSoltarLista(): void {
   padding: 0;
   border: none;
   background-color: transparent;
-  color: #00ade7;
+  color: var(--buscador-acento);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }
@@ -717,9 +717,9 @@ function alSoltarLista(): void {
   max-height: 60vh;
   overflow-y: auto;
   overscroll-behavior: contain;
-  border: 0.0625rem solid #767676;
-  background-color: #fff;
-  color: #1a1a1a;
+  border: 0.0625rem solid var(--buscador-borde);
+  background-color: var(--buscador-fondo-sugerencias);
+  color: var(--buscador-texto);
   font-family: 'Nunito_Sans-Regular', system-ui, sans-serif;
   font-size: 1rem;
   line-height: 1.5;
@@ -750,7 +750,7 @@ function alSoltarLista(): void {
 
 .opcion-sugerencia-govco:hover,
 .opcion-sugerencia-govco.activa {
-  background-color: #e6edfa;
+  background-color: var(--buscador-sugerencia-activa);
 }
 
 .opcion-sugerencia-govco.activa {
@@ -758,11 +758,11 @@ function alSoltarLista(): void {
 }
 
 .titulo-sugerencia-govco {
-  color: #1a1a1a;
+  color: var(--buscador-texto);
 }
 
 .categoria-sugerencia-govco {
-  color: #4c4c4c;
+  color: var(--buscador-texto-secundario);
   font-size: 0.875rem;
 }
 

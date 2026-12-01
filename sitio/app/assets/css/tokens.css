@@ -134,6 +134,27 @@
   --color-texto-sobre-enlace: var(--alcaldia-blanco);
   /** Enlace en el borde de una superficie teñida. */
   --color-enlace-sobre-tenido: var(--alcaldia-azul-noche);
+
+  /* --- Estado -------------------------------------------------------------
+     El Kit exige verde para lo realizado con éxito y rojo para el error o el
+     impedimento (Kit UI 9.2, alertas, K:2523-2524). Son los informativos del
+     propio Kit; medidos sobre blanco:
+
+         rojo   #A80521  →  7,75:1  ✓
+         verde  #158361  →  4,72:1  ✓  (AA para texto normal)
+
+     El color nunca va solo: el estado lleva también texto e icono. */
+  --color-error: var(--govcolor-red, #a80521);
+  --color-exito: var(--govcolor-green, #158361);
+
+  /* --- Tipografía ---------------------------------------------------------
+     **El Kit usa dos familias y le da a cada una su papel** (K:1315-1316):
+     Nunito Sans para títulos y descripciones de sección; Verdana para párrafos,
+     leyendas y pies de foto. `all.css` pone Nunito Sans en `html` y deja Verdana
+     a las clases `.text2-govco` y `.text3-govco`, así que el texto corrido salía
+     en Nunito Sans. La familia genérica va al final (guía de usabilidad 4.19). */
+  --fuente-titulos: 'Nunito_Sans-Regular', 'Nunito Sans', system-ui, sans-serif;
+  --fuente-cuerpo: Verdana, Tahoma, Geneva, sans-serif;
 }
 
 /* ============================================================================
@@ -192,4 +213,31 @@
   --acc-flotante-tamano: 3rem;
   /** Distancia al borde derecho de la ventana. */
   --acc-flotante-margen: 0.5rem;
+}
+
+:root {
+  /* --- Buscador (cabecera y página /buscar) ---------------------------------
+
+     **El foco era celeste y no se veía.** `#00ADE7` da 2,58:1 sobre blanco, y la
+     guía de accesibilidad de MinTIC pide 3:1 para el indicador de foco
+     (L1176-1178). El cobalto del Kit da 8,46:1 sobre blanco y 3,28:1 sobre el
+     celeste de la Entidad, así que cumple en los dos fondos donde vive el campo.
+
+     Los demás valores son los que el componente ya escribía en crudo; pasan aquí
+     sin cambiar, con su contraste medido sobre blanco. */
+  --buscador-foco: var(--color-enlace);
+  /** Filete inferior del campo y borde del listado: 4,54:1. */
+  --buscador-borde: #767676;
+  /** Texto escrito y de las sugerencias: 17,4:1. */
+  --buscador-texto: #1a1a1a;
+  /** Texto de ejemplo del campo: 8,86:1. */
+  --buscador-marcador: #4a4a4a;
+  /** Texto secundario de una sugerencia (su categoría). */
+  --buscador-texto-secundario: var(--color-texto);
+  /** Línea decorativa y lupa, en el color de la Entidad. */
+  --buscador-acento: var(--color-superficie-entidad);
+  /** Fondo del listado de sugerencias. */
+  --buscador-fondo-sugerencias: var(--alcaldia-blanco);
+  /** Fondo de la sugerencia activa o señalada con el cursor. */
+  --buscador-sugerencia-activa: #e6edfa;
 }

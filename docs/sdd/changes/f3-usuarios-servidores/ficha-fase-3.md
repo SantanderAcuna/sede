@@ -29,7 +29,7 @@ decisión explícita antes de ejecutar.
 | 1 | `users` existe intacta en `public`; no tiene vínculo con servidor público | Migraciones actuales del repo |
 | 2 | No existe el esquema `per` aplicado en la app; el modelo objetivo está en `04_BD_PostgreSQL18` | `backend/database/migrations` solo tiene F1/F2 |
 | 3 | El SIGEP devuelve 324 resultados de la Alcaldía y campos básicos | Consulta del 2026-12-01; ver §2 |
-| 4 | El SIGEP no muestra cargo, dependencia, escala ni contrato en el listado | HTML del buscador; no hay enlaces individuales |
+| 4 | El SIGEP muestra datos básicos en el listado y cargo/dependencia/formación/experiencia/escala en el detalle | HTML del listado y de `detallarHV` |
 | 5 | El diseño 1.5 exige cargo, dependencia, vinculación, correo, teléfono, escala y contrato | `diseño-01` §5.5 |
 | 6 | El diseño 1.14 exige aspirante, cargo, proceso, fecha, hoja de vida y correo de comentarios | `diseño-01` §5.14 |
 | 7 | `dependencias.responsable_id` ya existe en el modelo objetivo | `02_tables.sql` línea 4151 |
@@ -39,7 +39,7 @@ decisión explícita antes de ejecutar.
 
 ---
 
-## 2. Revisión del SIGEP
+## 2. Revisión del SIGEP (corregida 2026-12-01)
 
 **URL revisada:** buscador HV del SIGEP, entidad `0043`, municipio `SANTA MARTA`.
 
@@ -49,15 +49,18 @@ decisión explícita antes de ejecutar.
 | Resultados | **324** servidores públicos |
 | Paginación | 10 por página, 33 páginas |
 | Filtros | nombre, institución, ciudad; departamento, entidad, municipio, tipo de contrato |
-| Campos visibles | nombre, tipo «Servidor Público», entidad, correo (algunos), teléfono, ciudad/departamento |
-| Campos del diseño 1.5 ausentes | cargo, dependencia, tipo de vinculación, escala salarial, formación, experiencia, contrato |
-| Enlace por persona | no se observa enlace individual a la hoja de vida |
-| Accesibilidad | no verificada con axe por el bloqueo 403; es una página externa antigua (JSF) |
+| Listado | nombre, tipo «Servidor Público», entidad, correo (algunos), teléfono, ciudad/departamento |
+| Detalle `detallarHV/{código}` | nombre, **cargo**, entidad, **dependencia**, correo, teléfono/fax, nacimiento, **formación**, **experiencia** y **tabla de escala salarial de la entidad** |
+| Campos del diseño 1.5 aún ausentes | grado/valor salarial individual, objeto y valor del contrato de prestación |
+| Enlace por persona | sí, `detallarHV/{código}` |
+| 1.14 hojas de vida de aspirantes | no: SIGEP es directorio de servidores/contratistas, no de aspirantes |
+| Accesibilidad | no verificada con axe por el bloqueo 403; página externa antigua (JSF) |
 
-**Conclusión:** el SIGEP sirve como **enlace oficial complementario** y puede ahorrar la duplicación de
-la hoja de vida, pero no reemplaza el directorio propio que exige el diseño 1.5 en sus campos
-mínimos. Si José decide usar solo el enlace, el ítem 1.5 queda **parcial** y debe declararse como
-decisión de la entidad, no como cumplimiento pleno.
+**Conclusión corregida:** el **detalle** del SIGEP cubre la mayor parte del ítem 1.5, incluidos
+cargo, dependencia, formación, experiencia y escala salarial de la entidad. Puede usarse como
+**fuente oficial enlazada** para ahorrar la duplicación del directorio. Quedan fuera el grado/valor
+salarial individual, el objeto/valor del contrato y la hoja de vida de aspirantes (1.14). Si se opta
+por solo enlace, 1.5 queda **casi completo** y 1.14 debe resolverse aparte.
 
 ---
 
@@ -67,46 +70,48 @@ decisión de la entidad, no como cumplimiento pleno.
 
 | Opción | Qué implica | Riesgo | Recomendación |
 |---|---|---|---|
-| **A. Híbrido** | Página propia con datos mínimos (`per.v_servidor_publico`) + enlace al SIGEP como complemento | Más código, pero cumple 1.5 y 1.14 | **Recomendada para cumplimiento** |
-| **B. Solo enlace al SIGEP** | Una página con el enlace oficial y texto explicativo; sin directorio local | Ahorra código; 1.5 queda parcial porque faltan cargo/dependencia/escala | Alternativa de bajo esfuerzo, **no cumple pleno** |
-| **C. Diferir 1.5/1.14 a F7** | F3 solo hace usuarios internos; el directorio público espera al CMS | Menor alcance, pero deja la obligación ITA abierta | No recomendada |
+| **A. SIGEP enlazado + página de aterrizaje** | Página propia que explica el directorio y enlaza al listado/detalles del SIGEP; sin duplicar datos | Ahorra código y usa la fuente oficial; el detalle cubre casi todo 1.5; 1.14 queda aparte | **Recomendada por José / bajo esfuerzo** |
+| **B. Híbrido local** | Directorio propio con `per.v_servidor_publico` + enlace SIGEP | Cumple 1.5 completo, pero duplica datos y añade ~3 semanas | Para cumplimiento estricto |
+| **C. Diferir 1.5/1.14 a F7** | F3 solo usuarios internos; directorio público espera CMS | Deja la obligación ITA abierta | No recomendada |
 
 ### D-22 · `escalas_salariales`
 
 | Opción | Qué implica | Riesgo | Recomendación |
 |---|---|---|---|
-| **A. Incluir en F3** | Catálogo `per.escala_salarial` y publicación de categoría/grado/código/valor en la ficha 1.5 | +1 semana; requiere fuente oficial de escalas | **Recomendada si se elige D-21 A** |
-| **B. Sin tabla local** | No se publica escala; se enlaza al SIGEP/DAFP | 1.5.9 incompleto | Solo si se acepta 1.5 parcial |
+| **A. Sin tabla local; usar la escala del SIGEP** | El detalle del SIGEP ya publica la tabla de rangos de la entidad; se enlaza | Ahorra ~1 semana; no hay grado/valor individual | **Recomendada si D-21 A** |
+| **B. Incluir `per.escala_salarial`** | Catálogo local y asignación individual | Cumple 1.5.9 completo; +1 semana | Solo si se exige el grado individual |
 | **C. Diferir a F7** | No se toca en F3 | Deuda ITA | No recomendada |
 
 ### D-23 · Modelo interno mínimo
 
 | Opción | Qué implica | Recomendación |
 |---|---|---|
-| **A. `per.persona` + `per.vinculacion` (modelo objetivo)** | Identificación cifrada/hash, vinculación, dependencia, cargo, correo, teléfono; documento nunca público | **Recomendada** |
-| B. Tabla plana `servidores_publicos` | Más simple, pero duplica el modelo objetivo y complica F7 | No |
+| **A. Solo usuarios/responsables; sin directorio local** | F3 enlaza SIGEP y no crea tablas de personas; `users.servidor_publico_id` y `dependencias.responsable_id` se difieren | **Recomendada si D-21 A** |
+| B. `per.persona` + `per.vinculacion` (modelo objetivo) | Modelo completo para directorio local y responsables | Recomendada si D-21 B |
+| C. Tabla plana `servidores_publicos` | Duplica el modelo objetivo | No |
 
 ---
 
 ## 4. Alcance propuesto (si se aprueba D-21 A + D-22 A)
 
 1. **Esquema**
-   - `per.persona`, `per.vinculacion`, `per.formacion_academica`, `per.experiencia_laboral`,
-     `per.escala_salarial`, `per.vinculacion_contrato` (subconjunto F3).
-   - Identificación cifrada + hash; `users.servidor_publico_id`; `ent.dependencia.responsable_id` con
-     índice único parcial de responsables activos.
-   - Vistas públicas `per.v_servidor_publico` y `per.v_hoja_vida_publica` con lista blanca.
+   - Si D-21 A: **no** se crean `per.*` en F3; se usa el SIGEP enlazado y se difieren las tablas locales.
+   - Si D-21 B: `per.persona`, `per.vinculacion`, `per.formacion_academica`,
+     `per.experiencia_laboral`, `per.escala_salarial` y `per.vinculacion_contrato`.
+   - Identificación cifrada + hash; `users.servidor_publico_id`; `ent.dependencia.responsable_id`
+     con índice único parcial, solo si D-23 B.
 2. **API**
    - Panel: CRUD de servidores, formación, experiencia, vinculación, escala y contrato.
    - Público: `GET /api/v1/site/servidores?page=&dependencia=&tipo=&q=` y `/servidores/{uuid}`.
    - Hojas de vida: `GET /api/v1/site/hojas-vida` (solo publicadas).
 3. **Panel**
-   - Lista, alta y edición de servidores con subpantallas; publicación y retiro lógico.
-   - Enlace a SIGEP como dato complementario.
+   - Si D-21 A: pantalla de configuración del enlace SIGEP y editorial del texto de la página.
+   - Si D-21 B: CRUD de servidores con subpantallas, publicación y retiro lógico.
 4. **Sitio**
-   - `/transparencia/informacion-entidad/directorio-servidores`: índice con filtros, tabla y ficha.
-   - Aviso y enlace al SIGEP (`ent.entidad.url_sigep`) como fuente complementaria.
-   - `/transparencia/informacion-entidad/hojas-de-vida`: aspirantes publicados y correo de comentarios.
+   - `/transparencia/informacion-entidad/directorio-servidores`: página de aterrizaje con enlace
+     filtrado al SIGEP y explicación de qué datos contiene.
+   - `/transparencia/informacion-entidad/hojas-de-vida`: 1.14 no la cubre el SIGEP; se decide entre
+     página local o diferir a F7.
 5. **Privacidad**
    - Documento de identidad, tipo y PEP nunca salen al sitio; solo panel autorizado.
    - Pruebas de minimización y `robots: noindex` en fichas individuales (decisión de entidad).

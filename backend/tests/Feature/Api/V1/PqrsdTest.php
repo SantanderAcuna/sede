@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1;
 
+use App\Contracts\Repositories\PqrsdRepositoryInterface;
+use App\Enums\EstadoPqrsd;
 use App\Mail\AcuseReciboPqrsd;
 use App\Models\Dependencia;
 use App\Models\Entidad;
 use App\Models\PqrsdSolicitud;
+use Closure;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
 use Tests\TestCase;
 
 /**
@@ -474,5 +479,168 @@ final class PqrsdTest extends TestCase
         $this->getJson(self::RUTA_SEGUIMIENTO.'AAAAA-AAAAA-AAAAA-AAAAA')->assertNotFound();
         $this->getJson(self::RUTA_SEGUIMIENTO.'AAAAA-AAAAA-AAAAA-AAAAA')->assertNotFound();
         $this->getJson(self::RUTA_SEGUIMIENTO.'AAAAA-AAAAA-AAAAA-AAAAA')->assertStatus(429);
+    }
+
+    /**
+     * Sustituye el repositorio por uno que delega en el real salvo en el método indicado, donde
+     * corre `$gancho` antes: así se provoca un fallo de base de datos en un punto exacto de la
+     * radicación sin tocar el código de producción.
+     *
+     * @param  Closure  $gancho  Recibe los argumentos de la llamada y corre antes de delegar; si lanza, la llamada falla.
+     */
+    private function repositorioCon(string $metodo, Closure $gancho): void
+    {
+        $real = $this->app->make(PqrsdRepositoryInterface::class);
+        $this->app->instance(PqrsdRepositoryInterface::class, new class($real, $metodo, $gancho) implements PqrsdRepositoryInterface
+        {
+            public function __construct(
+                private readonly PqrsdRepositoryInterface $real,
+                private readonly string $metodo,
+                private readonly Closure $gancho,
+            ) {}
+
+            private function antes(string $metodo, mixed ...$argumentos): void
+            {
+                if ($metodo === $this->metodo) {
+                    ($this->gancho)(...$argumentos);
+                }
+            }
+
+            public function reservarConsecutivo(int $anio): int
+            {
+                $this->antes(__FUNCTION__, $anio);
+
+                return $this->real->reservarConsecutivo($anio);
+            }
+
+            public function crear(array $atributos): PqrsdSolicitud
+            {
+                $this->antes(__FUNCTION__, $atributos);
+
+                return $this->real->crear($atributos);
+            }
+
+            public function registrarEvento(PqrsdSolicitud $solicitud, EstadoPqrsd $estado): void
+            {
+                $this->antes(__FUNCTION__, $solicitud, $estado);
+                $this->real->registrarEvento($solicitud, $estado);
+            }
+
+            public function registrarAnexo(PqrsdSolicitud $solicitud, string $nombreOriginal, string $ruta, string $mime, int $tamanoBytes): void
+            {
+                $this->antes(__FUNCTION__, $solicitud, $nombreOriginal, $ruta, $mime, $tamanoBytes);
+                $this->real->registrarAnexo($solicitud, $nombreOriginal, $ruta, $mime, $tamanoBytes);
+            }
+
+            public function registrarAcuse(PqrsdSolicitud $solicitud, bool $porCorreo): void
+            {
+                $this->antes(__FUNCTION__, $solicitud, $porCorreo);
+                $this->real->registrarAcuse($solicitud, $porCorreo);
+            }
+
+            public function buscarPorCodigo(string $codigo): ?PqrsdSolicitud
+            {
+                return $this->real->buscarPorCodigo($codigo);
+            }
+
+            public function buscarIdDeDependencia(string $nombre): ?int
+            {
+                return $this->real->buscarIdDeDependencia($nombre);
+            }
+        });
+    }
+
+    /**
+     * Si la cola de correo falla y también falla anotar que el acuse no salió por correo, la
+     * solicitud ya está guardada: el ciudadano debe recibir su radicado y no un error, porque si
+     * reintenta crearía una solicitud duplicada que no podría seguir.
+     */
+    public function test_si_falla_la_cola_y_su_respaldo_igual_devuelve_el_radicado(): void
+    {
+        Mail::shouldReceive('to')->andThrow(new RuntimeException('cola caída'));
+        $this->repositorioCon('registrarAcuse', function (PqrsdSolicitud $solicitud, bool $porCorreo): void {
+            if ($porCorreo === false) {
+                throw new RuntimeException('base caída');
+            }
+        });
+
+        $this->postJson(self::RUTA, $this->cuerpoPersonal())->assertCreated()->assertJsonStructure(['data' => ['radicado', 'codigo_seguimiento']]);
+
+        $this->assertSame(1, PqrsdSolicitud::query()->count());
+    }
+
+    /**
+     * Si falla el registro del adjunto en la base, el archivo ya escrito —que puede tener datos
+     * personales— no puede quedar huérfano en el disco.
+     */
+    public function test_si_falla_registrar_el_adjunto_no_queda_el_archivo_en_disco(): void
+    {
+        Mail::fake();
+        Storage::fake('local');
+        $this->repositorioCon('registrarAnexo', function (): void {
+            throw new RuntimeException('base caída');
+        });
+        $cuerpo = $this->cuerpoPersonal() + ['anexos' => [UploadedFile::fake()->create('a.pdf', 10, 'application/pdf')]];
+
+        $this->post(self::RUTA, $cuerpo, ['Accept' => 'application/json'])->assertStatus(500);
+
+        $this->assertSame([], Storage::disk('local')->allFiles());
+        $this->assertSame(0, PqrsdSolicitud::query()->count());
+    }
+
+    /**
+     * El contador del año se bloquea al reservar el consecutivo y no se suelta hasta el commit.
+     * Los adjuntos se escriben antes de reservarlo: una subida lenta no hace esperar a las demás
+     * radicaciones del año.
+     */
+    public function test_los_adjuntos_se_escriben_antes_de_reservar_el_consecutivo(): void
+    {
+        Mail::fake();
+        Storage::fake('local');
+        $archivosAlReservar = -1;
+        $this->repositorioCon('reservarConsecutivo', function () use (&$archivosAlReservar): void {
+            $archivosAlReservar = count(Storage::disk('local')->allFiles());
+        });
+        $cuerpo = $this->cuerpoPersonal() + ['anexos' => [
+            UploadedFile::fake()->create('a.pdf', 10, 'application/pdf'),
+            UploadedFile::fake()->create('b.pdf', 10, 'application/pdf'),
+        ]];
+
+        $this->post(self::RUTA, $cuerpo, ['Accept' => 'application/json'])->assertCreated();
+
+        $this->assertSame(2, $archivosAlReservar);
+    }
+
+    /**
+     * Un valor de configuración vacío llega como 0. Laravel deja pasar la primera petición y
+     * contesta 429 a todas las demás, así que el endpoint quedaría cerrado sin decir por qué. Con
+     * un valor no positivo se usa el límite por omisión (5 radicaciones y 20 consultas por minuto).
+     */
+    public function test_un_limite_configurado_en_cero_no_bloquea_la_radicacion(): void
+    {
+        Mail::fake();
+        config(['pqrsd.radicacion_por_minuto' => 0, 'pqrsd.seguimiento_por_minuto' => 0]);
+
+        $this->postJson(self::RUTA, $this->cuerpoPersonal())->assertCreated();
+        $codigo = $this->postJson(self::RUTA, $this->cuerpoPersonal())->assertCreated()->json('data.codigo_seguimiento');
+        $this->getJson("/api/v1/pqrsd/seguimiento/{$codigo}")->assertOk();
+        $this->getJson("/api/v1/pqrsd/seguimiento/{$codigo}")->assertOk();
+    }
+
+    /** Las actuaciones del seguimiento salen en orden cronológico, no en orden de inserción. */
+    public function test_el_seguimiento_ordena_las_actuaciones_por_fecha(): void
+    {
+        Mail::fake();
+        $codigo = $this->postJson(self::RUTA, $this->cuerpoPersonal())->json('data.codigo_seguimiento');
+        $solicitud = PqrsdSolicitud::query()->firstOrFail();
+        // Insertada después, pero con fecha anterior a la radicación.
+        DB::table('pqrsd.evento')->insert([
+            'solicitud_id' => $solicitud->id, 'estado' => EstadoPqrsd::EN_TRAMITE->value,
+            'created_at' => Carbon::now()->subDay(), 'updated_at' => Carbon::now()->subDay(),
+        ]);
+
+        $eventos = $this->getJson("/api/v1/pqrsd/seguimiento/{$codigo}")->assertOk()->json('data.eventos');
+
+        $this->assertSame(['en_tramite', 'radicada'], array_column($eventos, 'estado'));
     }
 }

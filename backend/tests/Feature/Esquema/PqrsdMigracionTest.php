@@ -113,4 +113,25 @@ final class PqrsdMigracionTest extends TestCase
 
         $this->assertSame(1, DB::table('pqrsd.solicitud')->where('objeto', 'conservar')->count());
     }
+
+    /**
+     * Fuera de local y pruebas, el `down()` tampoco borra: un `migrate:rollback` en producción para
+     * deshacer un despliegue no puede llevarse solicitudes que la ley obliga a conservar. El `up()`
+     * es idempotente, así que repetirlo después no rompe nada.
+     */
+    public function test_en_produccion_el_rollback_no_borra_las_solicitudes(): void
+    {
+        $this->insertarSolicitud('conservar en rollback');
+        $this->app['env'] = 'production';
+
+        try {
+            (require database_path('migrations/2026_12_03_000002_pqrsd_anexo_evento_y_acuse.php'))->down();
+            (require database_path('migrations/2026_12_03_000001_pqrsd_esquema_y_solicitud.php'))->down();
+        } finally {
+            $this->app['env'] = 'testing';
+        }
+
+        $this->assertSame(1, DB::table('pqrsd.solicitud')->where('objeto', 'conservar en rollback')->count());
+        $this->assertTrue(Schema::hasTable('pqrsd.anexo'));
+    }
 }

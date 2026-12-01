@@ -13,8 +13,8 @@ use RuntimeException;
  */
 final class AnexoNoGuardado extends RuntimeException
 {
-    public static function delArchivo(int $solicitudId): self
+    public static function delArchivo(string $uuidSolicitud): self
     {
-        return new self("No se pudo guardar un adjunto de la solicitud {$solicitudId}.");
+        return new self("No se pudo guardar un adjunto de la solicitud {$uuidSolicitud}.");
     }
 }

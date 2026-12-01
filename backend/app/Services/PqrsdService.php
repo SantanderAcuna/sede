@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -38,15 +39,23 @@ final class PqrsdService implements PqrsdServiceInterface
 
     public function radicar(DatosDeRadicacion $datos, array $anexos, string $ipOrigen): PqrsdSolicitud
     {
-        $rutas = [];
+        $anio = now()->year;
+        $uuid = (string) Str::uuid7();
+        $archivos = [];
 
         try {
-            $solicitud = DB::transaction(function () use ($datos, $anexos, $ipOrigen, &$rutas): PqrsdSolicitud {
-                $solicitud = $this->guardarSolicitud($datos, $ipOrigen);
+            // Los archivos se escriben antes de la transacción: el consecutivo bloquea la fila del año
+            // hasta el commit, y una subida lenta haría esperar a todas las radicaciones del año.
+            foreach ($anexos as $anexo) {
+                $archivos[] = $this->almacenarAnexo($anio, $uuid, $anexo);
+            }
+
+            $solicitud = DB::transaction(function () use ($datos, $ipOrigen, $anio, $uuid, $archivos): PqrsdSolicitud {
+                $solicitud = $this->guardarSolicitud($datos, $ipOrigen, $anio, $uuid, count($archivos));
                 $this->solicitudes->registrarEvento($solicitud, EstadoPqrsd::RADICADA);
 
-                foreach ($anexos as $anexo) {
-                    $rutas[] = $this->guardarAnexo($solicitud, $anexo);
+                foreach ($archivos as $archivo) {
+                    $this->solicitudes->registrarAnexo($solicitud, $archivo['nombre'], $archivo['ruta'], $archivo['mime'], $archivo['tamano']);
                 }
 
                 $this->solicitudes->registrarAcuse($solicitud, $datos->correo !== null);
@@ -55,7 +64,7 @@ final class PqrsdService implements PqrsdServiceInterface
             });
         } catch (Throwable $excepcion) {
             // La transacción deshizo las filas; los archivos ya escritos no se deshacen solos.
-            Storage::disk(PqrsdSolicitud::ANEXO_DISCO)->delete($rutas);
+            $this->borrarArchivos(array_column($archivos, 'ruta'));
 
             throw $excepcion;
         }
@@ -78,14 +87,14 @@ final class PqrsdService implements PqrsdServiceInterface
         return $this->solicitudes->buscarPorCodigo($normalizado) ?? throw SolicitudNoEncontrada::porCodigo();
     }
 
-    private function guardarSolicitud(DatosDeRadicacion $datos, string $ipOrigen): PqrsdSolicitud
+    private function guardarSolicitud(DatosDeRadicacion $datos, string $ipOrigen, int $anio, string $uuid, int $anexos): PqrsdSolicitud
     {
-        $anio = now()->year;
         $dependenciaId = $datos->dependenciaNombre === null
             ? null
             : $this->solicitudes->buscarIdDeDependencia($datos->dependenciaNombre);
 
         return $this->solicitudes->crear([
+            'uuid' => $uuid,
             'radicado_anio' => $anio,
             'radicado_consecutivo' => $this->solicitudes->reservarConsecutivo($anio),
             'codigo_seguimiento' => $this->generarCodigo(),
@@ -105,7 +114,7 @@ final class PqrsdService implements PqrsdServiceInterface
             'canal_respuesta' => $datos->canalRespuesta,
             'dependencia_id' => $dependenciaId,
             'objeto' => $datos->objeto,
-            'anexos_count' => 0,
+            'anexos_count' => $anexos,
             'aceptacion_condiciones_en' => now(),
             // «Anónima significa anónima»: en esa modalidad ni la IP se conserva.
             'ip_origen' => $datos->esAnonima ? null : $ipOrigen,
@@ -113,31 +122,51 @@ final class PqrsdService implements PqrsdServiceInterface
     }
 
     /**
-     * Guarda un adjunto en el disco privado con un nombre al azar —el original sólo se anota— y
-     * suma uno al contador de la solicitud.
+     * Guarda un adjunto en el disco privado con un nombre al azar; el original solo se anota.
      *
-     * @return string Ruta relativa en el disco, para deshacer la escritura si la radicación falla.
+     * @param  int  $anio  Año de radicación, primer nivel de la carpeta.
+     * @param  string  $uuid  Identificador de la solicitud, segundo nivel de la carpeta.
+     * @return array{ruta: string, nombre: string, mime: string, tamano: int} Lo que la transacción
+     *                                                                        registra en `pqrsd.anexo`, o lo que hay que borrar si la radicación falla.
      */
-    private function guardarAnexo(PqrsdSolicitud $solicitud, UploadedFile $anexo): string
+    private function almacenarAnexo(int $anio, string $uuid, UploadedFile $anexo): array
     {
-        $ruta = $anexo->store("pqrsd/{$solicitud->radicado_anio}/{$solicitud->uuid}", PqrsdSolicitud::ANEXO_DISCO);
+        $ruta = $anexo->store("pqrsd/{$anio}/{$uuid}", PqrsdSolicitud::ANEXO_DISCO);
 
         // El disco no lanza (`throw => false`): un fallo de escritura llega como `false`.
         if ($ruta === false) {
-            throw AnexoNoGuardado::delArchivo($solicitud->id);
+            throw AnexoNoGuardado::delArchivo($uuid);
         }
 
-        $this->solicitudes->registrarAnexo(
-            $solicitud,
-            $this->recortarNombre($anexo->getClientOriginalName()),
-            $ruta,
-            (string) $anexo->getMimeType(),
-            (int) $anexo->getSize(),
-        );
+        return [
+            'ruta' => $ruta,
+            'nombre' => $this->recortarNombre($anexo->getClientOriginalName()),
+            'mime' => (string) $anexo->getMimeType(),
+            'tamano' => (int) $anexo->getSize(),
+        ];
+    }
 
-        $solicitud->increment('anexos_count');
+    /**
+     * Borra los adjuntos de una radicación fallida. Un archivo que no se pudo borrar contiene datos
+     * personales sin fila que lo explique: se deja constancia de la ruta, nunca del contenido.
+     *
+     * @param  list<string>  $rutas  Rutas relativas en el disco privado.
+     */
+    private function borrarArchivos(array $rutas): void
+    {
+        if (count($rutas) === 0) {
+            return;
+        }
 
-        return $ruta;
+        try {
+            $borrados = Storage::disk(PqrsdSolicitud::ANEXO_DISCO)->delete($rutas);
+        } catch (Throwable) {
+            $borrados = false;
+        }
+
+        if ($borrados === false) {
+            Log::error('pqrsd.anexos_huerfanos', ['rutas' => $rutas]);
+        }
     }
 
     /**
@@ -172,8 +201,22 @@ final class PqrsdService implements PqrsdServiceInterface
                 $solicitud->created_at->timezone(config('app.timezone'))->format('d/m/Y H:i'),
             ));
         } catch (Throwable $excepcion) {
-            $this->solicitudes->registrarAcuse($solicitud, false);
             Log::warning('pqrsd.acuse_no_encolado', ['solicitud_id' => $solicitud->id, 'excepcion' => $excepcion::class]);
+            $this->anotarAcuseSinCorreo($solicitud);
+        }
+    }
+
+    /**
+     * Corrige la constancia cuando el correo no salió. La solicitud ya está confirmada: si esta
+     * escritura también falla, el ciudadano igual recibe su radicado, porque un error le haría
+     * reintentar y crear un duplicado que no podría seguir.
+     */
+    private function anotarAcuseSinCorreo(PqrsdSolicitud $solicitud): void
+    {
+        try {
+            $this->solicitudes->registrarAcuse($solicitud, false);
+        } catch (Throwable $excepcion) {
+            Log::error('pqrsd.acuse_sin_corregir', ['solicitud_id' => $solicitud->id, 'excepcion' => $excepcion::class]);
         }
     }
 

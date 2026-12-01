@@ -51,7 +51,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon $updated_at
  */
 #[Fillable([
-    'radicado_anio', 'radicado_consecutivo', 'codigo_seguimiento', 'tipo', 'estado', 'es_anonima',
+    'uuid', 'radicado_anio', 'radicado_consecutivo', 'codigo_seguimiento', 'tipo', 'estado', 'es_anonima',
     'tipo_persona', 'nombre_razon_social', 'tipo_documento', 'numero_documento', 'correo', 'telefono',
     'direccion', 'barrio_vereda', 'municipio', 'pais', 'canal_respuesta', 'dependencia_id', 'objeto',
     'anexos_count', 'aceptacion_condiciones_en', 'ip_origen',
@@ -111,7 +111,7 @@ final class PqrsdSolicitud extends Model
     /** @return HasMany<PqrsdEvento, $this> */
     public function eventos(): HasMany
     {
-        return $this->hasMany(PqrsdEvento::class, 'solicitud_id')->orderBy('id');
+        return $this->hasMany(PqrsdEvento::class, 'solicitud_id')->orderBy('created_at')->orderBy('id');
     }
 
     /** @return HasOne<PqrsdAcuseRecibo, $this> */

@@ -52,6 +52,12 @@ return new class extends Migration
 
     public function down(): void
     {
+        // Fuera de local y pruebas el rollback no borra: las solicitudes se conservan por ley. El
+        // `up()` es idempotente, así que volver a migrar después no falla.
+        if (! app()->environment(['local', 'testing'])) {
+            return;
+        }
+
         Schema::dropIfExists('pqrsd.acuse_recibo');
         Schema::dropIfExists('pqrsd.evento');
         Schema::dropIfExists('pqrsd.anexo');

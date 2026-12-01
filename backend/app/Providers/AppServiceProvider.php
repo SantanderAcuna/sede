@@ -97,6 +97,12 @@ use Spatie\Permission\Models\Role;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /** Radicaciones de PQRSD por minuto y por IP cuando la configuración no trae un valor válido. */
+    private const PQRSD_RADICACIONES_POR_MINUTO = 5;
+
+    /** Consultas de seguimiento por minuto y por IP cuando la configuración no trae un valor válido. */
+    private const PQRSD_CONSULTAS_POR_MINUTO = 20;
+
     /**
      * Registra las implementaciones de las interfaces del proyecto.
      *
@@ -229,13 +235,14 @@ class AppServiceProvider extends ServiceProvider
 
         // La radicación de PQRSD es una escritura abierta a internet que además envía correo: cupo
         // ajustado por IP. El seguimiento tiene el suyo, separado, para que consultar no gaste el
-        // cupo de radicar. Los valores se leen dentro del cierre para que una prueba los cambie.
+        // cupo de radicar. Los valores se leen dentro del cierre para que una prueba los cambie; uno
+        // vacío o en cero vuelve al de omisión, porque `perMinute(0)` cerraría el endpoint.
         RateLimiter::for('pqrsd-radicacion', function (Request $peticion) {
-            return Limit::perMinute((int) config('pqrsd.radicacion_por_minuto'))
+            return Limit::perMinute(self::limitePositivo(config('pqrsd.radicacion_por_minuto'), self::PQRSD_RADICACIONES_POR_MINUTO))
                 ->by('pqrsd-radicacion|'.$peticion->ip());
         });
         RateLimiter::for('pqrsd-seguimiento', function (Request $peticion) {
-            return Limit::perMinute((int) config('pqrsd.seguimiento_por_minuto'))
+            return Limit::perMinute(self::limitePositivo(config('pqrsd.seguimiento_por_minuto'), self::PQRSD_CONSULTAS_POR_MINUTO))
                 ->by('pqrsd-seguimiento|'.$peticion->ip());
         });
 
@@ -273,5 +280,19 @@ class AppServiceProvider extends ServiceProvider
         RateLimiter::for('api', function (Request $peticion) {
             return Limit::perMinute(60)->by($peticion->user()?->id ?: $peticion->ip());
         });
+    }
+
+    /**
+     * Un límite de peticiones utilizable a partir de un valor de configuración.
+     *
+     * @param  mixed  $valor  Valor leído de la configuración; puede llegar vacío o en cero desde el entorno.
+     * @param  int  $porOmision  Límite que se usa cuando el valor no es un entero positivo.
+     * @return int Peticiones por minuto, siempre mayor que cero.
+     */
+    private static function limitePositivo(mixed $valor, int $porOmision): int
+    {
+        $limite = is_numeric($valor) ? (int) $valor : 0;
+
+        return $limite > 0 ? $limite : $porOmision;
     }
 }

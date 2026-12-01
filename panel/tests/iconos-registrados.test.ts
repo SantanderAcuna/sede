@@ -8,9 +8,8 @@
  * rutas y permisos, no el dibujo.
  *
  * Esta prueba cierra ese hueco: lee los nombres de ícono escritos en el código del panel y exige que cada uno esté en
- * el registro. Es una prueba de texto sobre el código fuente a propósito: el menú está declarado dentro de
- * `AdminLayout.vue` y no se exporta, y sacarlo a otro módulo solo para probarlo sería un refactor ajeno a este
- * cambio.
+ * el registro. Los ítems del sidebar se leen del árbol exportado (`config/navegacion.ts`); el resto, del texto del
+ * código fuente.
  */
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join, relative, resolve } from 'node:path'
@@ -21,11 +20,14 @@ import { FontAwesomeIcon } from '@fortawesome/vue-fontawesome'
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
+import { GRUPOS_NAVEGACION } from '../src/config/navegacion'
 import '../src/plugins/fontawesome'
 
 const RAIZ_SRC = resolve(__dirname, '../src')
 const ARCHIVO_DEL_REGISTRO = join(RAIZ_SRC, 'plugins', 'fontawesome.ts')
-const ARCHIVO_DEL_MENU = join(RAIZ_SRC, 'layouts', 'AdminLayout.vue')
+
+/** Cada ítem del sidebar con su etiqueta y su ícono. */
+const ITEMS_DEL_MENU = GRUPOS_NAVEGACION.flatMap((grupo) => grupo.subgrupos.flatMap((subgrupo) => subgrupo.items))
 
 /**
  * Formas en que el código nombra un ícono:
@@ -73,24 +75,16 @@ function estaRegistrado(nombre: string): boolean {
 }
 
 describe('íconos del panel', () => {
-  it('encuentra los nombres de ícono del menú (la prueba no se queda ciega)', () => {
-    // Una prueba que no lee nada pasa siempre: si el menú cambiara de forma y el lector dejara de verlo, esto avisa.
-    const delMenu = nombresPorArchivo().get(ARCHIVO_DEL_MENU) ?? new Set<string>()
-    expect(delMenu.has('gauge-high')).toBe(true)
-    expect(delMenu.size).toBeGreaterThan(20)
+  it('encuentra los ítems del menú (la prueba no se queda ciega)', () => {
+    // Una prueba que no lee nada pasa siempre: si el árbol cambiara de forma y quedara vacío, esto avisa.
+    expect(ITEMS_DEL_MENU.some((item) => item.icono === 'gauge-high')).toBe(true)
+    expect(new Set(ITEMS_DEL_MENU.map((item) => item.icono)).size).toBeGreaterThan(20)
   })
 
   it('cada ítem del sidebar tiene un ícono registrado', () => {
-    const texto = readFileSync(ARCHIVO_DEL_MENU, 'utf8')
-    const items = [
-      ...texto.matchAll(/label:\s*'([^']+)',\s*ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g),
-      ...texto.matchAll(/\bmodulo\(\s*'([^']+)',\s*'[^']+',\s*'([a-z0-9-]+)'\s*\)/g),
-    ]
-    expect(items.length).toBeGreaterThan(20)
-
-    const sinIcono = items
-      .filter((item) => !estaRegistrado(item[2] ?? ''))
-      .map((item) => `«${item[1]}» pide el ícono «${item[2]}», que no está en plugins/fontawesome.ts`)
+    const sinIcono = ITEMS_DEL_MENU
+      .filter((item) => !estaRegistrado(item.icono))
+      .map((item) => `«${item.label}» pide el ícono «${item.icono}», que no está en plugins/fontawesome.ts`)
 
     expect(sinIcono, `Ítems del sidebar que se dibujan sin ícono:\n  ${sinIcono.join('\n  ')}`).toEqual([])
   })
@@ -108,11 +102,7 @@ describe('íconos del panel', () => {
 
   it('el componente dibuja un svg para cada ícono del sidebar', () => {
     // Estar en el registro no basta si el componente no lo resuelve: se monta `<FaIcon>` de verdad.
-    const texto = readFileSync(ARCHIVO_DEL_MENU, 'utf8')
-    const nombres = [
-      ...texto.matchAll(/ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g),
-      ...texto.matchAll(/\bmodulo\(\s*'[^']+',\s*'[^']+',\s*'([a-z0-9-]+)'\s*\)/g),
-    ].map((m) => m[1] ?? '')
+    const nombres = [...new Set(ITEMS_DEL_MENU.map((item) => item.icono))]
     expect(nombres.length).toBeGreaterThan(20)
 
     const sinDibujo = nombres.filter((nombre) => {

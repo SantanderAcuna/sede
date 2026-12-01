@@ -25,7 +25,8 @@
  */
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 
-import { PERMISO_POR_RUTA, permisoDe } from '@/config/permisos'
+import { MODULOS_EN_CONSTRUCCION, PREFIJO_EN_CONSTRUCCION } from '@/config/navegacion'
+import { PERMISO_POR_RUTA, permisoDe, permisoDeRuta } from '@/config/permisos'
 import { useSesionStore } from '@/stores/sesion'
 
 declare module 'vue-router' {
@@ -374,6 +375,20 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/AuditoriaView.vue'),
         meta: { requiereSesion: true, titulo: 'Auditoría', permiso: PERMISO_POR_RUTA['/auditoria'] },
       },
+      // Subsecciones de la matriz sin módulo todavía: cada una con su ruta y su pantalla «En construcción».
+      ...MODULOS_EN_CONSTRUCCION.map(
+        (modulo): RouteRecordRaw => ({
+          path: modulo.ruta.slice(1),
+          name: `matriz.${modulo.ruta.slice(PREFIJO_EN_CONSTRUCCION.length)}`,
+          component: () => import('@/views/admin/EnConstruccionView.vue'),
+          meta: {
+            requiereSesion: true,
+            permiso: permisoDeRuta(modulo.ruta),
+            titulo: modulo.titulo,
+            subtitulo: modulo.seccion,
+          },
+        }),
+      ),
       ...MODULOS.filter((modulo) => modulo.nombre !== 'auditoria').map(
         (modulo): RouteRecordRaw => ({
           path: modulo.ruta,

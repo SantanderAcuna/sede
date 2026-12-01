@@ -77,7 +77,7 @@ final class TextosDeAuditoria
         'menus' => 'Menús del sitio',
         'servidores' => 'Servidores públicos',
         'escalas' => 'Escalas salariales',
-        'hojas-vida' => 'Hojas de vida',
+        'hojasvida' => 'Hojas de vida',
         'contactos' => 'Contactos',
         'sedes' => 'Sedes',
         'contenido' => 'Imágenes del contenido',

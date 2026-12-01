@@ -49,7 +49,7 @@ final class CatalogoPermisos
             'menus' => ['Menús', ['ver', 'crear', 'editar', 'eliminar']],
             'servidores' => ['Servidores públicos', ['ver', 'crear', 'editar', 'eliminar']],
             'escalas' => ['Escalas salariales', ['ver', 'crear', 'editar', 'eliminar']],
-            'hojas-vida' => ['Hojas de vida de aspirantes', ['ver', 'crear', 'editar', 'eliminar']],
+            'hojasvida' => ['Hojas de vida de aspirantes', ['ver', 'crear', 'editar', 'eliminar']],
             'temas' => ['Temas de trámites', ['ver', 'crear', 'editar', 'eliminar']],
             'dependencias' => ['Dependencias', ['ver', 'crear', 'editar', 'eliminar']],
             'contactos' => ['Contactos de la entidad', ['ver', 'crear', 'editar', 'eliminar']],

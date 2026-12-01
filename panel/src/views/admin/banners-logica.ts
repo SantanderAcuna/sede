@@ -7,11 +7,33 @@
  * (Res. MinTIC 1519/2020, Anexo 2).
  */
 import type { BannerEntrada, BannerPanelItem, EstadoBanner } from '@/types/api'
+import { adaptarAFranja, type Adaptacion, type MedidasEsperadas } from '@/utils/medidas-imagen'
 
 export const TITULO_MAX = 80
 export const DESCRIPCION_MAX = 200
 export const ALT_MAX = 250
 export const ENLACE_MAX = 500
+
+/**
+ * La franja de la portada (1920 × 667, la medida de referencia). El servidor adapta toda imagen a ella
+ * sin recortarla (`AdaptadorDeBanner`); esto solo anticipa el resultado.
+ */
+export const MEDIDAS_BANNER: MedidasEsperadas = {
+  anchoFranja: 1920,
+  altoFranja: 667,
+  ejemplo: '1920 × 667',
+  lugar: 'la franja de la portada',
+}
+
+/**
+ * Cómo quedará una imagen de estas medidas al subirla a la portada.
+ *
+ * @param ancho Ancho de la imagen elegida, en píxeles.
+ * @param alto Alto de la imagen elegida, en píxeles.
+ */
+export function adaptacionDeBanner(ancho: number, alto: number): Adaptacion {
+  return adaptarAFranja(MEDIDAS_BANNER, ancho, alto)
+}
 
 export interface FormularioBanner {
   titulo: string

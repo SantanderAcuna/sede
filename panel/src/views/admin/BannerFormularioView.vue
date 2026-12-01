@@ -20,6 +20,7 @@ import { dejarAviso } from './avisos'
 import {
   ALT_MAX,
   DESCRIPCION_MAX,
+  MEDIDAS_BANNER,
   TITULO_MAX,
   caracteresRestantes,
   entradaDesde,
@@ -372,9 +373,17 @@ const claseFecha =
           ref="selectorImagen"
           :actual="banner?.imagen ? { url: banner.imagen.url ?? '', alt: banner.imagen.alt ?? null } : null"
           :error="errorDe('imagen')"
-          ayuda="PNG, JPG o WEBP, hasta 5 MB. Se recomienda una imagen apaisada (por ejemplo 1600 × 600): el sitio la recorta para ajustarla."
+          :medidas="MEDIDAS_BANNER"
           @seleccionada="imagenElegida = $event"
         />
+        <p
+          v-if="banner?.imagen?.aviso && imagenElegida === null"
+          data-aviso-imagen
+          role="status"
+          class="rounded-lg bg-amber-50 p-3 text-sm text-amber-900 ring-1 ring-amber-200"
+        >
+          {{ banner.imagen.aviso }}
+        </p>
         <div v-if="mostrarAlt">
           <FormField v-model="formulario.imagen_alt" label="Descripción de la imagen (texto alternativo)" required :error="errorDe('imagen_alt')" hint="Describa qué se ve, para quien no puede verla. Ejemplo: «Funcionaria atendiendo a una ciudadana en la ventanilla»." />
           <p class="mt-1 text-xs" :class="caracteresRestantes(formulario.imagen_alt, ALT_MAX) < 0 ? 'font-medium text-red-700' : 'text-slate-600'" data-contador="alt">

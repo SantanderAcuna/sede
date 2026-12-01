@@ -37,6 +37,8 @@ const PATRONES_DE_ICONO: readonly RegExp[] = [
   /\bicon:\s*'([a-z0-9-]+)'/g,
   /\bicon=["']([a-z0-9-]+)["']/g,
   /:icon="'([a-z0-9-]+)'"/g,
+  // `modulo('Etiqueta', '/ruta', 'icono')` es la forma que usa el árbol B/C del sidebar.
+  /\bmodulo\(\s*'[^']+',\s*'[^']+',\s*'([a-z0-9-]+)'\s*\)/g,
 ]
 
 function archivosDeCodigo(carpeta: string): string[] {
@@ -80,7 +82,10 @@ describe('íconos del panel', () => {
 
   it('cada ítem del sidebar tiene un ícono registrado', () => {
     const texto = readFileSync(ARCHIVO_DEL_MENU, 'utf8')
-    const items = [...texto.matchAll(/label:\s*'([^']+)',\s*ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g)]
+    const items = [
+      ...texto.matchAll(/label:\s*'([^']+)',\s*ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g),
+      ...texto.matchAll(/\bmodulo\(\s*'([^']+)',\s*'[^']+',\s*'([a-z0-9-]+)'\s*\)/g),
+    ]
     expect(items.length).toBeGreaterThan(20)
 
     const sinIcono = items
@@ -104,7 +109,10 @@ describe('íconos del panel', () => {
   it('el componente dibuja un svg para cada ícono del sidebar', () => {
     // Estar en el registro no basta si el componente no lo resuelve: se monta `<FaIcon>` de verdad.
     const texto = readFileSync(ARCHIVO_DEL_MENU, 'utf8')
-    const nombres = [...texto.matchAll(/ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g)].map((m) => m[1] ?? '')
+    const nombres = [
+      ...texto.matchAll(/ruta:\s*'[^']+',\s*icono:\s*'([a-z0-9-]+)'/g),
+      ...texto.matchAll(/\bmodulo\(\s*'[^']+',\s*'[^']+',\s*'([a-z0-9-]+)'\s*\)/g),
+    ].map((m) => m[1] ?? '')
     expect(nombres.length).toBeGreaterThan(20)
 
     const sinDibujo = nombres.filter((nombre) => {

@@ -15,16 +15,17 @@ use Illuminate\Database\Seeder;
  * La columna B son las secciones del menú de transparencia (información de la
  * entidad, normativa, contratación, planeación, trámites, Participa, datos
  * abiertos, grupos de interés, reporte, información tributaria) y la columna C
- * sus elementos. Se siembran en la ubicación `lateral`, que alimentará el
- * índice de la página de Transparencia; el menú principal conserva sus siete
- * opciones normadas.
+ * sus elementos. Se siembran como hijos de la opción normada «Transparencia»
+ * del menú principal: el encabezado conserva sus siete opciones y el despliegue
+ * de Transparencia muestra las doce secciones de la matriz.
  */
 final class MenuTransparenciaSeeder extends Seeder
 {
     public function run(): void
     {
-        $lateral = MenuUbicacion::query()->where('codigo', 'lateral')->value('id');
-        if ($lateral === null) {
+        $principal = MenuUbicacion::query()->where('codigo', 'principal')->value('id');
+        $transparencia = Menu::query()->where('slug', 'transparencia')->first();
+        if ($principal === null || $transparencia === null) {
             return;
         }
 
@@ -33,31 +34,16 @@ final class MenuTransparenciaSeeder extends Seeder
             return;
         }
 
-        $raiz = Menu::updateOrCreate(['slug' => 'transparencia-indice'], [
-            'etiqueta' => 'Transparencia',
-            'ruta' => '/transparencia',
-            'descripcion' => 'Índice de la información pública de la entidad (matriz ITA, columnas B y C).',
-            'orden' => 1,
-            'visible' => true,
-            'activo' => true,
-            'ambito' => 'sitio',
-            'ubicacion_id' => $lateral,
-            'en_sitemap' => false,
-            'en_mapa_sitio' => false,
-            'tipo' => 'interno',
-            'roles' => null,
-        ]);
-
         foreach ($datos as $indice => $seccion) {
             $menuSeccion = Menu::updateOrCreate(['slug' => $seccion['slug']], [
                 'etiqueta' => mb_substr((string) $seccion['titulo'], 0, 255),
                 'ruta' => '/transparencia',
                 'orden' => $indice + 1,
-                'menu_id' => $raiz->id,
+                'menu_id' => $transparencia->id,
                 'visible' => true,
                 'activo' => true,
                 'ambito' => 'sitio',
-                'ubicacion_id' => $lateral,
+                'ubicacion_id' => $principal,
                 'en_sitemap' => false,
                 'en_mapa_sitio' => false,
                 'tipo' => 'interno',
@@ -73,7 +59,7 @@ final class MenuTransparenciaSeeder extends Seeder
                     'visible' => true,
                     'activo' => true,
                     'ambito' => 'sitio',
-                    'ubicacion_id' => $lateral,
+                    'ubicacion_id' => $principal,
                     'en_sitemap' => false,
                     'en_mapa_sitio' => false,
                     'tipo' => 'interno',

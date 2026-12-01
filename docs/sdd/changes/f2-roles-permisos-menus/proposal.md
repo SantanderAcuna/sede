@@ -2,7 +2,7 @@
 
 **Cambio:** `f2-roles-permisos-menus`
 **Fecha:** 2026-12-01
-**Estado:** borrador · **pendiente de aprobación de José** antes de ejecutar
+**Estado:** decisiones D-16 a D-20 aprobadas por José el 2026-12-01 · listo para especificar y ejecutar
 **Plan rector:** `claude/plan-correccion-bd-modulos-2026-11-13.md` §6 (Fase 2)
 **Plan de convergencia:** `AUDITORIA/elicitacion-deepseek/16_Plan_Correccion_Sede_Actual.md` §4 (F2)
 **Depende de:** F1 cerrada y archivada (`docs/sdd/archive/2026-12-01-f1-entidad-dependencias/`)
@@ -36,3 +36,11 @@ Además, el JSON `menus.roles` mezcla dos conceptos: el ámbito de publicación 
 - Hacer editable el menú del **panel** en esta fase: se mantiene en código con su mapa de
   permisos (`panel/src/config/permisos.ts`), salvo que José decida lo contrario (D-16).
 - Pie de página, noticias, banners y demás contenido editorial (F7).
+
+
+## Decisiones aprobadas (2026-12-01)
+
+D-16 menú público editable y panel en código; D-17 `public.menus` + `menu_role` en F2 y
+`cms.menu` en F7; D-18 ámbito + acceso con roles Spatie; D-19 ubicaciones del CMS y
+validación de rutas; D-20 fuente real de staging. Detalle en
+`docs/sdd/decisiones/2026-12-01-decisiones-f2.md`.

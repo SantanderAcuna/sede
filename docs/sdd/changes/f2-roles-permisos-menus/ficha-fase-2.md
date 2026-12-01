@@ -1,6 +1,7 @@
 # Ficha de fase 2 — Roles, permisos y menús
 
-**Estado:** **borrador** · pendiente de aprobación de José antes de ejecutar (regla del plan v3.5).
+**Estado:** **decisiones D-16 a D-20 aprobadas por José el 2026-12-01** · pendiente generar
+`specs.md`, `design.md` y `tasks.md` y abrir la rama de ejecución.
 **Rama prevista:** `feat/f2-roles-permisos-menus` (desde `develop` con F1 archivada).
 **Arquitectura:** D-10 = 24 esquemas. Esta fase usa `public.menus` normalizado y deja la
 convergencia a `cms.menu`/`cms.menu_item` para F7 (ver D-17).
@@ -17,8 +18,8 @@ romper la autorización del panel. El objetivo no es «pintar un menú editable�
 navegación publicada, el `sitemap.xml` y el mapa del sitio tengan una única fuente de verdad
 en base de datos, con permisos y auditoría.
 
-**Decisión previa necesaria:** D-16 (alcance del menú editable) y D-17 (esquema destino).
-Ambas se explican en §2 y bloquean el inicio de la ejecución.
+**Decisiones resueltas:** D-16 a D-20 (§2). No hay bloqueos: la ficha queda lista para
+generar las especificaciones y ejecutar.
 
 ---
 
@@ -47,7 +48,7 @@ perder posicionamiento (riesgo R-01).
 
 ## 2. Decisiones que José debe aprobar antes de ejecutar
 
-### D-16 · Alcance del menú editable
+### D-16 · Alcance del menú editable — **resuelta: opción A**
 
 | Opción | Qué implica | Riesgo | Recomendación |
 |---|---|---|---|
@@ -55,14 +56,22 @@ perder posicionamiento (riesgo R-01).
 | B. También el menú del panel | Habría que modelar grupos, iconos y permisos por ítem; riesgo de bloqueo del panel si se edita mal | Alto para una fase de 4 semanas | No ahora; F7 lo puede absorber |
 | C. Solo sitemap/mapa, menú de cabecera sigue en código | No cumple el objetivo de «menú administrable» | Medio | No |
 
-### D-17 · Dónde viven los menús
+**Elegida:** A. El menú público (cabecera, sitemap y mapa) se administra; el menú del panel
+sigue en código con `PERMISO_POR_RUTA`.
+
+### D-17 · Dónde viven los menús — **resuelta: opción A**
 
 | Opción | Qué implica | Riesgo | Recomendación |
 |---|---|---|---|
 | **A. `public.menus` + `public.menu_role` (expand) y convergencia a `cms.menu` en F7** | Encaja con el modelo actual y con el protocolo de migración; F7 migra datos a `cms.menu`/`cms.menu_item` con tabla de conversión | Bajo; la deuda queda declarada | **Recomendada** |
 | B. Crear ahora un subconjunto de `cms.menu`/`cms.menu_item` | Exige `cms.sitio`, `cms.pagina`, `cms.rol_editorial`, `cms.ubicacion_menu`: parte del CMS de F7 sin sus dependencias | Alto; esquema incompleto y migración doble | No |
 
-### D-18 · Semántica de los roles del menú
+**Elegida:** A. Se normaliza `public.menus` + `public.menu_role` en F2; F7 migra a
+`cms.menu`/`cms.menu_item` con la tabla de conversión de este documento. La documentación del
+paquete pide las 308 migraciones antes del CMS (`11_Plan_Implementacion` §1), pero el plan
+v3.5 y D-11 fijan el reparto por fases; se elige el reparto incremental y se declara la deuda.
+
+### D-18 · Semántica de los roles del menú — **resuelta: ámbito y acceso**
 
 Propuesta recomendada: separar **ámbito** y **acceso**.
 
@@ -74,18 +83,37 @@ Propuesta recomendada: separar **ámbito** y **acceso**.
     debe tener al menos uno de esos roles; si no tiene filas, lo ve cualquier usuario del panel.
 - El permiso real de cada pantalla sigue siendo `modulo.accion` (Policies + `can()`), no el menú.
 
-Esto permite migrar el JSON sin inventar roles: `sitio` → ámbito sitio; `panel` → ámbito panel
-sin roles; `admin` → ámbito panel con roles `admin` y `super-admin`.
+**Elegida:** ámbito y acceso. `sitio/panel` son **ámbito**; `admin` es **acceso**. El pivote
+`menu_role` usa los roles de Spatie. La documentación del paquete
+(`14_CMS_Laravel/migracion_cms_legado.md` §2.1) mapea el JSON a `rol_editorial_requerido_id`,
+pero `sitio/panel` no son roles editoriales: esa conversión se hará en F7, creando los roles
+editoriales (`editor`, `revisor`, `aprobador`, `administrador_contenido`) como concepto aparte.
+
+### D-19 · Ubicaciones y validación de rutas — **resuelta: ubicaciones del CMS + validación**
+
+**Elegida:** el modelo de F2 usa un catálogo de **ubicaciones** alineado con
+`cms.ubicacion_menu` (`principal`, `topbar`, `menu_destacado`, `lateral`, `migas`,
+`mapa_sitio`, `pie`). En F2 se implementan `principal` y `mapa_sitio`; las demás quedan en el
+catálogo y se activan en F7. Las rutas publicadas se validan contra el registro del sitio (§7)
+para no publicar enlaces muertos.
+
+### D-20 · Fuente de los datos — **resuelta: base real de staging**
+
+**Elegida:** la fuente es la base real de staging: `public.menus` (8 ítems sembrados) y las
+rutas de `sitio/app/config/sitemap.ts` (40 rutas). El menú de prueba ya migrado al `cms.menu`
+del paquete (1 menú, 5 ítems, 13 micrositios) **no** se usa como origen: es contenido de
+prueba y no refleja la app real. Servirá como referencia para la conversión de F7.
 
 ---
 
 ## 3. Alcance propuesto (opción A de D-16 y D-17)
 
 1. **Esquema**
-   - `public.menus`: añadir `ambito` (`sitio`/`panel`), `activo` (sustituye semánticamente a
-     `visible`; se conserva `visible` durante la transición), `icono` (nullable), `permiso`
-     (nullable, solo panel), `en_sitemap`, `en_mapa_sitio`, `retirado_en`, `motivo_retiro`,
-     `created_by`, `updated_by`.
+   - `public.menus`: añadir `ambito` (`sitio`/`panel`), `ubicacion` (catálogo alineado con
+     `cms.ubicacion_menu`), `activo` (sustituye semánticamente a `visible`; se conserva
+     `visible` durante la transición), `icono` (nullable), `permiso` (nullable, solo panel),
+     `en_sitemap`, `en_mapa_sitio`, `retirado_en`, `motivo_retiro`, `created_by`,
+     `updated_by`.
    - Nueva `public.menu_role` (`menu_id`, `role_id`, único compuesto, FKs explícitas).
    - Migración de datos del JSON `roles` a `menu_role`/`ambito` (expandir; el JSON se conserva
      hasta la contracción en la misma fase o en F7).
@@ -139,6 +167,9 @@ sin roles; `admin` → ámbito panel con roles `admin` y `super-admin`.
 | — | `menus.en_sitemap` / `en_mapa_sitio` | `true` para rutas declaradas publicadas en `sitemap.ts`; `false` para ítems de panel | 40 rutas declaradas |
 | `menus.permiso` | (nuevo) | mapear desde `PERMISO_POR_RUTA` para futuros ítems de panel | opcional en F2 |
 | `MenuSeeder` | sembrador idempotente actualizado | conserva los 8 ítems; si la tabla ya tiene datos, no duplica | `SedeSeederTest` |
+
+**Fuente:** base real de staging (`public.menus`, 8 filas) y las 40 rutas de
+`sitio/app/config/sitemap.ts`. No se usa el `cms.menu` de prueba del paquete (D-20).
 
 **Protocolo G12:** expandir → copiar/convertir con prueba → cambiar la lectura (API y sitio) →
 contraer el JSON. La contracción del JSON puede hacerse al final de F2 si la verificación en
@@ -211,7 +242,7 @@ Esto evita el defecto clásico de un CMS: publicar un enlace que da 404.
 
 ## 10. Criterios de aceptación
 
-- [ ] Ficha aprobada por José; D-16/D-17/D-18 decididas y registradas.
+- [x] Ficha y decisiones D-16 a D-20 aprobadas y registradas (`docs/sdd/decisiones/2026-12-01-decisiones-f2.md`).
 - [ ] Migraciones `up`/`down` verificadas en base limpia y sobre copia de staging.
 - [ ] Los 8 ítems del menú actual migrados sin pérdida; JSON conservado hasta la contracción.
 - [ ] CRUD de menús en el panel con permisos, auditoría y pruebas 401/403/200.
@@ -244,12 +275,15 @@ Esto evita el defecto clásico de un CMS: publicar un enlace que da 404.
 
 ---
 
-## 13. Decisiones pendientes de José (bloquean el inicio)
+## 13. Decisiones resueltas y siguiente paso
 
-1. **D-16:** ¿solo menú público + sitemap/mapa (A, recomendada) o también el menú del panel (B)?
-2. **D-17:** ¿`public.menus` + `menu_role` y convergencia a `cms.menu` en F7 (A, recomendada)?
-3. **D-18:** ¿se acepta la semántica ámbito + roles Spatie descrita en §2?
-4. ¿Se publica el registro de rutas del sitio como contrato para validar enlaces (§7) o se
-   difiere esa validación a F7?
+| Decisión | Resolución (2026-12-01) |
+|---|---|
+| D-16 · Alcance | Menú público + sitemap/mapa; panel en código |
+| D-17 · Esquema | `public.menus` + `menu_role` en F2; `cms.menu` en F7 |
+| D-18 · Roles | Ámbito (`sitio`/`panel`) + acceso con roles Spatie; editoriales en F7 |
+| D-19 · Ubicaciones y rutas | Catálogo alineado con `cms.ubicacion_menu`; F2 implementa `principal` y `mapa_sitio`; validación de rutas |
+| D-20 · Fuente | Base real de staging + `sitemap.ts`; no el CMS de prueba |
 
-**Con estas respuestas se redactan `specs.md`, `design.md` y `tasks.md` y se abre la ejecución.**
+**Siguiente paso:** generar `specs.md`, `design.md` y `tasks.md` de F2, abrir
+`feat/f2-roles-permisos-menus` y ejecutar con TDD, contrato primero y verificación en staging.

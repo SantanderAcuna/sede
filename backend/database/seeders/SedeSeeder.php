@@ -55,6 +55,7 @@ final class SedeSeeder extends Seeder
         $this->call(PermissionSeeder::class);
         // Los roles Spatie existen antes de sembrar el menú: `menu_role` los referencia.
         $this->call(MenuSeeder::class);
+        $this->call(MenuTransparenciaSeeder::class);
         $this->call(SuperAdminSeeder::class);
     }
 }

@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import { ApiNoDisponible, ApiRechazada } from '../app/utils/cliente-api'
 import {
   clasificarFalloDeEnvio,
+  errorDeConfirmacionDeCorreo,
   etiquetaDeEstado,
   etiquetaDeTipo,
   codigoDeDocumento,
@@ -246,5 +247,19 @@ describe('etiquetas legibles', () => {
 
   it('un código nuevo que el sitio aún no conoce se muestra tal cual, no se oculta', () => {
     expect(etiquetaDeEstado('archivada')).toBe('archivada')
+  })
+})
+
+describe('confirmación del correo', () => {
+  it('falta la confirmación', () => {
+    expect(errorDeConfirmacionDeCorreo('ana@ejemplo.co', '  ')).toBe('Escriba otra vez el correo electrónico.')
+  })
+
+  it('los dos correos no coinciden', () => {
+    expect(errorDeConfirmacionDeCorreo('ana@ejemplo.co', 'ana@ejemplo.com')).toBe('Los dos correos electrónicos no coinciden.')
+  })
+
+  it('coinciden, ignorando los espacios de los extremos', () => {
+    expect(errorDeConfirmacionDeCorreo(' ana@ejemplo.co', 'ana@ejemplo.co ')).toBe('')
   })
 })

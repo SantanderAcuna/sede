@@ -97,3 +97,21 @@ describe('filas 252 y 257 · el formulario radica de verdad', () => {
     expect(plantilla).not.toMatch(/no radica|no se radica ninguna|todavía no radica/i)
   })
 })
+
+describe('confirmación del correo, sin depender del canal', () => {
+  it('la diferencia entre correos se avisa aunque no se haya escogido canal', () => {
+    // Antes el aviso estaba en el `else` del canal: con el canal vacío no aparecía nunca.
+    const validar = pagina.match(/function validar\(\)[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(validar).toMatch(/errorDeConfirmacionDeCorreo\(/)
+    expect(validar).not.toMatch(/\} else if \(datos\.confirmacionCorreo/)
+  })
+})
+
+describe('página PQRSD · tarjeta de solicitud de información (fila 261)', () => {
+  const tipos = readFileSync(resolve(__dirname, '../app/pages/pqrsd.vue'), 'utf8')
+
+  it('ofrece la tarjeta y enlaza al formulario con el tipo puesto', () => {
+    expect(tipos).toMatch(/slug: 'solicitud_informacion'/)
+    expect(tipos).toMatch(/\| 'solicitud_informacion'/)
+  })
+})

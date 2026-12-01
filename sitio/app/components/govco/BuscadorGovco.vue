@@ -645,7 +645,7 @@ function alSoltarLista(): void {
   padding: 0;
   border: none;
   background-color: transparent;
-  color: var(--buscador-acento);
+  color: var(--buscador-icono);
   cursor: pointer;
   transition: background-color 0.2s ease, color 0.2s ease;
 }

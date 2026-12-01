@@ -69,6 +69,11 @@ describe('A-04 · foco visible del buscador (guía de accesibilidad L1176-1178)'
     expect(cuerpoDeRegla(buscador, '.btn-clean-basic-govco:focus-visible')).toMatch(/var\(--buscador-foco\)/)
   })
 
+  it('la lupa usa el cobalto: el celeste daba 2,58:1 y un icono necesita 3:1 (guía, Perc. 4.7)', () => {
+    expect(cuerpoDeRegla(buscador, '.btn-search-basic-govco')).toMatch(/color:\s*var\(--buscador-icono\)/)
+    expect(tokens).toMatch(/--buscador-icono:\s*var\(--color-enlace\)/)
+  })
+
   it('el token de foco es el cobalto del Kit', () => {
     expect(tokens).toMatch(/--buscador-foco:\s*var\(--color-enlace\)/)
   })

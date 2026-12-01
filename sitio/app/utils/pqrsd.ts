@@ -293,3 +293,23 @@ export function etiquetaDeEstado(codigo: string): string {
 export function etiquetaDeTipo(codigo: string): string {
   return ETIQUETAS_DE_TIPO[codigo] ?? codigo
 }
+
+/**
+ * Error de la confirmación del correo, o cadena vacía si es correcta.
+ *
+ * Es independiente del canal de respuesta: un correo mal escrito se descubre al
+ * comparar los dos campos, escoja o no el ciudadano la notificación por correo.
+ *
+ * @param correo Primer campo de correo, como lo escribió el ciudadano.
+ * @param confirmacion Segundo campo, que debe repetir el primero.
+ * @returns El mensaje que se muestra junto al campo de confirmación, o `''`.
+ */
+export function errorDeConfirmacionDeCorreo(correo: string, confirmacion: string): string {
+  if (confirmacion.trim() === '') {
+    return 'Escriba otra vez el correo electrónico.'
+  } else if (confirmacion.trim() !== correo.trim()) {
+    return 'Los dos correos electrónicos no coinciden.'
+  } else {
+    return ''
+  }
+}

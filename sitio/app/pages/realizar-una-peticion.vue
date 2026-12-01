@@ -29,7 +29,7 @@
  * solicitud y de la materia, y se explicará en su sitio cuando pueda citarse la
  * norma, no aquí como una cifra suelta.
  *
- * **Sobre el catálogo de tipos.** Los seis tipos están también en `pqrsd.vue`,
+ * **Sobre el catálogo de tipos.** Los siete tipos están también en `pqrsd.vue`,
  * que es la página que los define y desde la que se llega a este formulario. Son
  * dos archivos y esta tarea no puede tocar ningún otro, así que la lista corta de
  * etiquetas está repetida; el módulo compartido es lo que falta.
@@ -38,6 +38,7 @@ import type { LocationQueryValue } from 'vue-router'
 
 import {
   clasificarFalloDeEnvio,
+  errorDeConfirmacionDeCorreo,
   formularioDeRadicacion,
   leerRadicacion,
   type FalloDeEnvio,
@@ -443,16 +444,15 @@ function validar(): Partial<Record<Campo, string>> {
     fallos.correo = 'Escriba un correo con un formato válido, por ejemplo nombre@dominio.gov.co.'
   }
 
-  if (datos.confirmacionCorreo.trim() === '') {
-    fallos.confirmacionCorreo = 'Escriba otra vez el correo electrónico.'
+  const errorDeConfirmacion = errorDeConfirmacionDeCorreo(datos.correo, datos.confirmacionCorreo)
+  if (errorDeConfirmacion !== '') {
+    fallos.confirmacionCorreo = errorDeConfirmacion
   }
 
   // Sin canal no hay por dónde notificar la respuesta, y notificar es la mitad
   // del derecho de petición: se pide, pero sólo en la modalidad con identidad.
   if (esPersonal.value && datos.canalRespuesta === '') {
     fallos.canalRespuesta = 'Escoja cómo quiere que le notifiquemos la respuesta.'
-  } else if (datos.confirmacionCorreo.trim() !== datos.correo.trim()) {
-    fallos.confirmacionCorreo = 'Los dos correos electrónicos no coinciden.'
   }
 
   if (requiereDireccion.value) {
@@ -688,7 +688,8 @@ async function enviar(): Promise<void> {
 
         <p class="lead">
           Formulario para presentar una petición, una queja, un reclamo, una sugerencia,
-          una denuncia o una felicitación a la Alcaldía Distrital de Santa Marta.
+          una denuncia, una felicitación o una solicitud de información a la Alcaldía
+          Distrital de Santa Marta.
         </p>
       </div>
     </div>

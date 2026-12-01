@@ -234,8 +234,12 @@
   --buscador-marcador: #4a4a4a;
   /** Texto secundario de una sugerencia (su categoría). */
   --buscador-texto-secundario: var(--color-texto);
-  /** Línea decorativa y lupa, en el color de la Entidad. */
+  /** Línea decorativa bajo el campo, en el color de la Entidad. */
   --buscador-acento: var(--color-superficie-entidad);
+  /** La lupa es un icono que se necesita para entender el control: 3:1 como mínimo
+      (guía de accesibilidad, Perc. 4.7, L712-717). El celeste daba 2,58:1; el
+      cobalto da 8,46:1 sobre blanco y 3,28:1 sobre el celeste. */
+  --buscador-icono: var(--color-enlace);
   /** Fondo del listado de sugerencias. */
   --buscador-fondo-sugerencias: var(--alcaldia-blanco);
   /** Fondo de la sugerencia activa o señalada con el cursor. */

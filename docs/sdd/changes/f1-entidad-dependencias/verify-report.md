@@ -194,3 +194,22 @@ Correcciones de causa raíz encontradas al probarlo:
 
 Pruebas: `PanelEntidadesTest` (7) y el caso de horarios de sede en
 `CatalogosPanelTest`; panel 726, sitio 1.083, CI del PR #795 en verde.
+
+
+## 12. Verificación en staging del CRUD y las páginas públicas (2026-12-01)
+
+Despliegue `46544911625` («Desplegar en pruebas» en verde). Comprobación en línea con sesión
+real del panel:
+
+| Comprobación | Resultado |
+|---|---|
+| Pantalla `/admin/configuracion/entidad/entes` | Renderiza; raíz visible; alta de ente adscrito con padre por selector (201) |
+| `/admin/configuracion/catalogos/dependencias` | Dos selectores (entidad y dependencia padre); alta de hija bajo una dependencia existente (201) |
+| `/admin/configuracion/catalogos/contactos` | Tres selectores (tipo, sede, dependencia); alta y retiro correctos (201/200) |
+| `/admin/configuracion/catalogos/sedes` | Tres selectores (entidad, departamento, municipio) y editor de horarios; alta con una franja (201), retiro (200) |
+| `/api/v1/panel/catalogos/referencias` | 200 con `entidades`, `dependencias`, `tipos_contacto`, `sedes`, `departamentos`, `municipios` |
+| `/dependencias` | 200; publica la estructura con funciones y responsables |
+| `/sedes` | 200; publica direcciones, territorio, horarios y contactos |
+| `/atencion` | 200; enlaza al directorio de dependencias y a la lista de sedes |
+
+Los registros de prueba se retiraron al terminar; no queda contenido de verificación publicado.

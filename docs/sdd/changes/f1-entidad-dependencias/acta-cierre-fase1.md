@@ -49,8 +49,9 @@ las páginas del sitio:
 - Sedes con departamento/municipio por selector y horarios editables.
 - Páginas públicas `/dependencias` y `/sedes`, enlazadas desde `/atencion`.
 
-Evidencia: sección 11 de `verify-report.md`; CI del PR #795 y despliegue de
-staging verificados en línea.
+Evidencia: secciones 11 y 12 de `verify-report.md`; CI del PR #795 y despliegue
+`46544911625` verificados en línea (CRUD y páginas públicas, con retiro de los
+registros de prueba).
 
 ## 4. Retroceso
 

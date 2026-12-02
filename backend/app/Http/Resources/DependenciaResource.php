@@ -40,6 +40,11 @@ final class DependenciaResource extends JsonResource
             // Teléfonos propios; vacío si no tiene, y entonces atiende el conmutador de la entidad.
             'telefonos' => $this->relationLoaded('contactos') ? $this->telefonosPublicos() : [],
             'tipo_etiqueta' => $this->tipo?->etiqueta(),
+            // Rutas públicas estables de la mediateca; null si no hay imagen (el sitio pone el respaldo).
+            'imagen_url' => $this->imagen_uuid === null ? null : '/api/v1/dependencias/'.$this->uuid.'/imagen',
+            'responsable_foto_url' => $this->responsable_foto_uuid === null
+                ? null
+                : '/api/v1/dependencias/'.$this->uuid.'/responsable/foto',
         ];
     }
 }

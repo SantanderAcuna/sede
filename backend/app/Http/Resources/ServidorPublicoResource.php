@@ -54,6 +54,7 @@ final class ServidorPublicoResource extends JsonResource
             'correo_institucional' => $this->correo_institucional,
             'telefono_institucional' => $this->telefono_institucional,
             'desde' => $this->desde,
+            'foto_url' => $this->foto_uuid === null ? null : '/api/v1/servidores/'.$this->uuid.'/foto',
             'lugar_nacimiento' => [
                 'ciudad' => data_get($this->resource, 'ciudad_nacimiento'),
                 'departamento' => data_get($this->resource, 'departamento_nacimiento'),

@@ -30,6 +30,8 @@ final class ServidorPanelResource extends JsonResource
             'departamento_nacimiento_id' => $this->departamento_nacimiento_id,
             'ciudad_nacimiento' => $this->ciudad_nacimiento,
             'es_pep' => (bool) $this->es_pep,
+            // Ruta del panel: la foto se ve aunque el servidor aún no esté publicado.
+            'foto_url' => $this->foto_uuid === null ? null : '/api/v1/panel/servidores/'.$this->uuid.'/foto',
             'fecha_publicacion' => $this->fecha_publicacion,
             'retirado_en' => $this->retirado_en?->toIso8601String(),
             'vinculacion' => $vinculacion === null ? null : [

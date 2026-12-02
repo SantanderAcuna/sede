@@ -47,6 +47,7 @@ use Illuminate\Support\Collection;
     'uuid', 'entidad_id', 'dependencia_padre_id', 'codigo', 'nombre', 'nivel_jerarquia',
     'extension', 'correo', 'funciones', 'responsable_nombre', 'responsable_cargo', 'responsable_id', 'orden',
     'tipo', 'mision', 'vision', 'secciones', 'responsable_perfil', 'fuente_url',
+    'imagen_uuid', 'organigrama_uuid', 'responsable_foto_uuid',
     'fecha_publicacion', 'retirado_en', 'motivo_retiro',
 ])]
 final class Dependencia extends Model
@@ -180,6 +181,30 @@ final class Dependencia extends Model
     }
 
     /** @return BelongsTo<Entidad, $this> */
+    /**
+     * Imagen o logo propio de la dependencia, guardado en la mediateca.
+     */
+    public function imagen(): BelongsTo
+    {
+        return $this->belongsTo(FileMedia::class, 'imagen_uuid', 'uuid');
+    }
+
+    /**
+     * Imagen del organigrama de procedimientos de la dependencia, guardada en la mediateca.
+     */
+    public function organigrama(): BelongsTo
+    {
+        return $this->belongsTo(FileMedia::class, 'organigrama_uuid', 'uuid');
+    }
+
+    /**
+     * Foto de quien dirige la dependencia, guardada en la mediateca.
+     */
+    public function responsableFoto(): BelongsTo
+    {
+        return $this->belongsTo(FileMedia::class, 'responsable_foto_uuid', 'uuid');
+    }
+
     public function entidad(): BelongsTo
     {
         return $this->belongsTo(Entidad::class, 'entidad_id');

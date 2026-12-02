@@ -42,6 +42,11 @@ final class DependenciaFichaResource extends JsonResource
             'secciones' => $this->seccionesPublicadas(),
             'responsable_perfil' => $this->perfilDelResponsable(),
             'fuente_url' => $this->fuente_url,
+            // Organigrama de procedimientos (imagen): el texto alternativo lo da el nombre de la dependencia.
+            'organigrama' => $this->organigrama_uuid === null ? null : [
+                'url' => '/api/v1/dependencias/'.$this->uuid.'/organigrama',
+                'alt' => 'Organigrama de procedimientos de '.$this->nombre,
+            ],
             'entidad' => [
                 'uuid' => $this->entidad?->uuid,
                 'nombre' => $this->entidad?->nombre,

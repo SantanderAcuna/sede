@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Http\Controllers\Controller;
 use App\Http\Resources\ServidorPublicoResource;
+use App\Models\FileMedia;
 use App\Support\Api\ApiResponse;
+use App\Support\Api\RespuestaDeImagen;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Directorio público 1.5: solo la vista de lista blanca.
@@ -81,5 +84,19 @@ final class ServidorPublicoController extends Controller
             ->first();
 
         return ApiResponse::objeto(new ServidorPublicoResource($fila));
+    }
+
+    /**
+     * Foto de un servidor publicado, con una dirección estable; 404 si no está publicado o no tiene.
+     *
+     * @param  string  $uuid  Servidor de la vista pública; uno retirado o sin publicar no aparece en ella.
+     */
+    public function foto(string $uuid): Response
+    {
+        $fotoUuid = DB::table('per.v_servidor_publico')->where('uuid', $uuid)->value('foto_uuid');
+        $imagen = $fotoUuid === null ? null : FileMedia::query()->where('uuid', $fotoUuid)->first();
+        abort_if($imagen === null, 404);
+
+        return RespuestaDeImagen::desde($imagen, 'public, max-age=300');
     }
 }

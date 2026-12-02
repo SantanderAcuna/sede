@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Crypt;
 #[Fillable([
     'uuid', 'tipo_documento_id', 'nombres_apellidos', 'pais_nacimiento_id', 'departamento_nacimiento_id',
     'ciudad_nacimiento', 'es_pep', 'url_hoja_de_vida', 'fecha_publicacion',
-    'retirado_en', 'motivo_retiro', 'created_by', 'updated_by',
+    'retirado_en', 'motivo_retiro', 'created_by', 'updated_by', 'foto_uuid',
 ])]
 #[Hidden(['numero_documento_cifrado', 'documento_hash'])]
 final class Persona extends Model
@@ -80,6 +80,14 @@ final class Persona extends Model
     }
 
     /** @return BelongsTo<TipoDocumentoIdentidad, $this> */
+    /**
+     * Foto del servidor, guardada en la mediateca; sin ella el sitio muestra el icono de usuario.
+     */
+    public function foto(): BelongsTo
+    {
+        return $this->belongsTo(FileMedia::class, 'foto_uuid', 'uuid');
+    }
+
     public function tipoDocumento(): BelongsTo
     {
         return $this->belongsTo(TipoDocumentoIdentidad::class, 'tipo_documento_id');

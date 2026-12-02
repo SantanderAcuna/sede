@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
 use App\Http\Controllers\Api\V1\EntidadController;
+use App\Http\Controllers\Api\V1\FuncionarioPublicoController;
 use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
 use App\Http\Controllers\Api\V1\IdentidadController;
 use App\Http\Controllers\Api\V1\ImagenContenidoController;
@@ -21,6 +22,7 @@ use App\Http\Controllers\Api\V1\PanelDependenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
 use App\Http\Controllers\Api\V1\PanelEscalaSalarialController;
 use App\Http\Controllers\Api\V1\PanelHojaVidaController;
+use App\Http\Controllers\Api\V1\PanelImagenFichaController;
 use App\Http\Controllers\Api\V1\PanelMenuController;
 use App\Http\Controllers\Api\V1\PanelNoticiaController;
 use App\Http\Controllers\Api\V1\PanelPoliticaController;
@@ -83,6 +85,25 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->whereUuid('uuid')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
+        Route::get('/dependencias/{uuid}/imagen', [DependenciaPublicaController::class, 'imagen'])
+            ->name('dependencias.imagen')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
+        Route::get('/dependencias/{uuid}/organigrama', [DependenciaPublicaController::class, 'organigrama'])
+            ->name('dependencias.organigrama')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
+        Route::get('/dependencias/{uuid}/responsable/foto', [DependenciaPublicaController::class, 'responsableFoto'])
+            ->name('dependencias.responsable.foto')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
+        Route::get('/funcionarios', [FuncionarioPublicoController::class, 'index'])
+            ->name('funcionarios.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
         Route::get('/sedes', [SedePublicaController::class, 'index'])
             ->name('sedes.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
@@ -101,6 +122,11 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('servidores.show')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
+        Route::get('/servidores/{uuid}/foto', [ServidorPublicoController::class, 'foto'])
+            ->name('servidores.foto')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
         Route::get('/hojas-vida', [HojaVidaPublicaController::class, 'index'])
             ->name('hojas-vida.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
@@ -283,6 +309,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('servidores.contrato.guardar')->middleware('can:servidores.editar');
             Route::delete('/servidores/{persona:uuid}/contrato', [PanelServidorController::class, 'retirarContrato'])
                 ->name('servidores.contrato.retirar')->middleware('can:servidores.eliminar');
+            Route::get('/servidores/{persona:uuid}/foto', [PanelImagenFichaController::class, 'verFotoDeServidor'])
+                ->name('servidores.foto.ver')->middleware('can:servidores.ver');
+            Route::post('/servidores/{persona:uuid}/foto', [PanelImagenFichaController::class, 'guardarDeServidor'])
+                ->name('servidores.foto.guardar')->middleware('can:servidores.editar');
+            Route::delete('/servidores/{persona:uuid}/foto', [PanelImagenFichaController::class, 'quitarDeServidor'])
+                ->name('servidores.foto.quitar')->middleware('can:servidores.editar');
             Route::patch('/servidores/{persona:uuid}', [PanelServidorController::class, 'update'])
                 ->name('servidores.update')->middleware('can:servidores.editar');
             Route::delete('/servidores/{persona:uuid}', [PanelServidorController::class, 'destroy'])
@@ -333,6 +365,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('catalogos.dependencias.update')->middleware('can:dependencias.editar');
             Route::delete('/catalogos/dependencias/{dependencia}', [PanelDependenciaController::class, 'destroy'])
                 ->name('catalogos.dependencias.destroy')->middleware('can:dependencias.eliminar');
+            Route::post('/catalogos/dependencias/{dependencia}/media/{campo}', [PanelImagenFichaController::class, 'guardarDeDependencia'])
+                ->name('catalogos.dependencias.media.guardar')->middleware('can:dependencias.editar')
+                ->where('campo', 'imagen|organigrama|responsable-foto');
+            Route::delete('/catalogos/dependencias/{dependencia}/media/{campo}', [PanelImagenFichaController::class, 'quitarDeDependencia'])
+                ->name('catalogos.dependencias.media.quitar')->middleware('can:dependencias.editar')
+                ->where('campo', 'imagen|organigrama|responsable-foto');
 
             Route::get('/catalogos/contactos', [PanelContactoController::class, 'index'])
                 ->name('catalogos.contactos.index')->middleware('can:contactos.ver');

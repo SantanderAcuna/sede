@@ -6,6 +6,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
 import SelectField from '@/components/base/SelectField.vue'
 import ListaEditable from '@/components/base/ListaEditable.vue'
+import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import {
   CAMPOS_EXPERIENCIA, camposFormacion, experienciasDeFilas, filasDeExperiencias, filasDeFormaciones, formacionesDeFilas,
 } from './servidores-logica'
@@ -18,7 +19,28 @@ import { dejarAviso } from '../avisos'
 const ruta = useRoute(); const enrutador = useRouter()
 const uuid = ref<string | null>(typeof ruta.params.uuid === 'string' ? ruta.params.uuid : null)
 const esNuevo = computed(() => uuid.value === null)
-const { puedeCrear, puedeEditar } = usePermisosDeModulo('servidores')
+const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo('servidores')
+
+// Retiro lógico del contrato: el registro se conserva, deja de publicarse y queda el motivo.
+const contratoActivo = ref(false)
+const dialogoContrato = ref(false)
+const motivoContrato = ref('')
+const retirandoContrato = ref(false)
+const errorContrato = ref<string | null>(null)
+const avisoContrato = ref<string | null>(null)
+
+async function retirarContrato(): Promise<void> {
+  if (uuid.value === null) return
+  if (motivoContrato.value.trim().length < 3) { errorContrato.value = 'Escriba el motivo del retiro (mínimo 3 caracteres).'; return }
+  retirandoContrato.value = true; errorContrato.value = null
+  try {
+    await apiServidores.retirarContrato(uuid.value, motivoContrato.value.trim())
+    contratoActivo.value = false
+    Object.assign(form, { contrato_objeto: '', contrato_valor: '', contrato_inicio: '', contrato_fin: '', contrato_publicar: 'true' })
+    motivoContrato.value = ''; dialogoContrato.value = false
+    avisoContrato.value = 'Contrato retirado: dejó de publicarse en la ficha.'
+  } catch (e) { errorContrato.value = e instanceof Error ? e.message : 'No se pudo retirar el contrato.' } finally { retirandoContrato.value = false }
+}
 const soloLectura = computed(() => !esNuevo.value && !puedeEditar.value)
 const referencias = ref<Referencias | null>(null)
 const cargando = ref(true); const guardando = ref(false)
@@ -73,6 +95,7 @@ async function cargar(): Promise<void> {
     filasExperiencia.value = filasDeExperiencias(servidor.experiencias)
     if (uuid.value !== null) {
       const contrato = await apiServidores.obtenerContrato(uuid.value)
+      contratoActivo.value = contrato !== null && contrato.retirado_en === null
       if (contrato !== null) {
         form.contrato_objeto = contrato.objeto
         form.contrato_valor = contrato.valor_total ?? ''
@@ -192,10 +215,19 @@ async function guardar(): Promise<void> {
           <label class="flex items-center gap-2 text-sm"><input v-model="form.contrato_publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar contrato en la ficha</label>
         </section>
       </fieldset>
+      <p v-if="avisoContrato" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ avisoContrato }}</p>
+      <div v-if="contratoActivo && puedeEliminar" class="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <p class="text-sm text-slate-600">El contrato está publicado en la ficha. Retirarlo no lo borra: deja de mostrarse y queda el motivo.</p>
+        <BaseButton type="button" variant="outline" @click="errorContrato = null; dialogoContrato = true">Retirar contrato</BaseButton>
+      </div>
       <div v-if="!soloLectura" class="flex justify-end gap-3">
         <RouterLink :to="{ name: 'panel.servidores' }" class="inline-flex h-10 items-center rounded-lg px-4 text-sm font-medium text-slate-700 ring-1 ring-slate-300">Cancelar</RouterLink>
         <BaseButton type="submit" :loading="guardando" :disabled="guardando || (esNuevo && !puedeCrear)">Guardar</BaseButton>
       </div>
     </form>
+    <ConfirmModal v-model="dialogoContrato" title="¿Retirar el contrato?" confirmar="Sí, retirar" :cargando="retirandoContrato" :error="errorContrato" @confirmar="retirarContrato">
+      <p>Dejará de publicarse en la ficha del servidor. El registro se conserva.</p>
+      <FormField v-model="motivoContrato" type="textarea" :rows="2" label="Motivo del retiro" required />
+    </ConfirmModal>
   </div>
 </template>

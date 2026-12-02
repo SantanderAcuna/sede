@@ -136,3 +136,50 @@ describe('tituloDeFicha', () => {
     }
   })
 })
+
+describe('miga de las páginas de transparencia de F3 (1.5 y 1.14)', () => {
+  // Autorizado por José en el chat el 2026-12-02: rótulos de la matriz ITA 2026 (filas 1.5 y 1.14).
+  // Antes la miga repetía «Transparencia y acceso a la información pública» en cada nivel.
+  const transparencia = [{ ruta: '/transparencia', etiqueta: 'Transparencia y acceso a la información pública' }]
+  const registradas: Record<string, string> = {
+    '/transparencia/informacion-entidad': 'Información de la entidad',
+    '/transparencia/informacion-entidad/directorio-servidores': 'Directorio de servidores públicos, empleados o contratistas',
+    '/transparencia/informacion-entidad/hojas-de-vida': 'Publicación de hojas de vida',
+  }
+  const opciones = { destinos: transparencia, fueraDelMenu: (r: string) => registradas[r] }
+
+  it('el índice del directorio ya no repite el nombre de la sección', () => {
+    expect(construirMiga('/transparencia/informacion-entidad/directorio-servidores', opciones).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la entidad',
+      'Directorio de servidores públicos, empleados o contratistas',
+    ])
+  })
+
+  it('la ficha termina en el nombre del servidor', () => {
+    const ruta = '/transparencia/informacion-entidad/directorio-servidores/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    expect(construirMiga(ruta, { ...opciones, titulo: { ruta, texto: 'Ana Pérez' } }).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la entidad',
+      'Directorio de servidores públicos, empleados o contratistas',
+      'Ana Pérez',
+    ])
+  })
+
+  it('1.14 termina en su rótulo de la matriz', () => {
+    expect(construirMiga('/transparencia/informacion-entidad/hojas-de-vida', opciones).map((n) => n.etiqueta).at(-1)).toBe('Publicación de hojas de vida')
+  })
+
+  it('la ficha del servidor se reconoce y su título es el nombre', () => {
+    const ficha = fichaDeRuta('/transparencia/informacion-entidad/directorio-servidores/abc-123')
+    expect(ficha).toMatchObject({ seccion: 'servidores', clave: 'servidor-abc-123', endpoint: '/servidores/abc-123' })
+    expect(tituloDeFicha('servidores', { data: { nombres_apellidos: ' Ana Pérez ' } })).toBe('Ana Pérez')
+    expect(tituloDeFicha('servidores', { data: {} })).toBeNull()
+  })
+
+  it('el índice del directorio no es una ficha', () => {
+    expect(fichaDeRuta('/transparencia/informacion-entidad/directorio-servidores')).toBeNull()
+  })
+})

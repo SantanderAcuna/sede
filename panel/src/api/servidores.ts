@@ -102,6 +102,10 @@ export async function guardarContrato(uuid: string, datos: ContratoInput): Promi
   return desenvolver((await http.patch<ApiEnvelope<ContratoPanelItem>>(`/panel/servidores/${uuid}/contrato`, datos)).data)
 }
 
+export async function retirarContrato(uuid: string, motivo: string): Promise<void> {
+  await http.delete(`/panel/servidores/${uuid}/contrato`, { data: { motivo_retiro: motivo } })
+}
+
 export async function crear(datos: ServidorInput): Promise<ServidorPanelItem> {
   return desenvolver((await http.post<ApiEnvelope<ServidorPanelItem>>('/panel/servidores', datos)).data)
 }

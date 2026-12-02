@@ -813,7 +813,9 @@ paths:
       tags: [Panel · Servidores]
       operationId: panelRetirarContratoServidor
       summary: Retirar el contrato del servidor
-      description: Requiere `servidores.eliminar`.
+      description: >-
+        Requiere `servidores.eliminar`. Retiro **lógico**: el contrato se conserva, deja de
+        publicarse y queda el motivo, que es obligatorio.
       x-status: implemented
       security:
         - cookieSesion: []
@@ -822,6 +824,15 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo_retiro]
+              properties:
+                motivo_retiro: { type: string, minLength: 3, maxLength: 500 }
       responses:
         '200':
           description: Contrato retirado
@@ -832,6 +843,8 @@ paths:
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/servidores/{persona}:
     get:

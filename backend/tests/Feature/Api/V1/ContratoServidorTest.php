@@ -74,8 +74,18 @@ final class ContratoServidorTest extends TestCase
         $this->assertStringNotContainsString('12345678', (string) json_encode($publica->json()));
         $this->assertStringNotContainsString('numero_documento', (string) json_encode($publica->json()));
 
-        $this->actingAs($usuario)->deleteJson("/api/v1/panel/servidores/{$uuid}/contrato")->assertOk();
-        $this->assertNotNull(VinculacionContrato::query()->firstOrFail()->retirado_en);
+        // El retiro es lógico y exige motivo.
+        $this->actingAs($usuario)->deleteJson("/api/v1/panel/servidores/{$uuid}/contrato")
+            ->assertUnprocessable()->assertJsonValidationErrors(['motivo_retiro']);
+        $this->assertNull(VinculacionContrato::query()->firstOrFail()->retirado_en);
+
+        $this->actingAs($usuario)->deleteJson("/api/v1/panel/servidores/{$uuid}/contrato", ['motivo_retiro' => 'Cargado por error'])->assertOk();
+        $contrato = VinculacionContrato::query()->firstOrFail();
+        $this->assertNotNull($contrato->retirado_en);
+        $this->assertSame('Cargado por error', $contrato->motivo_retiro);
+        // El registro se conserva, pero deja de publicarse.
+        $this->assertSame(1, VinculacionContrato::query()->count());
+        $this->assertNull($this->getJson("/api/v1/servidores/{$uuid}")->assertOk()->json('data.contrato'));
     }
 
     /**

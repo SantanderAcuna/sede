@@ -9,6 +9,7 @@ use App\Http\Requests\GuardarContratoRequest;
 use App\Http\Requests\GuardarServidorRequest;
 use App\Http\Requests\ListarCatalogoPublicoRequest;
 use App\Http\Requests\RetirarCatalogoRequest;
+use App\Http\Requests\RetirarContratoRequest;
 use App\Http\Resources\ContratoPanelResource;
 use App\Http\Resources\ServidorPanelResource;
 use App\Models\Persona;
@@ -69,10 +70,10 @@ final class PanelServidorController extends Controller
         return ApiResponse::ok(new ContratoPanelResource($contrato), 'Contrato guardado.');
     }
 
-    public function retirarContrato(Persona $persona): JsonResponse
+    public function retirarContrato(RetirarContratoRequest $peticion, Persona $persona): JsonResponse
     {
         Gate::authorize('delete', $persona);
-        $contrato = $this->servidores->retirarContrato($persona, null);
+        $contrato = $this->servidores->retirarContrato($persona, $peticion->validated('motivo_retiro'));
 
         return ApiResponse::ok($contrato === null ? null : new ContratoPanelResource($contrato), 'Contrato retirado.');
     }

@@ -58,6 +58,8 @@ final class SedeSeeder extends Seeder
         }
 
         $this->call(EntidadSeeder::class);
+        // Antes de los trámites: `TramiteSeeder` asigna la dependencia por su nombre oficial.
+        $this->call(EstructuraOrganizacionalSeeder::class);
         $this->call(MenuUbicacionSeeder::class);
         $this->call(PoliticaSeeder::class);
         $this->call(TramiteSeeder::class);

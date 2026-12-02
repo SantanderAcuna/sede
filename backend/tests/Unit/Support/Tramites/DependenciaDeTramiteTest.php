@@ -56,4 +56,43 @@ final class DependenciaDeTramiteTest extends TestCase
             $this->assertContains($nombre, ['DADSA', 'Dirección Jurídica', 'Movilidad', 'Gobierno', 'Planeación', 'Educación', 'Hacienda', 'Salud', 'Catastro Multipropósito', 'INRED', 'Alcaldía Local 1', 'Alcaldía Local 2', 'Alcaldía Local 3']);
         }
     }
+
+    /**
+     * Tras `EstructuraOrganizacionalSeeder` las dependencias cortas del SUIT llevan su nombre
+     * oficial en la misma fila. La regla sigue devolviendo el nombre corto (la migración histórica
+     * lo necesita en una base nueva), y quien busca la fila prueba los dos nombres.
+     */
+    public function test_cada_nombre_corto_tiene_su_nombre_oficial(): void
+    {
+        $this->assertSame(['Planeación', 'Secretaría de Planeación'], DependenciaDeTramite::nombresPosibles('Planeación'));
+        $this->assertSame(['DADSA', 'Dirección del Departamento Administrativo Distrital para la Sostenibilidad Ambiental - DADSA'], DependenciaDeTramite::nombresPosibles('DADSA'));
+
+        foreach (DependenciaDeTramite::nombres() as $corto) {
+            $this->assertCount(2, DependenciaDeTramite::nombresPosibles($corto), "«{$corto}» no tiene nombre oficial.");
+        }
+    }
+
+    /**
+     * El mapa coincide con el `nombre_anterior` del archivo que siembra la estructura: una sola verdad.
+     */
+    public function test_el_mapa_coincide_con_el_archivo_de_la_estructura(): void
+    {
+        $datos = json_decode(
+            (string) file_get_contents(__DIR__.'/../../../../database/seeders/data/estructura_organizacional.json'),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $filas = [...$datos['dependencias'], ...array_column($datos['entidades_adscritas'], 'dependencia')];
+        $anteriores = [];
+        foreach ($filas as $fila) {
+            if (is_string($fila['nombre_anterior'] ?? null)) {
+                $anteriores[$fila['nombre_anterior']] = $fila['nombre'];
+            }
+        }
+
+        foreach (DependenciaDeTramite::nombres() as $corto) {
+            $this->assertSame($anteriores[$corto] ?? null, DependenciaDeTramite::nombresPosibles($corto)[1] ?? null, "«{$corto}» no coincide con el archivo.");
+        }
+    }
 }

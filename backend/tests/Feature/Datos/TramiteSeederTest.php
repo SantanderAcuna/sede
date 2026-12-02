@@ -6,6 +6,8 @@ namespace Tests\Feature\Datos;
 
 use App\Models\Tramite;
 use App\Support\Tramites\ContactoPublicable;
+use Database\Seeders\EntidadSeeder;
+use Database\Seeders\EstructuraOrganizacionalSeeder;
 use Database\Seeders\TramiteSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
@@ -74,6 +76,19 @@ final class TramiteSeederTest extends TestCase
         $this->assertNull($dependenciaDe('T2621'));
         // Una persona sin dependencia reconocible tampoco recibe una inventada.
         $this->assertNull($dependenciaDe('T28651'));
+    }
+
+    /**
+     * En el despliegue la estructura oficial se siembra antes que los trámites: «Planeación» ya se
+     * llama «Secretaría de Planeación» en la misma fila, y el trámite debe encontrarla igual.
+     */
+    public function test_asigna_la_dependencia_aunque_ya_tenga_su_nombre_oficial(): void
+    {
+        $this->seed([EntidadSeeder::class, EstructuraOrganizacionalSeeder::class, TramiteSeeder::class]);
+
+        $dependencia = Tramite::query()->with('dependencia')->where('codigo', 'T28610')->firstOrFail()->dependencia?->nombre;
+
+        $this->assertSame('Secretaría de Planeación', $dependencia);
     }
 
     public function test_mapea_un_tramite_conocido_a_filas_relacionales(): void

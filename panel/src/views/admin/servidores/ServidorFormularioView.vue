@@ -26,6 +26,7 @@ const form = reactive({
   dependencia_id: '', tipo_vinculacion_id: '', cargo: '',
   correo_institucional: '', telefono_institucional: '', escala_salarial_id: '',
   desde: '', hasta: '', acto: '', publicar: 'true',
+  contrato_objeto: '', contrato_valor: '', contrato_inicio: '', contrato_fin: '', contrato_publicar: 'true',
 })
 
 const opciones = (lista: Array<{ id: number; nombre: string | null }>) => lista.map((x) => ({ valor: String(x.id), etiqueta: x.nombre ?? '—' }))
@@ -39,9 +40,8 @@ async function cargar(): Promise<void> {
   try {
     referencias.value = await apiReferencias.obtener()
     if (esNuevo.value) return
-    const lista = await apiServidores.listar()
-    const servidor = lista.data.find((s) => s.uuid === uuid.value)
-    if (!servidor) { errorCarga.value = 'No se encontró el servidor.'; return }
+    if (uuid.value === null) throw new Error('No se indicó el servidor.')
+    const servidor = await apiServidores.obtener(uuid.value)
     form.tipo_documento_id = String(servidor.tipo_documento?.id ?? '')
     form.nombres_apellidos = servidor.nombres_apellidos
     form.numero_documento = servidor.numero_documento ?? ''
@@ -60,6 +60,16 @@ async function cargar(): Promise<void> {
       form.acto = servidor.vinculacion.acto ?? ''
     }
     form.publicar = String(servidor.fecha_publicacion !== null)
+    if (uuid.value !== null) {
+      const contrato = await apiServidores.obtenerContrato(uuid.value)
+      if (contrato !== null) {
+        form.contrato_objeto = contrato.objeto
+        form.contrato_valor = contrato.valor_total ?? ''
+        form.contrato_inicio = contrato.fecha_inicio
+        form.contrato_fin = contrato.fecha_fin ?? ''
+        form.contrato_publicar = String(contrato.fecha_publicacion !== null && contrato.retirado_en === null)
+      }
+    }
   } catch (e) { errorCarga.value = e instanceof Error ? e.message : 'No se pudo cargar.' } finally { cargando.value = false }
 }
 onMounted(cargar)
@@ -85,8 +95,18 @@ async function guardar(): Promise<void> {
     publicar: form.publicar === 'true',
   }
   try {
-    if (esNuevo.value) await apiServidores.crear(datos)
-    else if (uuid.value) await apiServidores.actualizar(uuid.value, datos)
+    const guardado = esNuevo.value
+      ? await apiServidores.crear(datos)
+      : uuid.value ? await apiServidores.actualizar(uuid.value, datos) : null
+    if (guardado !== null && form.contrato_objeto.trim() !== '') {
+      await apiServidores.guardarContrato(guardado.uuid, {
+        objeto: form.contrato_objeto.trim(),
+        valor_total: form.contrato_valor === '' ? null : Number(form.contrato_valor),
+        fecha_inicio: form.contrato_inicio,
+        fecha_fin: form.contrato_fin || null,
+        publicar: form.contrato_publicar === 'true',
+      })
+    }
     dejarAviso(esNuevo.value ? 'Servidor creado.' : 'Servidor actualizado.')
     await enrutador.push({ name: 'panel.servidores' })
   } catch (e) {
@@ -132,6 +152,19 @@ async function guardar(): Promise<void> {
             <FormField v-model="form.acto" label="Acto administrativo" />
           </div>
           <label class="flex items-center gap-2 text-sm"><input v-model="form.publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar en el directorio</label>
+        </section>
+        <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+          <div>
+            <h2 class="font-medium text-slate-900">Contrato de prestación de servicios</h2>
+            <p class="mt-1 text-sm text-slate-600">Solo para contratistas. Se publican objeto, valor y fechas; no datos personales.</p>
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            <FormField v-model="form.contrato_objeto" label="Objeto del contrato" :error="errores.contrato_objeto" />
+            <FormField v-model="form.contrato_valor" type="number" label="Valor total (COP)" :error="errores.contrato_valor" />
+            <FormField v-model="form.contrato_inicio" type="date" label="Inicio del contrato" :error="errores.contrato_inicio" />
+            <FormField v-model="form.contrato_fin" type="date" label="Fin del contrato" :error="errores.contrato_fin" />
+          </div>
+          <label class="flex items-center gap-2 text-sm"><input v-model="form.contrato_publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar contrato en la ficha</label>
         </section>
       </fieldset>
       <div v-if="!soloLectura" class="flex justify-end gap-3">

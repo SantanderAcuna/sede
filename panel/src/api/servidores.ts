@@ -27,6 +27,24 @@ export interface ServidorPanelItem {
   } | null
 }
 
+export interface ContratoPanelItem {
+  uuid: string
+  objeto: string
+  valor_total: string | null
+  fecha_inicio: string
+  fecha_fin: string | null
+  fecha_publicacion: string | null
+  retirado_en: string | null
+}
+
+export interface ContratoInput {
+  objeto: string
+  valor_total: number | null
+  fecha_inicio: string
+  fecha_fin: string | null
+  publicar: boolean
+}
+
 export interface ServidorInput {
   tipo_documento_id: number
   numero_documento?: string
@@ -50,6 +68,18 @@ export async function listar(perPage = 100): Promise<{ data: ServidorPanelItem[]
   const respuesta = await http.get<PaginatedEnvelope<ServidorPanelItem>>('/panel/servidores', { params: { per_page: perPage } })
   const pagina = desenvolverPagina(respuesta.data)
   return { data: pagina.datos, meta: pagina.meta }
+}
+
+export async function obtener(uuid: string): Promise<ServidorPanelItem> {
+  return desenvolver((await http.get<ApiEnvelope<ServidorPanelItem>>(`/panel/servidores/${uuid}`)).data)
+}
+
+export async function obtenerContrato(uuid: string): Promise<ContratoPanelItem | null> {
+  return desenvolver((await http.get<ApiEnvelope<ContratoPanelItem | null>>(`/panel/servidores/${uuid}/contrato`)).data)
+}
+
+export async function guardarContrato(uuid: string, datos: ContratoInput): Promise<ContratoPanelItem> {
+  return desenvolver((await http.patch<ApiEnvelope<ContratoPanelItem>>(`/panel/servidores/${uuid}/contrato`, datos)).data)
 }
 
 export async function crear(datos: ServidorInput): Promise<ServidorPanelItem> {

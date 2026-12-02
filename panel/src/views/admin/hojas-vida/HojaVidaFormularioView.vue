@@ -23,8 +23,8 @@ onMounted(async () => {
   try {
     referencias.value = await apiReferencias.obtener()
     if (!esNuevo.value) {
-      const hoja = (await apiHojas.listar()).data.find((h) => h.uuid === uuid.value)
-      if (!hoja) throw new Error('No encontrada')
+      if (uuid.value === null) throw new Error('No se indicó la hoja de vida.')
+      const hoja = await apiHojas.obtener(uuid.value)
       form.persona_id = String(hoja.persona?.id ?? '')
       form.cargo_aspirado = hoja.cargo_aspirado
       form.proceso = hoja.proceso ?? ''

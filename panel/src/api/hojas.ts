@@ -28,6 +28,10 @@ export async function listar(perPage = 100): Promise<{ data: HojaVidaPanelItem[]
   return { data: pagina.datos, meta: pagina.meta }
 }
 
+export async function obtener(uuid: string): Promise<HojaVidaPanelItem> {
+  return desenvolver((await http.get<ApiEnvelope<HojaVidaPanelItem>>(`/panel/hojas-vida/${uuid}`)).data)
+}
+
 export async function crear(datos: HojaVidaInput): Promise<HojaVidaPanelItem> {
   return desenvolver((await http.post<ApiEnvelope<HojaVidaPanelItem>>('/panel/hojas-vida', datos)).data)
 }

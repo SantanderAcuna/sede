@@ -26,6 +26,10 @@ export async function listar(perPage = 100): Promise<{ data: EscalaSalarialItem[
   return { data: pagina.datos, meta: pagina.meta }
 }
 
+export async function obtener(id: number): Promise<EscalaSalarialItem> {
+  return desenvolver((await http.get<ApiEnvelope<EscalaSalarialItem>>(`/panel/escalas/${id}`)).data)
+}
+
 export async function crear(datos: EscalaInput): Promise<EscalaSalarialItem> {
   return desenvolver((await http.post<ApiEnvelope<EscalaSalarialItem>>('/panel/escalas', datos)).data)
 }

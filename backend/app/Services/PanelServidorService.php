@@ -6,11 +6,13 @@ namespace App\Services;
 
 use App\Models\Persona;
 use App\Models\Vinculacion;
+use App\Models\VinculacionContrato;
 use App\Support\Acceso\Huella;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
  * CRUD de servidores para el panel. Cifra el documento a través del modelo y
@@ -34,6 +36,19 @@ final class PanelServidorService
             ->when(isset($filtros['publicado']) && $filtros['publicado'] !== '', fn ($q) => $filtros['publicado'] === '1' ? $q->whereNotNull('fecha_publicacion')->whereNull('retirado_en') : $q->whereNull('fecha_publicacion'))
             ->orderBy('nombres_apellidos')
             ->paginate($porPagina);
+    }
+
+    /** Carga completa de un servidor para su ficha de edición. */
+    public function obtener(Persona $persona): Persona
+    {
+        return $persona->load([
+            'tipoDocumento',
+            'vinculaciones.dependencia',
+            'vinculaciones.tipoVinculacion',
+            'vinculaciones.escala',
+            'formaciones',
+            'experiencias',
+        ]);
     }
 
     /** @param array<string, mixed> $datos */
@@ -78,6 +93,51 @@ final class PanelServidorService
         });
 
         return $persona->fresh(['vinculaciones']) ?? $persona;
+    }
+
+    /** Contrato vigente de la vinculación activa, si existe. */
+    public function contrato(Persona $persona): ?VinculacionContrato
+    {
+        $vinculacion = $persona->vinculaciones()->whereNull('retirado_en')->latest('id')->first();
+
+        return $vinculacion?->contrato()->whereNull('retirado_en')->first();
+    }
+
+    /** Crea o actualiza el contrato de la vinculación activa. */
+    /** @param array<string, mixed> $datos */
+    public function guardarContrato(Persona $persona, array $datos): VinculacionContrato
+    {
+        return DB::transaction(function () use ($persona, $datos): VinculacionContrato {
+            $vinculacion = $persona->vinculaciones()->whereNull('retirado_en')->latest('id')->first();
+            if ($vinculacion === null) {
+                throw ValidationException::withMessages(['contrato' => 'La persona no tiene una vinculación activa.']);
+            }
+            $contrato = $vinculacion->contrato()->whereNull('retirado_en')->first() ?? new VinculacionContrato;
+            $contrato->fill([
+                'vinculacion_id' => $vinculacion->id,
+                'objeto' => $datos['objeto'],
+                'valor_total' => $datos['valor_total'] ?? null,
+                'fecha_inicio' => $datos['fecha_inicio'],
+                'fecha_fin' => $datos['fecha_fin'] ?? null,
+                'fecha_publicacion' => ($datos['publicar'] ?? false) ? now() : null,
+            ]);
+            $contrato->save();
+            Huella::deSesion('actualizado', 'servidores', $persona->id, ['campos' => ['contrato']]);
+
+            return $contrato;
+        });
+    }
+
+    public function retirarContrato(Persona $persona, ?string $motivo): ?VinculacionContrato
+    {
+        $contrato = $this->contrato($persona);
+        if ($contrato === null) {
+            return null;
+        }
+        $contrato->update(['retirado_en' => now(), 'motivo_retiro' => $motivo]);
+        Huella::deSesion('retirado', 'servidores', $persona->id, ['campos' => ['contrato']]);
+
+        return $contrato;
     }
 
     /** @param array<string, mixed> $datos */

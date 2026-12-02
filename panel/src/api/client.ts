@@ -143,6 +143,22 @@ export function desenvolver<T>(sobre: ApiEnvelope<T>): T {
   return sobre.data
 }
 
+/**
+ * Desempaqueta un sobre cuyo `data: null` significa «no existe», no un fallo.
+ *
+ * Es para recursos opcionales de una ficha, como el contrato de un servidor de planta: el
+ * servidor responde `success: true, data: null` y la pantalla debe seguir. Un sobre con
+ * `success: false` se sigue rechazando igual que en `desenvolver()`.
+ *
+ * @returns Los datos, o `null` cuando el recurso no existe.
+ */
+export function desenvolverOpcional<T>(sobre: ApiEnvelope<T | null>): T | null {
+  if (!sobre.success) {
+    throw new ErrorApi(sobre.message ?? 'La operación no se pudo completar.', 200, sobre.errors)
+  }
+  return sobre.data
+}
+
 /** Colección paginada, con su `meta` y sus `links`. */
 export interface Pagina<T> {
   datos: T[]

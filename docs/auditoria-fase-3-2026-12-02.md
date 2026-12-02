@@ -106,3 +106,100 @@ en `develop`).
 4. B1: ¿se publica el lugar de nacimiento? Es dato personal; el diseño lo pide, pero no está en la spec RF-F3.
 5. B6: ¿prevalece el diseño (`retirar`/`publicar`, aviso SIGEP) o la decisión D-21 y el catálogo actual?
 6. B9: ¿se cargan en staging un servidor, un contrato y una hoja de vida de prueba para poder capturarlos?
+
+---
+
+## Anexo C — Actualización tras las correcciones de `develop` (2026-12-02, tarde)
+
+Verificado contra `develop` (`c507d37`), el CI de `develop` (8 checks verdes, «Puerta visual» omitida) y staging
+(`https://staging.santamarta.gov.co`, con un servidor cargado). Reproducido: panel 794 pruebas, sitio 1147 (14 omitidas).
+
+### C.0 Límites y bloqueos (Fase 0)
+
+- **BLOQUEADO: las rutas `/home/sacunapolo/...` no existen en este entorno.** Usé las copias del repositorio.
+- **BLOQUEADO: los tres PDFs** (Guía de accesibilidad web, Kit UI 9.2, Guía de usabilidad) **no están en ningún
+  repositorio accesible.** No es posible citar sus apartados. El QA-UI de este anexo se apoya en WCAG 2.1 AA mediante
+  axe-core y en el Anexo 1 de accesibilidad de la matriz ITA; **no certifica** conformidad con los PDFs.
+- La matriz Ley 1712 **sí** está: `docs/detalle-sede-ita/Matriz vigilancia del Cumplimiento Normativo de la Ley 1712 de 2014 - Versión 2026.xlsx`
+  (hojas «Matriz ITA 2023» e «Instrucciones Generales»). Sus columnas de cumplimiento (SI/NO/N/A) están **vacías**: es una
+  plantilla, no una evaluación previa.
+- `gentle-sdd-verify` no existe como herramienta aquí; el informe `2026-12-02-verificacion-f3-completitud.md` declara haberlo
+  ejecutado «inline». No es verificable que se haya aplicado ese skill.
+- Backend no ejecutable aquí (PHP 8.3 frente a ^8.5): «48 pruebas / 362 aserciones» y «PHPStan/Pint limpios» del otro informe
+  **no se reprodujeron**; se apoyan en el CI.
+
+### C.1 Estado de los hallazgos anteriores
+
+| ID | Estado antes | Estado ahora | Evidencia |
+|---|---|---|---|
+| A1 / B2 | bloqueado | **corregido** | La ficha de staging muestra «Formación académica» y «Experiencia laboral» con tablas (`caption`, `th scope`), «Actual» si `hasta` es nulo, y «No reportada» si no hay datos |
+| B1 | propuesto | **corregido** | Ficha de staging: «Lugar de nacimiento: SANTA MARTA, MAGDALENA, Colombia» |
+| B3 | propuesto | **corregido** | `formatoCOP` con `Intl.NumberFormat('es-CO', COP)` en la ficha |
+| B4 | propuesto | **corregido** | Índice de staging: filtros «Dependencia» (14 opciones) y «Tipo de vinculación» (4) |
+| B8 | propuesto | **corregido** | Alias `/api/v1/site/servidores` y `/site/hojas-vida` en `routes/api.php` |
+| A2, A4, A6 | corregido | corregido | sin cambios |
+| A3 | propuesto | **abierto** | `servidores.ts` solo tiene `obtenerContrato` y `actualizar`; no hay retiro de contrato en el panel |
+| A5 | propuesto | **abierto** | `tasks.md` archivado conserva los 4 nombres de prueba inexistentes |
+| A7 | propuesto | **parcial** | Se añadió `2026-12-02-verificacion-f3-completitud.md` como addendum; el `verify-report` archivado sigue diciendo PASS sin enmienda |
+| B5 | propuesto | **abierto** | `hojas-de-vida/index.vue`: `mailto:` sin asunto, fecha ISO cruda, sin «Formato DAFP» |
+| B6 | propuesto | **abierto** (decisión) | Permisos `ver\|crear\|editar\|eliminar`; el diseño pide `retirar\|publicar` y aviso SIGEP (descartado por D-21) |
+| B7 | propuesto | **abierto** | Ninguna prueba ejercita `page=2` ni el rechazo directo a `per.persona` con el rol público |
+| B9 | no verificable | **parcial** | Hay 1 servidor en staging; **0 hojas de vida** y sin formación, experiencia ni contrato: esas tablas nunca se han visto pobladas |
+
+### C.2 Informe QA-UI (evidencia: axe-core 4.x contra staging, 3 páginas × escritorio 1280 px y móvil 320 px)
+
+| Comprobación | Resultado |
+|---|---|
+| Violaciones WCAG 2.1 A/AA (axe) | **0** en las 6 combinaciones |
+| `region` (buena práctica, moderada) | 3 nodos `.sr-only` fuera de un landmark, en las 3 páginas: viene del diseño de página, no de F3 |
+| Reflow a 320 px (WCAG 1.4.10) | Sin desbordamiento horizontal (0 px) en las 3 páginas |
+| Un solo `h1` por página | Cumple |
+| Tablas con `caption` y `th scope` | Cumple (índice, formación, experiencia, hojas) |
+| Campo de búsqueda con etiqueta | Cumple |
+
+### C.3 Hallazgos nuevos
+
+| ID | Tipo | Sev. | Evidencia | Corrección propuesta | Estado |
+|---|---|---|---|---|---|
+| C1 | usabilidad | **media** | Las **migas** de las 3 páginas repiten «Transparencia y acceso a la información pública» 3-4 veces: *Inicio > Transparencia > Transparencia > Transparencia (> Transparencia)*, en vez del nombre de la página. Medido en staging en índice, ficha y 1.14. Causa raíz: `construirMiga` → `nombreDeLaSeccion` usa el prefijo más largo del menú (`/transparencia`) para **todo** segmento que no esté en el menú; el defecto ya se corrigió para noticias, trámites y políticas (`SeccionConFicha`) pero no para estas rutas | Rotular `informacion-entidad`, `directorio-servidores` y `hojas-de-vida` con sus nombres oficiales y la ficha con el nombre del servidor. **Requiere decidir los rótulos** (no se inventan) | propuesto |
+| C2 | consistencia | media | Fechas en ISO crudo: «Desde 2026-12-02» en la ficha y fecha de publicación en 1.14. El diseño pide formato `es-CO`; el COP sí se formateó | `Intl.DateTimeFormat('es-CO')` | propuesto |
+| C3 | consistencia | baja | «SANTA MARTA, MAGDALENA» en mayúsculas sostenidas (vienen del catálogo DIVIPOLA) | Capitalizar al presentar | propuesto |
+| C4 | prueba | media | Staging no tiene hoja de vida, formación, experiencia ni contrato: las tablas de 1.14 y de la ficha solo se han visto en estado vacío | Cargar datos de prueba y capturar | bloqueado (datos) |
+| C5 | cumplimiento-normativo | media | La matriz exige, en 1.14.1, el correo para comentarios **y** la publicación de la hoja de vida; la página no se ha visto con ninguna publicada y el enlace al documento no tiene prueba de accesibilidad del PDF (Anexo 1, ítem i) | Verificar con un documento real | no verificable |
+
+### C.4 Cobertura de la matriz Ley 1712 / ITA para F3 (filas 47-56 y 74)
+
+| Ítem | Obligación | Implementación | Evidencia | Resultado |
+|---|---|---|---|---|
+| 1.5.1 | Nombres y apellidos | `nombres_apellidos` | ficha staging | **Cubre** |
+| 1.5.2 | País, departamento y ciudad de nacimiento | `lugar_nacimiento` | ficha staging | **Cubre** (mayúsculas: C3) |
+| 1.5.3 | Formación académica | tabla en la ficha | código; staging vacío | **Cubre en código; no visto con datos** (C4) |
+| 1.5.4 | Experiencia laboral | tabla con «Actual» | código; staging vacío | **Cubre en código; no visto con datos** (C4) |
+| 1.5.5 | Cargo | columna y ficha | staging | **Cubre** |
+| 1.5.6 | Dependencia | columna y filtro | staging | **Cubre** |
+| 1.5.7 | Correo institucional | `mailto:` | staging | **Cubre** |
+| 1.5.8 | Teléfono institucional | `tel:` | staging | **Cubre** |
+| 1.5.9 | Escala salarial | COP formateado | código; staging «No reportada» | **Cubre en código; no visto con datos** |
+| 1.5.10 | Contrato (objeto, valor, fechas) | sección «Contrato» | código; staging «No reportado» | **Cubre en código; no visto con datos**; sin retiro desde el panel (A3) |
+| 1.14.1 | Hojas de vida + correo de comentarios | página 1.14 | staging: «No hay hojas de vida publicadas» | **Cubre en código; no verificable con datos** (C4, C5) |
+| Anexo 1 a-i | Accesibilidad web | axe 0 violaciones A/AA, reflow OK | C.2 | **Cubre a, d, e, f (parcial)**; g, h, i **no verificados** |
+
+Las filas fuera de 1.5 y 1.14 (1.1-1.4, 1.6-1.13, módulos 2-11) **no están en el alcance de F3**; no se evaluaron.
+
+## Veredicto actualizado (Anexo C)
+
+El alcance F3 del requisito (RF-F3-01 a 10) **queda cubierto en código**, y los huecos A1, B1-B4 y B8 se corrigieron. **No se puede
+declarar la fase cerrada** mientras estén abiertos C1 (migas), C4 (nada visto con datos reales), A3, B5, B6 y B7. Ningún
+cumplimiento frente a los tres PDFs es verificable.
+
+## Qué falta por corregir (ordenado)
+
+1. **C1 migas** (usabilidad, media): decidir los rótulos y corregir `construirMiga`. Afecta a las 3 páginas.
+2. **C2 fechas es-CO** y **B5** (asunto del `mailto:`, «Formato DAFP»): ajuste de presentación.
+3. **A3** retiro de contrato en el panel (requiere decisión sobre retención, Ley 594/2000).
+4. **B7** pruebas de `page=2` y de aislamiento del rol público (requieren backend; las valida el CI).
+5. **C4/C5** cargar en staging una hoja de vida, formación, experiencia y contrato de prueba, y capturar.
+6. **A5/A7** enmendar `tasks.md` y el `verify-report` archivados.
+7. **B6** decidir permisos `retirar|publicar` y aviso SIGEP (diseño frente a D-21).
+8. **C3** capitalización de DIVIPOLA.
+9. Aportar los tres PDFs para poder emitir el QA-UI normativo.

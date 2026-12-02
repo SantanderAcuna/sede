@@ -16,6 +16,7 @@ use Illuminate\Support\Collection;
  */
 /**
  * @property string $uuid
+ * @property string|null $foto_uuid
  * @property string $nombres_apellidos
  * @property string $cargo
  * @property string $dependencia

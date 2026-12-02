@@ -85,7 +85,11 @@ final class FuncionariosPublicosTest extends TestCase
         return UploadedFile::fake()->image('foto.png', 200, 200);
     }
 
-    /** Una lista con el Alcalde, un secretario, un directivo y un servidor de cada tipo de cargo. */
+    /**
+     * Una lista con el Alcalde, un secretario, un directivo y un servidor de cada tipo de cargo.
+     *
+     * @return array{despacho: Dependencia, gobierno: Dependencia, contratacion: Dependencia, tecnico: Persona}
+     */
     private function escenario(): array
     {
         $entidad = $this->entidad();

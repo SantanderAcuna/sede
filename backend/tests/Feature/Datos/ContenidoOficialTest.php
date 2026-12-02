@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Testing\PendingCommand;
 use Tests\TestCase;
 
 /**
@@ -36,6 +37,7 @@ final class ContenidoOficialTest extends TestCase
         Storage::fake((string) config('filesystems.default'));
     }
 
+    /** @param  array<string, mixed>  $extra  Atributos adicionales de la dependencia. */
     private function dependencia(string $nombre, array $extra = []): Dependencia
     {
         $entidad = Entidad::query()->first() ?? Entidad::create(['uuid' => (string) Str::uuid(), 'nombre' => 'Alcaldía Distrital de Santa Marta']);
@@ -50,6 +52,7 @@ final class ContenidoOficialTest extends TestCase
         ]);
     }
 
+    /** @return array{imagenes: int, perfiles: int, omitidas: int} */
     private function cargar(): array
     {
         return app(CargaDeContenidoOficial::class)->cargar(database_path(self::DIRECTORIO));
@@ -162,8 +165,9 @@ final class ContenidoOficialTest extends TestCase
     {
         $this->dependencia('Secretaría de Gobierno');
 
-        $this->artisan('dependencias:cargar-contenido-oficial')
-            ->expectsOutputToContain('Imágenes guardadas: 2.')
-            ->assertSuccessful();
+        $orden = $this->artisan('dependencias:cargar-contenido-oficial');
+        $this->assertInstanceOf(PendingCommand::class, $orden);
+
+        $orden->expectsOutputToContain('Imágenes guardadas: 2.')->assertSuccessful();
     }
 }

@@ -23,6 +23,7 @@ final class MisionesVisionesTest extends TestCase
 
     private const MIGRACION = 'migrations/2026_12_07_000003_completar_misiones_visiones_y_alcalde.php';
 
+    /** @param  array<string, mixed>  $extra  Atributos adicionales de la dependencia. */
     private function dependencia(string $nombre, array $extra = []): Dependencia
     {
         $entidad = Entidad::query()->first() ?? Entidad::create(['uuid' => (string) Str::uuid(), 'nombre' => 'Alcaldía Distrital de Santa Marta']);

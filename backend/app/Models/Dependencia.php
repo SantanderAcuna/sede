@@ -28,6 +28,9 @@ use Illuminate\Support\Collection;
  * @property string|null $extension
  * @property string|null $correo
  * @property string|null $funciones
+ * @property string|null $imagen_uuid
+ * @property string|null $organigrama_uuid
+ * @property string|null $responsable_foto_uuid
  * @property string|null $responsable_nombre
  * @property string|null $responsable_cargo
  * @property int $orden
@@ -180,9 +183,10 @@ final class Dependencia extends Model
         return $this->hasMany(Contacto::class, 'dependencia_id');
     }
 
-    /** @return BelongsTo<Entidad, $this> */
     /**
      * Imagen o logo propio de la dependencia, guardado en la mediateca.
+     *
+     * @return BelongsTo<FileMedia, $this>
      */
     public function imagen(): BelongsTo
     {
@@ -191,6 +195,8 @@ final class Dependencia extends Model
 
     /**
      * Imagen del organigrama de procedimientos de la dependencia, guardada en la mediateca.
+     *
+     * @return BelongsTo<FileMedia, $this>
      */
     public function organigrama(): BelongsTo
     {
@@ -199,12 +205,15 @@ final class Dependencia extends Model
 
     /**
      * Foto de quien dirige la dependencia, guardada en la mediateca.
+     *
+     * @return BelongsTo<FileMedia, $this>
      */
     public function responsableFoto(): BelongsTo
     {
         return $this->belongsTo(FileMedia::class, 'responsable_foto_uuid', 'uuid');
     }
 
+    /** @return BelongsTo<Entidad, $this> */
     public function entidad(): BelongsTo
     {
         return $this->belongsTo(Entidad::class, 'entidad_id');

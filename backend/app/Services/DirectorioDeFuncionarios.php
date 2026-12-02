@@ -107,26 +107,28 @@ final class DirectorioDeFuncionarios
      */
     private function unir(Collection $responsables, Collection $servidores): Collection
     {
+        $filas = $responsables->values()->all();
         $indice = [];
-        foreach ($responsables as $posicion => $fila) {
+        foreach ($filas as $posicion => $fila) {
             $indice[$this->clave($fila['dependencia_uuid'], $fila['nombre'])] = $posicion;
         }
 
-        $propios = $servidores->reject(function (array $servidor) use (&$indice, $responsables): bool {
+        $propios = [];
+        foreach ($servidores as $servidor) {
             $clave = $this->clave($servidor['dependencia_uuid'], $servidor['nombre']);
             if (! array_key_exists($clave, $indice)) {
-                return false;
+                $propios[] = $servidor;
+
+                continue;
             }
 
-            $responsable = $responsables[$indice[$clave]];
-            if ($responsable['foto_url'] === null && $servidor['foto_url'] !== null) {
-                $responsables[$indice[$clave]] = [...$responsable, 'foto_url' => $servidor['foto_url']];
+            $posicion = $indice[$clave];
+            if ($filas[$posicion]['foto_url'] === null && $servidor['foto_url'] !== null) {
+                $filas[$posicion]['foto_url'] = $servidor['foto_url'];
             }
+        }
 
-            return true;
-        });
-
-        return $responsables->values()->concat($propios->values());
+        return new Collection([...$filas, ...$propios]);
     }
 
     /**

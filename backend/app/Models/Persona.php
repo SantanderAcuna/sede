@@ -21,6 +21,7 @@ use Illuminate\Support\Facades\Crypt;
  *
  * @property int $id
  * @property string $uuid
+ * @property string|null $foto_uuid
  * @property string $nombres_apellidos
  * @property bool $es_pep
  * @property string|null $ciudad_nacimiento
@@ -79,15 +80,17 @@ final class Persona extends Model
         }
     }
 
-    /** @return BelongsTo<TipoDocumentoIdentidad, $this> */
     /**
      * Foto del servidor, guardada en la mediateca; sin ella el sitio muestra el icono de usuario.
+     *
+     * @return BelongsTo<FileMedia, $this>
      */
     public function foto(): BelongsTo
     {
         return $this->belongsTo(FileMedia::class, 'foto_uuid', 'uuid');
     }
 
+    /** @return BelongsTo<TipoDocumentoIdentidad, $this> */
     public function tipoDocumento(): BelongsTo
     {
         return $this->belongsTo(TipoDocumentoIdentidad::class, 'tipo_documento_id');

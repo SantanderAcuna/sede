@@ -6,10 +6,10 @@
  * unidades hacia fuera; el Nivel de Coordinación (una columna por sector) y, bajo
  * cada sector, el Nivel de Ejecución. Todo sale de las dependencias de la BD.
  */
-import { computed, onMounted, ref, useId } from 'vue'
+import { computed, onMounted, provide, ref, useId } from 'vue'
 import NodoOrganigrama from '~/components/NodoOrganigrama.vue'
 import { arbolDependencias, type DependenciaPublica, type NodoDependencia } from '~/utils/directorio'
-import { bandasDelOrganigrama, buscarEnArbol, columnasDeApoyo } from '~/utils/organigrama'
+import { bandasDelOrganigrama, buscarEnArbol, columnasDeApoyo, superiorDeLasRepetidas } from '~/utils/organigrama'
 
 const props = defineProps<{
   /** Nombre de la entidad, que encabeza el organigrama. */
@@ -21,6 +21,8 @@ const props = defineProps<{
 const ESCALA_MINIMA = 0.5
 const ESCALA_MAXIMA = 1.5
 const PASO_ESCALA = 0.1
+
+provide('superiores-repetidas', computed(() => superiorDeLasRepetidas(props.dependencias)))
 
 const idBuscador = useId()
 const texto = ref('')

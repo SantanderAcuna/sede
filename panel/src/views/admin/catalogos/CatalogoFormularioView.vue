@@ -22,7 +22,7 @@ import type { Referencias } from '@/api/referencias'
 import type { ContactoInput } from '@/api/contactos'
 import type { DependenciaInput } from '@/api/dependencias'
 import type { SedeInput } from '@/api/sedes'
-import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo } from '../catalogos-logica'
+import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo, etiquetaDeDependencia, padresPosibles } from '../catalogos-logica'
 import { dejarAviso } from '../avisos'
 
 const props = defineProps<{ recurso: RecursoCatalogo }>()
@@ -73,7 +73,10 @@ async function cargarRegistro(): Promise<void> {
     datos.dependencia_padre_id = fila.padre_id ? String(fila.padre_id) : ''
     datos.nombre = fila.nombre ?? ''
     datos.codigo = fila.codigo ?? ''
-    datos.nivel_jerarquia = String(fila.nivel_jerarquia)
+    datos.tipo = fila.tipo ?? ''
+    datos.mision = fila.mision ?? ''
+    datos.vision = fila.vision ?? ''
+    datos.fuente_url = fila.fuente_url ?? ''
     datos.orden = String(fila.orden)
     datos.correo = fila.correo ?? ''
     datos.extension = fila.extension ?? ''
@@ -124,12 +127,14 @@ function opcionesDe(campo: { fuente?: string; clave: string }): Array<{ valor: s
   const r = referencias.value
   if (!r || !campo.fuente) return []
   if (campo.fuente === 'entidades') return r.entidades.map((e) => ({ valor: String(e.id), etiqueta: `${e.nombre ?? `Entidad ${e.id}`}${e.entidad_padre_id === null ? ' (raíz)' : ''}` }))
+  if (campo.fuente === 'tiposDependencia') return r.tipos_dependencia.map((t) => ({ valor: t.codigo, etiqueta: t.nombre }))
   if (campo.fuente === 'departamentos') return r.departamentos.map((d) => ({ valor: String(d.id), etiqueta: `${d.codigo} · ${d.nombre}` }))
   if (campo.fuente === 'tiposContacto') return r.tipos_contacto.map((t) => ({ valor: String(t.id), etiqueta: `${t.nombre} (${t.codigo})` }))
   if (campo.fuente === 'sedes') return r.sedes.map((s) => ({ valor: String(s.id), etiqueta: s.nombre ?? `Sede ${s.id}` }))
   if (campo.fuente === 'dependencias') {
     const entidad = Number(datos.entidad_id)
-    return r.dependencias.filter((d) => !entidad || d.entidad_id === entidad).map((d) => ({ valor: String(d.id), etiqueta: d.nombre ?? `Dependencia ${d.id}` }))
+    const candidatas = campo.clave === 'dependencia_padre_id' && props.recurso === 'dependencias' ? padresPosibles(r.dependencias, id.value) : r.dependencias
+    return candidatas.filter((d) => !entidad || d.entidad_id === entidad).map((d) => ({ valor: String(d.id), etiqueta: etiquetaDeDependencia(d, r.dependencias) }))
   }
   const depto = Number(datos.departamento_id)
   return r.municipios.filter((m) => !depto || m.departamento_id === depto).map((m) => ({ valor: String(m.id), etiqueta: `${m.codigo} · ${m.nombre}` }))
@@ -226,7 +231,7 @@ function agregarHorario(): void {
           <div class="grid gap-4 sm:grid-cols-2">
             <template v-for="campo in campos" :key="campo.clave">
               <SelectField
-                v-if="campo.tipo === 'seleccion'"
+                v-if="(campo.tipo === 'seleccion' || campo.tipo === 'opcion')"
                 :model-value="datos[campo.clave] ?? ''"
                 :label="campo.etiqueta"
                 :opciones="opcionesDe(campo)"

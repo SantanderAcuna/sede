@@ -144,6 +144,40 @@ final class CatalogosPanelTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['responsable_perfil']);
     }
 
+    public function test_el_nivel_se_calcula_del_padre_y_arrastra_a_las_que_cuelgan(): void
+    {
+        $gestor = $this->gestor('dependencias');
+        $crear = fn (string $nombre, ?int $padre): int => (int) $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => $nombre, 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $padre,
+            'nivel_jerarquia' => 5,
+        ])->assertCreated()->json('data.id');
+
+        $a = $crear('Nivel A', null);
+        $b = $crear('Nivel B', null);
+        $hija = $crear('Nivel Hija', $b);
+        $this->assertSame(1, Dependencia::query()->findOrFail($b)->nivel_jerarquia, 'Lo que escriba el cliente no cuenta.');
+        $this->assertSame(2, Dependencia::query()->findOrFail($hija)->nivel_jerarquia);
+
+        // Mover B bajo A baja un nivel a B y también a la que cuelga de B.
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/dependencias/{$b}", [
+            'nombre' => 'Nivel B', 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $a,
+        ])->assertOk()->assertJsonPath('data.nivel_jerarquia', 2);
+        $this->assertSame(3, Dependencia::query()->findOrFail($hija)->nivel_jerarquia);
+
+        // Un ciclo es un error de validación, no un 500 del disparador.
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/dependencias/{$a}", [
+            'nombre' => 'Nivel A', 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $hija,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['dependencia_padre_id']);
+    }
+
+    public function test_las_referencias_entregan_los_tipos_de_dependencia(): void
+    {
+        $this->actingAs($this->gestor('dependencias'))->getJson('/api/v1/panel/catalogos/referencias')
+            ->assertOk()
+            ->assertJsonPath('data.tipos_dependencia.0.codigo', 'despacho')
+            ->assertJsonPath('data.tipos_dependencia.0.nombre', 'Despacho');
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

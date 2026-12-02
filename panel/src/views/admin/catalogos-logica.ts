@@ -13,6 +13,7 @@ export type RecursoCatalogo = 'dependencias' | 'contactos' | 'sedes'
 export type FuenteOpciones =
   | 'entidades'
   | 'dependencias'
+  | 'tiposDependencia'
   | 'tiposContacto'
   | 'sedes'
   | 'departamentos'
@@ -21,7 +22,7 @@ export type FuenteOpciones =
 export interface CampoCatalogo {
   clave: string
   etiqueta: string
-  tipo: 'texto' | 'numero' | 'correo' | 'booleano' | 'seleccion' | 'area'
+  tipo: 'texto' | 'numero' | 'correo' | 'booleano' | 'seleccion' | 'opcion' | 'area'
   obligatorio: boolean
   fuente?: FuenteOpciones
   ayuda?: string
@@ -32,18 +33,21 @@ export const CAMPOS: Record<RecursoCatalogo, CampoCatalogo[]> = {
     { clave: 'entidad_id', etiqueta: 'Entidad', tipo: 'seleccion', obligatorio: true, fuente: 'entidades' },
     { clave: 'dependencia_padre_id', etiqueta: 'Dependencia padre', tipo: 'seleccion', obligatorio: false, fuente: 'dependencias', ayuda: 'Opcional: déjelo vacío para una dependencia de primer nivel.' },
     { clave: 'nombre', etiqueta: 'Nombre', tipo: 'texto', obligatorio: true },
+    { clave: 'tipo', etiqueta: 'Tipo de unidad', tipo: 'opcion', obligatorio: false, fuente: 'tiposDependencia', ayuda: 'Decide dónde aparece en el organigrama.' },
     { clave: 'codigo', etiqueta: 'Código', tipo: 'texto', obligatorio: false },
-    { clave: 'nivel_jerarquia', etiqueta: 'Nivel jerárquico (1-5)', tipo: 'numero', obligatorio: true },
     { clave: 'orden', etiqueta: 'Orden', tipo: 'numero', obligatorio: true },
     { clave: 'correo', etiqueta: 'Correo', tipo: 'correo', obligatorio: false },
     { clave: 'extension', etiqueta: 'Extensión', tipo: 'texto', obligatorio: false },
+    { clave: 'mision', etiqueta: 'Misión', tipo: 'area', obligatorio: false },
+    { clave: 'vision', etiqueta: 'Visión', tipo: 'area', obligatorio: false },
     { clave: 'funciones', etiqueta: 'Funciones', tipo: 'area', obligatorio: false },
+    { clave: 'fuente_url', etiqueta: 'Fuente oficial (https)', tipo: 'texto', obligatorio: false },
     { clave: 'responsable_nombre', etiqueta: 'Responsable', tipo: 'texto', obligatorio: false },
     { clave: 'responsable_cargo', etiqueta: 'Cargo del responsable', tipo: 'texto', obligatorio: false },
   ],
   contactos: [
     { clave: 'tipo_contacto_id', etiqueta: 'Tipo de contacto', tipo: 'seleccion', obligatorio: true, fuente: 'tiposContacto' },
-    { clave: 'valor', etiqueta: 'Valor (teléfono o correo)', tipo: 'texto', obligatorio: true },
+    { clave: 'valor', etiqueta: 'Valor (teléfono, correo, dirección u horario)', tipo: 'texto', obligatorio: true },
     { clave: 'canal', etiqueta: 'Canal', tipo: 'texto', obligatorio: false },
     { clave: 'prefijo_pais', etiqueta: 'Prefijo del país', tipo: 'texto', obligatorio: false },
     { clave: 'sede_id', etiqueta: 'Sede', tipo: 'seleccion', obligatorio: false, fuente: 'sedes' },
@@ -153,7 +157,7 @@ export function cuerpoDesde(
  */
 export function opcionesDependientes<T extends { id: number }>(
   fuente: FuenteOpciones,
-  opciones: { entidades: T[]; dependencias: (T & { entidad_id: number | null })[]; municipios: (T & { departamento_id: number })[]; departamentos: T[]; tiposContacto: T[]; sedes: T[] },
+  opciones: { tiposDependencia?: T[]; entidades: T[]; dependencias: (T & { entidad_id: number | null })[]; municipios: (T & { departamento_id: number })[]; departamentos: T[]; tiposContacto: T[]; sedes: T[] },
   datos: Record<string, string | boolean>,
   clave: string,
 ): T[] {
@@ -165,5 +169,37 @@ export function opcionesDependientes<T extends { id: number }>(
     const departamento = Number(datos.departamento_id)
     return departamento ? (opciones.municipios.filter((m) => m.departamento_id === departamento) as unknown as T[]) : (opciones.municipios as unknown as T[])
   }
-  return opciones[fuente] as T[]
+  return (opciones[fuente] ?? []) as T[]
+}
+
+/** Lo mínimo de una dependencia para ofrecerla en un selector. */
+export interface DependenciaElegible {
+  id: number
+  nombre: string | null
+  dependencia_padre_id: number | null
+}
+
+/** Dependencias que pueden ser padre de la que se edita: ni ella ni las que cuelgan de ella. */
+export function padresPosibles<T extends DependenciaElegible>(dependencias: T[], editada: number | null): T[] {
+  if (editada === null) return dependencias
+  const excluidas = new Set<number>([editada])
+  let crecio = true
+  while (crecio) {
+    crecio = false
+    for (const d of dependencias) {
+      if (d.dependencia_padre_id !== null && excluidas.has(d.dependencia_padre_id) && !excluidas.has(d.id)) {
+        excluidas.add(d.id)
+        crecio = true
+      }
+    }
+  }
+  return dependencias.filter((d) => !excluidas.has(d.id))
+}
+
+/** Nombre para un selector: si se repite, lleva el de su superior. */
+export function etiquetaDeDependencia(dependencia: DependenciaElegible, todas: DependenciaElegible[]): string {
+  const nombre = dependencia.nombre ?? `Dependencia ${dependencia.id}`
+  const repetida = todas.filter((d) => d.nombre === dependencia.nombre).length > 1
+  const padre = todas.find((d) => d.id === dependencia.dependencia_padre_id)
+  return repetida && padre?.nombre ? `${nombre} — ${padre.nombre}` : nombre
 }

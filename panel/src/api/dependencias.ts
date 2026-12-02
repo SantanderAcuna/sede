@@ -14,6 +14,10 @@ export interface DependenciaPanelItem {
   nombre: string
   codigo: string | null
   nivel_jerarquia: number
+  tipo: string | null
+  mision: string | null
+  vision: string | null
+  fuente_url: string | null
   padre_id: number | null
   entidad_id: number | null
   correo: string | null
@@ -29,7 +33,10 @@ export interface DependenciaInput {
   codigo: string | null
   entidad_id: number
   dependencia_padre_id: number | null
-  nivel_jerarquia: number
+  tipo?: string | null
+  mision?: string | null
+  vision?: string | null
+  fuente_url?: string | null
   extension: string | null
   correo: string | null
   funciones: string | null

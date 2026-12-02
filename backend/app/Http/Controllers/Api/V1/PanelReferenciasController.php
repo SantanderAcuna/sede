@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\TipoDependencia;
 use App\Http\Controllers\Controller;
 use App\Models\Departamento;
 use App\Models\Dependencia;
@@ -38,6 +39,10 @@ final class PanelReferenciasController extends Controller
     public function index(): JsonResponse
     {
         return ApiResponse::ok([
+            'tipos_dependencia' => array_map(
+                static fn (TipoDependencia $tipo): array => ['codigo' => $tipo->value, 'nombre' => $tipo->etiqueta()],
+                TipoDependencia::cases(),
+            ),
             'entidades' => Entidad::query()
                 ->whereNull('retirado_en')
                 ->orderByRaw('entidad_padre_id NULLS FIRST')

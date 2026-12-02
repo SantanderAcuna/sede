@@ -44,6 +44,7 @@ export interface Referencias {
   entidades: EntidadReferencia[]
   dependencias: DependenciaReferencia[]
   tipos_contacto: TipoContactoReferencia[]
+  tipos_dependencia: Array<{ codigo: string; nombre: string }>
   sedes: Referencia[]
   departamentos: DepartamentoReferencia[]
   municipios: MunicipioReferencia[]

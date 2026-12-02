@@ -1,5 +1,5 @@
 /** API del directorio de servidores públicos (F3). */
-import { http, desenvolver, desenvolverPagina } from './client'
+import { http, desenvolver, desenvolverOpcional, desenvolverPagina } from './client'
 import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
 
 export interface ServidorPanelItem {
@@ -95,7 +95,7 @@ export async function obtener(uuid: string): Promise<ServidorPanelItem> {
 }
 
 export async function obtenerContrato(uuid: string): Promise<ContratoPanelItem | null> {
-  return desenvolver((await http.get<ApiEnvelope<ContratoPanelItem | null>>(`/panel/servidores/${uuid}/contrato`)).data)
+  return desenvolverOpcional((await http.get<ApiEnvelope<ContratoPanelItem | null>>(`/panel/servidores/${uuid}/contrato`)).data)
 }
 
 export async function guardarContrato(uuid: string, datos: ContratoInput): Promise<ContratoPanelItem> {

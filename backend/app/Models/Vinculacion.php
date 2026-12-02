@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Carbon;
 
 /**
  * Vinculación de una persona con una dependencia y un tipo de vinculación.
@@ -18,6 +19,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property string $cargo
  * @property string|null $correo_institucional
  * @property string|null $telefono_institucional
+ * @property Carbon $desde Inicio de la vinculación (columna `date`, sin hora).
+ * @property Carbon|null $hasta Fin de la vinculación; null mientras sigue vigente.
  */
 #[Fillable([
     'uuid', 'persona_id', 'dependencia_id', 'tipo_vinculacion_id', 'cargo',

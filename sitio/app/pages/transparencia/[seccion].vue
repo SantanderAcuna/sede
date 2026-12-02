@@ -12,7 +12,13 @@ interface ItemMenuApi {
   slug: string
   etiqueta: string
   descripcion: string | null
+  ruta?: string | null
   hijos?: ItemMenuApi[]
+}
+
+/** Un elemento enlaza su página cuando el menú le asigna una ruta distinta del índice. */
+function tienePaginaPropia(item: ItemMenuApi): boolean {
+  return typeof item.ruta === 'string' && item.ruta.startsWith('/transparencia/')
 }
 
 const ruta = useRoute()
@@ -52,16 +58,15 @@ useHead({ title: `${seccion.value.etiqueta} · Transparencia · Sede Electrónic
 
     <ul v-if="items.length" class="list-group list-group-flush my-4">
       <li v-for="item in items" :id="item.slug" :key="item.slug" class="list-group-item py-3">
-        <span class="d-block fw-semibold">{{ item.etiqueta }}</span>
-        <small class="text-muted">Contenido en preparación, publicado desde el panel.</small>
+        <NuxtLink v-if="tienePaginaPropia(item)" :to="item.ruta ?? ''" class="d-block fw-semibold">{{ item.etiqueta }}</NuxtLink>
+        <template v-else>
+          <span class="d-block fw-semibold">{{ item.etiqueta }}</span>
+          <small class="text-muted">Contenido en preparación, publicado desde el panel.</small>
+        </template>
       </li>
     </ul>
     <p v-else class="text-muted">Este bloque aún no tiene elementos publicados.</p>
 
-    <div v-if="seccion?.slug === 'transparencia-seccion-1'" class="d-flex flex-wrap gap-2 my-4">
-      <NuxtLink to="/transparencia/informacion-entidad/directorio-servidores" class="btn btn-primary">Directorio de servidores públicos</NuxtLink>
-      <NuxtLink to="/transparencia/informacion-entidad/hojas-de-vida" class="btn btn-outline-primary">Hojas de vida de aspirantes</NuxtLink>
-    </div>
     <NuxtLink to="/transparencia" class="btn btn-outline-primary">Volver al índice de transparencia</NuxtLink>
   </div>
 </template>

@@ -51,13 +51,58 @@ final class SedeSeederTest extends TestCase
         $this->seed(SedeSeeder::class);
 
         // Menú normado, índice de transparencia (matriz B/C), panel y mapa.
-        $this->assertSame(79, Menu::query()->whereNull('retirado_en')->count(), 'El menú no se sembró completo.');
+        $this->assertSame(82, Menu::query()->whereNull('retirado_en')->count(), 'El menú no se sembró completo.');
 
         $tramites = Menu::query()->where('slug', 'tramites')->first();
 
         $this->assertNotNull($tramites, 'Falta el ítem «Trámites y servicios».');
         $this->assertSame('Trámites y servicios', $tramites->etiqueta);
         $this->assertSame('/tramites', $tramites->ruta);
+    }
+
+    /**
+     * El organigrama y los directorios del sitio público son alcanzables desde el menú.
+     *
+     * Las páginas de 1.2, 1.4, 1.5 y 1.14 se publican en el sitio, pero ningún
+     * ítem del menú llevaba a ellas: el índice de transparencia apuntaba todos
+     * sus elementos a `/transparencia` y «Nuestra Entidad» solo ofrecía
+     * «Dependencias». Se comprueban los dos menús, el principal y el lateral.
+     */
+    public function test_el_menu_enlaza_organigrama_y_directorios(): void
+    {
+        $this->seed(SedeSeeder::class);
+
+        $esperadosNuestraEntidad = [
+            'nuestra-organigrama' => '/transparencia/informacion-entidad/organigrama',
+            'nuestra-directorio-institucional' => '/transparencia/informacion-entidad/directorio-institucional',
+            'nuestra-directorio-servidores' => '/transparencia/informacion-entidad/directorio-servidores',
+        ];
+        $nuestraEntidad = Menu::query()->where('slug', 'nuestra-entidad')->firstOrFail();
+
+        foreach ($esperadosNuestraEntidad as $slug => $ruta) {
+            $item = Menu::query()->where('slug', $slug)->whereNull('retirado_en')->first();
+
+            $this->assertNotNull($item, "Falta «{$slug}» en Nuestra Entidad.");
+            $this->assertSame($ruta, $item->ruta);
+            $this->assertSame($nuestraEntidad->id, $item->menu_id, "«{$slug}» no cuelga de Nuestra Entidad.");
+        }
+
+        // Índice de transparencia: los elementos con página propia la enlazan.
+        $esperadosTransparencia = [
+            'transparencia-1-2' => '/transparencia/informacion-entidad/organigrama',
+            'transparencia-1-4' => '/transparencia/informacion-entidad/directorio-institucional',
+            'transparencia-1-5' => '/transparencia/informacion-entidad/directorio-servidores',
+            'transparencia-1-14' => '/transparencia/informacion-entidad/hojas-de-vida',
+        ];
+
+        foreach ($esperadosTransparencia as $slug => $ruta) {
+            $actual = Menu::query()->where('slug', $slug)->value('ruta');
+
+            $this->assertSame($ruta, $actual, "«{$slug}» no enlaza su página.");
+        }
+
+        // Un elemento sin página propia sigue apuntando al índice.
+        $this->assertSame('/transparencia', Menu::query()->where('slug', 'transparencia-1-3')->value('ruta'));
     }
 
     /**

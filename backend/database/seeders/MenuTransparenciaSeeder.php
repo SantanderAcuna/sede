@@ -18,6 +18,9 @@ use Illuminate\Database\Seeder;
  * sus elementos. Se siembran como hijos de la opción normada «Transparencia»
  * del menú principal: el encabezado conserva sus siete opciones y el despliegue
  * de Transparencia muestra las doce secciones de la matriz.
+ *
+ * Un elemento con página propia en el sitio declara su `ruta` en el JSON; el
+ * resto apunta al índice `/transparencia` hasta que su página se publique.
  */
 final class MenuTransparenciaSeeder extends Seeder
 {
@@ -89,7 +92,7 @@ final class MenuTransparenciaSeeder extends Seeder
             foreach ($seccion['items'] as $orden => $item) {
                 Menu::updateOrCreate(['slug' => $item['slug']], [
                     'etiqueta' => mb_substr((string) $item['etiqueta'], 0, 255),
-                    'ruta' => '/transparencia',
+                    'ruta' => $item['ruta'] ?? '/transparencia',
                     'orden' => $orden + 1,
                     'menu_id' => $menuSeccion->id,
                     'visible' => true,

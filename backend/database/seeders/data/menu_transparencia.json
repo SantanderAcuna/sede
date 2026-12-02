@@ -9,7 +9,8 @@
       },
       {
         "slug": "transparencia-1-2",
-        "etiqueta": "1.2 Estructura orgánica - organigrama."
+        "etiqueta": "1.2 Estructura orgánica - organigrama.",
+        "ruta": "/transparencia/informacion-entidad/organigrama"
       },
       {
         "slug": "transparencia-1-3",
@@ -17,11 +18,13 @@
       },
       {
         "slug": "transparencia-1-4",
-        "etiqueta": "1.4. Directorio Institucional incluyendo sedes, oficinas, sucursales, o regionales, y dependencias."
+        "etiqueta": "1.4. Directorio Institucional incluyendo sedes, oficinas, sucursales, o regionales, y dependencias.",
+        "ruta": "/transparencia/informacion-entidad/directorio-institucional"
       },
       {
         "slug": "transparencia-1-5",
-        "etiqueta": "1.5 Directorio de servidores públicos, empleados o contratistas."
+        "etiqueta": "1.5 Directorio de servidores públicos, empleados o contratistas.",
+        "ruta": "/transparencia/informacion-entidad/directorio-servidores"
       },
       {
         "slug": "transparencia-1-6",
@@ -57,7 +60,8 @@
       },
       {
         "slug": "transparencia-1-14",
-        "etiqueta": "1.14. Publicación de hojas de vida."
+        "etiqueta": "1.14. Publicación de hojas de vida.",
+        "ruta": "/transparencia/informacion-entidad/hojas-de-vida"
       }
     ]
   },

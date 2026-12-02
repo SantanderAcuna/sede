@@ -26,6 +26,7 @@ final class ServidorPanelResource extends JsonResource
             'nombres_apellidos' => $this->nombres_apellidos,
             'numero_documento' => $this->numero_documento,
             'tipo_documento' => $this->tipoDocumento === null ? null : ['id' => $this->tipoDocumento->id, 'codigo' => $this->tipoDocumento->codigo, 'nombre' => $this->tipoDocumento->nombre],
+            'pais_nacimiento_id' => $this->pais_nacimiento_id,
             'departamento_nacimiento_id' => $this->departamento_nacimiento_id,
             'ciudad_nacimiento' => $this->ciudad_nacimiento,
             'es_pep' => (bool) $this->es_pep,

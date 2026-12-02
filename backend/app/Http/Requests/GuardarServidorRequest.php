@@ -38,6 +38,7 @@ final class GuardarServidorRequest extends FormRequest
             'tipo_documento_id' => ['required', 'integer', Rule::in($this->ids('ref.tipos_documento_identidad'))],
             'numero_documento' => [$persona === null ? 'required' : 'sometimes', 'string', 'max:30'],
             'nombres_apellidos' => ['required', 'string', 'max:250'],
+            'pais_nacimiento_id' => ['nullable', 'integer', Rule::in($this->ids('ref.paises'))],
             'departamento_nacimiento_id' => ['nullable', 'integer', Rule::in($this->ids('ref.departamentos'))],
             'ciudad_nacimiento' => ['nullable', 'string', 'max:120'],
             'es_pep' => ['sometimes', 'boolean'],

@@ -122,7 +122,7 @@ final class PanelServidorService
                 'fecha_publicacion' => ($datos['publicar'] ?? false) ? now() : null,
             ]);
             $contrato->save();
-            Huella::deSesion('guardado', 'servidores', $persona->id, ['campos' => ['contrato']]);
+            Huella::deSesion('actualizado', 'servidores', $persona->id, ['campos' => ['contrato']]);
 
             return $contrato;
         });

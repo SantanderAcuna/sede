@@ -101,6 +101,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
 
+        // Alias del contrato público `/site/*` del diseño frontend (misma lista blanca).
+        Route::get('/site/servidores', [ServidorPublicoController::class, 'index'])
+            ->name('site.servidores.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/site/servidores/{uuid}', [ServidorPublicoController::class, 'show'])
+            ->name('site.servidores.show')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/site/hojas-vida', [HojaVidaPublicaController::class, 'index'])
+            ->name('site.hojas-vida.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
         // Registro del consentimiento de cookies — público (lo llama el navegador del
         // ciudadano) y con límite propio por IP: no guarda nada identificable, pero
         // sigue siendo una escritura abierta a internet.

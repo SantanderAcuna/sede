@@ -12,6 +12,7 @@ use App\Models\EscalaSalarial;
 use App\Models\MenuUbicacion;
 use App\Models\Municipio;
 use App\Models\NivelEducativo;
+use App\Models\Pais;
 use App\Models\Persona;
 use App\Models\Sede;
 use App\Models\TipoContacto;
@@ -66,6 +67,7 @@ final class PanelReferenciasController extends Controller
                 ->whereNull('retirado_en')
                 ->orderBy('nombre')
                 ->get(['id', 'nombre'])->all(),
+            'paises' => Pais::query()->orderBy('orden')->orderBy('nombre')->get(['id', 'codigo', 'nombre'])->all(),
             'departamentos' => Departamento::query()
                 ->orderBy('nombre')
                 ->get(['id', 'codigo', 'nombre'])->all(),

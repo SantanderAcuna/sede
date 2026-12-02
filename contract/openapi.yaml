@@ -511,6 +511,76 @@ paths:
   # ══════════════════════════════════════════════════════════════════════════════
   # IDENTIDAD
   # ══════════════════════════════════════════════════════════════════════════════
+  /site/servidores:
+    get:
+      tags: [Servidores públicos]
+      operationId: siteListarServidores
+      summary: Directorio 1.5 (alias de contrato público)
+      description: Misma lista blanca que `/servidores`; ruta pública del diseño frontend.
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+        - name: q
+          in: query
+          schema: { type: string }
+        - name: dependencia
+          in: query
+          schema: { type: string }
+        - name: tipo
+          in: query
+          schema: { type: string }
+      responses:
+        '200':
+          description: Directorio paginado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ServidorPublicoCollection' }
+
+  /site/servidores/{uuid}:
+    get:
+      tags: [Servidores públicos]
+      operationId: siteObtenerServidor
+      summary: Ficha 1.5 (alias de contrato público)
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ficha
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPublicoItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /site/hojas-vida:
+    get:
+      tags: [Hojas de vida]
+      operationId: siteListarHojasVida
+      summary: Hojas de vida 1.14 (alias de contrato público)
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - $ref: '#/components/parameters/PorPagina'
+      responses:
+        '200':
+          description: Hojas de vida publicadas
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/HojaVidaCollection' }
+
   /servidores:
     get:
       tags: [Servidores públicos]
@@ -5285,6 +5355,23 @@ components:
         fecha_fin: { type: [string, 'null'], format: date }
         publicar: { type: boolean }
 
+    ServidorFormacion:
+      type: object
+      required: [nivel_educativo_id]
+      properties:
+        nivel_educativo_id: { type: [integer, 'null'] }
+        titulo: { type: [string, 'null'], maxLength: 250 }
+        institucion: { type: [string, 'null'], maxLength: 250 }
+        anio: { type: [integer, 'null'], minimum: 1900, maximum: 2100 }
+
+    ServidorExperiencia:
+      type: object
+      properties:
+        entidad: { type: [string, 'null'], maxLength: 250 }
+        cargo: { type: [string, 'null'], maxLength: 200 }
+        desde: { type: [string, 'null'], format: date }
+        hasta: { type: [string, 'null'], format: date }
+
     ServidorPanelItem:
       type: object
       required: [uuid, nombres_apellidos, tipo_documento]
@@ -5300,6 +5387,7 @@ components:
                 id: { type: integer }
                 codigo: { type: string }
                 nombre: { type: string }
+        pais_nacimiento_id: { type: [integer, 'null'] }
         departamento_nacimiento_id: { type: [integer, 'null'] }
         ciudad_nacimiento: { type: [string, 'null'] }
         es_pep: { type: boolean }
@@ -5321,10 +5409,10 @@ components:
                 hasta: { type: [string, 'null'], format: date }
         formaciones:
           type: array
-          items: { type: object }
+          items: { $ref: '#/components/schemas/ServidorFormacion' }
         experiencias:
           type: array
-          items: { type: object }
+          items: { $ref: '#/components/schemas/ServidorExperiencia' }
 
     ServidorPanelInput:
       type: object
@@ -5333,6 +5421,7 @@ components:
         tipo_documento_id: { type: integer }
         numero_documento: { type: string, maxLength: 30 }
         nombres_apellidos: { type: string, maxLength: 250 }
+        pais_nacimiento_id: { type: [integer, 'null'] }
         departamento_nacimiento_id: { type: [integer, 'null'] }
         ciudad_nacimiento: { type: [string, 'null'], maxLength: 120 }
         es_pep: { type: boolean }
@@ -5346,6 +5435,12 @@ components:
         hasta: { type: [string, 'null'], format: date }
         acto: { type: [string, 'null'], maxLength: 200 }
         publicar: { type: boolean }
+        formaciones:
+          type: array
+          items: { $ref: '#/components/schemas/ServidorFormacion' }
+        experiencias:
+          type: array
+          items: { $ref: '#/components/schemas/ServidorExperiencia' }
 
     ServidorPanelCollection:
       allOf:
@@ -5399,6 +5494,12 @@ components:
         correo_institucional: { type: [string, 'null'], format: email }
         telefono_institucional: { type: [string, 'null'] }
         desde: { type: string, format: date }
+        lugar_nacimiento:
+          type: object
+          properties:
+            ciudad: { type: [string, 'null'] }
+            departamento: { type: [string, 'null'] }
+            pais: { type: [string, 'null'] }
         escala:
           anyOf:
             - type: 'null'
@@ -5417,6 +5518,24 @@ components:
                 valor_total: { type: [string, 'null'] }
                 fecha_inicio: { type: string, format: date }
                 fecha_fin: { type: [string, 'null'], format: date }
+        formaciones:
+          type: array
+          items:
+            type: object
+            properties:
+              nivel: { type: string }
+              titulo: { type: [string, 'null'] }
+              institucion: { type: [string, 'null'] }
+              anio: { type: [integer, 'null'] }
+        experiencias:
+          type: array
+          items:
+            type: object
+            properties:
+              entidad: { type: [string, 'null'] }
+              cargo: { type: [string, 'null'] }
+              desde: { type: [string, 'null'], format: date }
+              hasta: { type: [string, 'null'], format: date }
 
     ServidorPublicoCollection:
       allOf:
@@ -5821,18 +5940,20 @@ components:
         vigente_desde: { type: [string, 'null'], format: date-time }
         vigente_hasta: { type: [string, 'null'], format: date-time }
         imagen:
-          type: [object, 'null']
-          properties:
-            url: { type: string }
-            alt: { type: [string, 'null'] }
-            ancho: { type: [integer, 'null'], description: "Ancho en píxeles, leído del archivo. `null` si no se pudo leer." }
-            alto: { type: [integer, 'null'], description: "Alto en píxeles, leído del archivo. `null` si no se pudo leer." }
-            adecuada:
-              type: [boolean, 'null']
-              description: "`true` si la imagen tiene la medida de la franja de la portada (1920 × 667 px, proporción 2,88:1). Toda imagen subida ahora queda así; `false` solo en las guardadas antes de la adaptación automática; `null` si no se pudo leer."
-            aviso:
-              type: [string, 'null']
-              description: "Por qué conviene volver a subirla (se guardó antes de la adaptación y el sitio la muestra tal cual), con sus medidas. Es un aviso, no impide publicar."
+          anyOf:
+            - type: object
+              properties:
+                url: { type: string }
+                alt: { type: [string, 'null'] }
+                ancho: { type: [integer, 'null'], description: "Ancho en píxeles, leído del archivo. `null` si no se pudo leer." }
+                alto: { type: [integer, 'null'], description: "Alto en píxeles, leído del archivo. `null` si no se pudo leer." }
+                adecuada:
+                  type: [boolean, 'null']
+                  description: "`true` si la imagen tiene la medida de la franja de la portada (1920 × 667 px, proporción 2,88:1). Toda imagen subida ahora queda así; `false` solo en las guardadas antes de la adaptación automática; `null` si no se pudo leer."
+                aviso:
+                  type: [string, 'null']
+                  description: "Por qué conviene volver a subirla (se guardó antes de la adaptación y el sitio la muestra tal cual), con sus medidas. Es un aviso, no impide publicar."
+            - type: 'null'
         problemas: { type: array, items: { type: string } }
         actualizado_en: { type: [string, 'null'], format: date-time }
 

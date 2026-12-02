@@ -82,5 +82,5 @@ forma parte de este cambio.
 
 - Capturas de staging de la ficha de contrato: el código y las pruebas están listos; la captura
   queda para la verificación visual de T12.
-- La prueba de contrato no cubre la edición de un contrato ya existente desde la UI; el backend
-  ya actualiza el registro vigente y la prueba cubre alta, lectura, publicación y retiro.
+- La UI de edición de un contrato existente no tiene prueba de componente; el backend sí cubre
+  alta, actualización, lectura, publicación y retiro.

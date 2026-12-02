@@ -32,5 +32,5 @@
 
 ## Deuda menor
 
-- Prueba de edición de contrato existente desde la UI.
+- Prueba de componente de la UI de edición de contrato (el backend ya cubre la actualización).
 - Captura visual de la ficha pública con contrato en staging.

@@ -1,0 +1,59 @@
+{
+  "procedencia": "Páginas oficiales de cada dependencia en santamarta.gov.co (apartados «Misión» y «Visión»), leídas el 2026-12-02. Solo entran los textos publicados: no hay visión donde la página oficial no la tiene, y se omitieron los textos de relleno (lorem ipsum) de la Alta Consejería para la Sierra Nevada y de la Secretaría de Hacienda.",
+  "dependencias": {
+    "Dirección Jurídica Distrital": {
+      "mision": "La Dirección Jurídica Distrital de Santa Marta, tiene como prioridad procurar la prevención del daño antijurídico de la Administración Distrital, así como el asesoramiento jurídico a las distintas dependencias del nivel central y descentralizado, como también el apoderamiento del Distrito T.C.H dentro de los diferentes procesos judiciales que se surtan en los Juzgados, Tribunal judicial del Distrito de Santa Marta, Tribunal Administrativo y Tribunal de Arbitramento, así como asistencia a conciliaciones en Procuraduría."
+    },
+    "Dirección de Contratación Distrital": {
+      "mision": "La Dirección de Contratación tiene como misión gestionar y asesorar, en la tramitación de procesos precontractuales, contractuales y pos-contractuales, todo ello para la satisfacción de las necesidades del Distrito, observando los principios de legalidad, economía, eficacia y eficiencia.."
+    },
+    "Oficina de Control Interno Institucional": {
+      "mision": "Es una dependencia adscrita al Despacho de la Alcaldesa que tendrá como responsabilidad medir y evaluar la eficiencia, eficacia y economía de los controles establecidos en la Administración Distrital a nivel central y descentralizado, asesorando a Ia alta dirección en la continuidad del proceso administrativo a través de la evaluación independiente y asegurando la reevaluación de los planes establecidos y la introducción de los correctivos necesarios para el cumplimiento de las metas u objetivos previstos."
+    },
+    "Alta Consejería para la Paz y el Posconflicto": {
+      "mision": "La Alta Consejería de Paz y Postconflicto asesora desde la Alcaldía Distrital de Santa Marta en la línea de prevención, protección, atención, asistencia y reparación integral de la población víctima del conflicto armado presentes en la ciudad; asimismo garantiza los escenarios y estrategias de reintegración de las personas que depusieron las armas y acogieron a procesos de desmovilización o reincorporación a la vida civil y desarrolla la línea programática de la Política de Paz y Reconciliación del Distrito. Tiene a su cargo atender todo el proceso orientado desde el Gobierno Nacional en lo relacionado a la construcción y gestión de paz territorial e implementación de los acuerdos firmados para una paz estable y duradera y de posteriores acuerdos con igual connotación. Además tiene un rol estratégico en todas las acciones de promoción y defensa de los Derechos humanos y el Derecho Internacional Humanitario (DIH) en el Distrito de Santa Marta."
+    },
+    "Oficina para la Gestión del Riesgo y el Cambio Climático": {
+      "mision": "Dirigir, orientar y coordinar la Gestión del Riesgo de Desastres en el Distrito Turístico, Cultural e Histórico de Santa Marta, fortaleciendo las capacidades de las entidades públicas, privadas, comunitarias y de la sociedad en general, con el propósito explícito de contribuir al mejoramiento de la calidad de vida de las personas y al desarrollo sostenible, a través del conocimiento del riesgo, su reducción y el manejo de los desastres asociados con fenómenos de origen natural, socio-natural, tecnológico y humano no intencional."
+    },
+    "Dirección de Tecnologías de la Información y las Comunicaciones": {
+      "mision": "Promover el acceso, uso efectivo y apropiación masiva de las tecnologías de la información y las comunicaciones (TIC), brindando apoyo técnico y logístico a la infraestructura tecnológica de la Alcaldía Distrital, garantizando el acceso a trámites y servicios por parte de los ciudadanos de manera oportuna, eficaz y transparente, contribuyendo al mejoramiento de la calidad de vida de los samarios y residentes de la ciudad."
+    },
+    "Oficina Asesora de Comunicaciones Estratégicas": {
+      "mision": "Comunicar de manera veraz, clara y oportuna la gestión realizada por la Alcaldía de Santa Marta, mediante planeación, coordinación y evaluación de las estrategias de comunicación con el fin de contribuir al posicionamiento y reconocimiento de la entidad."
+    },
+    "Secretaría de Planeación": {
+      "mision": "El Distrito de Santa Marta por medio de la Secretaría de Planeación Distrital, genera las condiciones necesarias para la oportuna prestación de los servicios públicos y sociales, a través de la planificación del desarrollo económico, social y del territorio y, de la administración efectiva de los recursos, propiciando la participación ciudadana en la gestión pública.",
+      "vision": "Para el año 2023 el Distrito de Santa Marta, en apoyo de la Secretaría de Planeación será un territorio reconocido a nivel nacional e internacional como una ciudad líder en integración social, equidad, turismo y cultura; logrando disminuir significativamente sus brechas sociales, a través de un desarrollo sostenido, planificado, ordenado territorialmente y transparente en su gestión pública.\n\nDestacándose por el liderazgo en la adopción, formulación y adaptación de políticas públicas con plena participación de la población, en los diferentes sectores y actores que incidan de manera favorable y potente sobre el bienestar social y la calidad de vida de los ciudadanos."
+    },
+    "Secretaría de Desarrollo Económico y Competitividad": {
+      "mision": "La Secretaria de Desarrollo Económico y Competitividad del Distrito de Santa Marta tiene como misión la gestión y ejecución de proyectos estratégicos, orientados a la generación de condiciones que fortalezcan el clima de inversión, el desarrollo empresarial, la empleabilidad, la promoción del emprendimiento, la competitividad, la internacionalización y promoción de inversiones en la ciudad. Que conlleven al mejoramiento de la calidad de vida de los habitantes.",
+      "vision": "Al 2025 Santa Marta será reconocida como una ciudad con alto desarrollo económico y competitivo, en sus cuatro sectores estratégicos priorizados: turismo, agroindustria, logística portuaria y construcción. Además, de una cultura innovadora, que fomente la formalización empresarial y laboral; asimismo, permita un mayor bienestar a los habitantes de la ciudad. A través, de la generación de ingresos, trabajo decente y reconversión de los sistemas de producción."
+    },
+    "Secretaría de Gobierno": {
+      "mision": "La secretaría de Gobierno es una entidad pública de nivel Central del Distrito de Santa Marta encargada de direccionar, coordinar, articular y hacer seguimiento al sector de desarrollo administrativo a su cargo, responsable de formular, liderar, desarrollar y ejecutar políticas públicas, planes, programas, proyectos, estrategias y mecanismos para el fortalecimiento de la gobernabilidad democrática en el ámbito distrital y local, mediante la garantía de los derechos humanos y constitucionales, el ejercicio de la ciudadanía, la promoción de la paz y la cultura democrática, el uso del espacio público, la promoción de la organización y participación ciudadana y la coordinación de las relaciones políticas de la administración distrital en sus distintos niveles.",
+      "vision": "La Secretaría de Gobierno será en el 2023 una entidad líder y un referente en espacios de participación en el fortalecimiento de redes ciudadanas en un marco de cultura de la legalidad para promover liderazgos, apoyar a las juntas de acción comunal y fortalecer operativos de defensa del espacio público y de playas Distritales Lo mencionado en el marco del Plan de Desarrollo ‘Santa Marta Corazón del Cambio’ con el propósito de alcanzar una ciudad con justicia social, equitativa, con oportunidades y mejor para todos, una ciudad para el buen vivir"
+    },
+    "Secretaría de Promoción Social, Inclusión y Equidad": {
+      "mision": "La Secretaría Distrital de Promoción Social, Inclusión y Equidad es una entidad pública de nivel central del Distrito de Santa Marta, líder del sector social, responsable de la formulación e implementación de políticas públicas poblacionales orientadas al ejercicio de derechos, ofrece servicios sociales y promueve de forma articulada, la inclusión social, el desarrollo de capacidades y la mejora en la calidad de vida de la población en mayor condición de vulnerabilidad, con un enfoque territorial."
+    },
+    "Secretaría de la Mujer y Equidad de Género": {
+      "mision": "La Secretaría de la Mujer y Equidad de Género implementa la política pública impulsando una sociedad equitativa, a través de la educación y el acceso igualitario a todo tipo de oportunidades de bienestar y desarrollo humano, la superación del maltrato y feminicidios; mejorando las rutas de atención, la participación política, la promoción de la asociatividad de las mujeres, y la equidad de género, que permita su fortalecimiento productivo y la autonomía financiera."
+    },
+    "Secretaría de Seguridad y Convivencia": {
+      "mision": "Formular, liderar, desarrollar y ejecutar políticas públicas, planes, programas, proyectos, estrategias y mecanismos para fortalecer y mejorar la seguridad en el Distrito Turístico, Cultural e Histórico de Santa Marta. Esto, con el objeto de contrarrestar los fenómenos sociales que atenten contra el derecho a la seguridad y la convivencia de los ciudadanos, a través de la investigación de las dinámicas sociales que la afectan, la planeación de la intervención de las mismas y la inversión y administración eficiente de los recursos públicos en esta materia."
+    },
+    "Secretaría de Cultura": {
+      "mision": "Somos la dependencia responsable de formular, liderar y ejecutar la política pública, los planes, programas, proyectos y estrategias en materia cultural, que garanticen las condiciones para el ejercicio de los derechos culturales y la práctica progresiva y sostenible de las manifestaciones culturales, artísticas y de patrimonio de los habitantes de Santa Marta, de acuerdo con el Plan de Desarrollo Distrital."
+    },
+    "Secretaría de Movilidad Multimodal y Sostenible": {
+      "mision": "La Secretaría De Movilidad Multimodal Y Sostenible del Distrito de Santa Marta tiene como misión gestionar de forma integral, todas las formas de movilidad de los samarios, para que estas se desarrollen en condiciones de seguridad, tranquilidad, eficacia y eficiencia a través de la investigación, regulación y control de tránsito y la apropiación pedagógica por parte de la ciudadanía."
+    },
+    "Secretaría de Educación": {
+      "mision": "Garantizar la prestación del servicio educativo en el Distrito Turístico, Cultural e Histórico de Santa Marta, en forma eficiente, con calidad y equidad, desarrollando las políticas, planes, programas y proyectos contemplados en el plan distrital de desarrollo del sector educativo, en armonía con el nivel nacional, mediante el concurso entusiasta del talento humano vinculado y el soporte de los sistemas de información implementados."
+    },
+    "Secretaría de Salud": {
+      "mision": "Mejorar las condiciones de salud de los habitantes del distrito de Santa Marta, mediante la implementación del modelo de atención integral en salud y la administración efectiva de los recursos cumpliendo con políticas de calidad para disminuir las inequidades en salud y aumentar la calidad de vida de la población."
+    }
+  }
+}

@@ -191,8 +191,12 @@ final class EstructuraOrganizacionalSeeder extends Seeder
     {
         $funciones = array_values(array_filter((array) ($fila['funciones'] ?? []), 'is_string'));
 
+        $textos = $this->misionesYVisiones()[$fila['nombre']] ?? [];
+
         return [
             'tipo' => $fila['tipo'] ?? null,
+            'mision' => $textos['mision'] ?? null,
+            'vision' => $textos['vision'] ?? null,
             'fuente_url' => $fila['fuente_url'] ?? null,
             'responsable_nombre' => $fila['responsable_nombre'] ?? null,
             'responsable_cargo' => $fila['responsable_cargo'] ?? null,
@@ -201,6 +205,18 @@ final class EstructuraOrganizacionalSeeder extends Seeder
             'funciones' => $funciones === [] ? null : implode("\n", $funciones),
             'fecha_publicacion' => Carbon::now(),
         ];
+    }
+
+    /**
+     * Misión y visión publicadas por cada dependencia en su página oficial, por nombre.
+     *
+     * @return array<string, array{mision?: string, vision?: string}>
+     */
+    private function misionesYVisiones(): array
+    {
+        $contenido = (string) file_get_contents(database_path('seeders/data/misiones_visiones.json'));
+
+        return json_decode($contenido, true, 512, JSON_THROW_ON_ERROR)['dependencias'] ?? [];
     }
 
     /**

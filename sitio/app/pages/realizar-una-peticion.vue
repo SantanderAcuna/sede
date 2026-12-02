@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { opcionesDeDependencia, type DependenciaElegible } from '~/utils/dependencia'
 /**
  * Formulario del solicitante para presentar una PQRSD.
  *
@@ -282,16 +283,14 @@ const requiereDireccion = computed<boolean>(() => CANALES_CON_DIRECCION.includes
  */
 const api = useClienteApi()
 const { data: dependenciasPublicas } = await useAsyncData('dependencias-publicas', () =>
-  api.leer<{ data?: Array<{ nombre: string }> }>('/dependencias'),
+  api.leer<{ data?: DependenciaElegible[] }>('/dependencias?per_page=100'),
 )
 /**
  * Catálogo de dependencias desde la API (`GET /dependencias`), no escrito en el código.
  * Si la API no responde, el desplegable queda vacío y el formulario lo declara: no se
  * inventa una dependencia que la Entidad no haya publicado.
  */
-const DEPENDENCIAS = computed<readonly string[]>(() =>
-  (dependenciasPublicas.value?.data ?? []).map((dependencia) => dependencia.nombre),
-)
+const DEPENDENCIAS = computed(() => opcionesDeDependencia(dependenciasPublicas.value?.data ?? []))
 
 const MINIMO_DE_DESCRIPCION = 10
 
@@ -1442,8 +1441,8 @@ async function enviar(): Promise<void> {
                 autocomplete="off"
               >
                 <option value="">Que la Entidad la asigne</option>
-                <option v-for="dependencia in DEPENDENCIAS" :key="dependencia" :value="dependencia">
-                  {{ dependencia }}
+                <option v-for="opcion in DEPENDENCIAS" :key="opcion.uuid" :value="opcion.uuid">
+                  {{ opcion.etiqueta }}
                 </option>
               </select>
 

@@ -68,11 +68,11 @@ final class PqrsdRepository implements PqrsdRepositoryInterface
             ->first();
     }
 
-    public function buscarIdDeDependencia(string $nombre): ?int
+    public function buscarIdDeDependencia(string $uuid): ?int
     {
         $id = Dependencia::query()
-            ->whereNull('retirado_en')
-            ->where('nombre', $nombre)
+            ->activas()
+            ->where('uuid', $uuid)
             ->value('id');
 
         return $id === null ? null : (int) $id;

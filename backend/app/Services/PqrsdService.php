@@ -89,9 +89,9 @@ final class PqrsdService implements PqrsdServiceInterface
 
     private function guardarSolicitud(DatosDeRadicacion $datos, string $ipOrigen, int $anio, string $uuid, int $anexos): PqrsdSolicitud
     {
-        $dependenciaId = $datos->dependenciaNombre === null
+        $dependenciaId = $datos->dependenciaUuid === null
             ? null
-            : $this->solicitudes->buscarIdDeDependencia($datos->dependenciaNombre);
+            : $this->solicitudes->buscarIdDeDependencia($datos->dependenciaUuid);
 
         return $this->solicitudes->crear([
             'uuid' => $uuid,

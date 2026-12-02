@@ -102,7 +102,7 @@ function agregarIdentidad(formulario: FormData, datos: DatosDeRadicacion): void 
     ['municipio', datos.municipio],
     ['pais', datos.pais],
     ['canal_respuesta', datos.canalRespuesta],
-    ['dependencia', datos.dependencia],
+    ['dependencia_uuid', datos.dependencia],
   ]
   for (const [clave, valor] of campos) {
     agregarSiHay(formulario, clave, valor)

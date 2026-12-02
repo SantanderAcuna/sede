@@ -385,7 +385,7 @@ const migas = computed(() =>
           <button
             v-if="menuExpandido && grupo.items.length > 1"
             type="button"
-            class="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
+            class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
             :aria-expanded="grupoAbierto(grupo.id)"
             @click="alternarGrupo(grupo.id)"
           >
@@ -409,8 +409,9 @@ const migas = computed(() =>
               >
                 <span :class="['absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all', estaActiva(item.ruta) ? 'bg-gov-blue' : 'bg-transparent group-hover:bg-gov-blue/40']" aria-hidden="true" />
                 <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
-                <span v-if="menuExpandido" class="truncate">{{ item.label }}</span>
-                <span v-if="menuExpandido && item.enConstruccion" class="ml-auto shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">Pendiente</span>
+                <!-- El nombre se parte en varias líneas: las subsecciones de la matriz son largas y cortadas no se entienden. -->
+                <span v-if="menuExpandido" class="min-w-0 flex-1 leading-snug">{{ item.label }}</span>
+                <span v-if="menuExpandido && item.enConstruccion" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">Pendiente</span>
               </RouterLink>
             </li>
           </ul>

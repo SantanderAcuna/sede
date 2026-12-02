@@ -78,7 +78,7 @@ final class EntidadController extends Controller
             $datos = $request->validated();
             $entidadResource = DB::transaction(function () use ($datos) {
                 $resultado = $this->entidadService->actualizar($datos);
-                Huella::deSesion('entidad_actualizada', 'entidad', Entidad::query()->value('id'), ['campos' => array_keys($datos)]);
+                Huella::deSesion('entidad_actualizada', 'entidad', Entidad::query()->raiz()->value('id'), ['campos' => array_keys($datos)]);
 
                 return $resultado;
             });
@@ -105,7 +105,7 @@ final class EntidadController extends Controller
      */
     public function retirar(RetirarCatalogoRequest $request): JsonResponse
     {
-        Gate::authorize('update', Entidad::query()->firstOrFail());
+        Gate::authorize('update', Entidad::query()->raiz()->firstOrFail());
 
         try {
             return ApiResponse::objeto(

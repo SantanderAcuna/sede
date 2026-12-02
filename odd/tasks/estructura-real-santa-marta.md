@@ -79,3 +79,10 @@ usuario lo autorice. Pruebas: `php artisan test` (backend), `vitest` (sitio).
   y esquemas de la ficha y del panel en el contrato (1.4.0); `v1.dependencias.show` en `LimiteLecturasPublicasTest`;
   PHPStan en 0. Pendiente: H16/H17/H28 (uuid en PQRSD y directorio), H18 (ContactoPublicable en el seeder), H19, H21,
   H22, H24, H26, datos v2, panel, ficha del sitio.
+- L12 (2026-12-02, usuario): «se necesit aque el organigrama que se va a construir tenga esta estructura
+  https://www.santamarta.gov.co/organigrama [...] las dependencias deben tener sus vistas independiendtes»; «en la
+  alcaldia y su organigrama no aparece alaldias 1, 2 y 3 [...] todo debe ser igual»; hoja «DIRECTORIO ALCALDÍA 2026».
+- L13: hecho: sectores y Consejo de Gobierno, nombres sin sufijo, PQRSD por `dependencia_uuid`, vistas
+  `/dependencias/{uuid}`, `OrganigramaOficial`, retiro de Alcaldía Local 1-3 y Gerencia de Ciudad, correos,
+  direcciones y horarios del directorio 2026. Pendiente: panel (tipo, misión, visión, fuente), misión/visión/secciones
+  y perfiles en los datos, H24.

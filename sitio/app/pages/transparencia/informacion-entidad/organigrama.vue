@@ -16,7 +16,8 @@ const { data: entidad, error } = await useAsyncData('organigrama-entidad', () =>
 )
 
 const dependencias = computed<DependenciaPublica[]>(() => entidad.value?.data?.dependencias ?? [])
-const tabla = computed(() => filtrarDependencias(dependencias.value, ''))
+// Un sector solo agrupa: no tiene responsable ni contacto que listar.
+const tabla = computed(() => filtrarDependencias(dependencias.value.filter((d) => d.tipo !== 'sector'), ''))
 
 useHead({ title: 'Organigrama · Transparencia · Sede Electrónica' })
 </script>

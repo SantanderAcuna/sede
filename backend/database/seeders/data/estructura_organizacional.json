@@ -36,7 +36,8 @@
       "Instituto Distrital de Santa Marta para la Recreación y el Deporte: 1 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
       "Departamento Administrativo Distrital para la Sostenibilidad Ambiental: 1 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
       "Empresa de Desarrollo y Renovación Urbano Sostenible de Santa Marta: 2 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
-      "Versión 2: sectores del Nivel de Coordinación y Consejo de Gobierno tomados del SVG oficial; los nombres repetidos van sin sufijo y se enlazan por `clave`."
+      "Versión 2: sectores del Nivel de Coordinación y Consejo de Gobierno tomados del SVG oficial; los nombres repetidos van sin sufijo y se enlazan por `clave`.",
+      "Secretaría de Hacienda: nombre y cargo del perfil propio (santamarta.gov.co/secretaria-de-hacienda); gabinete y organigrama difieren."
     ]
   },
   "dependencias": [
@@ -683,8 +684,8 @@
       "nombre_anterior": "Hacienda",
       "padre": "despacho-del-alcalde",
       "orden": 20,
-      "responsable_nombre": "Gonzalo Martín Gutiérrez",
-      "responsable_cargo": "Secretario de Hacienda",
+      "responsable_nombre": "Gonzalo Gutiérrez Díaz Granados",
+      "responsable_cargo": "Secretario de Hacienda Distrital",
       "correo": "hacienda@santamarta.gov.co",
       "extension": null,
       "telefonos": [

@@ -41,6 +41,8 @@ final class PanelHojaVidaTest extends TestCase
         ])->assertCreated();
         $uuid = $alta->json('data.uuid');
         $this->actingAs($usuario)->getJson('/api/v1/panel/hojas-vida')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->actingAs(User::factory()->create())->getJson("/api/v1/panel/hojas-vida/{$uuid}")->assertForbidden();
+        $this->actingAs($usuario)->getJson("/api/v1/panel/hojas-vida/{$uuid}")->assertOk()->assertJsonPath('data.cargo_aspirado', 'Cargo');
         $this->actingAs($usuario)->deleteJson("/api/v1/panel/hojas-vida/{$uuid}")->assertOk();
         $this->assertNotNull(HojaVidaPublicada::query()->firstOrFail()->fecha_retiro);
     }

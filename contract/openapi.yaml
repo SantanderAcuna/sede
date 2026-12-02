@@ -672,7 +672,128 @@ paths:
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
 
+  /panel/servidores/{persona}/contrato:
+    get:
+      tags: [Panel · Servidores]
+      operationId: panelObtenerContratoServidor
+      summary: Obtener el contrato vigente del servidor
+      description: Requiere `servidores.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Contrato o null
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        anyOf:
+                          - $ref: '#/components/schemas/ContratoPanelItem'
+                          - type: 'null'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+    patch:
+      tags: [Panel · Servidores]
+      operationId: panelGuardarContratoServidor
+      summary: Crear o actualizar el contrato del servidor
+      description: Requiere `servidores.editar`. PATCH, nunca PUT.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ContratoPanelInput' }
+      responses:
+        '200':
+          description: Contrato guardado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ContratoPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel · Servidores]
+      operationId: panelRetirarContratoServidor
+      summary: Retirar el contrato del servidor
+      description: Requiere `servidores.eliminar`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Contrato retirado
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+
   /panel/servidores/{persona}:
+    get:
+      tags: [Panel · Servidores]
+      operationId: panelObtenerServidor
+      summary: Obtener un servidor público por UUID
+      description: Requiere `servidores.ver`. Carga la ficha completa para editar sin depender del listado paginado.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Ficha del servidor
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     patch:
       tags: [Panel · Servidores]
       operationId: panelActualizarServidor
@@ -789,6 +910,36 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/escalas/{escala}:
+    get:
+      tags: [Panel · Escalas]
+      operationId: panelObtenerEscala
+      summary: Obtener una escala salarial por id
+      description: Requiere `escalas.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: escala
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: Escala salarial
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EscalaSalarialItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     patch:
       tags: [Panel · Escalas]
       operationId: panelActualizarEscala
@@ -895,6 +1046,36 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/hojas-vida/{hojaVida}:
+    get:
+      tags: [Panel · Hojas de vida]
+      operationId: panelObtenerHojaVida
+      summary: Obtener una hoja de vida por UUID
+      description: Requiere `hojasvida.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: hojaVida
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Hoja de vida
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/HojaVidaPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     patch:
       tags: [Panel · Hojas de vida]
       operationId: panelActualizarHojaVida
@@ -5082,6 +5263,28 @@ components:
               type: array
               items: { $ref: '#/components/schemas/HojaVidaPanelItem' }
 
+    ContratoPanelItem:
+      type: object
+      required: [uuid, objeto, fecha_inicio]
+      properties:
+        uuid: { type: string, format: uuid }
+        objeto: { type: string }
+        valor_total: { type: [string, 'null'] }
+        fecha_inicio: { type: string, format: date }
+        fecha_fin: { type: [string, 'null'], format: date }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+
+    ContratoPanelInput:
+      type: object
+      required: [objeto, fecha_inicio]
+      properties:
+        objeto: { type: string, maxLength: 2000 }
+        valor_total: { type: [number, 'null'], minimum: 0 }
+        fecha_inicio: { type: string, format: date }
+        fecha_fin: { type: [string, 'null'], format: date }
+        publicar: { type: boolean }
+
     ServidorPanelItem:
       type: object
       required: [uuid, nombres_apellidos, tipo_documento]
@@ -5205,6 +5408,15 @@ components:
                 categoria: { type: [string, 'null'] }
                 grado: { type: [string, 'null'] }
                 valor: { type: [string, 'null'] }
+        contrato:
+          anyOf:
+            - type: 'null'
+            - type: object
+              properties:
+                objeto: { type: string }
+                valor_total: { type: [string, 'null'] }
+                fecha_inicio: { type: string, format: date }
+                fecha_fin: { type: [string, 'null'], format: date }
 
     ServidorPublicoCollection:
       allOf:

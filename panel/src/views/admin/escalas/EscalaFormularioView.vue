@@ -16,7 +16,8 @@ const soloLectura = computed(() => !esNuevo.value && !puedeEditar.value)
 const form = reactive({ codigo: '', grado: '', categoria: '', valor: '', publicar: 'true' })
 const cargando = ref(true); const guardando = ref(false); const error = ref<string | null>(null); const errores = ref<Record<string, string>>({})
 onMounted(async () => {
-  try { if (!esNuevo.value) { const e = (await apiEscalas.listar()).data.find((x) => x.id === id.value); if (!e) throw new Error('No encontrada'); form.codigo = e.codigo; form.grado = e.grado ?? ''; form.categoria = e.categoria ?? ''; form.valor = e.valor ?? ''; form.publicar = String(e.fecha_publicacion !== null) } } catch (e) { error.value = e instanceof Error ? e.message : 'No se pudo cargar.' } finally { cargando.value = false }
+  try { if (!esNuevo.value) { if (id.value === null) throw new Error('No se indicó la escala.')
+      const e = await apiEscalas.obtener(id.value); form.codigo = e.codigo; form.grado = e.grado ?? ''; form.categoria = e.categoria ?? ''; form.valor = e.valor ?? ''; form.publicar = String(e.fecha_publicacion !== null) } } catch (e) { error.value = e instanceof Error ? e.message : 'No se pudo cargar.' } finally { cargando.value = false }
 })
 async function guardar(): Promise<void> {
   guardando.value = true; errores.value = {}; error.value = null

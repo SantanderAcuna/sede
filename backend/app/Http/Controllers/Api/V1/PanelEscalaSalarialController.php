@@ -34,6 +34,13 @@ final class PanelEscalaSalarialController extends Controller
         return ApiResponse::coleccion(EscalaSalarialResource::collection($pagina), $pagina);
     }
 
+    public function show(EscalaSalarial $escala): JsonResponse
+    {
+        Gate::authorize('view', $escala);
+
+        return ApiResponse::ok(new EscalaSalarialResource($escala));
+    }
+
     public function store(GuardarEscalaRequest $peticion): JsonResponse
     {
         Gate::authorize('create', EscalaSalarial::class);

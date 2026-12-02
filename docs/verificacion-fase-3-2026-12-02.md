@@ -19,7 +19,7 @@ Plan y tareas: `docs/sdd/changes/f3-usuarios-servidores/tasks.md`.
 
 | Comprobación | Resultado |
 |---|---|
-| PHP del entorno | `php -v` → PHP 8.4.15 (el `composer.json` exige `^8.3`; no hay bloqueo de versión) |
+| PHP del entorno | `php -v` → PHP 8.5.13; `composer.json` exige `^8.5` |
 | Backend, pruebas de F3 | **23 passed / 92 assertions** (`PanelServidorTest`, `PanelEscalaTest`, `PanelHojaVidaTest`, `ContratoServidorTest`, `DerivaDelContratoTest`, `ServidorPublicoTest`, `HojaVidaPublicaTest`, `PerEsquemaTest`, `GuardaEsquemaTest`) |
 | Backend, PHPStan | sin errores |
 | Backend, Pint | sin cambios pendientes |

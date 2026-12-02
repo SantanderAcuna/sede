@@ -178,6 +178,21 @@ final class CatalogosPanelTest extends TestCase
             ->assertJsonPath('data.tipos_dependencia.0.nombre', 'Despacho');
     }
 
+    public function test_el_panel_abre_una_dependencia_con_lo_guardado_sin_filtrar(): void
+    {
+        // El filtrado de apartados vacíos es del sitio: si el panel lo recibiera, al guardar perdería datos.
+        $secciones = [['titulo' => 'Marco normativo', 'parrafos' => []]];
+        $dependencia = Dependencia::create([
+            'nombre' => 'Dependencia con apartado vacío', 'entidad_id' => $this->entidadId(), 'orden' => 900,
+            'secciones' => $secciones, 'responsable_perfil' => ['formacion' => ['Abogada.']],
+        ]);
+
+        $this->actingAs($this->gestor('dependencias'))->getJson("/api/v1/panel/catalogos/dependencias/{$dependencia->id}")
+            ->assertOk()
+            ->assertJsonPath('data.secciones', $secciones)
+            ->assertJsonPath('data.responsable_perfil', ['formacion' => ['Abogada.']]);
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

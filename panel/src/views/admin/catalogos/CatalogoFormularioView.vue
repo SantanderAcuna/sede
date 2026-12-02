@@ -67,8 +67,7 @@ function raizId(): number | null {
 async function cargarRegistro(): Promise<void> {
   if (id.value === null) return
   if (props.recurso === 'dependencias') {
-    const fila = (await apiDependencias.listar(100)).data.find((d) => d.id === id.value)
-    if (!fila) return
+    const fila = (await apiDependencias.obtener(id.value)).data
     datos.entidad_id = String(fila.entidad_id ?? '')
     datos.dependencia_padre_id = fila.padre_id ? String(fila.padre_id) : ''
     datos.nombre = fila.nombre ?? ''

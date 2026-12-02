@@ -26,8 +26,8 @@ final class DependenciaPanelResource extends JsonResource
             'mision' => $this->mision,
             'vision' => $this->vision,
             'fuente_url' => $this->fuente_url,
-            'secciones' => $this->seccionesPublicadas(),
-            'responsable_perfil' => $this->perfilDelResponsable(),
+            'secciones' => $this->secciones ?? [],
+            'responsable_perfil' => (object) ($this->responsable_perfil ?? []),
         ];
     }
 }

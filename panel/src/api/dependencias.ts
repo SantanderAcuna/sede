@@ -59,6 +59,11 @@ export async function listar(perPage = 50): Promise<PaginaDependencias> {
   return { data: pagina.datos, meta: pagina.meta }
 }
 
+export async function obtener(id: number): Promise<DependenciaPanelItem> {
+  const respuesta = await http.get<ApiEnvelope<DependenciaPanelItem>>(`/panel/catalogos/dependencias/${id}`)
+  return desenvolver(respuesta.data)
+}
+
 export async function crear(datos: DependenciaInput): Promise<DependenciaPanelItem> {
   const respuesta = await http.post<ApiEnvelope<DependenciaPanelItem>>('/panel/catalogos/dependencias', datos)
   return desenvolver(respuesta.data)

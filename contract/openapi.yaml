@@ -4541,6 +4541,37 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/catalogos/dependencias/{dependencia}:
+    get:
+      tags: [Panel]
+      operationId: panelObtenerDependencia
+      summary: Una dependencia tal como está guardada
+      description: Requiere el permiso `dependencias.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: La dependencia, sin filtrar apartados vacíos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DependenciaPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
     patch:
       tags: [Panel · Dependencias]
       operationId: panelActualizarDependencias

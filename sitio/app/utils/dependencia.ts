@@ -43,3 +43,65 @@ export function opcionesDeDependencia(dependencias: readonly DependenciaElegible
     })
     .sort((a, b) => a.etiqueta.localeCompare(b.etiqueta, 'es'))
 }
+
+/** Referencia a otra dependencia dentro de una ficha. */
+export interface EnlaceDeDependencia {
+  uuid: string
+  nombre: string
+  tipo: string | null
+}
+
+/** Contacto tipado de una dependencia. */
+export interface ContactoDeDependencia {
+  valor: string
+  prefijo_pais: string | null
+  tipo?: { codigo: string | null, nombre: string | null }
+}
+
+/** Respuesta de `GET /dependencias/{uuid}`. */
+export interface FichaDeDependencia {
+  uuid: string
+  nombre: string
+  tipo_etiqueta: string | null
+  correo: string | null
+  extension: string | null
+  funciones: string | null
+  responsable_nombre: string | null
+  responsable_cargo: string | null
+  responsable_perfil: { formacion: string[], experiencia: string[], resumen: string[] }
+  mision: string | null
+  vision: string | null
+  secciones: { titulo: string, parrafos: string[] }[]
+  fuente_url: string | null
+  ruta: EnlaceDeDependencia[]
+  hijas: EnlaceDeDependencia[]
+  contactos: ContactoDeDependencia[]
+  telefono_entidad: string
+}
+
+/** Contactos de un mismo tipo, listos para mostrar. */
+export interface GrupoDeContactos {
+  codigo: string
+  nombre: string
+  valores: string[]
+}
+
+/**
+ * Agrupa los contactos por su tipo, con el indicativo delante cuando lo tienen.
+ *
+ * @param contactos Contactos vigentes de la dependencia.
+ * @return Un grupo por tipo, en el orden en que aparecen; vacío si no hay contactos.
+ */
+export function contactosPorTipo(contactos: readonly ContactoDeDependencia[]): GrupoDeContactos[]
+{
+  const grupos = new Map<string, GrupoDeContactos>()
+
+  for (const contacto of contactos) {
+    const codigo = contacto.tipo?.codigo ?? 'otro'
+    const grupo = grupos.get(codigo) ?? { codigo, nombre: contacto.tipo?.nombre ?? 'Contacto', valores: [] }
+    grupo.valores.push(contacto.prefijo_pais ? `${contacto.prefijo_pais} ${contacto.valor}` : contacto.valor)
+    grupos.set(codigo, grupo)
+  }
+
+  return [...grupos.values()]
+}

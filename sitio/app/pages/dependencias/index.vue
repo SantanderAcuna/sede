@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * Dependencias de la entidad, cada una con su ficha.
+ * Índice de las dependencias de la entidad; cada una tiene su propia vista.
  *
  * Toma como referencia «Secretaría y dependencias» de monteria.gov.co: una ficha
  * por dependencia con quién la dirige, qué hace y cómo contactarla. Las fichas se
@@ -12,24 +12,21 @@ import { useClienteApi } from '~/composables/useClienteApi'
 import {
   arbolDependencias,
   filtrarDependencias,
-  listaDeFunciones,
   recorridoJerarquico,
   type DependenciaPublica,
 } from '~/utils/directorio'
 
-interface DependenciaConFunciones extends DependenciaPublica {
-  funciones?: string | null
-}
-
 const api = useClienteApi()
 const { data: entidad, error } = await useAsyncData('entidad-dependencias', () =>
-  api.leer<{ data?: { nombre?: string; dependencias?: DependenciaConFunciones[] } }>('/entidad', { timeout: 4000 }),
+  api.leer<{ data?: { nombre?: string; dependencias?: DependenciaPublica[] } }>('/entidad', { timeout: 4000 }),
 )
 
 const busqueda = ref('')
-const dependencias = computed<DependenciaConFunciones[]>(() => entidad.value?.data?.dependencias ?? [])
+const dependencias = computed<DependenciaPublica[]>(() =>
+  (entidad.value?.data?.dependencias ?? []).filter((d) => d.tipo !== 'sector'),
+)
 const porId = computed(() => new Map(dependencias.value.map((dependencia) => [dependencia.id, dependencia])))
-const visibles = computed<DependenciaConFunciones[]>(() => {
+const visibles = computed<DependenciaPublica[]>(() => {
   if (busqueda.value.trim() === '') {
     return recorridoJerarquico(arbolDependencias(dependencias.value))
       .map((fila) => porId.value.get(fila.dependencia.id) ?? fila.dependencia)
@@ -44,16 +41,6 @@ const visibles = computed<DependenciaConFunciones[]>(() => {
 function padreDe(dependencia: DependenciaPublica): DependenciaPublica | null
 {
   return dependencia.padre_id === null ? null : (porId.value.get(dependencia.padre_id) ?? null)
-}
-
-/**
- * Dependencias adscritas a otra, en el orden del organigrama.
- */
-function adscritasDe(dependencia: DependenciaPublica): DependenciaPublica[]
-{
-  return dependencias.value
-    .filter((candidata) => candidata.padre_id === dependencia.id)
-    .sort((a, b) => (a.orden ?? 0) - (b.orden ?? 0) || a.nombre.localeCompare(b.nombre, 'es'))
 }
 
 useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
@@ -83,7 +70,11 @@ useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
       </div>
       <p role="status" class="text-muted">{{ visibles.length }} de {{ dependencias.length }} dependencias</p>
 
-      <TarjetaDependencia v-for="dependencia in visibles" :key="dependencia.id" :dependencia="dependencia" :funciones="listaDeFunciones(dependencia.funciones)" :padre="padreDe(dependencia)" :adscritas="adscritasDe(dependencia)" />
+      <ul class="row g-3 list-unstyled">
+        <li v-for="dependencia in visibles" :key="dependencia.id" class="col-12 col-md-6 col-lg-4">
+          <TarjetaDependencia :dependencia="dependencia" :padre="padreDe(dependencia)" />
+        </li>
+      </ul>
     </template>
   </div>
 </template>

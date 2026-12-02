@@ -40,6 +40,15 @@ final class CatalogoPublicoRepository implements CatalogoPublicoRepositoryInterf
             ->first();
     }
 
+    public function conmutadorDeLaEntidad(): string
+    {
+        return (string) Contacto::query()
+            ->whereNull('dependencia_id')
+            ->whereNull('retirado_en')
+            ->where('canal', 'conmutador')
+            ->value('valor');
+    }
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator
     {

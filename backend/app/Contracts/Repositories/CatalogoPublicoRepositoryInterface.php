@@ -26,6 +26,9 @@ interface CatalogoPublicoRepositoryInterface
      */
     public function buscarDependencia(string $uuid): ?Dependencia;
 
+    /** @return string Teléfono fijo del conmutador de la Alcaldía, o cadena vacía si no se ha publicado. */
+    public function conmutadorDeLaEntidad(): string;
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator;
 

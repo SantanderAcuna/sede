@@ -79,7 +79,7 @@ export function construirMiga(path: string, opciones: OpcionesMiga): NivelMiga[]
   return niveles
 }
 
-export type SeccionConFicha = 'noticias' | 'tramites' | 'politicas'
+export type SeccionConFicha = 'noticias' | 'tramites' | 'politicas' | 'dependencias'
 
 export interface FichaDeRuta {
   seccion: SeccionConFicha
@@ -91,7 +91,12 @@ export interface FichaDeRuta {
   endpoint: string
 }
 
-const CLAVE_POR_SECCION: Record<SeccionConFicha, string> = { noticias: 'noticia', tramites: 'tramite', politicas: 'politica' }
+const CLAVE_POR_SECCION: Record<SeccionConFicha, string> = {
+  dependencias: 'dependencia',
+  noticias: 'noticia',
+  tramites: 'tramite',
+  politicas: 'politica',
+}
 
 function decodificar(segmento: string): string {
   try {
@@ -103,7 +108,7 @@ function decodificar(segmento: string): string {
 
 /** Si la ruta es la ficha de una noticia, un trámite o una política, de cuál; si no, `null`. */
 export function fichaDeRuta(path: string): FichaDeRuta | null {
-  const coincide = /^\/(noticias|tramites|politicas)\/([^/]+)$/.exec(path)
+  const coincide = /^\/(noticias|tramites|politicas|dependencias)\/([^/]+)$/.exec(path)
   if (!coincide) return null
 
   const seccion = coincide[1] as SeccionConFicha

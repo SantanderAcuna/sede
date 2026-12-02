@@ -25,6 +25,9 @@ interface CatalogoPublicoServiceInterface
      */
     public function buscarDependencia(string $uuid): ?Dependencia;
 
+    /** @return string Conmutador que atiende a esa dependencia; vacío para las entidades adscritas, que tienen el suyo. */
+    public function conmutadorPara(Dependencia $dependencia): string;
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator;
 

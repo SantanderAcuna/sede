@@ -45,6 +45,8 @@ final class DependenciaPublicaController extends Controller
             return ApiResponse::notFound('Dependencia no encontrada.');
         }
 
-        return ApiResponse::objeto(new DependenciaFichaResource($dependencia));
+        return ApiResponse::objeto(
+            new DependenciaFichaResource($dependencia, $this->catalogo->conmutadorPara($dependencia)),
+        );
     }
 }

@@ -93,6 +93,32 @@ final class EstructuraOrganizacionalSeederTest extends TestCase
         $this->assertSame('Oficina de Apoyo a la Gestión', Dependencia::query()->findOrFail($apoyo->id)->nombre);
     }
 
+    public function test_retira_las_que_no_figuran_en_el_organigrama_oficial(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $publicas = array_column((array) $this->getJson('/api/v1/entidad')->json('data.dependencias'), 'nombre');
+
+        foreach (['Alcaldía Local 1', 'Alcaldía Local 2', 'Alcaldía Local 3', 'Gerencia de Ciudad'] as $nombre) {
+            $this->assertNotContains($nombre, $publicas);
+        }
+
+        // Retiro lógico: la fila se conserva para quien la tenga enlazada.
+        $this->assertNotNull(Dependencia::query()->where('nombre', 'Alcaldía Local 1')->value('retirado_en'));
+    }
+
+    public function test_siembra_correo_direccion_y_horario_del_directorio_institucional(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $gobierno = Dependencia::query()->with('contactos.tipo')->where('nombre', 'Secretaría de Gobierno')->firstOrFail();
+        $tipos = $gobierno->contactos->map(static fn (Contacto $c): string => (string) $c->tipo?->codigo)->all();
+
+        $this->assertNotNull($gobierno->correo);
+        $this->assertContains('direccion', $tipos);
+        $this->assertContains('horario', $tipos);
+    }
+
     public function test_no_publica_telefonos_moviles(): void
     {
         $this->seed(EstructuraOrganizacionalSeeder::class);

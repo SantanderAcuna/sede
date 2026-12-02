@@ -9,6 +9,7 @@ use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Entidad;
 use App\Models\TipoContacto;
+use Database\Seeders\EntidadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -153,6 +154,18 @@ final class DependenciaFichaPublicaTest extends TestCase
         }
 
         return null;
+    }
+
+    public function test_sin_telefono_propio_ofrece_el_conmutador_de_la_alcaldia(): void
+    {
+        // Decisión D8: las dependencias sin línea propia publican el fijo de la Alcaldía, sin copiarlo en cada fila.
+        $this->seed(EntidadSeeder::class);
+        $alcaldia = Entidad::query()->raiz()->firstOrFail();
+        $salud = $this->dependencia('Secretaría de Salud', ['entidad_id' => $alcaldia->id]);
+
+        $this->getJson("/api/v1/dependencias/{$salud->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.telefono_entidad', '(+57) 605 420 9600');
     }
 
     public function test_el_listado_publico_es_liviano_y_trae_el_tipo(): void

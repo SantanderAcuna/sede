@@ -23,6 +23,15 @@ use Illuminate\Http\Resources\Json\JsonResource;
  */
 final class DependenciaFichaResource extends JsonResource
 {
+    /**
+     * @param  Dependencia  $dependencia  La dependencia con sus relaciones cargadas.
+     * @param  string  $telefonoEntidad  Conmutador de la Alcaldía, o vacío si no le corresponde.
+     */
+    public function __construct(Dependencia $dependencia, private readonly string $telefonoEntidad = '')
+    {
+        parent::__construct($dependencia);
+    }
+
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
@@ -40,6 +49,7 @@ final class DependenciaFichaResource extends JsonResource
             ],
             'ruta' => DependenciaEnlaceResource::collection($this->ancestros())->resolve($request),
             'hijas' => DependenciaEnlaceResource::collection($this->hijas)->resolve($request),
+            'telefono_entidad' => $this->telefonoEntidad,
             'contactos' => ContactoResource::collection($this->contactos)->resolve($request),
         ];
     }

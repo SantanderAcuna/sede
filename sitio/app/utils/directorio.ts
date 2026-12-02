@@ -14,6 +14,8 @@ export interface DependenciaPublica {
   padre_id: number | null
   orden?: number | null
   codigo?: string | null
+  tipo?: string | null
+  tipo_etiqueta?: string | null
   correo?: string | null
   extension?: string | null
   responsable_nombre?: string | null

@@ -4,7 +4,8 @@
       "https://www.santamarta.gov.co/gabinete",
       "https://www.santamarta.gov.co/dependencias",
       "https://www.santamarta.gov.co/organigrama",
-      "https://www.santamarta.gov.co/sites/default/files/organigramaAlcaldiaDistrital.svg"
+      "https://www.santamarta.gov.co/sites/default/files/organigramaAlcaldiaDistrital.svg",
+      "Directorio Alcaldía de Santa Marta 2026 (transcripción en hoja de cálculo entregada por la Entidad, 2026-12-02): correos, direcciones y horarios."
     ],
     "obtenido_en": "2026-12-02",
     "criterio": "Jerarquía: organigrama SVG oficial. Responsable y cargo: /gabinete. Correo y teléfono: tablas de /organigrama. Funciones: página de cada dependencia, solo líneas que empiezan por un verbo en infinitivo.",
@@ -46,14 +47,15 @@
       "orden": 1,
       "responsable_nombre": null,
       "responsable_cargo": null,
-      "correo": null,
+      "correo": "alcalde@santamarta.gov.co",
       "extension": null,
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
       "fuente_url": null,
       "clave": "despacho-del-alcalde",
-      "tipo": "despacho"
+      "tipo": "despacho",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "clave": "consejo-de-gobierno-codfis",
@@ -263,7 +265,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/direccion-juridica-0",
       "clave": "direccion-juridica-distrital",
-      "tipo": "direccion"
+      "tipo": "direccion",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Dirección de Contratación Distrital",
@@ -302,7 +305,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/direccion-de-contratacion-0",
       "clave": "direccion-de-contratacion-distrital",
-      "tipo": "direccion"
+      "tipo": "direccion",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Oficina de Control Interno Institucional",
@@ -335,7 +339,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/oficina-de-control-interno-0",
       "clave": "oficina-de-control-interno-institucional",
-      "tipo": "oficina"
+      "tipo": "oficina",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Oficina de Asuntos Disciplinarios",
@@ -368,7 +373,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/oficina-de-atencion-disciplinaria",
       "clave": "oficina-de-asuntos-disciplinarios",
-      "tipo": "oficina"
+      "tipo": "oficina",
+      "direccion": "Calle 15 # 3-67, piso 2, Casa Gauthier"
     },
     {
       "nombre": "Alta Consejería para la Sierra Nevada y la Zona Rural",
@@ -386,7 +392,8 @@
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-para-la-sierra-y-la-zona-rural-0",
       "clave": "alta-consejeria-para-la-sierra-nevada-y-la-zona-rural",
-      "tipo": "consejeria"
+      "tipo": "consejeria",
+      "direccion": "Calle 15 # 3-67, Casa Gauthier"
     },
     {
       "nombre": "Alta Consejería para la Paz y el Posconflicto",
@@ -426,7 +433,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-de-paz-y-postconflicto-0",
       "clave": "alta-consejeria-para-la-paz-y-el-posconflicto",
-      "tipo": "consejeria"
+      "tipo": "consejeria",
+      "direccion": "Calle 11D # 17-130, piso 2, barrio Riascos. CRAV: Calle 34 # 16-34, María Eugenia"
     },
     {
       "nombre": "Gerencia de Infraestructura",
@@ -457,7 +465,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/gerencia-de-infraestructura-0",
       "clave": "gerencia-de-infraestructura",
-      "tipo": "gerencia"
+      "tipo": "gerencia",
+      "direccion": "Calle 15 # 3-67, piso 3, Casa Gauthier"
     },
     {
       "nombre": "Oficina para la Gestión del Riesgo y el Cambio Climático",
@@ -475,7 +484,8 @@
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/riesgo",
       "clave": "oficina-para-la-gestion-del-riesgo-y-el-cambio-climatico",
-      "tipo": "oficina"
+      "tipo": "oficina",
+      "direccion": "Calle 16 # 14A-08, piso 2, barrio El Cundí"
     },
     {
       "nombre": "Dirección de Tecnologías de la Información y las Comunicaciones",
@@ -489,7 +499,9 @@
       "telefonos": [
         "605 420 9600"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "tic@santamarta.gov.co"
+      ],
       "funciones": [
         "Formular, implementar y hacer seguimiento a las políticas de gestión de la información para satisfacer lo objetivos misionales de la Alcaldía y las tendencias en materia de TIC.",
         "Coordinar con la Secretaría General y la Secretaría de Planeación Distrital una estrategia de capacitación y sensibilización sobre la apropiación de la estrategia “Gobierno en Línea” y sobre los servicios y recursos informáticos al interior de la Alcaldía.",
@@ -526,7 +538,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/direccion-de-las-tecnologias-de-la-informacion-y-las-comunicaciones-tic-0",
       "clave": "direccion-de-tecnologias-de-la-informacion-y-las-comunicaciones",
-      "tipo": "direccion"
+      "tipo": "direccion",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Oficina Asesora de Comunicaciones Estratégicas",
@@ -540,27 +553,14 @@
       "telefonos": [
         "605 420 9600"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "prensa@santamarta.gov.co"
+      ],
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/oficina-asesora-de-comunicaciones-estrategicas-0",
       "clave": "oficina-asesora-de-comunicaciones-estrategicas",
-      "tipo": "oficina"
-    },
-    {
-      "nombre": "Gerencia de Ciudad",
-      "nombre_anterior": null,
-      "padre": "despacho-del-alcalde",
-      "orden": 13,
-      "responsable_nombre": "Safuat Atunes Celedon",
-      "responsable_cargo": "Gerente de Ciudad",
-      "correo": null,
-      "extension": null,
-      "telefonos": [],
-      "correos_adicionales": [],
-      "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/gerencia-de-ciudad",
-      "clave": "gerencia-de-ciudad",
-      "tipo": "gerencia"
+      "tipo": "oficina",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Oficina de Protocolo",
@@ -592,7 +592,9 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "secretaria.general@santamarta.gov.co"
+      ],
       "funciones": [
         "Prestar los servicios administrativos que el Alcaldía Distrital junto con sus dependencias requieran para el ejercicio de sus atribuciones.",
         "Formular, orientar y coordinar las políticas para el fortalecimiento de la función administrativa distrital y su modernización, a través de la utilización de los recursos físicos, humanos y técnicos.",
@@ -607,7 +609,8 @@
       ],
       "fuente_url": "https://www.santamarta.gov.co/secretaria-general-0",
       "clave": "secretaria-general",
-      "tipo": "secretaria"
+      "tipo": "secretaria",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico"
     },
     {
       "nombre": "Dirección Administrativa y de Gestión Documental",
@@ -687,11 +690,14 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "reparto.rentas@santamarta.gov.co"
+      ],
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-hacienda-0",
       "clave": "secretaria-de-hacienda",
-      "tipo": "secretaria"
+      "tipo": "secretaria",
+      "direccion": "Calle 14 # 2-49, Palacio Municipal, Centro Histórico. Casa de Rentas: Carrera 11 # 17A-48, barrio Territorial"
     },
     {
       "nombre": "Dirección de Rentas",
@@ -769,7 +775,9 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "sisben@santamarta.gov.co"
+      ],
       "funciones": [
         "Dirigir y liderar el sector de desarrollo administrativo social y articular las acciones de los diferentes organismos, dependencias y entidades descentralizadas que hacen parte del sector a las políticas de Gobierno.",
         "Presidir el Comité Sectorial y gestionar alianzas con los organismos, entidades y grupos de interés, correspondientes a los sectores nacional, regional, departamental, y Distrital; como también, para el desarrollo de proyectos y programas en su sector.",
@@ -797,7 +805,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-planeacion-0",
       "clave": "secretaria-de-planeacion",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Diagonal 39 # 7-275, Casa Grande, sector Mamatoco"
     },
     {
       "nombre": "Subsecretaría de Hábitat y Servicios Públicos",
@@ -859,12 +868,16 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "desarrolloeconomico@santamarta.gov.co"
+      ],
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-desarrollo-economico-y-competitividad-0",
       "clave": "secretaria-de-desarrollo-economico-y-competitividad",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Calle 15 # 3-67, piso 1, Casa Gauthier",
+      "horario": "Lunes a viernes, 8:00 a.m. a 11:30 a.m. y 2:00 p.m. a 5:30 p.m."
     },
     {
       "nombre": "Subsecretaría de Desarrollo Rural",
@@ -882,7 +895,8 @@
       "funciones": [],
       "fuente_url": null,
       "clave": "subsecretaria-de-desarrollo-rural",
-      "tipo": "subsecretaria"
+      "tipo": "subsecretaria",
+      "direccion": "Diagonal 39 # 7-275, Casa Grande, sector Mamatoco"
     },
     {
       "nombre": "Dirección de Promoción e Innovación Empresarial",
@@ -956,7 +970,9 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-gobierno",
       "clave": "secretaria-de-gobierno",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Diagonal 39 # 7-275, Casa Grande, sector Mamatoco",
+      "horario": "Lunes a viernes, 8:00 a.m. a 11:30 a.m. y 2:00 p.m. a 5:30 p.m."
     },
     {
       "nombre": "Dirección de Asuntos Policivos y Regularización del Espacio Público",
@@ -1002,14 +1018,19 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "discapacidad@santamarta.gov.co",
+        "familiasenaccion@santamarta.gov.co",
+        "infanciayadolescencia@santamarta.gov.co"
+      ],
       "funciones": [
         "Facilitar el acceso a la ciudadanía de los programas sociales ofertados por la Alcaldía Distrital y demás entidades públicas y privadas de orden Distrital, departamental y nacional, garantizando la protección y el restablecimiento de derechos con la implementación de políticas públicas sociales, modelos de atención y servicios y acciones de transformación social que tienen en cuenta las diferencias étnicas, culturales, de discapacidad, de orientación sexual e identidad de género, así como las de cada territorio."
       ],
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-promocion-social-inclusion-y-equidad",
       "clave": "secretaria-de-promocion-social-inclusion-y-equidad",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Diagonal 39 # 7-275, Casa Grande, sector Mamatoco"
     },
     {
       "nombre": "Oficina para las Comunidades",
@@ -1069,7 +1090,8 @@
       "correo": "secretariadelamujer@santamarta.gov.co",
       "extension": null,
       "telefonos": [
-        "605 435 1719"
+        "605 435 1719",
+        "605 420 9632"
       ],
       "correos_adicionales": [],
       "funciones": [
@@ -1087,7 +1109,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-la-mujer-y-equidad-de-genero-0",
       "clave": "secretaria-de-la-mujer-y-equidad-de-genero",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Calle 16 # 3-77, Centro Histórico (al lado de la Notaría Tercera)"
     },
     {
       "nombre": "Dirección de Políticas de Igualdad y Fortalecimiento de Capacidades",
@@ -1133,7 +1156,9 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "seguridadyconvivencia@santamarta.gov.co"
+      ],
       "funciones": [
         "Coordinar la ejecución de los proyectos estratégicos en el sector de seguridad y convivencia.",
         "Liderar el direccionamiento de la gestión de la Seguridad en el Distrito Turístico, Cultural e histórico de Santa Marta.",
@@ -1156,7 +1181,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-seguridad-y-convivencia-0",
       "clave": "secretaria-de-seguridad-y-convivencia",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Calle 15 # 3-67, piso 3, Casa Gauthier. Atención CPC: Calle 10C # 4-66"
     },
     {
       "nombre": "Dirección Técnica de Seguridad y Convivencia",
@@ -1243,7 +1269,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-cultura-0",
       "clave": "secretaria-de-cultura",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Calle 16 # 5-10, piso 2, Teatro Santa Marta"
     },
     {
       "nombre": "Oficina de Apoyo a la Gestión",
@@ -1325,7 +1352,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-movilidad-multimodal-y-sostenible-del-distrito-de-santa-marta-0",
       "clave": "secretaria-de-movilidad-multimodal-y-sostenible",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Diagonal 39 # 7-275, Casa Grande, sector Mamatoco"
     },
     {
       "nombre": "Dirección de Movilidad Multimodal y Sostenible",
@@ -1371,7 +1399,9 @@
       "telefonos": [
         "605 435 1719"
       ],
-      "correos_adicionales": [],
+      "correos_adicionales": [
+        "sac@santamarta.gov.co"
+      ],
       "funciones": [
         "Coordinar y articular el Sector de Desarrollo Administrativo a su cargo.",
         "Presidir el Comité Sectorial de Desarrollo Administrativo.",
@@ -1420,7 +1450,8 @@
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-educacion-dependencia",
       "clave": "secretaria-de-educacion",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Carrera 8 No. 28A-60, Taminaca"
     },
     {
       "nombre": "Oficina de Inspección y Vigilancia",
@@ -1528,17 +1559,20 @@
       "correo": "saluddistrital@santamarta.gov.co",
       "extension": "1414",
       "telefonos": [
-        "605 420 9600"
+        "605 420 9600",
+        "018000 955530"
       ],
       "correos_adicionales": [
+        "dirsaludpublica.sd@santamarta.gov.co",
         "dirsaludpublica.ssd@santamarta.gov.co",
-        "dirsaludpublica.sd@santamarta.gov.co"
+        "sac_salud@santamarta.gov.co"
       ],
       "funciones": [],
       "fuente_url": "https://www.santamarta.gov.co/secretaria-de-salud-0",
       "clave": "secretaria-de-salud",
       "tipo": "secretaria",
-      "padre_anterior": "despacho-del-alcalde"
+      "padre_anterior": "despacho-del-alcalde",
+      "direccion": "Calle 22 # 16-14"
     },
     {
       "nombre": "Oficina de Apoyo a la Gestión",
@@ -1834,5 +1868,11 @@
         "tipo": "descentralizado"
       }
     }
+  ],
+  "retiradas": [
+    "Alcaldía Local 1",
+    "Alcaldía Local 2",
+    "Alcaldía Local 3",
+    "Gerencia de Ciudad"
   ]
 }

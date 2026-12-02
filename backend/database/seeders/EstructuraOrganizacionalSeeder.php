@@ -52,6 +52,8 @@ final class EstructuraOrganizacionalSeeder extends Seeder
             $this->sembrarDependencia($fila, $alcaldia->id);
         }
 
+        $this->retirarNoOficiales($datos['retiradas'], $alcaldia->id);
+
         foreach ($datos['entidades_adscritas'] as $adscrita) {
             $entidad = $this->sembrarEntidadAdscrita($adscrita, $alcaldia->id);
             $this->sembrarDependencia($adscrita['dependencia'], $entidad->id);
@@ -61,7 +63,7 @@ final class EstructuraOrganizacionalSeeder extends Seeder
     /**
      * Lee el archivo de datos extraídos de las fuentes oficiales.
      *
-     * @return array{dependencias: list<array<string, mixed>>, entidades_adscritas: list<array<string, mixed>>}
+     * @return array{dependencias: list<array<string, mixed>>, entidades_adscritas: list<array<string, mixed>>, retiradas: list<string>}
      */
     private function leerDatos(): array
     {
@@ -71,7 +73,24 @@ final class EstructuraOrganizacionalSeeder extends Seeder
         return [
             'dependencias' => $datos['dependencias'] ?? [],
             'entidades_adscritas' => $datos['entidades_adscritas'] ?? [],
+            'retiradas' => $datos['retiradas'] ?? [],
         ];
+    }
+
+    /**
+     * Retira (sin borrar) las que no figuran en el organigrama oficial. Una que la Entidad haya
+     * reactivado conserva su motivo de retiro y no se vuelve a retirar.
+     *
+     * @param  list<string>  $nombres  Nombres a retirar de la Alcaldía.
+     */
+    private function retirarNoOficiales(array $nombres, int $entidadId): void
+    {
+        Dependencia::query()
+            ->activas()
+            ->where('entidad_id', $entidadId)
+            ->whereIn('nombre', $nombres)
+            ->whereNull('motivo_retiro')
+            ->update(['retirado_en' => Carbon::now(), 'motivo_retiro' => 'No figura en el organigrama oficial de la Alcaldía.']);
     }
 
     /**
@@ -192,7 +211,7 @@ final class EstructuraOrganizacionalSeeder extends Seeder
     }
 
     /**
-     * Teléfonos y correos adicionales de la dependencia, como contactos tipados.
+     * Teléfonos, correos adicionales, dirección y horario de la dependencia, como contactos tipados.
      *
      * Un contacto que la Entidad retiró desde el panel sigue existiendo (con `retirado_en`), así
      * que no se vuelve a crear.
@@ -201,10 +220,12 @@ final class EstructuraOrganizacionalSeeder extends Seeder
      */
     private function sembrarContactos(Dependencia $dependencia, array $fila): void
     {
-        $tipos = TipoContacto::query()->whereIn('codigo', ['telefono', 'correo'])->pluck('id', 'codigo');
+        $tipos = TipoContacto::query()->whereIn('codigo', ['telefono', 'correo', 'direccion', 'horario'])->pluck('id', 'codigo');
         $contactos = [
             ...array_map(static fn (string $valor): array => ['telefono', $valor, self::PREFIJO_COLOMBIA], array_values(array_filter((array) ($fila['telefonos'] ?? []), ContactoPublicable::esInstitucional(...)))),
             ...array_map(static fn (string $valor): array => ['correo', $valor, null], (array) ($fila['correos_adicionales'] ?? [])),
+            ...array_map(static fn (string $valor): array => ['direccion', $valor, null], (array) ($fila['direccion'] ?? [])),
+            ...array_map(static fn (string $valor): array => ['horario', $valor, null], (array) ($fila['horario'] ?? [])),
         ];
 
         foreach ($contactos as [$tipo, $valor, $prefijo]) {

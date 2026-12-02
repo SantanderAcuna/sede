@@ -6994,6 +6994,7 @@ components:
               description: Dependencias hijas activas, en su orden.
               items: { $ref: '#/components/schemas/DependenciaEnlace' }
             contactos: { type: array, items: { $ref: '#/components/schemas/ContactoItem' } }
+            telefono_entidad: { type: string, description: 'Conmutador de la Alcaldía; vacío en entidades adscritas.' }
 
     DependenciaPanelItem:
       allOf:

@@ -31,6 +31,13 @@ final class CatalogoPublicoService implements CatalogoPublicoServiceInterface
         return $this->repositorio->buscarDependencia($uuid);
     }
 
+    public function conmutadorPara(Dependencia $dependencia): string
+    {
+        $esDeLaAlcaldia = $dependencia->entidad !== null && $dependencia->entidad->entidad_padre_id === null;
+
+        return $esDeLaAlcaldia ? $this->repositorio->conmutadorDeLaEntidad() : '';
+    }
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator
     {

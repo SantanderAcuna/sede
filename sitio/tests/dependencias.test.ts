@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import TarjetaDependencia from '../app/components/TarjetaDependencia.vue'
 import { arbolDependencias, recorridoJerarquico, type DependenciaPublica } from '../app/utils/directorio'
+import { contactosPorTipo } from '../app/utils/dependencia'
 import { violacionesAxe } from './ayudas/axe'
 
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -45,59 +46,32 @@ describe('recorridoJerarquico', () => {
 })
 
 describe('TarjetaDependencia', () => {
-  it('es el destino del enlace del organigrama y muestra responsable y contacto', () => {
-    const w = montar({ dependencia: hacienda, funciones: [], padre: null, adscritas: [] })
+  it('resume la dependencia y enlaza a su propia vista', () => {
+    const w = montar({ dependencia: hacienda, padre: { id: 1, nombre: 'Despacho', padre_id: null } })
 
-    expect(w.get('article').attributes('id')).toBe('dependencia-u-2')
-    expect(w.get('h2').text()).toBe('Secretaría de Hacienda')
+    expect(w.get('h2 a').attributes('href')).toBe('/dependencias/u-2')
     expect(w.text()).toContain('Ana Pérez')
-    expect(w.text()).toContain('Secretaria de despacho')
-    expect(w.get('a[href^="mailto:"]').attributes('href')).toBe('mailto:hacienda@santamarta.gov.co')
-    expect(w.text()).toContain('Ext. 123')
-    w.unmount()
-  })
-
-  it('dice a qué dependencia está adscrita y enlaza a ella', () => {
-    const padre = { id: 1, uuid: 'u-1', nombre: 'Despacho del Alcalde', padre_id: null }
-    const w = montar({ dependencia: hacienda, funciones: [], padre, adscritas: [] })
-
-    const enlace = w.get('[data-padre] a')
-    expect(enlace.text()).toBe('Despacho del Alcalde')
-    expect(enlace.attributes('href')).toBe('#dependencia-u-1')
-    w.unmount()
-  })
-
-  it('lista sus funciones y sus dependencias adscritas', () => {
-    const adscritas = [{ id: 3, uuid: 'u-3', nombre: 'Tesorería', padre_id: 2 }]
-    const w = montar({ dependencia: hacienda, funciones: ['Recaudar los tributos', 'Administrar el presupuesto'], padre: null, adscritas })
-
-    expect(w.findAll('[data-funciones] li').map((li) => li.text())).toEqual(['Recaudar los tributos', 'Administrar el presupuesto'])
-    expect(w.get('[data-adscritas] a').attributes('href')).toBe('#dependencia-u-3')
-    w.unmount()
-  })
-
-  it('enlaza al directorio de servidores filtrado por la dependencia', () => {
-    const w = montar({ dependencia: hacienda, funciones: [], padre: null, adscritas: [] })
-
-    expect(w.get('[data-servidores]').attributes('href')).toBe(
-      '/transparencia/informacion-entidad/directorio-servidores?dependencia=Secretar%C3%ADa%20de%20Hacienda',
-    )
-    w.unmount()
-  })
-
-  it('sin datos publicados lo dice en lugar de dejar huecos', () => {
-    const w = montar({ dependencia: { id: 9, nombre: 'Oficina sin datos', padre_id: null }, funciones: [], padre: null, adscritas: [] })
-
-    expect(w.text()).toContain('Responsable sin publicar')
-    expect(w.text()).toContain('Funciones sin publicar')
-    expect(w.find('[data-adscritas]').exists()).toBe(false)
+    expect(w.text()).toContain('Depende de Despacho')
+    // Los datos de contacto viven en la vista propia, no en el índice.
+    expect(w.find('a[href^="mailto:"]').exists()).toBe(false)
     w.unmount()
   })
 
   it('no tiene violaciones de accesibilidad', async () => {
-    const w = montar({ dependencia: hacienda, funciones: ['Recaudar los tributos'], padre: null, adscritas: [] })
+    const w = montar({ dependencia: hacienda, padre: null })
 
-    expect(await violacionesAxe(w.element)).toEqual([])
+    expect(await violacionesAxe(w.element as HTMLElement)).toEqual([])
     w.unmount()
+  })
+})
+
+describe('contactosPorTipo', () => {
+  it('agrupa por tipo y antepone el indicativo', () => {
+    const grupos = contactosPorTipo([
+      { valor: '605 111', prefijo_pais: '+57', tipo: { codigo: 'telefono', nombre: 'Teléfono' } },
+      { valor: 'Calle 22 # 16-14', prefijo_pais: null, tipo: { codigo: 'direccion', nombre: 'Dirección' } },
+    ])
+
+    expect(grupos.map((g) => [g.nombre, g.valores])).toEqual([['Teléfono', ['+57 605 111']], ['Dirección', ['Calle 22 # 16-14']]])
   })
 })

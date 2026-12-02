@@ -9,137 +9,76 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import OrganigramaInteractivo from '../app/components/OrganigramaInteractivo.vue'
+import OrganigramaOficial from '../app/components/OrganigramaOficial.vue'
 import { arbolDependencias, type DependenciaPublica } from '../app/utils/directorio'
-import { buscarEnArbol, idsConRamas } from '../app/utils/organigrama'
+import { buscarEnArbol, bandasDelOrganigrama } from '../app/utils/organigrama'
 import { violacionesAxe } from './ayudas/axe'
 
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
 
 // Despacho → (Hacienda → Tesorería), Planeación; y Salud como segunda raíz.
 const dependencias: DependenciaPublica[] = [
-  { id: 1, uuid: 'u-1', nombre: 'Despacho del Alcalde', padre_id: null, orden: 1, responsable_nombre: 'Carlos Pérez', responsable_cargo: 'Alcalde' },
-  { id: 2, uuid: 'u-2', nombre: 'Secretaría de Hacienda', padre_id: 1, orden: 1 },
-  { id: 3, uuid: 'u-3', nombre: 'Tesorería', padre_id: 2, orden: 1 },
-  { id: 4, uuid: 'u-4', nombre: 'Secretaría de Planeación', padre_id: 1, orden: 2 },
-  { id: 5, uuid: 'u-5', nombre: 'Secretaría de Salud', padre_id: null, orden: 2 },
+  { id: 1, uuid: 'u-1', nombre: 'Despacho del Alcalde', padre_id: null, orden: 1, tipo: 'despacho' },
+  { id: 2, uuid: 'u-2', nombre: 'Dirección Jurídica Distrital', padre_id: 1, orden: 1, tipo: 'direccion' },
+  { id: 3, uuid: 'u-3', nombre: 'Secretaría de Hacienda', padre_id: 1, orden: 2, tipo: 'secretaria' },
+  { id: 4, uuid: 'u-4', nombre: 'Dirección de Tesorería', padre_id: 3, orden: 1, tipo: 'direccion', responsable_nombre: 'Ana Pérez' },
+  { id: 5, uuid: 'u-5', nombre: 'Sector Salud', padre_id: 1, orden: 3, tipo: 'sector' },
+  { id: 6, uuid: 'u-6', nombre: 'Secretaría de Salud', padre_id: 5, orden: 1, tipo: 'secretaria' },
 ]
 
 const montar = () =>
-  mount(OrganigramaInteractivo, {
+  mount(OrganigramaOficial, {
     attachTo: document.body,
     props: { entidad: 'Alcaldía Distrital de Santa Marta', dependencias },
-    global: { stubs: { NuxtLink } },
+    global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
   })
 
-describe('idsConRamas', () => {
-  it('devuelve solo las dependencias que tienen adscritas', () => {
-    expect([...idsConRamas(arbolDependencias(dependencias))].sort()).toEqual([1, 2])
+describe('bandasDelOrganigrama', () => {
+  it('reparte apoyo, secretarías centrales y sectores como el organigrama oficial', () => {
+    const bandas = bandasDelOrganigrama(arbolDependencias(dependencias))
+
+    expect(bandas.apoyo.map((n) => n.nombre)).toEqual(['Dirección Jurídica Distrital'])
+    expect(bandas.centrales.map((n) => n.nombre)).toEqual(['Secretaría de Hacienda'])
+    expect(bandas.sectores.map((n) => n.nombre)).toEqual(['Sector Salud'])
+    expect(bandas.sectores[0]?.hijas.map((n) => n.nombre)).toEqual(['Secretaría de Salud'])
   })
 })
 
 describe('buscarEnArbol', () => {
   const arbol = arbolDependencias(dependencias)
 
-  it('encuentra sin tildes y abre la ruta hasta cada coincidencia', () => {
-    const resultado = buscarEnArbol(arbol, 'tesoreria')
-
-    expect([...resultado.coincidencias]).toEqual([3])
-    // Para ver Tesorería hay que abrir Despacho y Hacienda.
-    expect([...resultado.abrir].sort()).toEqual([1, 2])
+  it('encuentra por responsable, sin distinguir tildes ni mayúsculas', () => {
+    expect([...buscarEnArbol(arbol, 'ana perez').coincidencias]).toEqual([4])
   })
 
-  it('busca también por responsable y cargo', () => {
-    expect([...buscarEnArbol(arbol, 'alcalde').coincidencias]).toEqual([1])
-  })
-
-  it('con el buscador vacío no marca ni abre nada', () => {
-    const resultado = buscarEnArbol(arbol, '  ')
-
-    expect(resultado.coincidencias.size).toBe(0)
-    expect(resultado.abrir.size).toBe(0)
+  it('no marca nada con el texto vacío', () => {
+    expect(buscarEnArbol(arbol, '  ').coincidencias.size).toBe(0)
   })
 })
 
-describe('OrganigramaInteractivo', () => {
-  it('la entidad es la raíz y el primer nivel se ve; las ramas profundas empiezan cerradas', () => {
+describe('OrganigramaOficial', () => {
+  it('cada dependencia enlaza a su propia vista y el sector no es un enlace', () => {
     const w = montar()
 
-    expect(w.find('.organigrama__raiz').text()).toContain('Alcaldía Distrital de Santa Marta')
-    expect(w.text()).toContain('Despacho del Alcalde')
-    expect(w.text()).toContain('Secretaría de Salud')
-    // Hacienda y Planeación cuelgan de Despacho, que empieza cerrado.
-    expect(w.find('[data-dependencia="2"]').exists()).toBe(false)
+    expect(w.get('[data-dependencia="4"] a').attributes('href')).toBe('/dependencias/u-4')
+    expect(w.find('[data-dependencia="5"] > a').exists()).toBe(false)
+    expect(w.get('[data-dependencia="6"] a').attributes('href')).toBe('/dependencias/u-6')
     w.unmount()
   })
 
-  it('el botón de una rama dice cuántas adscritas tiene y abre o cierra con aria-expanded', async () => {
+  it('resalta lo que se busca y lo anuncia', async () => {
     const w = montar()
-    const boton = w.get('[data-alternar="1"]')
+    await w.get('input').setValue('tesoreria')
 
-    expect(boton.attributes('aria-expanded')).toBe('false')
-    // Sin aria-label: el número visible forma parte del nombre accesible (WCAG 2.5.3).
-    expect(boton.attributes('aria-label')).toBeUndefined()
-    expect(boton.text().replace(/\s+/g, ' ')).toContain('2 dependencias adscritas a Despacho del Alcalde')
-
-    await boton.trigger('click')
-
-    expect(boton.attributes('aria-expanded')).toBe('true')
-    expect(w.find('[data-dependencia="2"]').exists()).toBe(true)
-    expect(w.get(`#${boton.attributes('aria-controls')}`).element.tagName).toBe('UL')
+    expect(w.get('[data-dependencia="4"]').classes()).toContain('organigrama__tarjeta--coincide')
+    expect(w.get('[role="status"]').text()).toContain('Resaltadas: 1')
     w.unmount()
   })
 
-  it('expandir todo muestra todas las ramas y contraer todo las cierra', async () => {
+  it('no tiene violaciones de accesibilidad', async () => {
     const w = montar()
 
-    await w.get('[data-accion="expandir"]').trigger('click')
-    expect(w.find('[data-dependencia="3"]').exists()).toBe(true)
-
-    await w.get('[data-accion="contraer"]').trigger('click')
-    expect(w.find('[data-dependencia="2"]').exists()).toBe(false)
-    w.unmount()
-  })
-
-  it('el buscador abre la rama, resalta la coincidencia y lo anuncia', async () => {
-    const w = montar()
-
-    await w.get('input[type="search"]').setValue('tesorería')
-
-    const nodo = w.get('[data-dependencia="3"]')
-    expect(nodo.classes()).toContain('organigrama__tarjeta--coincide')
-    expect(w.get('[role="status"]').text()).toBe('1 dependencia coincide con «tesorería».')
-    w.unmount()
-  })
-
-  it('cada dependencia enlaza a su ficha en el directorio de dependencias', () => {
-    const w = montar()
-
-    expect(w.get('[data-dependencia="1"] a').attributes('href')).toBe('/dependencias#dependencia-u-1')
-    w.unmount()
-  })
-
-  it('el zoom cambia la escala con botones y se puede restablecer', async () => {
-    const w = montar()
-    const escena = () => w.get('.organigrama__escena').attributes('style') ?? ''
-
-    await w.get('[data-accion="acercar"]').trigger('click')
-    // `zoom` y no `transform: scale()`: el segundo no reduce el espacio que ocupa el organigrama,
-    // y con 67 dependencias dejaba un hueco enorme debajo y un desplazamiento horizontal sin escalar.
-    expect(escena()).toContain('zoom: 1.1')
-
-    await w.get('[data-accion="restablecer"]').trigger('click')
-    expect(escena()).toContain('zoom: 1')
-    w.unmount()
-  })
-
-  it('no tiene violaciones de accesibilidad, ni cerrado ni con todo abierto', async () => {
-    const w = montar()
-
-    expect(await violacionesAxe(w.element)).toEqual([])
-
-    await w.get('[data-accion="expandir"]').trigger('click')
-    expect(await violacionesAxe(w.element)).toEqual([])
+    expect(await violacionesAxe(w.element as HTMLElement)).toEqual([])
     w.unmount()
   })
 })

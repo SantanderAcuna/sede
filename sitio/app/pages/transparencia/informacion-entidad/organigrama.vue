@@ -38,10 +38,10 @@ useHead({ title: 'Organigrama · Transparencia · Sede Electrónica' })
       <section aria-labelledby="titulo-organigrama-interactivo" class="my-4">
         <h2 id="titulo-organigrama-interactivo">Estructura de dependencias</h2>
         <p>
-          Abra cada dependencia para ver sus adscritas, busque por nombre, responsable o cargo, y
-          seleccione una dependencia para ver sus funciones y canales de contacto.
+          Con la disposición del organigrama oficial de la Alcaldía. Seleccione una dependencia para ver su
+          responsable, sus funciones y sus canales de contacto.
         </p>
-        <OrganigramaInteractivo :entidad="entidad?.data?.nombre ?? 'Entidad'" :dependencias="dependencias" />
+        <OrganigramaOficial :entidad="entidad?.data?.nombre ?? 'Entidad'" :dependencias="dependencias" />
       </section>
 
       <section aria-labelledby="titulo-tabla-dependencias" class="my-4">

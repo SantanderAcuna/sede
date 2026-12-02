@@ -13,6 +13,7 @@ interface ServidorApi {
   telefono_institucional: string | null
   desde: string
   escala: { codigo: string; categoria: string | null; grado: string | null; valor: string | null } | null
+  contrato: { objeto: string; valor_total: string | null; fecha_inicio: string; fecha_fin: string | null } | null
 }
 
 const ruta = useRoute()
@@ -40,6 +41,7 @@ useHead({ title: `${fila.value?.nombres_apellidos ?? 'Servidor'} · Directorio d
       <dt class="col-sm-3">Correo institucional</dt><dd class="col-sm-9"><a v-if="fila?.correo_institucional" :href="`mailto:${fila.correo_institucional}`">{{ fila.correo_institucional }}</a><span v-else>No reportado</span></dd>
       <dt class="col-sm-3">Teléfono institucional</dt><dd class="col-sm-9">{{ fila?.telefono_institucional ?? 'No reportado' }}</dd>
       <dt class="col-sm-3">Escala salarial</dt><dd class="col-sm-9"><template v-if="fila?.escala">{{ fila.escala.categoria ?? '—' }} · grado {{ fila.escala.grado ?? '—' }} · {{ fila.escala.codigo }}<span v-if="fila.escala.valor"> · {{ fila.escala.valor }}</span></template><span v-else>No reportada</span></dd>
+      <dt class="col-sm-3">Contrato</dt><dd class="col-sm-9"><template v-if="fila?.contrato"><p class="mb-1">{{ fila.contrato.objeto }}</p><p class="mb-0">Valor: {{ fila.contrato.valor_total ?? 'No reportado' }} · {{ fila.contrato.fecha_inicio }} a {{ fila.contrato.fecha_fin ?? 'vigente' }}</p></template><span v-else>No reportado</span></dd>
     </dl>
     <NuxtLink to="/transparencia/informacion-entidad/directorio-servidores" class="btn btn-outline-primary">Volver al directorio</NuxtLink>
   </div>

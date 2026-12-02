@@ -26,12 +26,16 @@ use Illuminate\Http\Resources\Json\JsonResource;
  * @property string|null $categoria
  * @property string|null $grado
  * @property string|null $valor
+ * @property object{objeto: string, valor_total: string|null, fecha_inicio: string, fecha_fin: string|null}|null $contrato
  */
 final class ServidorPublicoResource extends JsonResource
 {
     /** @return array<string, mixed> */
     public function toArray(Request $request): array
     {
+        /** @var object{objeto: string, valor_total: string|null, fecha_inicio: string, fecha_fin: string|null}|null $contrato */
+        $contrato = data_get($this->resource, 'contrato');
+
         return [
             'uuid' => $this->uuid,
             'nombres_apellidos' => $this->nombres_apellidos,
@@ -46,6 +50,12 @@ final class ServidorPublicoResource extends JsonResource
                 'categoria' => $this->categoria,
                 'grado' => $this->grado,
                 'valor' => $this->valor,
+            ],
+            'contrato' => $contrato === null ? null : [
+                'objeto' => $contrato->objeto,
+                'valor_total' => $contrato->valor_total,
+                'fecha_inicio' => $contrato->fecha_inicio,
+                'fecha_fin' => $contrato->fecha_fin,
             ],
         ];
     }

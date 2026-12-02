@@ -1,8 +1,7 @@
 # Progreso de aplicación — Fase 3
 
-**Fecha:** 2026-12-01
-**Rama:** `feat/f3-panel-directorio`
-**Estado:** T1–T12 implementadas y verificadas en staging.
+**Fecha:** 2026-12-02
+**Estado:** H2, H3 y H5 corregidos; verificación backend/panel/contrato en verde.
 
 ## Implementado
 
@@ -10,22 +9,28 @@
    experiencia, escala, contrato y hoja de vida; `users.persona_id` y
    `ent.dependencia.responsable_id`; vistas de lista blanca y permisos de lectura.
 2. **API pública:** `/api/v1/servidores`, `/api/v1/servidores/{uuid}` y `/api/v1/hojas-vida`.
-3. **Panel:** CRUD de servidores y escalas (`/panel/servidores`, `/panel/escalas`), con
-   Policies, permisos `servidores.*`/`escalas.*`, auditoría y pantallas Vue.
-4. **Sitio:** índice y ficha del directorio 1.5, y página 1.14 de hojas de vida, enlazadas
-   desde el bloque 1 de Transparencia.
+3. **Panel:** CRUD de servidores y escalas; endpoints individuales para editar sin depender de
+   la primera página (`/servidores/{uuid}`, `/escalas/{id}`, `/hojas-vida/{uuid}`); CRUD de
+   hojas de vida y de contrato de prestación de servicios.
+4. **Sitio:** índice y ficha del directorio 1.5 —con contrato cuando está publicado— y página
+   1.14 de hojas de vida.
 5. **Contrato OpenAPI** con endpoints públicos y de panel; tipos regenerados.
-6. **Pruebas:** esquema, privacidad, API pública, CRUD de panel, escalas y hojas de vida.
+6. **Pruebas:** esquema, privacidad, API pública, CRUD de panel, escalas, hojas de vida y contrato.
 
-## Verificación en staging
+## Correcciones de revisión (2026-12-02)
 
-- Sidebar: Servidores públicos, Escalas salariales y Hojas de vida visibles y accesibles.
-- Rutas `/configuracion/servidores`, `/configuracion/escalas` y `/configuracion/hojas-vida` responden 200.
-- API pública de servidores y hojas de vida responde 200.
+- **H2:** `GET /panel/servidores/{uuid}` para el formulario.
+- **H3:** `GET /panel/escalas/{id}` y `GET /panel/hojas-vida/{uuid}`.
+- **H5:** contrato en el panel y en la ficha pública; campos publicados: objeto, valor y fechas.
+
+## Verificación
+
+- Backend F3: 23 pruebas / 92 aserciones; PHPStan y Pint limpios.
+- Panel: build y 734 pruebas.
+- Sitio: typecheck.
+- Contrato: Redocly válido y tipos regenerados.
 
 ## Deuda menor
 
-- Formularios de formación/experiencia/contrato en el panel: el API los acepta; la UI inicial
-  cubre persona y vinculación.
-- Persistencia de la relación de formación/experiencia en el panel se completará con la UI.
-
+- Prueba de edición de contrato existente desde la UI.
+- Captura visual de la ficha pública con contrato en staging.

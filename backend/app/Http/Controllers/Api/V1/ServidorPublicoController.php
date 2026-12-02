@@ -41,6 +41,16 @@ final class ServidorPublicoController extends Controller
         if ($fila === null) {
             return ApiResponse::notFound('Servidor público no encontrado.');
         }
+        $fila->contrato = DB::table('per.vinculacion_contrato as c')
+            ->join('per.vinculacion as v', 'v.id', '=', 'c.vinculacion_id')
+            ->join('per.persona as p', 'p.id', '=', 'v.persona_id')
+            ->where('p.uuid', $uuid)
+            ->whereNotNull('c.fecha_publicacion')
+            ->whereNull('c.retirado_en')
+            ->whereNull('v.retirado_en')
+            ->orderByDesc('c.fecha_inicio')
+            ->select(['c.objeto', 'c.valor_total', 'c.fecha_inicio', 'c.fecha_fin'])
+            ->first();
 
         return ApiResponse::objeto(new ServidorPublicoResource($fila));
     }

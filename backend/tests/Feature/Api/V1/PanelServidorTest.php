@@ -65,6 +65,36 @@ final class PanelServidorTest extends TestCase
         $this->actingAs($gestor)->getJson('/api/v1/panel/servidores')->assertOk()->assertJsonPath('meta.total', 1);
     }
 
+    public function test_obtiene_un_servidor_por_uuid_con_sus_listas_y_exige_permiso(): void
+    {
+        $gestor = $this->gestor(['ver', 'crear']);
+        $datos = $this->datos();
+        $datos['formaciones'] = [[
+            'nivel_educativo_id' => DB::table('ref.niveles_educativos')->value('id'),
+            'titulo' => 'Ingeniería',
+            'institucion' => 'Universidad',
+            'anio' => 2020,
+        ]];
+        $datos['experiencias'] = [[
+            'entidad' => 'Alcaldía',
+            'cargo' => 'Profesional',
+            'desde' => '2020-01-01',
+        ]];
+        $this->actingAs($gestor)->postJson('/api/v1/panel/servidores', $datos)->assertCreated();
+        $persona = Persona::query()->firstOrFail();
+
+        $this->actingAs(User::factory()->create())
+            ->getJson("/api/v1/panel/servidores/{$persona->uuid}")
+            ->assertForbidden();
+
+        $this->actingAs($gestor)
+            ->getJson("/api/v1/panel/servidores/{$persona->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.nombres_apellidos', 'Persona de Prueba')
+            ->assertJsonCount(1, 'data.formaciones')
+            ->assertJsonCount(1, 'data.experiencias');
+    }
+
     public function test_actualiza_y_retira(): void
     {
         $gestor = $this->gestor(['ver', 'crear', 'editar', 'eliminar']);

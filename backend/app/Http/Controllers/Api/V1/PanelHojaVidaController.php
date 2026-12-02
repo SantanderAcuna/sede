@@ -31,6 +31,13 @@ final class PanelHojaVidaController extends Controller
         return ApiResponse::coleccion(HojaVidaPanelResource::collection($pagina), $pagina);
     }
 
+    public function show(HojaVidaPublicada $hojaVida): JsonResponse
+    {
+        Gate::authorize('view', $hojaVida);
+
+        return ApiResponse::ok(new HojaVidaPanelResource($hojaVida->load('persona')));
+    }
+
     public function store(GuardarHojaVidaRequest $peticion): JsonResponse
     {
         Gate::authorize('create', HojaVidaPublicada::class);

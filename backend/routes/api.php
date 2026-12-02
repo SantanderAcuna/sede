@@ -240,14 +240,24 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             // Servidores públicos y escalas salariales (F3).
             Route::get('/servidores', [PanelServidorController::class, 'index'])
                 ->name('servidores.index')->middleware('can:servidores.ver');
+            Route::get('/servidores/{persona:uuid}', [PanelServidorController::class, 'show'])
+                ->name('servidores.show')->middleware('can:servidores.ver');
             Route::post('/servidores', [PanelServidorController::class, 'store'])
                 ->name('servidores.store')->middleware('can:servidores.crear');
+            Route::get('/servidores/{persona:uuid}/contrato', [PanelServidorController::class, 'showContrato'])
+                ->name('servidores.contrato.show')->middleware('can:servidores.ver');
+            Route::patch('/servidores/{persona:uuid}/contrato', [PanelServidorController::class, 'guardarContrato'])
+                ->name('servidores.contrato.guardar')->middleware('can:servidores.editar');
+            Route::delete('/servidores/{persona:uuid}/contrato', [PanelServidorController::class, 'retirarContrato'])
+                ->name('servidores.contrato.retirar')->middleware('can:servidores.eliminar');
             Route::patch('/servidores/{persona:uuid}', [PanelServidorController::class, 'update'])
                 ->name('servidores.update')->middleware('can:servidores.editar');
             Route::delete('/servidores/{persona:uuid}', [PanelServidorController::class, 'destroy'])
                 ->name('servidores.destroy')->middleware('can:servidores.eliminar');
             Route::get('/hojas-vida', [PanelHojaVidaController::class, 'index'])
                 ->name('hojas-vida.index')->middleware('can:hojasvida.ver');
+            Route::get('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'show'])
+                ->name('hojas-vida.show')->middleware('can:hojasvida.ver');
             Route::post('/hojas-vida', [PanelHojaVidaController::class, 'store'])
                 ->name('hojas-vida.store')->middleware('can:hojasvida.crear');
             Route::patch('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'update'])
@@ -256,6 +266,8 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('hojas-vida.destroy')->middleware('can:hojasvida.eliminar');
             Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
                 ->name('escalas.index')->middleware('can:escalas.ver');
+            Route::get('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'show'])
+                ->name('escalas.show')->middleware('can:escalas.ver');
             Route::post('/escalas', [PanelEscalaSalarialController::class, 'store'])
                 ->name('escalas.store')->middleware('can:escalas.crear');
             Route::patch('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'update'])

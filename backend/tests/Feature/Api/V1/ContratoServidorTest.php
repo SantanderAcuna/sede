@@ -1,0 +1,72 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Api\V1;
+
+use App\Models\Dependencia;
+use App\Models\Entidad;
+use App\Models\User;
+use App\Models\VinculacionContrato;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Tests\TestCase;
+
+final class ContratoServidorTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PermissionSeeder::class);
+    }
+
+    public function test_guarda_contrato_y_lo_publica_sin_datos_sensibles(): void
+    {
+        $usuario = User::factory()->create();
+        $usuario->givePermissionTo(['servidores.ver', 'servidores.crear', 'servidores.editar', 'servidores.eliminar']);
+        $entidad = Entidad::create(['uuid' => (string) Str::uuid(), 'nombre' => 'Alcaldía']);
+        $dependencia = Dependencia::create(['uuid' => (string) Str::uuid(), 'entidad_id' => $entidad->id, 'nombre' => 'Dependencia', 'nivel_jerarquia' => 1]);
+        $alta = $this->actingAs($usuario)->postJson('/api/v1/panel/servidores', [
+            'tipo_documento_id' => DB::table('ref.tipos_documento_identidad')->where('codigo', 'CC')->value('id'),
+            'numero_documento' => '12345678',
+            'nombres_apellidos' => 'Contratista de Prueba',
+            'dependencia_id' => $dependencia->id,
+            'tipo_vinculacion_id' => DB::table('ref.tipos_vinculacion')->where('codigo', 'contratista_prestacion_servicios')->value('id'),
+            'cargo' => 'Contratista',
+            'desde' => now()->subMonth()->toDateString(),
+            'publicar' => true,
+        ])->assertCreated();
+        $uuid = $alta->json('data.uuid');
+
+        $this->actingAs(User::factory()->create())
+            ->patchJson("/api/v1/panel/servidores/{$uuid}/contrato", [
+                'objeto' => 'Sin permiso',
+                'fecha_inicio' => '2026-01-01',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($usuario)->patchJson("/api/v1/panel/servidores/{$uuid}/contrato", [
+            'objeto' => 'Prestación de servicios profesionales',
+            'valor_total' => 12000000,
+            'fecha_inicio' => '2026-01-02',
+            'fecha_fin' => '2026-12-31',
+            'publicar' => true,
+        ])->assertOk();
+
+        $this->assertSame(1, VinculacionContrato::query()->count());
+        $this->actingAs($usuario)->getJson("/api/v1/panel/servidores/{$uuid}/contrato")
+            ->assertOk()->assertJsonPath('data.objeto', 'Prestación de servicios profesionales');
+
+        $publica = $this->getJson("/api/v1/servidores/{$uuid}")->assertOk();
+        $this->assertSame('Prestación de servicios profesionales', $publica->json('data.contrato.objeto'));
+        $this->assertStringNotContainsString('12345678', (string) json_encode($publica->json()));
+        $this->assertStringNotContainsString('numero_documento', (string) json_encode($publica->json()));
+
+        $this->actingAs($usuario)->deleteJson("/api/v1/panel/servidores/{$uuid}/contrato")->assertOk();
+        $this->assertNotNull(VinculacionContrato::query()->firstOrFail()->retirado_en);
+    }
+}

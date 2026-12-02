@@ -29,6 +29,7 @@ final class ServidorPublicoTest extends TestCase
         $persona->numero_documento = '12345678';
         $persona->nombres_apellidos = 'Persona de Prueba';
         $persona->es_pep = true;
+        $persona->pais_nacimiento_id = DB::table('ref.paises')->where('codigo', 'CO')->value('id');
         $persona->fecha_publicacion = $publicado ? now() : null;
         $persona->save();
 
@@ -93,6 +94,7 @@ final class ServidorPublicoTest extends TestCase
     {
         [$persona] = $this->crearServidor();
         $respuesta = $this->getJson("/api/v1/servidores/{$persona->uuid}")->assertOk()
+            ->assertJsonPath('data.lugar_nacimiento.pais', 'Colombia')
             ->assertJsonPath('data.formaciones.0.nivel', 'Profesional')
             ->assertJsonPath('data.formaciones.0.titulo', 'Ingeniería de Sistemas')
             ->assertJsonPath('data.experiencias.0.entidad', 'Alcaldía de Prueba');

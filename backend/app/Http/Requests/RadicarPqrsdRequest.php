@@ -159,7 +159,9 @@ final class RadicarPqrsdRequest extends FormRequest
     private function reglaDeDependenciaPublicada(): Closure
     {
         return static function (string $atributo, mixed $valor, Closure $fallar): void {
-            $existe = is_string($valor) && Str::isUuid($valor) && Dependencia::query()->activas()->where('uuid', $valor)->exists();
+            $existe = is_string($valor) && Str::isUuid($valor) && Dependencia::query()->activas()->where('uuid', $valor)
+                ->whereHas('entidad', static fn ($entidad) => $entidad->whereNull('entidad_padre_id'))
+                ->exists();
 
             if (! $existe) {
                 $fallar('La dependencia elegida no existe.');

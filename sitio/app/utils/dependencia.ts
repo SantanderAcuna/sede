@@ -9,6 +9,7 @@ export interface DependenciaElegible {
   nombre: string
   padre_id: number | null
   tipo?: string | null
+  entidad_id?: number | null
 }
 
 /** Opción de un selector: se envía el `uuid`, se lee la etiqueta. */
@@ -104,4 +105,18 @@ export function contactosPorTipo(contactos: readonly ContactoDeDependencia[]): G
   }
 
   return [...grupos.values()]
+}
+
+/**
+ * Solo las dependencias de la entidad que encabeza la estructura (la del Despacho):
+ * las entidades adscritas tienen su propio canal de peticiones.
+ *
+ * @param dependencias Listado público, que mezcla la Alcaldía y las adscritas.
+ * @return Las de la Alcaldía; todas si no hay un Despacho con el que reconocerla.
+ */
+export function soloDeLaAlcaldia<T extends DependenciaElegible>(dependencias: readonly T[]): T[]
+{
+  const alcaldia = dependencias.find((d) => d.tipo === 'despacho')?.entidad_id
+
+  return alcaldia === undefined ? [...dependencias] : dependencias.filter((d) => d.entidad_id === alcaldia)
 }

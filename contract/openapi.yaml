@@ -433,7 +433,7 @@ paths:
                 dependencia_uuid:
                   type: string
                   format: uuid
-                  description: '`uuid` de una dependencia activa de `GET /dependencias`. Sustituye a `dependencia` (nombre) desde 1.4.0.'
+                  description: '`uuid` de una dependencia activa de la Alcaldía (no de una entidad adscrita), de `GET /dependencias`. Sustituye a `dependencia` (nombre) desde 1.4.0.'
                 anexos:
                   type: array
                   items: { type: string, format: binary }

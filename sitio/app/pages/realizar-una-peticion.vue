@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { opcionesDeDependencia, type DependenciaElegible } from '~/utils/dependencia'
+import { opcionesDeDependencia, soloDeLaAlcaldia, type DependenciaElegible } from '~/utils/dependencia'
 /**
  * Formulario del solicitante para presentar una PQRSD.
  *
@@ -290,7 +290,7 @@ const { data: dependenciasPublicas } = await useAsyncData('dependencias-publicas
  * Si la API no responde, el desplegable queda vacío y el formulario lo declara: no se
  * inventa una dependencia que la Entidad no haya publicado.
  */
-const DEPENDENCIAS = computed(() => opcionesDeDependencia(dependenciasPublicas.value?.data ?? []))
+const DEPENDENCIAS = computed(() => opcionesDeDependencia(soloDeLaAlcaldia(dependenciasPublicas.value?.data ?? [])))
 
 const MINIMO_DE_DESCRIPCION = 10
 

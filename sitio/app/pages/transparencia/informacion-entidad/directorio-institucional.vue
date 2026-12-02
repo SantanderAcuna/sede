@@ -52,6 +52,18 @@ function enlaceTelefono(numero: string): string
   return `tel:${numero.replace(/[^\d+]/g, '')}`
 }
 
+/**
+ * Búsqueda de la dirección de la sede en Google Maps. Se enlaza en lugar de incrustar
+ * el mapa (como hace monteria.gov.co) para no cargar terceros sin consentimiento; el
+ * enlace pasa por el aviso de salida del sitio.
+ */
+function enlaceMapa(sede: SedePublica): string
+{
+  const lugar = [sede.direccion, sede.municipio, sede.departamento].filter(Boolean).join(', ')
+
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(lugar)}`
+}
+
 const canales = computed<CanalContacto[]>(() => {
   const datos = entidad.value
   const telefonos: Array<[string, string | null | undefined]> = [
@@ -104,35 +116,40 @@ useHead({ title: 'Directorio institucional · Transparencia · Sede Electrónica
     <section aria-labelledby="titulo-sedes" class="my-4">
       <h2 id="titulo-sedes">Sedes</h2>
       <p v-if="sedes.length === 0" class="text-muted">La Entidad todavía no ha publicado sus sedes.</p>
-      <div v-for="sede in sedes" :key="sede.id" class="card mb-3">
+      <article v-for="sede in sedes" :key="sede.id" class="card mb-3">
         <div class="card-body">
-          <h3 class="h5">
+          <h3 class="h5 text-uppercase">
             {{ sede.nombre ?? `Sede ${sede.municipio ?? ''}` }}
             <span v-if="sede.es_principal && !(sede.nombre ?? '').toLowerCase().includes('principal')" class="badge bg-primary ms-2">Sede principal</span>
           </h3>
           <address class="mb-2">
-            {{ sede.direccion }}<span v-if="sede.municipio">, {{ sede.municipio }}</span><span v-if="sede.departamento"> – {{ sede.departamento }}</span>
+            {{ sede.direccion }}<span v-if="sede.municipio">, {{ sede.municipio }}</span><span v-if="sede.departamento">, {{ sede.departamento }}</span>
           </address>
-          <p v-if="sede.telefono || sede.correo" class="mb-2">
-            <a v-if="sede.telefono" :href="enlaceTelefono(sede.telefono)">{{ sede.telefono }}</a>
-            <span v-if="sede.telefono && sede.correo"> · </span>
-            <a v-if="sede.correo" :href="`mailto:${sede.correo}`">{{ sede.correo }}</a>
-          </p>
-          <table v-if="agruparHorarios(sede.horarios ?? []).length > 0" class="table table-sm w-auto mb-0">
+          <dl class="mb-2">
+            <div v-if="sede.telefono">
+              <dt class="d-inline">Línea de atención:</dt>
+              <dd class="d-inline ms-1"><a :href="enlaceTelefono(sede.telefono)">{{ sede.telefono }}</a></dd>
+            </div>
+            <div v-if="sede.correo">
+              <dt class="d-inline">Correo:</dt>
+              <dd class="d-inline ms-1"><a :href="`mailto:${sede.correo}`">{{ sede.correo }}</a></dd>
+            </div>
+          </dl>
+          <table v-if="agruparHorarios(sede.horarios ?? []).length > 0" class="table table-sm w-auto caption-top mb-2">
             <caption>Horario de atención</caption>
             <thead>
-              <tr><th scope="col">Día</th><th scope="col">Desde</th><th scope="col">Hasta</th></tr>
+              <tr><th scope="col">Días</th><th scope="col">Horario</th></tr>
             </thead>
             <tbody>
-              <tr v-for="fila in agruparHorarios(sede.horarios ?? [])" :key="`${fila.dias}-${fila.desde}`">
+              <tr v-for="fila in agruparHorarios(sede.horarios ?? [])" :key="fila.dias">
                 <th scope="row">{{ fila.dias }}</th>
-                <td>{{ fila.desde }}</td>
-                <td>{{ fila.hasta }}</td>
+                <td>{{ fila.horario }}</td>
               </tr>
             </tbody>
           </table>
+          <a :href="enlaceMapa(sede)">Cómo llegar a {{ sede.nombre ?? 'la sede' }} (Google Maps)</a>
         </div>
-      </div>
+      </article>
     </section>
 
     <section aria-labelledby="titulo-dependencias" class="my-4">
@@ -159,12 +176,12 @@ useHead({ title: 'Directorio institucional · Transparencia · Sede Electrónica
               <th scope="row">{{ fila.nombre }}</th>
               <td>
                 <span v-if="fila.responsable_nombre">{{ fila.responsable_nombre }}<span v-if="fila.responsable_cargo"> — {{ fila.responsable_cargo }}</span></span>
-                <span v-else>Sin publicar</span>
+                <span v-else class="text-muted">Sin publicar</span>
               </td>
-              <td>{{ fila.extension ? `Ext. ${fila.extension}` : 'Sin publicar' }}</td>
+              <td :class="{ 'text-muted': !fila.extension }">{{ fila.extension ? `Ext. ${fila.extension}` : 'Sin publicar' }}</td>
               <td>
                 <a v-if="fila.correo" :href="`mailto:${fila.correo}`">{{ fila.correo }}</a>
-                <span v-else>Sin publicar</span>
+                <span v-else class="text-muted">Sin publicar</span>
               </td>
             </tr>
           </tbody>

@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { etiquetaFueraDelMenu } from '../app/config/sitemap'
 import { construirMiga, fichaDeRuta, tituloDeFicha } from '../app/utils/miga'
 
 const destinos = [
@@ -78,6 +79,27 @@ describe('construirMiga', () => {
 
   it('un segmento que nadie conoce se deriva del propio segmento', () => {
     expect(construirMiga('/algo-nuevo', base).map((n) => n.etiqueta)).toEqual(['Inicio', 'Algo nuevo'])
+  })
+
+  it('un nivel intermedio registrado usa su nombre y no repite la sección que lo contiene', () => {
+    // Medido en local el 2026-12-02: el organigrama mostraba «Inicio > Transparencia… >
+    // Transparencia… > Organigrama», porque `/transparencia/informacion-entidad` heredaba
+    // el nombre de `/transparencia`. La referencia (monteria.gov.co) muestra un nivel
+    // por sección, sin repetir.
+    const opciones = {
+      destinos: [
+        { ruta: '/transparencia', etiqueta: 'Transparencia y acceso a la información pública' },
+        { ruta: '/transparencia/informacion-entidad/organigrama', etiqueta: 'Organigrama' },
+      ],
+      fueraDelMenu: etiquetaFueraDelMenu,
+    }
+
+    expect(construirMiga('/transparencia/informacion-entidad/organigrama', opciones).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la Entidad',
+      'Organigrama',
+    ])
   })
 
   it('el título se escribe como texto: no interpreta etiquetas', () => {

@@ -902,14 +902,15 @@ a:not(.btn):not([class*="btn-"]):visited:hover {
    1 140—, que a 16 px ronda los 90-100 caracteres por línea cuando el corpus
    exige entre 60 y 80. Se acota la **prosa**, no la maquetación: se aplica a
    párrafos y elementos de lista del contenido principal, y no a encabezados,
-   tablas, tarjetas ni a la rejilla, que necesitan el ancho completo.
+   tablas, tarjetas ni a la rejilla, que necesitan el ancho completo. Los nodos del
+   organigrama son `li` de maquetación (cada uno mide lo que miden sus ramas).
 
    `75ch` cae dentro del rango con cualquiera de las dos tipografías del Kit
    (Verdana es ancha y Nunito Sans más estrecha), así que no hay que elegir un
    número distinto por familia.
    ============================================================================ */
 #contenido-principal p,
-#contenido-principal li,
+#contenido-principal li:not(.organigrama__nodo),
 #contenido-principal dd,
 #contenido-principal blockquote {
   max-width: 68ch;

@@ -344,8 +344,14 @@ for (const ruta of [...RUTAS_SUELTAS, ...SECCIONES.flatMap((seccion) => seccion.
   POR_RUTA.set(ruta.ruta, ruta)
 }
 
-/** Rótulos de rutas que no están en el menú pero sí en la miga (el índice de políticas). */
-const RUTAS_FUERA_DEL_MENU: Record<string, string> = { '/politicas': 'Políticas' }
+/**
+ * Rótulos de rutas que no están en el menú pero sí en la miga: el índice de políticas
+ * y el nivel intermedio de los ítems del bloque 1 de transparencia.
+ */
+const RUTAS_FUERA_DEL_MENU: Record<string, string> = {
+  '/politicas': 'Políticas',
+  '/transparencia/informacion-entidad': 'Información de la Entidad',
+}
 
 /**
  * El rótulo de una ruta que el menú no conoce, o `undefined`. Lo usa la miga de

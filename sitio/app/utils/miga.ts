@@ -66,7 +66,9 @@ export function construirMiga(path: string, opciones: OpcionesMiga): NivelMiga[]
       return
     }
 
-    const delMenu = nombreDeLaSeccion(destino, opciones.destinos)
+    // Un nivel registrado fuera del menú tiene nombre propio: no hereda el de la sección
+    // que lo contiene, que repetiría el nivel anterior.
+    const delMenu = enElMenu || registrada === undefined ? nombreDeLaSeccion(destino, opciones.destinos) : ''
     // Si el menú no lo conoce —una subcategoría, un detalle— se deriva del segmento,
     // que es lo único que queda sin inventarse un nombre.
     const etiqueta =

@@ -9,6 +9,7 @@
 /** Dependencia tal como la publica `GET /entidad` (campos opcionales: el panel puede no tenerlos). */
 export interface DependenciaPublica {
   id: number
+  uuid?: string
   nombre: string
   padre_id: number | null
   orden?: number | null
@@ -44,11 +45,10 @@ export interface SedePublica {
   horarios?: HorarioPublico[]
 }
 
-/** Fila de la tabla de horarios: días agrupados y la franja común. */
+/** Fila de la tabla de horarios: un tramo de días y sus franjas en una sola línea. */
 export interface FilaHorario {
   dias: string
-  desde: string
-  hasta: string
+  horario: string
 }
 
 const DIAS: Record<number, string> = {
@@ -102,7 +102,7 @@ export function arbolDependencias(dependencias: DependenciaPublica[]): NodoDepen
 /**
  * Texto en minúsculas y sin tildes, para que «planeacion» encuentre «Planeación».
  */
-function normalizar(texto: string): string
+export function normalizar(texto: string): string
 {
   return texto.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim()
 }
@@ -152,39 +152,90 @@ function nombreTramo(desde: number, hasta: number): string
   return `${inicio} a ${(DIAS[hasta] ?? String(hasta)).toLowerCase()}`
 }
 
+const FORMATO_HORA = new Intl.DateTimeFormat('es-CO', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'UTC' })
+
 /**
- * Tabla de horarios de una sede, agrupando días consecutivos con la misma franja.
+ * Hora «HH:MM» en formato de 12 horas de Colombia («2:00 p. m.»).
+ */
+function horaLegible(hora: string): string
+{
+  const [horas = 0, minutos = 0] = hora.split(':').map(Number)
+
+  return FORMATO_HORA.format(new Date(Date.UTC(1970, 0, 1, horas, minutos)))
+}
+
+/**
+ * Tabla de horarios de una sede, con el formato de la referencia (monteria.gov.co):
+ * «Lunes a viernes — 8:00 a. m. a 12:00 p. m., 2:00 p. m. a 6:00 p. m.».
  *
  * @param horarios Franjas publicadas, en cualquier orden.
- * @return Una fila por tramo de días consecutivos y franja; vacía si no hay horarios.
+ * @return Una fila por tramo de días consecutivos con las mismas franjas; vacía si no hay horarios.
  */
 export function agruparHorarios(horarios: HorarioPublico[]): FilaHorario[]
 {
-  const porFranja = new Map<string, number[]>()
+  const franjasPorDia = new Map<number, HorarioPublico[]>()
 
   for (const horario of horarios) {
-    const clave = `${horario.hora_inicio}|${horario.hora_fin}`
-    porFranja.set(clave, [...(porFranja.get(clave) ?? []), horario.dia_semana])
+    franjasPorDia.set(horario.dia_semana, [...(franjasPorDia.get(horario.dia_semana) ?? []), horario])
   }
 
-  const tramos: Array<FilaHorario & { primerDia: number }> = []
+  const dias = [...franjasPorDia.keys()].sort((a, b) => a - b)
+  const textoDe = (dia: number): string => (franjasPorDia.get(dia) ?? [])
+    .sort((a, b) => a.hora_inicio.localeCompare(b.hora_inicio))
+    .map((franja) => `${horaLegible(franja.hora_inicio)} a ${horaLegible(franja.hora_fin)}`)
+    .join(', ')
+  const filas: FilaHorario[] = []
+  let inicio = dias[0] ?? 0
 
-  for (const [clave, dias] of porFranja) {
-    const [desde = '', hasta = ''] = clave.split('|')
-    const ordenados = [...new Set(dias)].sort((a, b) => a - b)
-    let inicio = ordenados[0] ?? 0
+  dias.forEach((dia, indice) => {
+    const siguiente = dias[indice + 1]
+    const continua = siguiente === dia + 1 && textoDe(siguiente) === textoDe(dia)
 
-    ordenados.forEach((dia, indice) => {
-      const siguiente = ordenados[indice + 1]
+    if (!continua) {
+      filas.push({ dias: nombreTramo(inicio, dia), horario: textoDe(dia) })
+      inicio = siguiente ?? dia
+    }
+  })
 
-      if (siguiente !== dia + 1) {
-        tramos.push({ dias: nombreTramo(inicio, dia), desde, hasta, primerDia: inicio })
-        inicio = siguiente ?? dia
-      }
-    })
+  return filas
+}
+
+/** Una dependencia en el orden del organigrama, con su profundidad. */
+export interface FilaJerarquica {
+  dependencia: NodoDependencia
+  nivel: number
+}
+
+/**
+ * Recorre el organigrama en preorden: cada dependencia va seguida de sus adscritas.
+ *
+ * @param arbol Raíces del organigrama, ya ordenadas.
+ * @return Lista plana en orden de lectura; `nivel` es 0 para las raíces.
+ */
+export function recorridoJerarquico(arbol: NodoDependencia[]): FilaJerarquica[]
+{
+  const filas: FilaJerarquica[] = []
+  const visitar = (nodo: NodoDependencia, nivel: number): void => {
+    filas.push({ dependencia: nodo, nivel })
+    nodo.hijas.forEach((hija) => visitar(hija, nivel + 1))
   }
 
-  tramos.sort((a, b) => a.primerDia - b.primerDia || a.desde.localeCompare(b.desde))
+  arbol.forEach((raiz) => visitar(raiz, 0))
 
-  return tramos.map(({ dias, desde, hasta }) => ({ dias, desde, hasta }))
+  return filas
+}
+
+/**
+ * Funciones de una dependencia como lista: el panel las guarda en un texto con
+ * una función por línea o separadas por viñetas.
+ *
+ * @param texto Texto de funciones tal como lo publica la API; vacío o nulo da una lista vacía.
+ * @return Funciones sin espacios sobrantes ni líneas vacías.
+ */
+export function listaDeFunciones(texto: string | null | undefined): string[]
+{
+  return (texto ?? '')
+    .split(/\r?\n|•/)
+    .map((linea) => linea.trim())
+    .filter((linea) => linea.length > 0)
 }

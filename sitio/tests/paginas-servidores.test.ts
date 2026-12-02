@@ -38,7 +38,7 @@ beforeEach(() => {
   vi.stubGlobal('useAsyncData', async (_k: string, fn: () => Promise<unknown>) => ({ data: ref(await fn()), pending: ref(false), error: ref(null) }))
   vi.stubGlobal('useHead', (c: unknown) => cabeceras.push(c))
   vi.stubGlobal('refreshNuxtData', vi.fn())
-  vi.stubGlobal('useRoute', () => ({ params: { uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } }))
+  vi.stubGlobal('useRoute', () => ({ params: { uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, query: {} }))
   vi.stubGlobal('createError', (e: object) => Object.assign(new Error('error'), e))
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -82,6 +82,20 @@ describe('índice del directorio', () => {
     leer.mockRejectedValue(new Error('timeout'))
     const w = await montar(Indice)
     expect(w.find('[role=status]').exists()).toBe(true)
+  })
+
+  it('llega filtrado por dependencia desde la ficha de /dependencias (?dependencia=)', async () => {
+    // La ficha de cada dependencia enlaza aquí con su nombre en la consulta: el filtro
+    // ya debe estar elegido y la primera lectura de la API debe ir filtrada.
+    vi.stubGlobal('useRoute', () => ({ params: {}, query: { dependencia: 'Despacho' } }))
+    leer.mockImplementation(async (ruta: string) =>
+      ruta === '/dependencias' ? { data: [{ id: 1, nombre: 'Despacho' }] } : { data: [servidor()], meta: null },
+    )
+    const w = await montar(Indice)
+    const consulta = leer.mock.calls.find(([ruta]) => ruta === '/servidores')?.[1] as { query: Record<string, unknown> }
+
+    expect(consulta.query.dependencia).toBe('Despacho')
+    expect((w.find('#dependencia-servidor').element as HTMLSelectElement).value).toBe('Despacho')
   })
 
   it('el campo de búsqueda tiene su etiqueta', async () => {

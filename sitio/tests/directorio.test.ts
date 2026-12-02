@@ -83,31 +83,39 @@ describe('ordenarSedes', () => {
 })
 
 describe('agruparHorarios', () => {
-  it('agrupa días consecutivos con la misma franja', () => {
-    const filas = agruparHorarios([1, 2, 3, 4, 5].map((dia) => ({ dia_semana: dia, hora_inicio: '08:00', hora_fin: '12:00' })))
+  // La hora sale de Intl (es-CO), que separa «a. m.» con espacios de no separación.
+  const plano = (texto: string): string => texto.replace(/\s/g, ' ')
+  const franja = (dia: number, inicio: string, fin: string) => ({ dia_semana: dia, hora_inicio: inicio, hora_fin: fin })
 
-    expect(filas).toEqual([{ dias: 'Lunes a viernes', desde: '08:00', hasta: '12:00' }])
+  it('una fila por tramo de días, con sus franjas en una línea (como monteria.gov.co)', () => {
+    const horarios = [1, 2, 3, 4, 5].flatMap((dia) => [franja(dia, '08:00', '12:00'), franja(dia, '14:00', '18:00')])
+    const filas = agruparHorarios(horarios)
+
+    expect(filas.map((fila) => fila.dias)).toEqual(['Lunes a viernes'])
+    expect(plano(filas[0]?.horario ?? '')).toBe('8:00 a. m. a 12:00 p. m., 2:00 p. m. a 6:00 p. m.')
   })
 
   it('no agrupa días que no son consecutivos', () => {
-    // Lunes y viernes con la misma franja no son «lunes a viernes».
-    const filas = agruparHorarios([
-      { dia_semana: 5, hora_inicio: '14:00', hora_fin: '18:00' },
-      { dia_semana: 1, hora_inicio: '14:00', hora_fin: '18:00' },
-    ])
+    // Lunes y viernes con el mismo horario no son «lunes a viernes».
+    const filas = agruparHorarios([franja(5, '14:00', '18:00'), franja(1, '14:00', '18:00')])
 
     expect(filas.map((fila) => fila.dias)).toEqual(['Lunes', 'Viernes'])
   })
 
-  it('separa las franjas de mañana y tarde del mismo día', () => {
+  it('separa los días con horario distinto aunque sean consecutivos', () => {
+    // El sábado solo atiende en la mañana: no puede entrar en «lunes a sábado».
     const filas = agruparHorarios([
-      { dia_semana: 1, hora_inicio: '14:00', hora_fin: '18:00' },
-      { dia_semana: 1, hora_inicio: '08:00', hora_fin: '12:00' },
+      ...[1, 2, 3, 4, 5].map((dia) => franja(dia, '08:00', '17:00')),
+      franja(6, '08:00', '12:00'),
     ])
 
-    expect(filas).toEqual([
-      { dias: 'Lunes', desde: '08:00', hasta: '12:00' },
-      { dias: 'Lunes', desde: '14:00', hasta: '18:00' },
+    expect(filas.map((fila) => [fila.dias, plano(fila.horario)])).toEqual([
+      ['Lunes a viernes', '8:00 a. m. a 5:00 p. m.'],
+      ['Sábado', '8:00 a. m. a 12:00 p. m.'],
     ])
+  })
+
+  it('sin horarios no hay filas', () => {
+    expect(agruparHorarios([])).toEqual([])
   })
 })

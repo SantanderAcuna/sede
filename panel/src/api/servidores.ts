@@ -71,6 +71,10 @@ export async function listar(perPage = 100): Promise<{ data: ServidorPanelItem[]
   return { data: pagina.datos, meta: pagina.meta }
 }
 
+export async function obtener(uuid: string): Promise<ServidorPanelItem> {
+  return desenvolver((await http.get<ApiEnvelope<ServidorPanelItem>>(`/panel/servidores/${uuid}`)).data)
+}
+
 export async function crear(datos: ServidorInput): Promise<ServidorPanelItem> {
   return desenvolver((await http.post<ApiEnvelope<ServidorPanelItem>>('/panel/servidores', datos)).data)
 }

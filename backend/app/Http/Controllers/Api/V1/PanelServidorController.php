@@ -35,6 +35,13 @@ final class PanelServidorController extends Controller
         return ApiResponse::coleccion(ServidorPanelResource::collection($pagina), $pagina);
     }
 
+    public function show(Persona $persona): JsonResponse
+    {
+        Gate::authorize('view', $persona);
+
+        return ApiResponse::ok(new ServidorPanelResource($this->servidores->obtener($persona)));
+    }
+
     public function store(GuardarServidorRequest $peticion): JsonResponse
     {
         Gate::authorize('create', Persona::class);

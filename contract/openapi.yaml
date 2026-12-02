@@ -673,6 +673,36 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/servidores/{persona}:
+    get:
+      tags: [Panel · Servidores]
+      operationId: panelObtenerServidor
+      summary: Obtener un servidor público
+      description: Requiere `servidores.ver`. Incluye formación y experiencia.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El servidor
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/ServidorPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
     patch:
       tags: [Panel · Servidores]
       operationId: panelActualizarServidor

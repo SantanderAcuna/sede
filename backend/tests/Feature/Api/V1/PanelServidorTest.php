@@ -108,4 +108,22 @@ final class PanelServidorTest extends TestCase
         $this->actingAs($gestor)->patchJson("/api/v1/panel/servidores/{$persona->uuid}", $datos)
             ->assertUnprocessable()->assertJsonValidationErrors(['formaciones.0.nivel_educativo_id']);
     }
+
+    public function test_obtiene_un_servidor_por_uuid_con_sus_listas_y_exige_permiso(): void
+    {
+        $gestor = $this->gestor(['ver', 'crear']);
+        $datos = $this->datos();
+        $nivel = DB::table('ref.niveles_educativos')->value('id');
+        $datos['formaciones'] = [['nivel_educativo_id' => $nivel, 'titulo' => 'Ingeniería']];
+        $this->actingAs($gestor)->postJson('/api/v1/panel/servidores', $datos)->assertCreated();
+        $persona = Persona::query()->firstOrFail();
+
+        $this->actingAs($gestor)->getJson("/api/v1/panel/servidores/{$persona->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.uuid', $persona->uuid)
+            ->assertJsonPath('data.formaciones.0.titulo', 'Ingeniería')
+            ->assertJsonPath('data.vinculacion.cargo', 'Profesional');
+        $this->actingAs(User::factory()->create())->getJson("/api/v1/panel/servidores/{$persona->uuid}")->assertForbidden();
+        $this->actingAs($gestor)->getJson('/api/v1/panel/servidores/'.Str::uuid())->assertNotFound();
+    }
 }

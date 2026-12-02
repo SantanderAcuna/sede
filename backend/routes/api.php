@@ -254,6 +254,8 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             // Servidores públicos y escalas salariales (F3).
             Route::get('/servidores', [PanelServidorController::class, 'index'])
                 ->name('servidores.index')->middleware('can:servidores.ver');
+            Route::get('/servidores/{persona:uuid}', [PanelServidorController::class, 'show'])
+                ->name('servidores.show')->middleware('can:servidores.ver');
             Route::post('/servidores', [PanelServidorController::class, 'store'])
                 ->name('servidores.store')->middleware('can:servidores.crear');
             Route::patch('/servidores/{persona:uuid}', [PanelServidorController::class, 'update'])

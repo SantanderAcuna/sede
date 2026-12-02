@@ -18,6 +18,9 @@ use Illuminate\Support\Str;
  */
 final class PanelServidorService
 {
+    /** Lo que el panel muestra y edita de un servidor. */
+    private const RELACIONES = ['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala', 'formaciones', 'experiencias'];
+
     /**
      * @param  array<string, mixed>  $filtros
      * @return LengthAwarePaginator<int, Persona>
@@ -25,7 +28,7 @@ final class PanelServidorService
     public function listar(array $filtros, int $porPagina): LengthAwarePaginator
     {
         return Persona::query()
-            ->with(['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala', 'formaciones', 'experiencias'])
+            ->with(self::RELACIONES)
             ->when(isset($filtros['q']) && $filtros['q'] !== '', function ($q) use ($filtros): void {
                 $texto = (string) $filtros['q'];
                 $q->where(fn ($sub) => $sub->where('nombres_apellidos', 'ilike', '%'.$texto.'%')
@@ -34,6 +37,12 @@ final class PanelServidorService
             ->when(isset($filtros['publicado']) && $filtros['publicado'] !== '', fn ($q) => $filtros['publicado'] === '1' ? $q->whereNotNull('fecha_publicacion')->whereNull('retirado_en') : $q->whereNull('fecha_publicacion'))
             ->orderBy('nombres_apellidos')
             ->paginate($porPagina);
+    }
+
+    /** Un servidor con todo lo que el formulario edita, sin depender de la paginación del listado. */
+    public function obtener(Persona $persona): Persona
+    {
+        return $persona->load(self::RELACIONES);
     }
 
     /** @param array<string, mixed> $datos */
@@ -49,7 +58,7 @@ final class PanelServidorService
             $this->guardarSubregistros($persona, $datos);
             Huella::deSesion('creado', 'servidores', $persona->id, ['campos' => ['persona', 'vinculacion']]);
 
-            return $persona->fresh(['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala', 'formaciones', 'experiencias']) ?? $persona;
+            return $persona->fresh(self::RELACIONES) ?? $persona;
         });
     }
 
@@ -65,7 +74,7 @@ final class PanelServidorService
             $this->guardarSubregistros($persona, $datos);
             Huella::deSesion('actualizado', 'servidores', $persona->id, ['campos' => ['persona', 'vinculacion']]);
 
-            return $persona->fresh(['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala', 'formaciones', 'experiencias']) ?? $persona;
+            return $persona->fresh(self::RELACIONES) ?? $persona;
         });
     }
 

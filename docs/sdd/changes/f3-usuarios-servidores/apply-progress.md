@@ -31,6 +31,8 @@
   `PanelServidorTest` y `panel/tests/f3-servidores-escalas-hojas.test.ts`.
 - **Abierta:** vinculaciones por contrato (`per.vinculacion_contrato`): tabla creada, sin API ni
   pantalla. Requiere decidir si F3 las incluye.
-- **Abierta:** el formulario de edición busca el servidor dentro de la primera página del listado
-  (100 filas). Con más de 100 servidores, los siguientes no se podrían editar desde el panel; falta
-  un `GET /panel/servidores/{uuid}`.
+- **Resuelta (2026-12-02):** el formulario de servidores ya no depende de la paginación del
+  listado: usa `GET /panel/servidores/{uuid}`.
+- **Abierta:** los formularios de escalas y hojas de vida siguen buscando en las primeras 100 filas.
+- **Regla de migraciones:** las que dependan del esquema `per` se fechan después de
+  `2026_12_03_000001`.

@@ -47,9 +47,7 @@ async function cargar(): Promise<void> {
   try {
     referencias.value = await apiReferencias.obtener()
     if (esNuevo.value) return
-    const lista = await apiServidores.listar()
-    const servidor = lista.data.find((s) => s.uuid === uuid.value)
-    if (!servidor) { errorCarga.value = 'No se encontró el servidor.'; return }
+    const servidor = await apiServidores.obtener(uuid.value as string)
     form.tipo_documento_id = String(servidor.tipo_documento?.id ?? '')
     form.nombres_apellidos = servidor.nombres_apellidos
     form.numero_documento = servidor.numero_documento ?? ''

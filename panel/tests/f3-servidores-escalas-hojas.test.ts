@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { conSesion } from './ayudas/sesion'
 
-vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
+vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), obtener: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/escalas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/hojas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/referencias', () => ({ obtener: vi.fn() }))
@@ -125,7 +125,7 @@ describe('lógica de formación y experiencia', () => {
 
 describe('formulario de servidor', () => {
   it('precarga formación y experiencia y las reenvía completas al guardar', async () => {
-    servidores.listar.mockResolvedValue({ data: [servidor()], meta: {} as never })
+    servidores.obtener.mockResolvedValue(servidor())
     servidores.actualizar.mockResolvedValue(servidor())
     const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
     expect(w.text()).toContain('Formación académica')
@@ -139,7 +139,7 @@ describe('formulario de servidor', () => {
   })
 
   it('el error de una fila llega a su campo', async () => {
-    servidores.listar.mockResolvedValue({ data: [servidor()], meta: {} as never })
+    servidores.obtener.mockResolvedValue(servidor())
     servidores.actualizar.mockRejectedValue({ response: { data: { errors: { 'formaciones.0.nivel_educativo_id': ['Elija un nivel.'] } } } })
     const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
     await w.find('form').trigger('submit')
@@ -154,10 +154,17 @@ describe('formulario de servidor', () => {
     expect(w.text()).toContain('Sin experiencia registrada.')
   })
 
-  it('si no existe, lo dice', async () => {
-    servidores.listar.mockResolvedValue({ data: [], meta: {} as never })
+  it('lo pide por su uuid, sin depender de la página del listado', async () => {
+    servidores.obtener.mockResolvedValue(servidor())
+    await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    expect(servidores.obtener).toHaveBeenCalledWith(UUID)
+    expect(servidores.listar).not.toHaveBeenCalled()
+  })
+
+  it('si no existe (404), lo dice', async () => {
+    servidores.obtener.mockRejectedValue(new Error('Request failed with status code 404'))
     const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
-    expect(w.find('[role=alert]').text()).toContain('No se encontró el servidor.')
+    expect(w.find('[role=alert]').text()).toContain('404')
   })
 })
 

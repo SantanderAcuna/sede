@@ -86,3 +86,7 @@ usuario lo autorice. Pruebas: `php artisan test` (backend), `vitest` (sitio).
   `/dependencias/{uuid}`, `OrganigramaOficial`, retiro de Alcaldía Local 1-3 y Gerencia de Ciudad, correos,
   direcciones y horarios del directorio 2026. Pendiente: panel (tipo, misión, visión, fuente), misión/visión/secciones
   y perfiles en los datos, H24.
+- L14 (2026-12-02, usuario, con captura del oficial): «debe quedar igual a este con las dependencias reales elimina del
+  dataseeder que no existen y poner el organigrama con las filas y columnas que correponden de acuerdo al niver». →
+  rejilla por niveles como el dibujo; se quita Oficina de Protocolo; sin fichas de persona ni ramas plegables en el
+  dibujo (la persona queda en la vista propia); se conservan búsqueda y zoom.

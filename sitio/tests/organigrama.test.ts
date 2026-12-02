@@ -11,7 +11,7 @@ import { describe, expect, it } from 'vitest'
 
 import OrganigramaInteractivo from '../app/components/OrganigramaInteractivo.vue'
 import { arbolDependencias, type DependenciaPublica } from '../app/utils/directorio'
-import { buscarEnArbol, bandasDelOrganigrama } from '../app/utils/organigrama'
+import { buscarEnArbol, bandasDelOrganigrama, columnasDeApoyo } from '../app/utils/organigrama'
 import { violacionesAxe } from './ayudas/axe'
 
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -44,6 +44,16 @@ describe('bandasDelOrganigrama', () => {
   })
 })
 
+describe('columnasDeApoyo', () => {
+  it('deja 5 a la izquierda y 7 a la derecha con doce oficinas, como el oficial', () => {
+    const doce = Array.from({ length: 12 }, (_, i) => ({ id: i + 1, nombre: `O${i + 1}`, padre_id: null, hijas: [] }))
+    const columnas = columnasDeApoyo(doce)
+
+    expect([columnas.izquierda.length, columnas.derecha.length]).toEqual([5, 7])
+    expect(columnas.izquierda[0]?.nombre).toBe('O1')
+  })
+})
+
 describe('buscarEnArbol', () => {
   const arbol = arbolDependencias(dependencias)
 
@@ -57,19 +67,18 @@ describe('buscarEnArbol', () => {
 })
 
 describe('OrganigramaInteractivo', () => {
-  it('abre y cierra ramas, con los sectores abiertos de entrada', async () => {
+  it('muestra todos los niveles, cada sector con su columna de secretaría y unidades', () => {
     const w = montar()
 
-    expect(w.find('[data-dependencia="6"]').exists()).toBe(true)
-    expect(w.find('[data-dependencia="4"]').exists()).toBe(false)
-    await w.get('[data-alternar="3"]').trigger('click')
+    expect(w.get('[data-columna="5"]').text()).toContain('Secretaría de Salud')
     expect(w.find('[data-dependencia="4"]').exists()).toBe(true)
+    expect(w.text()).toContain('Nivel de Coordinación')
+    expect(w.text()).toContain('Nivel de Ejecución')
     w.unmount()
   })
 
-  it('cada dependencia enlaza a su propia vista y el sector no es un enlace', async () => {
+  it('cada dependencia enlaza a su propia vista y el sector no es un enlace', () => {
     const w = montar()
-    await w.get('[data-accion="expandir"]').trigger('click')
 
     expect(w.get('[data-dependencia="4"] a').attributes('href')).toBe('/dependencias/u-4')
     expect(w.find('[data-dependencia="5"] a').exists()).toBe(false)
@@ -82,7 +91,7 @@ describe('OrganigramaInteractivo', () => {
     await w.get('input').setValue('tesoreria')
     // La búsqueda abre la rama que contiene la coincidencia.
 
-    expect(w.get('[data-dependencia="4"]').classes()).toContain('organigrama__tarjeta--coincide')
+    expect(w.get('[data-dependencia="4"]').classes()).toContain('organigrama__caja--coincide')
     expect(w.get('[role="status"]').text()).toContain('1 dependencia coincide')
     w.unmount()
   })

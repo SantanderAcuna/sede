@@ -99,7 +99,7 @@ final class EstructuraOrganizacionalSeederTest extends TestCase
 
         $publicas = array_column((array) $this->getJson('/api/v1/entidad')->json('data.dependencias'), 'nombre');
 
-        foreach (['Alcaldía Local 1', 'Alcaldía Local 2', 'Alcaldía Local 3', 'Gerencia de Ciudad'] as $nombre) {
+        foreach (['Alcaldía Local 1', 'Alcaldía Local 2', 'Alcaldía Local 3', 'Gerencia de Ciudad', 'Oficina de Protocolo'] as $nombre) {
             $this->assertNotContains($nombre, $publicas);
         }
 

@@ -71,39 +71,15 @@ export function bandasDelOrganigrama(arbol: NodoDependencia[]): BandasDelOrganig
 }
 
 /**
- * Iniciales para el avatar de una persona (no se enlazan fotos de otro dominio: CSP).
+ * Reparte las oficinas de apoyo a los lados del tronco como el oficial: en su orden,
+ * la primera columna (izquierda) es la más corta (5 de 12 en la estructura actual).
  *
- * @param nombre Nombre completo.
- * @return Una o dos letras en mayúscula; vacío si no hay nombre.
+ * @param apoyo Oficinas de apoyo, ya ordenadas.
+ * @return Las dos columnas; ambas vacías si no hay oficinas.
  */
-export function iniciales(nombre: string): string
+export function columnasDeApoyo(apoyo: NodoDependencia[]): { izquierda: NodoDependencia[], derecha: NodoDependencia[] }
 {
-  const palabras = nombre.trim().split(/\s+/).filter((p) => p.length > 2)
+  const corte = Math.max(0, Math.floor((apoyo.length - 1) / 2))
 
-  return [palabras[0], palabras.length > 2 ? palabras[2] : palabras[1]]
-    .map((p) => p?.charAt(0).toUpperCase() ?? '')
-    .join('')
-}
-
-/**
- * Ids de todas las dependencias que tienen otras a cargo, para «Expandir todo».
- *
- * @param arbol Raíces del organigrama, ya anidadas.
- * @return Conjunto de ids con al menos una hija; vacío si el árbol es plano.
- */
-export function idsConRamas(arbol: NodoDependencia[]): Set<number>
-{
-  const ids = new Set<number>()
-  const pendientes = [...arbol]
-
-  while (pendientes.length > 0) {
-    const nodo = pendientes.pop()
-
-    if (nodo !== undefined && nodo.hijas.length > 0) {
-      ids.add(nodo.id)
-      pendientes.push(...nodo.hijas)
-    }
-  }
-
-  return ids
+  return { izquierda: apoyo.slice(0, corte), derecha: apoyo.slice(corte) }
 }

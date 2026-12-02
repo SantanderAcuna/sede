@@ -1,17 +1,15 @@
 <script setup lang="ts">
 /**
- * Organigrama interactivo de la entidad, dibujado con las dependencias de la BD.
- *
- * Toma el estilo de Organization-Chart-Vue3 y la técnica de vue3-org-chart —banda de título, personas, nodos recursivos, conectores hechos solo con
- * CSS, ramas que se abren y cierran, expandir y contraer todo, zoom— sin añadir la
- * dependencia: esa librería no trae ARIA, exige una sola raíz y depende de
- * `panzoom`. Aquí la raíz es la entidad, las ramas son botones con `aria-expanded`
- * y el desplazamiento es el nativo del navegador, que ya funciona con teclado.
+ * Organigrama de la Alcaldía con las filas y columnas del oficial
+ * (santamarta.gov.co/organigrama): la Alcaldía; las oficinas de apoyo en dos
+ * columnas a los lados del tronco; Secretaría General y de Hacienda con sus
+ * unidades hacia fuera; el Nivel de Coordinación (una columna por sector) y, bajo
+ * cada sector, el Nivel de Ejecución. Todo sale de las dependencias de la BD.
  */
-import { computed, onMounted, ref, useId, watch } from 'vue'
+import { computed, onMounted, ref, useId } from 'vue'
 import NodoOrganigrama from '~/components/NodoOrganigrama.vue'
 import { arbolDependencias, type DependenciaPublica, type NodoDependencia } from '~/utils/directorio'
-import { bandasDelOrganigrama, iniciales, buscarEnArbol, idsConRamas } from '~/utils/organigrama'
+import { bandasDelOrganigrama, buscarEnArbol, columnasDeApoyo } from '~/utils/organigrama'
 
 const props = defineProps<{
   /** Nombre de la entidad, que encabeza el organigrama. */
@@ -25,42 +23,18 @@ const ESCALA_MAXIMA = 1.5
 const PASO_ESCALA = 0.1
 
 const idBuscador = useId()
-const arbol = computed(() => arbolDependencias(props.dependencias))
-const despacho = computed(() => arbol.value.find((nodo) => nodo.tipo === 'despacho') ?? null)
-// Bajo la raíz, en el orden del organigrama oficial: apoyo, secretarías centrales y sectores.
-const primerNivel = computed<NodoDependencia[]>(() => {
-  const bandas = bandasDelOrganigrama(arbol.value)
-
-  return [...bandas.apoyo, ...bandas.centrales, ...bandas.sectores]
-})
-// Los sectores arrancan abiertos para que las secretarías del Nivel de Ejecución se vean de entrada.
-const abiertos = ref<Set<number>>(new Set(props.dependencias.filter((d) => d.tipo === 'sector').map((d) => d.id)))
 const texto = ref('')
 const escala = ref(1)
-const busqueda = computed(() => buscarEnArbol(arbol.value, texto.value))
 const lienzo = ref<HTMLElement | null>(null)
-
-// Como d3-org-chart, el organigrama arranca centrado en la entidad: con muchas ramas,
-// la raíz queda fuera de la vista y la persona no sabe dónde empieza.
-onMounted(() => {
-  const contenedor = lienzo.value
-  const raiz = contenedor?.querySelector<HTMLElement>('.organigrama__raiz')
-
-  if (contenedor && raiz && contenedor.scrollWidth > contenedor.clientWidth) {
-    const caja = contenedor.getBoundingClientRect()
-    const tarjeta = raiz.getBoundingClientRect()
-
-    contenedor.scrollLeft += tarjeta.left + tarjeta.width / 2 - (caja.left + caja.width / 2)
-  }
-})
-
-watch(busqueda, (resultado) => {
-  abiertos.value = new Set([...abiertos.value, ...resultado.abrir])
-})
-
+const arbol = computed(() => arbolDependencias(props.dependencias))
+const despacho = computed(() => arbol.value.find((nodo) => nodo.tipo === 'despacho') ?? null)
+const bandas = computed(() => bandasDelOrganigrama(arbol.value))
+const apoyo = computed(() => columnasDeApoyo(bandas.value.apoyo))
+const centrales = computed(() => bandas.value.centrales.map((nodo, indice) => ({ nodo, lado: indice % 2 === 0 ? 'izquierda' : 'derecha' })))
+const coincidencias = computed(() => buscarEnArbol(arbol.value, texto.value).coincidencias)
 const anuncio = computed(() => {
   const buscado = texto.value.trim()
-  const total = busqueda.value.coincidencias.size
+  const total = coincidencias.value.size
 
   if (buscado === '') {
     return ''
@@ -73,31 +47,22 @@ const anuncio = computed(() => {
   }
 })
 
-/**
- * Abre la rama si está cerrada y la cierra si está abierta.
- */
-function alternar(id: number): void
-{
-  const siguiente = new Set(abiertos.value)
-
-  if (siguiente.has(id)) {
-    siguiente.delete(id)
-  } else {
-    siguiente.add(id)
-  }
-
-  abiertos.value = siguiente
-}
-
-/**
- * Cambia el zoom dentro de los límites, redondeado a una décima.
- */
+/** Cambia el zoom dentro de los límites, redondeado a una centésima. */
 function cambiarEscala(delta: number): void
 {
-  const siguiente = Math.round((escala.value + delta) * 10) / 10
+  const siguiente = Math.round((escala.value + delta) * 100) / 100
 
   escala.value = Math.min(ESCALA_MAXIMA, Math.max(ESCALA_MINIMA, siguiente))
 }
+
+// En escritorio arranca ajustado al ancho, para ver el organigrama completo como el oficial.
+onMounted(() => {
+  const contenedor = lienzo.value
+
+  if (contenedor && contenedor.clientWidth >= 768 && contenedor.scrollWidth > contenedor.clientWidth) {
+    cambiarEscala(contenedor.clientWidth / contenedor.scrollWidth - 1)
+  }
+})
 </script>
 
 <template>
@@ -106,10 +71,6 @@ function cambiarEscala(delta: number): void
       <div class="organigrama__buscador">
         <label :for="idBuscador" class="form-label">Buscar dependencia en el organigrama</label>
         <input :id="idBuscador" v-model="texto" type="search" class="form-control" placeholder="Nombre, responsable o cargo">
-      </div>
-      <div class="organigrama__acciones">
-        <button type="button" class="btn btn-outline-primary btn-sm" data-accion="expandir" @click="abiertos = idsConRamas(arbol)">Expandir todo</button>
-        <button type="button" class="btn btn-outline-primary btn-sm" data-accion="contraer" @click="abiertos = new Set()">Contraer todo</button>
       </div>
       <div class="organigrama__zoom" role="group" aria-label="Tamaño del organigrama">
         <button type="button" class="btn btn-outline-primary btn-sm" data-accion="alejar" :disabled="escala <= ESCALA_MINIMA" @click="cambiarEscala(-PASO_ESCALA)">Alejar</button>
@@ -122,42 +83,58 @@ function cambiarEscala(delta: number): void
 
     <div ref="lienzo" class="organigrama__lienzo" tabindex="0" role="region" aria-label="Organigrama de la entidad; se desplaza con las flechas">
       <div class="organigrama__escena" :style="{ zoom: escala }">
-        <ul class="organigrama__nivel organigrama__nivel--raiz">
-          <li class="organigrama__nodo">
-            <div class="organigrama__tarjeta organigrama__raiz">
-              <div class="organigrama__titulo">
-                <NuxtLink v-if="despacho" :to="`/dependencias/${despacho.uuid}`" class="organigrama__nombre">{{ entidad }}</NuxtLink>
-                <span v-else class="organigrama__nombre">{{ entidad }}</span>
-              </div>
-              <div v-if="despacho?.responsable_nombre" class="organigrama__persona">
-                <span class="organigrama__avatar" aria-hidden="true">{{ iniciales(despacho.responsable_nombre) }}</span>
-                <span class="organigrama__datos">
-                  <span class="organigrama__responsable">{{ despacho.responsable_nombre }}</span>
-                  <span v-if="despacho.responsable_cargo" class="organigrama__cargo">{{ despacho.responsable_cargo }}</span>
-                </span>
-              </div>
-            </div>
-            <ul v-if="primerNivel.length > 0" class="organigrama__nivel">
-              <NodoOrganigrama v-for="nodo in primerNivel" :key="nodo.id" :nodo="nodo" :abiertos="abiertos" :coincidencias="busqueda.coincidencias" @alternar="alternar" />
+        <p class="organigrama__banda organigrama__banda--entidad">
+          <NuxtLink v-if="despacho" :to="`/dependencias/${despacho.uuid}`">{{ entidad }}</NuxtLink>
+          <span v-else>{{ entidad }}</span>
+        </p>
+
+        <div class="organigrama__tronco">
+          <div class="organigrama__apoyo">
+            <ul v-for="(columna, lado) in apoyo" :key="lado" class="organigrama__lista" :class="`organigrama__lista--${lado}`" :data-apoyo="lado" :aria-label="`Oficinas de apoyo, columna ${lado}`">
+              <li v-for="nodo in columna" :key="nodo.id"><NodoOrganigrama :nodo="nodo" :coincidencias="coincidencias" /></li>
             </ul>
-          </li>
-        </ul>
+          </div>
+
+          <ul class="organigrama__centrales" aria-label="Secretarías centrales">
+            <li v-for="{ nodo, lado } in centrales" :key="nodo.id" class="organigrama__central" :class="`organigrama__central--${lado}`">
+              <NodoOrganigrama :nodo="nodo" :coincidencias="coincidencias" />
+              <ul class="organigrama__lista">
+                <li v-for="unidad in nodo.hijas" :key="unidad.id"><NodoOrganigrama :nodo="unidad" :coincidencias="coincidencias" /></li>
+              </ul>
+            </li>
+          </ul>
+        </div>
+
+        <template v-if="bandas.sectores.length > 0">
+          <h3 class="organigrama__banda">Nivel de Coordinación</h3>
+          <ul class="organigrama__columnas organigrama__columnas--sectores">
+            <li v-for="sector in bandas.sectores" :key="sector.id"><NodoOrganigrama :nodo="sector" :coincidencias="coincidencias" /></li>
+          </ul>
+
+          <h3 class="organigrama__banda">Nivel de Ejecución</h3>
+          <ul class="organigrama__columnas">
+            <li v-for="sector in bandas.sectores" :key="sector.id" :data-columna="sector.id" class="organigrama__columna">
+              <span class="visually-hidden">{{ sector.nombre }}</span>
+              <ul class="organigrama__cadena">
+                <template v-for="secretaria in sector.hijas" :key="secretaria.id">
+                  <li><NodoOrganigrama :nodo="secretaria" :coincidencias="coincidencias" /></li>
+                  <li v-for="unidad in secretaria.hijas" :key="unidad.id"><NodoOrganigrama :nodo="unidad" :coincidencias="coincidencias" /></li>
+                </template>
+              </ul>
+            </li>
+          </ul>
+        </template>
       </div>
     </div>
   </div>
 </template>
 
 <style scoped>
-.organigrama {
-  --organigrama-linea: var(--govcolor-silver);
-  --organigrama-separacion: 1.25rem;
-}
-
 .organigrama__herramientas {
-  margin-block-end: 0.5rem;
+  margin-block-end: var(--espacio-2);
   display: flex;
   flex-wrap: wrap;
-  gap: 0.75rem;
+  gap: var(--espacio-3);
   align-items: flex-end;
 }
 
@@ -166,256 +143,242 @@ function cambiarEscala(delta: number): void
   flex: 1 1 18rem;
 }
 
-.organigrama__acciones,
 .organigrama__zoom {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--espacio-2);
 }
 
 .organigrama__anuncio {
   min-height: 1.5rem;
-  color: var(--govcolor-matterhorn);
+  color: var(--color-texto);
 }
 
 .organigrama__lienzo {
   border: 1px solid var(--govcolor-silver);
-  border-radius: 0.5rem;
-  max-height: 75vh;
-  padding: 1.5rem 1rem;
+  border-radius: var(--radio-md);
+  padding: var(--espacio-4);
   overflow: auto;
-  background: var(--govcolor-white-smoke);
+  background: var(--govcolor-white);
 }
 
 .organigrama__lienzo:focus-visible {
-  outline: 3px solid var(--govcolor-cobalt);
+  outline: 3px solid var(--color-enlace);
   outline-offset: 2px;
 }
 
-/* `inline-block` toma el ancho del contenido: con un ancho fijo, el centrado empujaba las
-   primeras dependencias a la izquierda del lienzo, donde el desplazamiento no llega. */
 .organigrama__escena {
-  min-width: 100%;
-  display: inline-block;
-}
-
-/* Conectores: la técnica de vue3-org-chart y del árbol CSS clásico, con propiedades lógicas.
-   Cada nivel es una tabla y cada nodo una celda: a diferencia de flexbox anidado, la tabla
-   crece hasta el ancho de sus ramas, así que ninguna queda fuera del área desplazable. */
-.organigrama :deep(.organigrama__nivel) {
-  margin: 0 auto;
-  padding: var(--organigrama-separacion) 0 0;
-  position: relative;
-  display: table;
-  list-style: none;
-}
-
-.organigrama :deep(.organigrama__nivel--raiz) {
-  padding-block-start: 0;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel)::before {
-  border-inline-start: 2px solid var(--organigrama-linea);
-  height: var(--organigrama-separacion);
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 50%;
-  content: '';
-}
-
-.organigrama :deep(.organigrama__nodo) {
-  padding: var(--organigrama-separacion) 0.5rem 0;
-  position: relative;
-  display: table-cell;
-  vertical-align: top;
-}
-
-.organigrama :deep(.organigrama__nivel--raiz > .organigrama__nodo) {
-  padding-block-start: 0;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo)::before,
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo)::after {
-  border-block-start: 2px solid var(--organigrama-linea);
-  height: var(--organigrama-separacion);
-  width: 50%;
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 50%;
-  content: '';
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo)::after {
-  border-inline-start: 2px solid var(--organigrama-linea);
-  inset-inline-start: 50%;
-  inset-inline-end: auto;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:only-child)::before {
-  display: none;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:only-child)::after {
-  border-block-start: 0;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:first-child)::before,
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:last-child)::after {
-  border-block-start: 0;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:last-child:not(:only-child))::before {
-  border-inline-end: 2px solid var(--organigrama-linea);
-  border-start-end-radius: 0.375rem;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:first-child:not(:only-child))::after {
-  border-start-start-radius: 0.375rem;
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:first-child:not(:only-child))::after,
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:last-child:not(:only-child))::before {
-  border-block-start: 2px solid var(--organigrama-linea);
-}
-
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:last-child:not(:only-child))::after,
-.organigrama :deep(.organigrama__nivel .organigrama__nivel > .organigrama__nodo:first-child:not(:only-child))::before {
-  border: 0;
-}
-
-.organigrama :deep(.organigrama__tarjeta) {
-  margin-inline: auto;
-  width: 13rem;
-  display: flex;
-  flex-direction: column;
-  gap: var(--espacio-1);
-  align-items: stretch;
-  font-size: 0.9375rem;
+  min-width: 90rem;
+  font-size: 0.875rem;
   text-align: center;
 }
 
-.organigrama :deep(.organigrama__titulo) {
-  border-radius: var(--radio-sm);
-  padding: var(--espacio-3) var(--espacio-2);
+.organigrama ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.organigrama__banda {
+  margin: var(--espacio-5) auto var(--espacio-4);
+  border-radius: 2rem;
+  max-width: 24rem;
+  padding: var(--espacio-3) var(--espacio-5);
+  font-size: 1.125rem;
   font-weight: 700;
-  background: var(--govcolor-white);
-  border-block-start: var(--grosor-filete-menu) solid var(--color-enlace);
-}
-
-.organigrama :deep(.organigrama__tarjeta--secretaria .organigrama__titulo) {
-  color: var(--color-texto-sobre-entidad);
-  background: var(--color-superficie-entidad);
-}
-
-.organigrama :deep(.organigrama__tarjeta--sector .organigrama__titulo),
-.organigrama :deep(.organigrama__raiz .organigrama__titulo) {
   color: var(--color-texto-sobre-entidad-profunda);
   background: var(--color-superficie-entidad-profunda);
 }
 
-.organigrama :deep(.organigrama__titulo a) {
+.organigrama__banda--entidad {
+  margin-block-start: 0;
+  max-width: 36rem;
+  font-size: 1.5rem;
+}
+
+.organigrama__banda a {
   color: inherit;
 }
 
-.organigrama :deep(.organigrama__persona) {
-  border: 1px solid var(--govcolor-silver);
-  border-radius: var(--radio-sm);
-  padding: var(--espacio-2);
-  display: flex;
-  gap: var(--espacio-2);
-  align-items: center;
-  text-align: start;
-  background: var(--govcolor-white);
+/* Tronco central discontinuo, del que cuelgan las oficinas de apoyo. */
+.organigrama__tronco {
+  position: relative;
 }
 
-.organigrama :deep(.organigrama__avatar) {
-  border: 1px solid var(--govcolor-silver);
-  border-radius: 50%;
-  height: 2.5rem;
-  width: 2.5rem;
-  flex: none;
+.organigrama__tronco::before {
+  border-inline-start: 2px dashed var(--color-enlace);
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  content: '';
+}
+
+.organigrama__apoyo,
+.organigrama__centrales {
   display: grid;
-  place-items: center;
-  font-weight: 700;
-  color: var(--color-enlace);
-  background: var(--govcolor-white);
+  grid-template-columns: 1fr 1fr;
+  column-gap: 4rem;
+  align-items: start;
 }
 
-.organigrama :deep(.organigrama__datos) {
+.organigrama__lista {
+  display: grid;
+  gap: var(--espacio-1);
+  align-content: start;
+}
+
+.organigrama__lista--izquierda > li,
+.organigrama__lista--derecha > li {
+  position: relative;
+}
+
+.organigrama__lista--izquierda > li::after,
+.organigrama__lista--derecha > li::before {
+  border-block-start: 2px dashed var(--color-enlace);
+  width: 2rem;
+  position: absolute;
+  inset-block-start: 50%;
+  content: '';
+}
+
+.organigrama__lista--izquierda > li::after {
+  inset-inline-start: 100%;
+}
+
+.organigrama__lista--derecha > li::before {
+  inset-inline-end: 100%;
+}
+
+.organigrama__centrales {
+  margin-block-start: var(--espacio-6) !important;
+}
+
+.organigrama__central {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--espacio-3);
+  align-items: center;
+}
+
+.organigrama__central--izquierda > :first-child {
+  order: 2;
+}
+
+.organigrama__columnas {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr));
+  gap: var(--espacio-3);
+  align-items: start;
+}
+
+.organigrama__columnas--sectores {
+  align-items: stretch;
+}
+
+.organigrama__columnas--sectores :deep(.organigrama__caja) {
+  height: 100%;
+}
+
+.organigrama__cadena {
+  display: grid;
+  gap: var(--espacio-5);
+}
+
+.organigrama__cadena > li {
+  position: relative;
+}
+
+.organigrama__cadena > li + li::before {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline: 0;
+  line-height: var(--espacio-5);
+  color: var(--color-superficie-entidad);
+  content: '▼' / '';
+}
+
+.organigrama :deep(.organigrama__caja) {
+  border-radius: 1.25rem;
+  min-height: var(--objetivo-tactil);
+  padding: var(--espacio-1) var(--espacio-3);
   display: flex;
-  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  overflow-wrap: anywhere;
+  background: var(--color-superficie-neutra);
 }
 
-.organigrama :deep(.organigrama__responsable) {
-  font-size: 0.875rem;
-  font-weight: 600;
+.organigrama :deep(.organigrama__caja a) {
+  color: inherit;
 }
 
-.organigrama :deep(.organigrama__cargo) {
-  font-size: 0.8125rem;
-  color: var(--color-texto);
+.organigrama :deep(.organigrama__caja--secretaria),
+.organigrama__central :deep(.organigrama__caja) {
+  font-weight: 700;
+  color: var(--color-texto-sobre-entidad);
+  background: var(--color-superficie-entidad);
 }
 
-.organigrama :deep(.organigrama__tarjeta--coincide) {
-  outline: 3px solid var(--govcolor-golden-brown);
+.organigrama :deep(.organigrama__caja--sector) {
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--color-texto-fuerte);
   background: var(--govcolor-vis-vis);
 }
 
-.organigrama :deep(.organigrama__alternar) {
-  margin-block-start: 0.25rem;
-  border: 1px solid var(--govcolor-cobalt);
-  border-radius: 1rem;
-  min-height: 2rem;
-  min-width: 3rem;
-  padding: 0 0.75rem;
-  font-weight: 600;
-  color: var(--govcolor-cobalt);
-  background: var(--govcolor-white);
-  cursor: pointer;
+.organigrama :deep(.organigrama__caja--coincide) {
+  outline: 3px solid var(--govcolor-golden-brown);
 }
 
-.organigrama :deep(.organigrama__alternar:focus-visible) {
-  outline: 3px solid var(--govcolor-cobalt);
-  outline-offset: 2px;
-}
-
-/* En pantallas angostas el organigrama se lee como árbol vertical con sangría. */
+/* En pantallas angostas las columnas se apilan en el mismo orden de niveles. */
 @media (max-width: 767.98px) {
   .organigrama__zoom {
     display: none;
   }
 
   .organigrama__escena {
-    display: block;
+    min-width: 0;
     zoom: 1 !important;
   }
 
-  .organigrama :deep(.organigrama__nivel) {
-    padding-block-start: 0.5rem;
-    padding-inline-start: 1rem;
-    display: block;
-    border-inline-start: 2px solid var(--organigrama-linea);
+  .organigrama__apoyo,
+  .organigrama__centrales,
+  .organigrama__central,
+  .organigrama__columnas {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--espacio-3);
   }
 
-  .organigrama :deep(.organigrama__nivel--raiz) {
-    padding-inline-start: 0;
-    border-inline-start: 0;
+  .organigrama__central--izquierda > :first-child {
+    order: 0;
   }
 
-  .organigrama :deep(.organigrama__nodo) {
-    padding: 0.5rem 0 0;
-    display: block;
-  }
-
-  .organigrama :deep(.organigrama__nivel .organigrama__nivel)::before,
-  .organigrama :deep(.organigrama__nodo)::before,
-  .organigrama :deep(.organigrama__nodo)::after {
+  .organigrama__columnas--sectores {
     display: none;
   }
 
-  .organigrama :deep(.organigrama__tarjeta) {
-    margin-inline: 0;
-    width: auto;
-    text-align: start;
+  .organigrama__columna > .visually-hidden {
+    margin: 0 0 var(--espacio-2) !important;
+    border-radius: 1.25rem;
+    height: auto !important;
+    width: auto !important;
+    padding: var(--espacio-2) !important;
+    position: static !important;
+    display: block;
+    overflow: visible !important;
+    clip: auto !important;
+    white-space: normal !important;
+    font-weight: 700;
+    background: var(--govcolor-vis-vis);
+  }
+
+  .organigrama__tronco::before,
+  .organigrama__lista > li::before,
+  .organigrama__lista > li::after {
+    display: none;
+  }
+
+  .organigrama__cadena > li + li::before {
+    content: '▼' / '';
   }
 }
 </style>

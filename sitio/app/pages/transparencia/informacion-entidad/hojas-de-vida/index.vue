@@ -2,6 +2,9 @@
 /** Hojas de vida de aspirantes publicadas (1.14). */
 import { computed } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
+import { fechaEsCo } from '~/utils/formato-es-co'
+
+const asuntoComentario = (cargo: string): string => `Comentario sobre aspirante a ${cargo}`
 
 interface HojaApi {
   uuid: string
@@ -35,9 +38,9 @@ useHead({ title: 'Hojas de vida de aspirantes · Transparencia' })
         <thead><tr><th scope="col">Aspirante</th><th scope="col">Cargo</th><th scope="col">Proceso</th><th scope="col">Publicada</th><th scope="col">Hoja de vida</th><th scope="col">Comentarios</th></tr></thead>
         <tbody>
           <tr v-for="fila in filas" :key="fila.uuid">
-            <td>{{ fila.aspirante }}</td><td>{{ fila.cargo_aspirado }}</td><td>{{ fila.proceso ?? '—' }}</td><td>{{ fila.publicada_en ?? '—' }}</td>
+            <td>{{ fila.aspirante }}</td><td>{{ fila.cargo_aspirado }}</td><td>{{ fila.proceso ?? '—' }}</td><td>{{ fechaEsCo(fila.publicada_en) ?? '—' }}</td>
             <td><a v-if="fila.documento_url" :href="fila.documento_url" target="_blank" rel="noopener">Ver hoja de vida (abre en pestaña nueva)</a><span v-else>No disponible</span></td>
-            <td><a :href="`mailto:${fila.correo_comentarios}`">Enviar comentario</a></td>
+            <td><a :href="`mailto:${fila.correo_comentarios}?subject=${encodeURIComponent(asuntoComentario(fila.cargo_aspirado))}`">Enviar comentario</a></td>
           </tr>
         </tbody>
       </table>

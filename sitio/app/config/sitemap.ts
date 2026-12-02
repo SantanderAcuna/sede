@@ -344,13 +344,13 @@ for (const ruta of [...RUTAS_SUELTAS, ...SECCIONES.flatMap((seccion) => seccion.
   POR_RUTA.set(ruta.ruta, ruta)
 }
 
-/**
- * Rótulos de rutas que no están en el menú pero sí en la miga: el índice de políticas
- * y el nivel intermedio de los ítems del bloque 1 de transparencia.
- */
+/** Rótulos de rutas que no están en el menú pero sí en la miga (el índice de políticas). */
 const RUTAS_FUERA_DEL_MENU: Record<string, string> = {
   '/politicas': 'Políticas',
-  '/transparencia/informacion-entidad': 'Información de la Entidad',
+  // Rótulos de la matriz ITA 2026 (filas 1.5 y 1.14). Sin ellos la miga repetía el nombre de la sección.
+  '/transparencia/informacion-entidad': 'Información de la entidad',
+  '/transparencia/informacion-entidad/directorio-servidores': 'Directorio de servidores públicos, empleados o contratistas',
+  '/transparencia/informacion-entidad/hojas-de-vida': 'Publicación de hojas de vida',
 }
 
 /**

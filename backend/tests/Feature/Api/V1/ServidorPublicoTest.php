@@ -111,4 +111,44 @@ final class ServidorPublicoTest extends TestCase
         $this->crearServidor(false);
         $this->getJson('/api/v1/servidores')->assertOk()->assertJsonPath('meta.total', 0);
     }
+
+    /** Spec E4: 30 servidores publicados, `page=2&per_page=10` devuelve 10 y el total correcto; un retirado no cuenta. */
+    public function test_la_segunda_pagina_trae_diez_y_el_total_correcto_sin_los_retirados(): void
+    {
+        $entidad = Entidad::create(['uuid' => (string) Str::uuid(), 'nombre' => 'Alcaldía Distrital de Santa Marta']);
+        $dependencia = Dependencia::create(['uuid' => (string) Str::uuid(), 'entidad_id' => $entidad->id, 'nombre' => 'Dependencia de Prueba', 'nivel_jerarquia' => 1, 'fecha_publicacion' => now()]);
+        $tipoDocumento = (int) DB::table('ref.tipos_documento_identidad')->where('codigo', 'CC')->value('id');
+        $tipoVinculacion = (int) DB::table('ref.tipos_vinculacion')->where('codigo', 'servidor_publico')->value('id');
+
+        $retirado = null;
+        for ($i = 1; $i <= 31; $i++) {
+            $persona = new Persona;
+            $persona->setAttribute('tipo_documento_id', $tipoDocumento);
+            $persona->numero_documento = (string) (10000000 + $i);
+            $persona->nombres_apellidos = sprintf('Servidor %02d', $i);
+            $persona->fecha_publicacion = now();
+            $persona->save();
+            Vinculacion::create([
+                'uuid' => (string) Str::uuid(),
+                'persona_id' => $persona->id,
+                'dependencia_id' => $dependencia->id,
+                'tipo_vinculacion_id' => $tipoVinculacion,
+                'cargo' => 'Profesional',
+                'desde' => now()->subYear()->toDateString(),
+                'fecha_publicacion' => now(),
+            ]);
+            $retirado = $i === 31 ? $persona : $retirado;
+        }
+        DB::table('per.persona')->where('id', $retirado?->id)->update(['retirado_en' => now()]);
+
+        $pagina2 = $this->getJson('/api/v1/servidores?per_page=10&page=2')->assertOk();
+        $pagina2->assertJsonPath('meta.total', 30)
+            ->assertJsonPath('meta.current_page', 2)
+            ->assertJsonPath('meta.last_page', 3);
+        $this->assertCount(10, $pagina2->json('data'));
+
+        $this->assertCount(10, $this->getJson('/api/v1/servidores?per_page=10&page=3')->assertOk()->json('data'));
+        $this->assertCount(0, $this->getJson('/api/v1/servidores?per_page=10&page=4')->assertOk()->json('data'));
+        $this->assertStringNotContainsString('Servidor 31', (string) json_encode($this->getJson('/api/v1/servidores?per_page=50')->json()));
+    }
 }

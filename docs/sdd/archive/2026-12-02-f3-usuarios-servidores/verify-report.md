@@ -3,7 +3,7 @@
 **Fecha:** 2026-12-02
 **Alcance verificado:** F3 · usuarios y servidores públicos (esquema `per`, CRUD de panel, contratos, directorio 1.5 y hojas de vida 1.14).
 **Rama:** `develop` con las correcciones fusionadas; staging `https://staging.santamarta.gov.co`.
-**Veredicto:** **PASS — cambio archivable**, sin incidencias críticas abiertas.
+**Veredicto original:** PASS — cambio archivable. **Enmendado el 2026-12-02: ver «Enmienda» al final; el PASS no cubría RF-F3-05 publicado, país de nacimiento, filtros ni DIVIPOLA.**
 
 ## 1. Artefactos y entorno
 
@@ -95,3 +95,14 @@ cd .. && npx @redocly/cli lint contract/openapi.yaml
 
 **PASS — cambio archivable.** No hay incidencias críticas abiertas. H4 y las observaciones O-01 a
 O-04 son deuda declarada y no impiden cerrar F3.
+
+## 9. Enmienda (2026-12-02)
+
+Este informe se emitió antes de que se detectaran huecos que luego se corrigieron. Su veredicto **PASS no se sostenía** para:
+RF-F3-05 (formación y experiencia no se publicaban en la ficha; AC-F3-05 citaba una prueba del panel), lugar de nacimiento
+(diseño 1.5.2), filtros del directorio, alias `/site/*` y catálogos DIVIPOLA vacíos en staging. Además, los ítems del
+checklist «captura visual del contrato» y «prueba de componente de la UI de contrato» figuraban cumplidos pese a O-01/O-02.
+
+Qué se hizo: correcciones en `develop` (ver `docs/sdd/auditorias/2026-12-02-verificacion-f3-completitud.md`), pruebas de
+frontend de F3, pruebas de backend para E2 (`PerPrivilegiosTest`) y E4 (`ServidorPublicoTest`), retiro lógico de contrato
+con motivo obligatorio, y rótulos de migas de la matriz ITA. Estado actualizado en `docs/auditoria-fase-3-2026-12-02.md`.

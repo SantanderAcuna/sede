@@ -11,6 +11,8 @@ export interface ServidorPanelItem {
   departamento_nacimiento_id: number | null
   ciudad_nacimiento: string | null
   es_pep: boolean
+  /** Ruta del panel para ver la foto, publicada o no; null si no tiene. */
+  foto_url: string | null
   fecha_publicacion: string | null
   retirado_en: string | null
   vinculacion: {
@@ -116,4 +118,18 @@ export async function actualizar(uuid: string, datos: ServidorInput): Promise<Se
 
 export async function retirar(uuid: string, motivo: string | null = null): Promise<ServidorPanelItem> {
   return desenvolver((await http.delete<ApiEnvelope<ServidorPanelItem>>(`/panel/servidores/${uuid}`, { data: { motivo_retiro: motivo } })).data)
+}
+
+/** Guarda o reemplaza la foto de un servidor en la mediateca (PNG, JPG o WebP, hasta 5 MB). */
+export async function guardarFoto(uuid: string, archivo: File): Promise<void> {
+  const datos = new FormData()
+  datos.append('imagen', archivo)
+  await http.post(`/panel/servidores/${uuid}/foto`, datos, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+/** Quita la foto de un servidor y la borra de la mediateca. */
+export async function quitarFoto(uuid: string): Promise<void> {
+  await http.delete(`/panel/servidores/${uuid}/foto`)
 }

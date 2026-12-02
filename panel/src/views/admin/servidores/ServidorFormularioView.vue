@@ -8,6 +8,7 @@ import FormField from '@/components/base/FormField.vue'
 import SelectField from '@/components/base/SelectField.vue'
 import ListaEditable from '@/components/base/ListaEditable.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
+import ImagenDeFicha from '@/components/ImagenDeFicha.vue'
 import {
   CAMPOS_EXPERIENCIA, camposFormacion, experienciasDeFilas, filasDeExperiencias, filasDeFormaciones, formacionesDeFilas,
 } from './servidores-logica'
@@ -69,6 +70,14 @@ const tiposVinculacion = computed(() => (referencias.value?.tipos_vinculacion ??
 const escalas = computed(() => (referencias.value?.escalas ?? []).map((x) => ({ valor: String(x.id), etiqueta: `${x.codigo}${x.grado ? ` · ${x.grado}` : ''}` })))
 const municipios = computed(() => (referencias.value?.municipios ?? []).filter((m) => String(m.departamento_id) === form.departamento_nacimiento_id).map((m) => ({ valor: m.nombre, etiqueta: m.nombre })))
 
+const fotoUrl = ref<string | null>(null)
+
+/** Vuelve a leer al servidor para tomar la ruta de su foto tras subirla o quitarla. */
+async function recargarFoto(): Promise<void> {
+  if (uuid.value === null) return
+  fotoUrl.value = (await apiServidores.obtener(uuid.value)).foto_url
+}
+
 async function cargar(): Promise<void> {
   cargando.value = true
   try {
@@ -76,6 +85,7 @@ async function cargar(): Promise<void> {
     if (esNuevo.value) return
     if (uuid.value === null) throw new Error('No se indicó el servidor.')
     const servidor = await apiServidores.obtener(uuid.value)
+    fotoUrl.value = servidor.foto_url
     form.tipo_documento_id = String(servidor.tipo_documento?.id ?? '')
     form.nombres_apellidos = servidor.nombres_apellidos
     form.numero_documento = servidor.numero_documento ?? ''
@@ -194,6 +204,19 @@ async function guardar(): Promise<void> {
             <FormField v-model="form.acto" label="Acto administrativo" />
           </div>
           <label class="flex items-center gap-2 text-sm"><input v-model="form.publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar en el directorio</label>
+        </section>
+        <section v-if="!esNuevo && uuid !== null" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="s-foto-h">
+          <h2 id="s-foto-h" class="font-medium text-slate-900">Foto</h2>
+          <p class="text-sm text-slate-600">Se guarda en la mediateca y se muestra en el directorio. Sin foto, el sitio muestra el icono de usuario.</p>
+          <ImagenDeFicha
+            titulo="Foto del servidor"
+            descripcion="Foto del servidor"
+            :url="fotoUrl"
+            :puede-editar="puedeEditar"
+            :guardar="(archivo: File) => apiServidores.guardarFoto(uuid as string, archivo)"
+            :quitar="() => apiServidores.quitarFoto(uuid as string)"
+            @cambiada="recargarFoto"
+          />
         </section>
         <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="s-formacion-h">
           <h2 id="s-formacion-h" class="font-medium text-slate-900">Formación académica</h2>

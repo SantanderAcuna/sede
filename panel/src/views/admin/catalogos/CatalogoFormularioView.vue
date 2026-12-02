@@ -13,6 +13,7 @@ import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
 import SelectField from '@/components/base/SelectField.vue'
+import ImagenDeFicha from '@/components/ImagenDeFicha.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import * as apiContactos from '@/api/contactos'
 import * as apiDependencias from '@/api/dependencias'
@@ -20,7 +21,7 @@ import * as apiSedes from '@/api/sedes'
 import * as apiReferencias from '@/api/referencias'
 import type { Referencias } from '@/api/referencias'
 import type { ContactoInput } from '@/api/contactos'
-import type { DependenciaInput } from '@/api/dependencias'
+import type { CampoDeImagen, DependenciaInput } from '@/api/dependencias'
 import type { SedeInput } from '@/api/sedes'
 import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo, etiquetaDeDependencia, padresPosibles, contenidoDeDependencia, formularioDeContenido, type ContenidoFormulario } from '../catalogos-logica'
 import { dejarAviso } from '../avisos'
@@ -55,6 +56,12 @@ const errorRetirar = ref<string | null>(null)
 
 const campos = computed(() => CAMPOS[props.recurso])
 const contenido = reactive<ContenidoFormulario>(formularioDeContenido({}))
+const imagenes = reactive<Record<CampoDeImagen, string | null>>({ imagen: null, organigrama: null, 'responsable-foto': null })
+const IMAGENES: { campo: CampoDeImagen; titulo: string; descripcion: string }[] = [
+  { campo: 'imagen', titulo: 'Logo o imagen de la dependencia', descripcion: 'Logo de la dependencia' },
+  { campo: 'organigrama', titulo: 'Organigrama de procedimientos', descripcion: 'Organigrama de procedimientos de la dependencia' },
+  { campo: 'responsable-foto', titulo: 'Foto de quien la dirige', descripcion: 'Foto de quien dirige la dependencia' },
+]
 const tarjeta = 'space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6'
 
 function inicializar(): void {
@@ -63,6 +70,15 @@ function inicializar(): void {
 
 function raizId(): number | null {
   return referencias.value?.entidades.find((e) => e.entidad_padre_id === null)?.id ?? referencias.value?.entidades[0]?.id ?? null
+}
+
+/** Vuelve a leer la dependencia para tomar las rutas de sus imágenes tras subir o quitar una. */
+async function recargarImagenes(): Promise<void> {
+  if (id.value === null) return
+  const fila = await apiDependencias.obtener(id.value)
+  imagenes.imagen = fila.imagen_url
+  imagenes.organigrama = fila.organigrama_url
+  imagenes['responsable-foto'] = fila.responsable_foto_url
 }
 
 async function cargarRegistro(): Promise<void> {
@@ -84,6 +100,9 @@ async function cargarRegistro(): Promise<void> {
     datos.funciones = fila.funciones ?? ''
     datos.responsable_nombre = fila.responsable_nombre ?? ''
     datos.responsable_cargo = fila.responsable_cargo ?? ''
+    imagenes.imagen = fila.imagen_url
+    imagenes.organigrama = fila.organigrama_url
+    imagenes['responsable-foto'] = fila.responsable_foto_url
   } else if (props.recurso === 'contactos') {
     const fila = (await apiContactos.listar(100)).data.find((c) => c.id === id.value)
     if (!fila) return
@@ -272,6 +291,22 @@ function agregarHorario(): void {
           <p v-if="recurso === 'sedes'" class="text-xs text-slate-500">
             La sede principal se marca en el campo «Es la sede principal».
           </p>
+        </section>
+
+        <section v-if="recurso === 'dependencias' && !esNuevo" :class="tarjeta" aria-labelledby="dependencia-imagenes">
+          <h2 id="dependencia-imagenes" class="font-medium text-slate-900">Imágenes</h2>
+          <p class="text-sm text-slate-600">Se guardan en la mediateca. Sin imagen, el sitio muestra el logo de la entidad o el icono de usuario.</p>
+          <ImagenDeFicha
+            v-for="imagen in IMAGENES"
+            :key="imagen.campo"
+            :titulo="imagen.titulo"
+            :descripcion="imagen.descripcion"
+            :url="imagenes[imagen.campo]"
+            :puede-editar="puedeEditar"
+            :guardar="(archivo: File) => apiDependencias.guardarImagen(id as number, imagen.campo, archivo)"
+            :quitar="() => apiDependencias.quitarImagen(id as number, imagen.campo)"
+            @cambiada="recargarImagenes"
+          />
         </section>
 
         <section v-if="recurso === 'dependencias'" :class="tarjeta">

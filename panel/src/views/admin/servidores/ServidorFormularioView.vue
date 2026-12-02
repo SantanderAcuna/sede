@@ -5,6 +5,10 @@ import { RouterLink, useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
 import SelectField from '@/components/base/SelectField.vue'
+import ListaEditable from '@/components/base/ListaEditable.vue'
+import {
+  CAMPOS_EXPERIENCIA, camposFormacion, experienciasDeFilas, filasDeExperiencias, filasDeFormaciones, formacionesDeFilas,
+} from './servidores-logica'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import * as apiServidores from '@/api/servidores'
 import * as apiReferencias from '@/api/referencias'
@@ -28,6 +32,10 @@ const form = reactive({
   desde: '', hasta: '', acto: '', publicar: 'true',
   contrato_objeto: '', contrato_valor: '', contrato_inicio: '', contrato_fin: '', contrato_publicar: 'true',
 })
+
+const filasFormacion = ref<Array<Record<string, unknown>>>([])
+const filasExperiencia = ref<Array<Record<string, unknown>>>([])
+const camposDeFormacion = computed(() => camposFormacion(referencias.value?.niveles_educativos ?? []))
 
 const opciones = (lista: Array<{ id: number; nombre: string | null }>) => lista.map((x) => ({ valor: String(x.id), etiqueta: x.nombre ?? '—' }))
 const dependencias = computed(() => opciones(referencias.value?.dependencias ?? []))
@@ -60,6 +68,8 @@ async function cargar(): Promise<void> {
       form.acto = servidor.vinculacion.acto ?? ''
     }
     form.publicar = String(servidor.fecha_publicacion !== null)
+    filasFormacion.value = filasDeFormaciones(servidor.formaciones)
+    filasExperiencia.value = filasDeExperiencias(servidor.experiencias)
     if (uuid.value !== null) {
       const contrato = await apiServidores.obtenerContrato(uuid.value)
       if (contrato !== null) {
@@ -93,6 +103,8 @@ async function guardar(): Promise<void> {
     hasta: form.hasta || null,
     acto: form.acto || null,
     publicar: form.publicar === 'true',
+    formaciones: formacionesDeFilas(filasFormacion.value),
+    experiencias: experienciasDeFilas(filasExperiencia.value),
   }
   try {
     const guardado = esNuevo.value
@@ -152,6 +164,23 @@ async function guardar(): Promise<void> {
             <FormField v-model="form.acto" label="Acto administrativo" />
           </div>
           <label class="flex items-center gap-2 text-sm"><input v-model="form.publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar en el directorio</label>
+        </section>
+        <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="s-formacion-h">
+          <h2 id="s-formacion-h" class="font-medium text-slate-900">Formación académica</h2>
+          <p class="text-sm text-slate-600">Se publica en la ficha del directorio. Las filas vacías se ignoran.</p>
+          <ListaEditable
+            v-model="filasFormacion" :campos="camposDeFormacion" etiqueta-item="Formación" prefijo-error="formaciones"
+            :errores="errores" campo-titulo="titulo" plural="formaciones" texto-vacio="Sin formación registrada."
+            :nuevo="() => ({ nivel_educativo_id: '', titulo: '', institucion: '', anio: '' })"
+          />
+        </section>
+        <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="s-experiencia-h">
+          <h2 id="s-experiencia-h" class="font-medium text-slate-900">Experiencia laboral</h2>
+          <ListaEditable
+            v-model="filasExperiencia" :campos="CAMPOS_EXPERIENCIA" etiqueta-item="Experiencia" prefijo-error="experiencias"
+            :errores="errores" campo-titulo="entidad" plural="experiencias" texto-vacio="Sin experiencia registrada."
+            :nuevo="() => ({ entidad: '', cargo: '', desde: '', hasta: '' })"
+          />
         </section>
         <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <div>

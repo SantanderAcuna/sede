@@ -1,6 +1,6 @@
 /**
  * Lógica pura del organigrama interactivo (1.2): qué ramas se pueden abrir y qué
- * dependencias coinciden con el buscador. El dibujo vive en `OrganigramaOficial.vue`.
+ * dependencias coinciden con el buscador. El dibujo vive en `OrganigramaInteractivo.vue`.
  */
 import { normalizar, type NodoDependencia } from '~/utils/directorio'
 
@@ -68,4 +68,42 @@ export function bandasDelOrganigrama(arbol: NodoDependencia[]): BandasDelOrganig
     centrales: nivelUno.filter((n) => n.tipo === 'secretaria'),
     sectores: nivelUno.filter((n) => n.tipo === 'sector'),
   }
+}
+
+/**
+ * Iniciales para el avatar de una persona (no se enlazan fotos de otro dominio: CSP).
+ *
+ * @param nombre Nombre completo.
+ * @return Una o dos letras en mayúscula; vacío si no hay nombre.
+ */
+export function iniciales(nombre: string): string
+{
+  const palabras = nombre.trim().split(/\s+/).filter((p) => p.length > 2)
+
+  return [palabras[0], palabras.length > 2 ? palabras[2] : palabras[1]]
+    .map((p) => p?.charAt(0).toUpperCase() ?? '')
+    .join('')
+}
+
+/**
+ * Ids de todas las dependencias que tienen otras a cargo, para «Expandir todo».
+ *
+ * @param arbol Raíces del organigrama, ya anidadas.
+ * @return Conjunto de ids con al menos una hija; vacío si el árbol es plano.
+ */
+export function idsConRamas(arbol: NodoDependencia[]): Set<number>
+{
+  const ids = new Set<number>()
+  const pendientes = [...arbol]
+
+  while (pendientes.length > 0) {
+    const nodo = pendientes.pop()
+
+    if (nodo !== undefined && nodo.hijas.length > 0) {
+      ids.add(nodo.id)
+      pendientes.push(...nodo.hijas)
+    }
+  }
+
+  return ids
 }

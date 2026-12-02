@@ -9,7 +9,7 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, it } from 'vitest'
 
-import OrganigramaOficial from '../app/components/OrganigramaOficial.vue'
+import OrganigramaInteractivo from '../app/components/OrganigramaInteractivo.vue'
 import { arbolDependencias, type DependenciaPublica } from '../app/utils/directorio'
 import { buscarEnArbol, bandasDelOrganigrama } from '../app/utils/organigrama'
 import { violacionesAxe } from './ayudas/axe'
@@ -27,7 +27,7 @@ const dependencias: DependenciaPublica[] = [
 ]
 
 const montar = () =>
-  mount(OrganigramaOficial, {
+  mount(OrganigramaInteractivo, {
     attachTo: document.body,
     props: { entidad: 'Alcaldía Distrital de Santa Marta', dependencias },
     global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
@@ -56,12 +56,23 @@ describe('buscarEnArbol', () => {
   })
 })
 
-describe('OrganigramaOficial', () => {
-  it('cada dependencia enlaza a su propia vista y el sector no es un enlace', () => {
+describe('OrganigramaInteractivo', () => {
+  it('abre y cierra ramas, con los sectores abiertos de entrada', async () => {
     const w = montar()
 
+    expect(w.find('[data-dependencia="6"]').exists()).toBe(true)
+    expect(w.find('[data-dependencia="4"]').exists()).toBe(false)
+    await w.get('[data-alternar="3"]').trigger('click')
+    expect(w.find('[data-dependencia="4"]').exists()).toBe(true)
+    w.unmount()
+  })
+
+  it('cada dependencia enlaza a su propia vista y el sector no es un enlace', async () => {
+    const w = montar()
+    await w.get('[data-accion="expandir"]').trigger('click')
+
     expect(w.get('[data-dependencia="4"] a').attributes('href')).toBe('/dependencias/u-4')
-    expect(w.find('[data-dependencia="5"] > a').exists()).toBe(false)
+    expect(w.find('[data-dependencia="5"] a').exists()).toBe(false)
     expect(w.get('[data-dependencia="6"] a').attributes('href')).toBe('/dependencias/u-6')
     w.unmount()
   })
@@ -69,9 +80,10 @@ describe('OrganigramaOficial', () => {
   it('resalta lo que se busca y lo anuncia', async () => {
     const w = montar()
     await w.get('input').setValue('tesoreria')
+    // La búsqueda abre la rama que contiene la coincidencia.
 
     expect(w.get('[data-dependencia="4"]').classes()).toContain('organigrama__tarjeta--coincide')
-    expect(w.get('[role="status"]').text()).toContain('Resaltadas: 1')
+    expect(w.get('[role="status"]').text()).toContain('1 dependencia coincide')
     w.unmount()
   })
 

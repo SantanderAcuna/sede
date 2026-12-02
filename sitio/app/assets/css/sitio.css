@@ -909,7 +909,7 @@ a:not(.btn):not([class*="btn-"]):visited:hover {
    número distinto por familia.
    ============================================================================ */
 #contenido-principal p,
-#contenido-principal li,
+#contenido-principal li:not(.organigrama__nodo),
 #contenido-principal dd,
 #contenido-principal blockquote {
   max-width: 68ch;

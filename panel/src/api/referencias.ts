@@ -54,6 +54,7 @@ export interface Referencias {
   niveles_educativos: Array<{ id: number; codigo: string; nombre: string }>
   escalas: Array<{ id: number; codigo: string; grado: string | null; categoria: string | null }>
   personas: Array<{ id: number; uuid: string; nombres_apellidos: string }>
+  paises: Array<{ id: number; codigo: string; nombre: string }>
 }
 
 export async function obtener(): Promise<Referencias> {

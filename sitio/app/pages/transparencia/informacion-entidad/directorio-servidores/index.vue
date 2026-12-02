@@ -17,18 +17,25 @@ interface ServidorApi {
 
 const api = useClienteApi()
 const busqueda = ref('')
+const tipo = ref('')
 const pagina = ref(1)
+const tipos = [
+  { valor: '', etiqueta: 'Todos' },
+  { valor: 'Servidor público', etiqueta: 'Servidor público' },
+  { valor: 'Contratista de prestación de servicios', etiqueta: 'Contratista de prestación de servicios' },
+  { valor: 'Trabajador oficial', etiqueta: 'Trabajador oficial' },
+]
 const { data, pending, error } = await useAsyncData('directorio-servidores', async () => {
   try {
     const respuesta = await api.leer<{ data?: ServidorApi[]; meta?: { current_page: number; last_page: number; total: number } }>('/servidores', {
-      query: { page: pagina.value, per_page: 25, q: busqueda.value || undefined },
+      query: { page: pagina.value, per_page: 25, q: busqueda.value || undefined, tipo: tipo.value || undefined },
       timeout: 4000,
     })
     return { filas: respuesta.data ?? [], meta: respuesta.meta ?? null }
   } catch {
     return { filas: [], meta: null }
   }
-}, { watch: [pagina] })
+}, { watch: [pagina, tipo] })
 
 const filas = computed(() => data.value?.filas ?? [])
 const meta = computed(() => data.value?.meta ?? null)
@@ -42,8 +49,9 @@ useHead({ title: 'Directorio de servidores públicos · Transparencia' })
     <p class="lead">Servidores, empleados y contratistas de la entidad, con su cargo, dependencia y vinculación. Los datos de identificación no se publican.</p>
     <p v-if="error" class="alert alert-warning" role="alert">No fue posible cargar el directorio en este momento.</p>
     <form class="row g-2 my-4" @submit.prevent="buscar">
-      <div class="col-sm-8"><label for="buscar-servidor" class="form-label">Buscar por nombre</label><input id="buscar-servidor" v-model="busqueda" type="search" class="form-control" placeholder="Nombre y apellidos"></div>
-      <div class="col-sm-4 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Buscar</button></div>
+      <div class="col-sm-5"><label for="buscar-servidor" class="form-label">Buscar por nombre</label><input id="buscar-servidor" v-model="busqueda" type="search" class="form-control" placeholder="Nombre y apellidos"></div>
+      <div class="col-sm-4"><label for="tipo-servidor" class="form-label">Tipo de vinculación</label><select id="tipo-servidor" v-model="tipo" class="form-select"><option v-for="t in tipos" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option></select></div>
+      <div class="col-sm-3 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Buscar</button></div>
     </form>
     <p v-if="pending" class="text-muted">Cargando…</p>
     <div v-else-if="filas.length === 0" class="alert alert-secondary" role="status">No hay servidores publicados con esos criterios.</div>

@@ -43,6 +43,9 @@ final class LimiteLecturasPublicasTest extends TestCase
         'v1.servidores.index',
         'v1.servidores.show',
         'v1.hojas-vida.index',
+        'v1.site.servidores.index',
+        'v1.site.servidores.show',
+        'v1.site.hojas-vida.index',
     ];
 
     public function test_el_valor_por_defecto_es_300_por_minuto(): void

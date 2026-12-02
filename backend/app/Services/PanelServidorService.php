@@ -146,6 +146,7 @@ final class PanelServidorService
         $persona->fill([
             'tipo_documento_id' => $datos['tipo_documento_id'],
             'nombres_apellidos' => $datos['nombres_apellidos'],
+            'pais_nacimiento_id' => $datos['pais_nacimiento_id'] ?? null,
             'departamento_nacimiento_id' => $datos['departamento_nacimiento_id'] ?? null,
             'ciudad_nacimiento' => $datos['ciudad_nacimiento'] ?? null,
             'es_pep' => (bool) ($datos['es_pep'] ?? false),

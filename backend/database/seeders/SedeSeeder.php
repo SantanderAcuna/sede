@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Los datos institucionales de la Sede, en el orden en que se necesitan.
@@ -48,6 +50,13 @@ final class SedeSeeder extends Seeder
 {
     public function run(): void
     {
+        // Los catálogos territoriales viajan con la siembra: sin ellos, los
+        // selectores de departamento y ciudad del panel quedan vacíos. El
+        // comando es idempotente y se salta la carga si ya hay datos.
+        if (DB::table('ref.departamentos')->count() === 0) {
+            Artisan::call('divipola:importar');
+        }
+
         $this->call(EntidadSeeder::class);
         $this->call(MenuUbicacionSeeder::class);
         $this->call(PoliticaSeeder::class);

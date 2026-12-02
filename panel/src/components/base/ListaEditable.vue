@@ -17,7 +17,7 @@ export interface OpcionCampo {
 export interface CampoLista {
   clave: string
   etiqueta: string
-  tipo: 'texto' | 'textarea' | 'numero' | 'decimal' | 'url' | 'correo' | 'select' | 'casilla' | 'multi' | 'lista'
+  tipo: 'texto' | 'fecha' | 'textarea' | 'numero' | 'decimal' | 'url' | 'correo' | 'select' | 'casilla' | 'multi' | 'lista'
   opciones?: OpcionCampo[]
   ayuda?: string
   requerido?: boolean
@@ -247,7 +247,7 @@ const claseBorde = (hayError: boolean): string =>
                   <input
                     v-else
                     :id="idCampo(i, campo.clave)"
-                    :type="campo.tipo === 'numero' || campo.tipo === 'decimal' ? 'number' : campo.tipo === 'correo' ? 'email' : campo.tipo === 'url' ? 'url' : 'text'"
+                    :type="campo.tipo === 'numero' || campo.tipo === 'decimal' ? 'number' : campo.tipo === 'correo' ? 'email' : campo.tipo === 'url' ? 'url' : campo.tipo === 'fecha' ? 'date' : 'text'"
                     :inputmode="campo.tipo === 'numero' ? 'numeric' : campo.tipo === 'decimal' ? 'decimal' : undefined"
                     :step="campo.tipo === 'decimal' ? 'any' : campo.tipo === 'numero' ? '1' : undefined"
                     :value="texto(fila[campo.clave])"
@@ -312,7 +312,7 @@ const claseBorde = (hayError: boolean): string =>
                     <input
                       v-else
                       :id="idCampo(i, campo.clave)"
-                      :type="campo.tipo === 'numero' || campo.tipo === 'decimal' ? 'number' : campo.tipo === 'correo' ? 'email' : campo.tipo === 'url' ? 'url' : 'text'"
+                      :type="campo.tipo === 'numero' || campo.tipo === 'decimal' ? 'number' : campo.tipo === 'correo' ? 'email' : campo.tipo === 'url' ? 'url' : campo.tipo === 'fecha' ? 'date' : 'text'"
                       :step="campo.tipo === 'decimal' ? 'any' : campo.tipo === 'numero' ? '1' : undefined"
                       :value="texto(fila[campo.clave])"
                       :aria-invalid="Boolean(errorDe(i, campo.clave)) || undefined"

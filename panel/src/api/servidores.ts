@@ -2,6 +2,20 @@
 import { http, desenvolver, desenvolverPagina } from './client'
 import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
 
+export interface FormacionServidor {
+  nivel_educativo_id: number | null
+  titulo: string | null
+  institucion: string | null
+  anio: number | null
+}
+
+export interface ExperienciaServidor {
+  entidad: string | null
+  cargo: string | null
+  desde: string | null
+  hasta: string | null
+}
+
 export interface ServidorPanelItem {
   uuid: string
   nombres_apellidos: string
@@ -25,6 +39,8 @@ export interface ServidorPanelItem {
     acto: string | null
     fecha_publicacion: string | null
   } | null
+  formaciones?: FormacionServidor[]
+  experiencias?: ExperienciaServidor[]
 }
 
 export interface ServidorInput {
@@ -44,6 +60,9 @@ export interface ServidorInput {
   hasta: string | null
   acto: string | null
   publicar: boolean
+  /** Si se envían, **reemplazan** las existentes; omitirlas las conserva. */
+  formaciones?: FormacionServidor[]
+  experiencias?: ExperienciaServidor[]
 }
 
 export async function listar(perPage = 100): Promise<{ data: ServidorPanelItem[]; meta: PageMeta }> {

@@ -23,9 +23,14 @@
 - Rutas `/configuracion/servidores`, `/configuracion/escalas` y `/configuracion/hojas-vida` responden 200.
 - API pública de servidores y hojas de vida responde 200.
 
-## Deuda menor
+## Deuda
 
-- Formularios de formación/experiencia/contrato en el panel: el API los acepta; la UI inicial
-  cubre persona y vinculación.
-- Persistencia de la relación de formación/experiencia en el panel se completará con la UI.
-
+- **Resuelta (2026-12-02):** formularios de formación y experiencia en el panel. El listado del
+  panel ahora precarga ambas listas; el formulario las envía completas (el servidor las
+  **reemplaza**, así que nunca se envía una lista parcial). Pruebas en
+  `PanelServidorTest` y `panel/tests/f3-servidores-escalas-hojas.test.ts`.
+- **Abierta:** vinculaciones por contrato (`per.vinculacion_contrato`): tabla creada, sin API ni
+  pantalla. Requiere decidir si F3 las incluye.
+- **Abierta:** el formulario de edición busca el servidor dentro de la primera página del listado
+  (100 filas). Con más de 100 servidores, los siguientes no se podrían editar desde el panel; falta
+  un `GET /panel/servidores/{uuid}`.

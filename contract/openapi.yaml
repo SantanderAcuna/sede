@@ -5118,10 +5118,27 @@ components:
                 hasta: { type: [string, 'null'], format: date }
         formaciones:
           type: array
-          items: { type: object }
+          items: { $ref: '#/components/schemas/ServidorFormacion' }
         experiencias:
           type: array
-          items: { type: object }
+          items: { $ref: '#/components/schemas/ServidorExperiencia' }
+
+    ServidorFormacion:
+      type: object
+      required: [nivel_educativo_id]
+      properties:
+        nivel_educativo_id: { type: [integer, 'null'] }
+        titulo: { type: [string, 'null'], maxLength: 250 }
+        institucion: { type: [string, 'null'], maxLength: 250 }
+        anio: { type: [integer, 'null'], minimum: 1900, maximum: 2100 }
+
+    ServidorExperiencia:
+      type: object
+      properties:
+        entidad: { type: [string, 'null'], maxLength: 250 }
+        cargo: { type: [string, 'null'], maxLength: 200 }
+        desde: { type: [string, 'null'], format: date }
+        hasta: { type: [string, 'null'], format: date }
 
     ServidorPanelInput:
       type: object
@@ -5143,6 +5160,14 @@ components:
         hasta: { type: [string, 'null'], format: date }
         acto: { type: [string, 'null'], maxLength: 200 }
         publicar: { type: boolean }
+        formaciones:
+          type: array
+          description: Si se envía, **reemplaza** la lista completa; omitirla conserva la existente.
+          items: { $ref: '#/components/schemas/ServidorFormacion' }
+        experiencias:
+          type: array
+          description: Si se envía, **reemplaza** la lista completa; omitirla conserva la existente.
+          items: { $ref: '#/components/schemas/ServidorExperiencia' }
 
     ServidorPanelCollection:
       allOf:

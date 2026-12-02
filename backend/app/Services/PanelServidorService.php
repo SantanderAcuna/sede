@@ -25,7 +25,7 @@ final class PanelServidorService
     public function listar(array $filtros, int $porPagina): LengthAwarePaginator
     {
         return Persona::query()
-            ->with(['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala'])
+            ->with(['tipoDocumento', 'vinculaciones.dependencia', 'vinculaciones.tipoVinculacion', 'vinculaciones.escala', 'formaciones', 'experiencias'])
             ->when(isset($filtros['q']) && $filtros['q'] !== '', function ($q) use ($filtros): void {
                 $texto = (string) $filtros['q'];
                 $q->where(fn ($sub) => $sub->where('nombres_apellidos', 'ilike', '%'.$texto.'%')

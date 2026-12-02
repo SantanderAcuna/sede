@@ -77,4 +77,35 @@ final class PanelServidorTest extends TestCase
         $this->actingAs($gestor)->deleteJson("/api/v1/panel/servidores/{$persona->uuid}", ['motivo_retiro' => 'Prueba'])->assertOk();
         $this->assertNotNull(Persona::query()->firstOrFail()->retirado_en);
     }
+
+    public function test_formacion_y_experiencia_viajan_en_el_listado_y_omitirlas_las_conserva(): void
+    {
+        $gestor = $this->gestor(['ver', 'crear', 'editar']);
+        $datos = $this->datos();
+        $nivel = DB::table('ref.niveles_educativos')->value('id');
+        $datos['formaciones'] = [['nivel_educativo_id' => $nivel, 'titulo' => 'Ingeniería', 'institucion' => 'U', 'anio' => 2015]];
+        $datos['experiencias'] = [['entidad' => 'Alcaldía', 'cargo' => 'Asesor', 'desde' => '2010-01-01', 'hasta' => '2012-01-01']];
+        $this->actingAs($gestor)->postJson('/api/v1/panel/servidores', $datos)->assertCreated();
+
+        $lista = $this->actingAs($gestor)->getJson('/api/v1/panel/servidores')->assertOk();
+        $lista->assertJsonPath('data.0.formaciones.0.titulo', 'Ingeniería')
+            ->assertJsonPath('data.0.formaciones.0.anio', 2015)
+            ->assertJsonPath('data.0.experiencias.0.cargo', 'Asesor');
+
+        // Sin las claves, la edición no toca lo que ya hay.
+        $persona = Persona::query()->firstOrFail();
+        unset($datos['formaciones'], $datos['experiencias']);
+        $datos['cargo'] = 'Otro cargo';
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/servidores/{$persona->uuid}", $datos)->assertOk();
+        $this->assertSame(1, $persona->formaciones()->count());
+        $this->assertSame(1, $persona->experiencias()->count());
+
+        // Con lista vacía, las quita; una fila sin nivel se rechaza.
+        $datos['formaciones'] = [];
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/servidores/{$persona->uuid}", $datos)->assertOk();
+        $this->assertSame(0, $persona->formaciones()->count());
+        $datos['formaciones'] = [['nivel_educativo_id' => null, 'titulo' => 'X']];
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/servidores/{$persona->uuid}", $datos)
+            ->assertUnprocessable()->assertJsonValidationErrors(['formaciones.0.nivel_educativo_id']);
+    }
 }

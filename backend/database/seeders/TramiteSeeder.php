@@ -281,7 +281,14 @@ final class TramiteSeeder extends Seeder
         // hay, queda vacía para que la Entidad la elija en el panel (nada se deduce por analogía).
         $dependencia = DependenciaDeTramite::para($tramite->puntosAtencion()->pluck('nombre')->map(static fn ($n): string => (string) $n)->all());
         if ($dependencia !== null) {
-            $tramite->dependencia_id = Dependencia::query()->whereIn('nombre', DependenciaDeTramite::nombresPosibles($dependencia))->value('id');
+            $tramite->dependencia_id = Dependencia::query()
+                ->activas()
+                // Nunca la de una entidad adscrita; una base sin entidad aún (primera siembra) sí cuenta.
+                ->where(static fn ($consulta) => $consulta->whereNull('entidad_id')
+                    ->orWhereHas('entidad', static fn ($entidad) => $entidad->whereNull('entidad_padre_id')))
+                ->whereIn('nombre', DependenciaDeTramite::nombresPosibles($dependencia))
+                ->orderBy('id')
+                ->value('id');
             $tramite->save();
         }
     }

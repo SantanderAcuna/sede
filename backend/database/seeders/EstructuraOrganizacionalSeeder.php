@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Seeders;
 
+use App\Enums\TipoDependencia;
 use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Entidad;
@@ -43,6 +44,12 @@ final class EstructuraOrganizacionalSeeder extends Seeder
     {
         $alcaldia = Entidad::query()->raiz()->first();
         if ($alcaldia === null) {
+            return;
+        }
+
+        // La siembra carga la estructura una sola vez. Después manda el panel: volver a aplicarla
+        // en cada despliegue recrearía lo retirado y duplicaría lo renombrado.
+        if (Dependencia::query()->where('tipo', TipoDependencia::DESPACHO->value)->exists()) {
             return;
         }
 

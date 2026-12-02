@@ -119,6 +119,30 @@ final class EstructuraOrganizacionalSeederTest extends TestCase
         $this->assertContains('horario', $tipos);
     }
 
+    public function test_volver_a_sembrar_no_deshace_lo_retirado_o_renombrado_en_el_panel(): void
+    {
+        // El despliegue siembra siempre: una vez cargada la estructura, manda el panel.
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+        Dependencia::query()->where('nombre', 'Dirección de Rentas')->update(['retirado_en' => now()]);
+        Dependencia::query()->where('nombre', 'Dirección de Tesorería')->update(['nombre' => 'Tesorería Distrital']);
+        $cuentas = [Dependencia::query()->count(), Contacto::query()->count()];
+
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $this->assertSame($cuentas, [Dependencia::query()->count(), Contacto::query()->count()]);
+        $this->assertFalse(Dependencia::query()->where('nombre', 'Dirección de Tesorería')->exists());
+        $this->assertSame(0, Dependencia::query()->activas()->where('nombre', 'Dirección de Rentas')->count());
+    }
+
+    public function test_publica_buzones_institucionales_y_el_fijo_de_cada_adscrita(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $this->assertFalse(Dependencia::query()->where('correo', 'like', 'hideraldo%')->exists());
+        $this->assertSame(0, Contacto::query()->where('valor', '605 435 1719')->whereNotNull('dependencia_id')->count());
+        $this->assertSame('+57 605 430 3090', Entidad::query()->where('sigla', 'DADSA')->value('telefono'));
+    }
+
     public function test_no_publica_telefonos_moviles(): void
     {
         $this->seed(EstructuraOrganizacionalSeeder::class);
@@ -142,8 +166,10 @@ final class EstructuraOrganizacionalSeederTest extends TestCase
         $this->assertNotSame('', (string) $general->funciones);
 
         // El teléfono viaja como contacto tipado de la dependencia, con el indicativo aparte.
-        $telefono = Contacto::query()->where('dependencia_id', $general->id)->firstOrFail();
-        $this->assertSame('605 435 1719', $telefono->valor);
+        $salud = Dependencia::query()->where('nombre', 'Secretaría de la Mujer y Equidad de Género')->firstOrFail();
+        $telefono = Contacto::query()->where('dependencia_id', $salud->id)
+            ->whereHas('tipo', fn ($tipo) => $tipo->where('codigo', 'telefono'))->firstOrFail();
+        $this->assertSame('605 420 9632', $telefono->valor);
         $this->assertSame('+57', $telefono->prefijo_pais);
     }
 

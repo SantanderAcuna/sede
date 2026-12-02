@@ -92,7 +92,9 @@ final class Dependencia extends Model
         $ruta = new Collection;
 
         for ($actual = $this->padre; $actual !== null; $actual = $actual->padre) {
-            $ruta->prepend($actual);
+            if ($actual->retirado_en === null) {
+                $ruta->prepend($actual);
+            }
         }
 
         return $ruta;

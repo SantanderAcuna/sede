@@ -75,11 +75,8 @@ final class ContactoPublicable
             return false;
         }
 
-        if (strlen($digitos) === 10 && str_starts_with($digitos, '3')) {
-            return false;
-        }
-
-        return ! (strlen($digitos) === 12 && str_starts_with($digitos, '573'));
+        // Un móvil en cualquier parte del texto (con indicativo, extensión u otro número al lado).
+        return preg_match('/(?<!\d)(?:(?:\+|00)?57[\s.\-]*)?3\d{2}[\s.\-]*\d{3}[\s.\-]*\d{4}(?!\d)/', $telefono) !== 1;
     }
 
     /**

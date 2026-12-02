@@ -74,6 +74,13 @@ export interface FichaDeDependencia {
   vision: string | null
   secciones: { titulo: string, parrafos: string[] }[]
   fuente_url: string | null
+  tipo?: string | null
+  /** Logo o imagen propia de la dependencia; null si no tiene. */
+  imagen_url?: string | null
+  /** Foto de quien la dirige; null si no tiene. */
+  responsable_foto_url?: string | null
+  /** Imagen del organigrama de procedimientos, con su texto alternativo; null si no tiene. */
+  organigrama?: { url: string, alt: string } | null
   ruta: EnlaceDeDependencia[]
   hijas: EnlaceDeDependencia[]
   contactos: ContactoDeDependencia[]

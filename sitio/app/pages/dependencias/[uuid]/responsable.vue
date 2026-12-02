@@ -1,12 +1,13 @@
 <script setup lang="ts">
 /**
  * Perfil de quien dirige una dependencia, con el diseño de los perfiles de
- * santamarta.gov.co: foto (aquí iniciales), nombre, cargo, formación, experiencia,
+ * santamarta.gov.co: foto (o el icono de usuario si no hay), nombre, cargo, formación, experiencia,
  * enlace a la dependencia y las otras secretarías. Los datos llegan de la API.
  */
 import { computed } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
-import { iniciales, type FichaDeDependencia } from '~/utils/dependencia'
+import AvatarFuncionario from '~/components/AvatarFuncionario.vue'
+import type { FichaDeDependencia } from '~/utils/dependencia'
 import type { DependenciaPublica } from '~/utils/directorio'
 
 const api = useClienteApi()
@@ -20,6 +21,8 @@ const { data: listado } = await useAsyncData('responsable-otras', () =>
 
 const dependencia = computed(() => data.value?.data ?? null)
 const otras = computed(() => (listado.value?.data ?? []).filter((d) => d.tipo === 'secretaria' && d.uuid !== uuid))
+/** Quien dirige una Dirección u Oficina no es una secretaría: la lista no dice «Otras» para él. */
+const tituloDeLasOtras = computed(() => dependencia.value?.tipo === 'secretaria' ? 'Otras Secretarías' : 'Secretarías')
 const apartados = computed(() => [
   { titulo: 'Formación', textos: dependencia.value?.responsable_perfil?.formacion ?? [] },
   { titulo: 'Experiencia', textos: dependencia.value?.responsable_perfil?.experiencia ?? [] },
@@ -39,7 +42,7 @@ useHead({ title: () => `${dependencia.value?.responsable_nombre ?? 'Perfil'} · 
 
     <div v-else class="row g-4">
       <article class="col-lg-8">
-        <p class="perfil__foto" aria-hidden="true">{{ iniciales(dependencia.responsable_nombre) }}</p>
+        <AvatarFuncionario :foto-url="dependencia.responsable_foto_url" grande />
         <h1>{{ dependencia.responsable_nombre }}</h1>
         <p v-if="dependencia.responsable_cargo" class="lead">{{ dependencia.responsable_cargo }}</p>
 
@@ -55,7 +58,7 @@ useHead({ title: () => `${dependencia.value?.responsable_nombre ?? 'Perfil'} · 
       </article>
 
       <nav v-if="otras.length > 0" class="col-lg-4" aria-labelledby="titulo-otras">
-        <h2 id="titulo-otras" class="h5">Otras Secretarías</h2>
+        <h2 id="titulo-otras" class="h5">{{ tituloDeLasOtras }}</h2>
         <ul class="list-unstyled">
           <li v-for="otra in otras" :key="otra.id" class="mb-2"><NuxtLink :to="`/dependencias/${otra.uuid}`">{{ otra.nombre }}</NuxtLink></li>
         </ul>
@@ -63,18 +66,3 @@ useHead({ title: () => `${dependencia.value?.responsable_nombre ?? 'Perfil'} · 
     </div>
   </div>
 </template>
-
-<style scoped>
-.perfil__foto {
-  border: 1px solid var(--govcolor-silver);
-  border-radius: 50%;
-  height: 9rem;
-  width: 9rem;
-  display: grid;
-  place-items: center;
-  font-size: 2.5rem;
-  font-weight: 700;
-  color: var(--color-texto-sobre-entidad-profunda);
-  background: var(--color-superficie-entidad-profunda);
-}
-</style>

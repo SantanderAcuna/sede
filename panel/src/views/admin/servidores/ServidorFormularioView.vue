@@ -41,6 +41,7 @@ const dependencias = computed(() => opciones(referencias.value?.dependencias ?? 
 const tiposDocumento = computed(() => (referencias.value?.tipos_documento ?? []).map((x) => ({ valor: String(x.id), etiqueta: `${x.codigo} · ${x.nombre}` })))
 const tiposVinculacion = computed(() => (referencias.value?.tipos_vinculacion ?? []).map((x) => ({ valor: String(x.id), etiqueta: x.nombre })))
 const escalas = computed(() => (referencias.value?.escalas ?? []).map((x) => ({ valor: String(x.id), etiqueta: `${x.codigo}${x.grado ? ` · ${x.grado}` : ''}` })))
+const municipios = computed(() => (referencias.value?.municipios ?? []).filter((m) => String(m.departamento_id) === form.departamento_nacimiento_id).map((m) => ({ valor: m.nombre, etiqueta: m.nombre })))
 
 async function cargar(): Promise<void> {
   cargando.value = true
@@ -148,7 +149,7 @@ async function guardar(): Promise<void> {
             <FormField v-model="form.nombres_apellidos" label="Nombres y apellidos" required :error="errores.nombres_apellidos" />
             <SelectField v-model="form.pais_nacimiento_id" label="País de nacimiento" :opciones="(referencias?.paises ?? []).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))" vacio="Sin dato" />
             <SelectField v-model="form.departamento_nacimiento_id" label="Departamento de nacimiento" :opciones="(referencias?.departamentos ?? []).map((d) => ({ valor: String(d.id), etiqueta: d.nombre }))" vacio="Sin dato" />
-            <FormField v-model="form.ciudad_nacimiento" label="Ciudad de nacimiento" />
+            <SelectField v-model="form.ciudad_nacimiento" label="Ciudad de nacimiento" :opciones="municipios" vacio="Sin dato" />
             <label class="flex items-center gap-2 rounded-lg border border-slate-200 p-3 text-sm"><input v-model="form.es_pep" type="checkbox" :true-value="'true'" :false-value="'false'"> Persona expuesta políticamente</label>
           </div>
         </section>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { etiquetaDeDependencia } from '../catalogos-logica'
 /** Alta/edición de servidor público (F3). */
 import { computed, onMounted, reactive, ref } from 'vue'
 import { RouterLink, useRoute, useRouter } from 'vue-router'
@@ -59,7 +60,10 @@ const filasExperiencia = ref<Array<Record<string, unknown>>>([])
 const camposDeFormacion = computed(() => camposFormacion(referencias.value?.niveles_educativos ?? []))
 
 const opciones = (lista: Array<{ id: number; nombre: string | null }>) => lista.map((x) => ({ valor: String(x.id), etiqueta: x.nombre ?? '—' }))
-const dependencias = computed(() => opciones(referencias.value?.dependencias ?? []))
+const dependencias = computed(() => {
+  const todas = referencias.value?.dependencias ?? []
+  return opciones(todas.map((d) => ({ ...d, nombre: etiquetaDeDependencia(d, todas) })))
+})
 const tiposDocumento = computed(() => (referencias.value?.tipos_documento ?? []).map((x) => ({ valor: String(x.id), etiqueta: `${x.codigo} · ${x.nombre}` })))
 const tiposVinculacion = computed(() => (referencias.value?.tipos_vinculacion ?? []).map((x) => ({ valor: String(x.id), etiqueta: x.nombre })))
 const escalas = computed(() => (referencias.value?.escalas ?? []).map((x) => ({ valor: String(x.id), etiqueta: `${x.codigo}${x.grado ? ` · ${x.grado}` : ''}` })))

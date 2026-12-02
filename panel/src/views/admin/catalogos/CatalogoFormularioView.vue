@@ -22,7 +22,7 @@ import type { Referencias } from '@/api/referencias'
 import type { ContactoInput } from '@/api/contactos'
 import type { DependenciaInput } from '@/api/dependencias'
 import type { SedeInput } from '@/api/sedes'
-import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo, etiquetaDeDependencia, padresPosibles } from '../catalogos-logica'
+import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo, etiquetaDeDependencia, padresPosibles, contenidoDeDependencia, formularioDeContenido, type ContenidoFormulario } from '../catalogos-logica'
 import { dejarAviso } from '../avisos'
 
 const props = defineProps<{ recurso: RecursoCatalogo }>()
@@ -54,6 +54,7 @@ const retirando = ref(false)
 const errorRetirar = ref<string | null>(null)
 
 const campos = computed(() => CAMPOS[props.recurso])
+const contenido = reactive<ContenidoFormulario>(formularioDeContenido({}))
 const tarjeta = 'space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6'
 
 function inicializar(): void {
@@ -67,7 +68,7 @@ function raizId(): number | null {
 async function cargarRegistro(): Promise<void> {
   if (id.value === null) return
   if (props.recurso === 'dependencias') {
-    const fila = (await apiDependencias.obtener(id.value)).data
+    const fila = await apiDependencias.obtener(id.value)
     datos.entidad_id = String(fila.entidad_id ?? '')
     datos.dependencia_padre_id = fila.padre_id ? String(fila.padre_id) : ''
     datos.nombre = fila.nombre ?? ''
@@ -76,6 +77,7 @@ async function cargarRegistro(): Promise<void> {
     datos.mision = fila.mision ?? ''
     datos.vision = fila.vision ?? ''
     datos.fuente_url = fila.fuente_url ?? ''
+    Object.assign(contenido, formularioDeContenido(fila))
     datos.orden = String(fila.orden)
     datos.correo = fila.correo ?? ''
     datos.extension = fila.extension ?? ''
@@ -150,6 +152,7 @@ async function guardar(): Promise<void> {
   errorGuardar.value = null
   try {
     const cuerpo = cuerpoDesde(props.recurso, datos, horarios.value)
+    if (props.recurso === 'dependencias') Object.assign(cuerpo, contenidoDeDependencia(contenido))
     if (props.recurso === 'dependencias') {
       if (id.value === null) await apiDependencias.crear(cuerpo as unknown as DependenciaInput)
       else await apiDependencias.actualizar(id.value, cuerpo as unknown as DependenciaInput)
@@ -269,6 +272,27 @@ function agregarHorario(): void {
           <p v-if="recurso === 'sedes'" class="text-xs text-slate-500">
             La sede principal se marca en el campo «Es la sede principal».
           </p>
+        </section>
+
+        <section v-if="recurso === 'dependencias'" :class="tarjeta">
+          <h2 class="font-medium text-slate-900">Perfil del responsable</h2>
+          <p class="text-sm text-slate-600">Separe los párrafos con una línea en blanco. No escriba datos personales como documento o teléfono.</p>
+          <FormField v-model="contenido.formacion" type="textarea" :rows="3" label="Formación" />
+          <FormField v-model="contenido.experiencia" type="textarea" :rows="3" label="Experiencia" />
+          <FormField v-model="contenido.resumen" type="textarea" :rows="3" label="Reseña" />
+        </section>
+
+        <section v-if="recurso === 'dependencias'" :class="tarjeta">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-medium text-slate-900">Secciones de la dependencia</h2>
+            <BaseButton variant="secondary" size="sm" @click="contenido.secciones.push({ titulo: '', texto: '' })">Añadir sección</BaseButton>
+          </div>
+          <p v-if="contenido.secciones.length === 0" class="text-sm text-slate-500">Sin secciones. Por ejemplo: Marco normativo, Objetivo.</p>
+          <div v-for="(seccion, indice) in contenido.secciones" :key="indice" class="space-y-3 rounded-lg border border-slate-200 p-3">
+            <FormField v-model="seccion.titulo" type="text" :label="`Título de la sección ${indice + 1}`" />
+            <FormField v-model="seccion.texto" type="textarea" :rows="4" :label="`Texto de la sección ${indice + 1}`" />
+            <BaseButton variant="ghost" size="sm" @click="contenido.secciones.splice(indice, 1)">Quitar sección {{ indice + 1 }}</BaseButton>
+          </div>
         </section>
 
         <section v-if="recurso === 'sedes'" :class="tarjeta">

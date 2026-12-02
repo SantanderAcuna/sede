@@ -48,7 +48,7 @@ final class GuardarDependenciaRequest extends FormRequest
             'fuente_url' => ['nullable', 'url:https', 'max:500'],
             'secciones' => ['nullable', 'array', 'max:30'],
             'secciones.*.titulo' => ['required', 'string', 'max:200'],
-            'secciones.*.parrafos' => ['required', 'array', 'max:100'],
+            'secciones.*.parrafos' => ['present', 'array', 'max:100'],
             'secciones.*.parrafos.*' => ['string', 'max:5000'],
             'responsable_perfil' => ['nullable', 'array:formacion,experiencia,resumen'],
             'responsable_perfil.formacion' => ['nullable', 'array', 'max:50'],

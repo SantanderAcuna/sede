@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { etiquetaDeDependencia } from '../catalogos-logica'
 /**
  * Lista de un catálogo de la Fase 1 (dependencias, contactos o sedes).
  *
@@ -91,7 +92,10 @@ async function cargar(): Promise<void> {
 onMounted(cargar)
 
 const nombreEntidad = computed(() => new Map((referencias.value?.entidades ?? []).map((e) => [e.id, e.nombre])))
-const nombreDependencia = computed(() => new Map((referencias.value?.dependencias ?? []).map((d) => [d.id, d.nombre])))
+const nombreDependencia = computed(() => {
+  const todas = referencias.value?.dependencias ?? []
+  return new Map(todas.map((d) => [d.id, etiquetaDeDependencia(d, todas)]))
+})
 const nombreSede = computed(() => new Map((referencias.value?.sedes ?? []).map((s) => [s.id, s.nombre ?? `Sede ${s.id}`])))
 
 const vacio = computed(() => !cargando.value && !errorCarga.value && filas.value.length === 0)

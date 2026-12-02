@@ -206,6 +206,15 @@ final class CatalogosPanelTest extends TestCase
         $crear('telefono', '605 420 9600')->assertCreated();
     }
 
+    public function test_guarda_una_seccion_que_aun_no_tiene_parrafos(): void
+    {
+        // El panel permite dejar el título y completar el texto después; el sitio no la muestra vacía.
+        $this->actingAs($this->gestor('dependencias'))->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => 'Con sección vacía', 'entidad_id' => $this->entidadId(), 'orden' => 1,
+            'secciones' => [['titulo' => 'Deberes', 'parrafos' => []]],
+        ])->assertCreated()->assertJsonPath('data.secciones.0.titulo', 'Deberes');
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

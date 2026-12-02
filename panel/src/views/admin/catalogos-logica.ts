@@ -7,6 +7,8 @@
  * entidad elegida y los municipios por el departamento; así no se pueden
  * combinar datos de entidades o territorios distintos.
  */
+import { parrafosDesdeTexto, textoDesdeParrafos } from './politicas-logica'
+
 export type RecursoCatalogo = 'dependencias' | 'contactos' | 'sedes'
 
 /** De dónde salen las opciones de un campo de selección. */
@@ -202,4 +204,39 @@ export function etiquetaDeDependencia(dependencia: DependenciaElegible, todas: D
   const repetida = todas.filter((d) => d.nombre === dependencia.nombre).length > 1
   const padre = todas.find((d) => d.id === dependencia.dependencia_padre_id)
   return repetida && padre?.nombre ? `${nombre} — ${padre.nombre}` : nombre
+}
+
+/** Secciones y perfil del responsable tal como se editan: texto con párrafos separados por una línea en blanco. */
+export interface ContenidoFormulario {
+  secciones: { titulo: string; texto: string }[]
+  formacion: string
+  experiencia: string
+  resumen: string
+}
+
+/** Lo guardado, para precargar los editores. */
+export function formularioDeContenido(fila: {
+  secciones?: { titulo: string; parrafos: string[] }[] | null
+  responsable_perfil?: { formacion?: string[]; experiencia?: string[]; resumen?: string[] } | null
+}): ContenidoFormulario {
+  return {
+    secciones: (fila.secciones ?? []).map((s) => ({ titulo: s.titulo, texto: textoDesdeParrafos(s.parrafos ?? []) })),
+    formacion: textoDesdeParrafos(fila.responsable_perfil?.formacion ?? []),
+    experiencia: textoDesdeParrafos(fila.responsable_perfil?.experiencia ?? []),
+    resumen: textoDesdeParrafos(fila.responsable_perfil?.resumen ?? []),
+  }
+}
+
+/** Lo que se envía: las secciones sin título ni texto se descartan. */
+export function contenidoDeDependencia(contenido: ContenidoFormulario): Record<string, unknown> {
+  return {
+    secciones: contenido.secciones
+      .filter((s) => s.titulo.trim() !== '' || s.texto.trim() !== '')
+      .map((s) => ({ titulo: s.titulo.trim(), parrafos: parrafosDesdeTexto(s.texto) })),
+    responsable_perfil: {
+      formacion: parrafosDesdeTexto(contenido.formacion),
+      experiencia: parrafosDesdeTexto(contenido.experiencia),
+      resumen: parrafosDesdeTexto(contenido.resumen),
+    },
+  }
 }

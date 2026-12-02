@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { CAMPOS, cuerpoDesde, etiquetaDeDependencia, padresPosibles, validar } from '../src/views/admin/catalogos-logica'
+import { CAMPOS, contenidoDeDependencia, cuerpoDesde, etiquetaDeDependencia, formularioDeContenido, padresPosibles, validar } from '../src/views/admin/catalogos-logica'
 
 describe('catálogos del panel', () => {
   it('declara los campos de los tres recursos', () => {
@@ -52,5 +52,25 @@ describe('catálogos del panel', () => {
     expect(cuerpo.direccion).toBe('Calle 1')
     expect(cuerpo.es_principal).toBe(true)
     expect(cuerpo.telefono).toBeNull()
+  })
+
+  it('carga y devuelve secciones y perfil sin perder nada', () => {
+    const guardado = {
+      secciones: [{ titulo: 'Marco normativo', parrafos: ['Decreto 1.', 'Decreto 2.'] }],
+      responsable_perfil: { formacion: ['Abogada.'], experiencia: ['Catastro.', 'Rentas.'] },
+    }
+    const contenido = formularioDeContenido(guardado)
+
+    expect(contenido.formacion).toBe('Abogada.')
+    expect(contenidoDeDependencia(contenido)).toEqual({
+      secciones: guardado.secciones,
+      responsable_perfil: { formacion: ['Abogada.'], experiencia: ['Catastro.', 'Rentas.'], resumen: [] },
+    })
+  })
+
+  it('descarta una sección totalmente vacía y no una con solo título', () => {
+    const cuerpo = contenidoDeDependencia({ secciones: [{ titulo: '', texto: '  ' }, { titulo: 'Deberes', texto: '' }], formacion: '', experiencia: '', resumen: '' })
+
+    expect(cuerpo.secciones).toEqual([{ titulo: 'Deberes', parrafos: [] }])
   })
 })

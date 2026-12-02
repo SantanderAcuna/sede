@@ -18,6 +18,8 @@ export interface DependenciaPanelItem {
   mision: string | null
   vision: string | null
   fuente_url: string | null
+  secciones: { titulo: string; parrafos: string[] }[]
+  responsable_perfil: { formacion?: string[]; experiencia?: string[]; resumen?: string[] }
   padre_id: number | null
   entidad_id: number | null
   correo: string | null

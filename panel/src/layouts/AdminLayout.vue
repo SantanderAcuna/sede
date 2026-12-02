@@ -95,7 +95,7 @@ function estaActiva(destino: string): boolean {
   const coincide = (r: string): boolean => ruta.path === r || ruta.path.startsWith(`${r}/`)
   if (!coincide(destino)) return false
   // «/usuarios/roles» cuelga de «/usuarios», pero solo el item más específico se marca activo.
-  return !grupos.some((g) => g.subgrupos.some((sg) => sg.items.some((i) => i.ruta.length > destino.length && coincide(i.ruta))))
+  return !grupos.some((g) => g.items.some((i) => i.ruta.length > destino.length && coincide(i.ruta)))
 }
 
 function grupoAbierto(id: string): boolean {
@@ -124,27 +124,20 @@ const gruposVisibles = computed(() =>
   grupos
     .map((grupo) => ({
       ...grupo,
-      subgrupos: grupo.subgrupos
-        .map((subgrupo) => ({
-          ...subgrupo,
-          items: subgrupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta))),
-        }))
-        .filter((subgrupo) => subgrupo.items.length > 0),
+      items: grupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta))),
     }))
-    .filter((grupo) => grupo.subgrupos.length > 0),
+    .filter((grupo) => grupo.items.length > 0),
 )
 
 const comandos = computed(() =>
   gruposVisibles.value.flatMap((grupo) =>
-    grupo.subgrupos.flatMap((subgrupo) =>
-      subgrupo.items.map((item) => ({
-        id: item.ruta,
-        label: item.label,
-        group: `${grupo.label} · ${subgrupo.label}`,
-        route: item.ruta,
-        icon: item.icono,
-      })),
-    ),
+    grupo.items.map((item) => ({
+      id: item.ruta,
+      label: item.label,
+      group: grupo.label,
+      route: item.ruta,
+      icon: item.icono,
+    })),
   ),
 )
 
@@ -385,10 +378,14 @@ const migas = computed(() =>
         </p>
 
         <div v-for="grupo in gruposVisibles" :key="grupo.id" class="px-2 mb-2">
+          <!--
+            Una sección con UN solo módulo es el enlace: sin collapse y sin repetir su nombre. Con varios,
+            la cabecera pliega y los módulos cuelgan de ella (un solo nivel, como la columna B de la matriz).
+          -->
           <button
-            v-if="menuExpandido"
+            v-if="menuExpandido && grupo.items.length > 1"
             type="button"
-            class="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
+            class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
             :aria-expanded="grupoAbierto(grupo.id)"
             @click="alternarGrupo(grupo.id)"
           >
@@ -397,39 +394,25 @@ const migas = computed(() =>
               <path d="M7 5l6 5-6 5V5z" />
             </svg>
           </button>
-          <ul v-show="!menuExpandido || grupoAbierto(grupo.id)" class="space-y-1 mt-1">
-            <li v-for="subgrupo in grupo.subgrupos" :key="subgrupo.id">
-              <button
-                type="button"
-                class="w-full flex items-center justify-between gap-2 rounded-lg px-2 py-1.5 text-left text-xs font-medium text-slate-600 hover:bg-slate-100"
-                :aria-expanded="grupoAbierto(subgrupo.id)"
-                @click="alternarGrupo(subgrupo.id)"
+          <ul v-show="grupo.items.length === 1 || !menuExpandido || grupoAbierto(grupo.id)" class="space-y-1 mt-1">
+            <li v-for="item in grupo.items" :key="item.ruta">
+              <RouterLink
+                :to="item.ruta"
+                :title="menuExpandido ? undefined : item.label"
+                :data-activo="estaActiva(item.ruta) ? 'true' : undefined"
+                :class="[
+                  'group relative flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all',
+                  estaActiva(item.ruta)
+                    ? 'bg-gov-blue-light text-gov-blue-dark font-semibold'
+                    : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
+                ]"
               >
-                <span class="truncate">{{ subgrupo.label }}</span>
-                <svg :class="['h-3 w-3 shrink-0 transition-transform', grupoAbierto(subgrupo.id) ? 'rotate-90' : '']" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-                  <path d="M7 5l6 5-6 5V5z" />
-                </svg>
-              </button>
-              <ul v-show="!menuExpandido || grupoAbierto(subgrupo.id)" class="mt-1 space-y-0.5 pl-3">
-                <li v-for="item in subgrupo.items" :key="item.ruta">
-                  <RouterLink
-                    :to="item.ruta"
-                    :title="menuExpandido ? undefined : item.label"
-                    :data-activo="estaActiva(item.ruta) ? 'true' : undefined"
-                    :class="[
-                      'group relative flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all',
-                      estaActiva(item.ruta)
-                        ? 'bg-gov-blue-light text-gov-blue-dark font-semibold'
-                        : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
-                    ]"
-                  >
-                    <span :class="['absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all', estaActiva(item.ruta) ? 'bg-gov-blue' : 'bg-transparent group-hover:bg-gov-blue/40']" aria-hidden="true" />
-                    <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
-                    <span v-if="menuExpandido" class="truncate">{{ item.label }}</span>
-                    <span v-if="menuExpandido && item.enConstruccion" class="ml-auto shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">En construcción</span>
-                  </RouterLink>
-                </li>
-              </ul>
+                <span :class="['absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all', estaActiva(item.ruta) ? 'bg-gov-blue' : 'bg-transparent group-hover:bg-gov-blue/40']" aria-hidden="true" />
+                <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
+                <!-- El nombre se parte en varias líneas: las subsecciones de la matriz son largas y cortadas no se entienden. -->
+                <span v-if="menuExpandido" class="min-w-0 flex-1 leading-snug">{{ item.label }}</span>
+                <span v-if="menuExpandido && item.enConstruccion" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">Pendiente</span>
+              </RouterLink>
             </li>
           </ul>
         </div>

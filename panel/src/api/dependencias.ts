@@ -14,6 +14,12 @@ export interface DependenciaPanelItem {
   nombre: string
   codigo: string | null
   nivel_jerarquia: number
+  tipo: string | null
+  mision: string | null
+  vision: string | null
+  fuente_url: string | null
+  secciones: { titulo: string; parrafos: string[] }[]
+  responsable_perfil: { formacion?: string[]; experiencia?: string[]; resumen?: string[] }
   padre_id: number | null
   entidad_id: number | null
   correo: string | null
@@ -29,7 +35,10 @@ export interface DependenciaInput {
   codigo: string | null
   entidad_id: number
   dependencia_padre_id: number | null
-  nivel_jerarquia: number
+  tipo?: string | null
+  mision?: string | null
+  vision?: string | null
+  fuente_url?: string | null
   extension: string | null
   correo: string | null
   funciones: string | null
@@ -50,6 +59,11 @@ export async function listar(perPage = 50): Promise<PaginaDependencias> {
   )
   const pagina = desenvolverPagina(respuesta.data)
   return { data: pagina.datos, meta: pagina.meta }
+}
+
+export async function obtener(id: number): Promise<DependenciaPanelItem> {
+  const respuesta = await http.get<ApiEnvelope<DependenciaPanelItem>>(`/panel/catalogos/dependencias/${id}`)
+  return desenvolver(respuesta.data)
 }
 
 export async function crear(datos: DependenciaInput): Promise<DependenciaPanelItem> {

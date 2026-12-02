@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { etiquetaDeDependencia } from '../catalogos-logica'
 /** Servidores públicos: lista del panel (F3). */
 import { computed, h, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -31,7 +32,9 @@ const errorRetirar = ref<string | null>(null)
 const dialogoAbierto = computed({ get: () => porRetirar.value !== null, set: (v) => { if (!v) { porRetirar.value = null; motivo.value = '' } } })
 
 function nombreDependencia(id: number | undefined): string {
-  return referencias.value?.dependencias.find((d) => d.id === id)?.nombre ?? '—'
+  const todas = referencias.value?.dependencias ?? []
+  const dependencia = todas.find((d) => d.id === id)
+  return dependencia ? etiquetaDeDependencia(dependencia, todas) : '—'
 }
 
 async function cargar(): Promise<void> {

@@ -9,6 +9,7 @@ use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Sede;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Implementación Eloquent de los catálogos del panel.
@@ -28,15 +29,37 @@ final class CatalogoAdminRepository implements CatalogoAdminRepositoryInterface
     /** @param array<string, mixed> $datos */
     public function crearDependencia(array $datos): Dependencia
     {
-        return Dependencia::create($datos);
+        return DB::transaction(function () use ($datos): Dependencia {
+            $dependencia = Dependencia::create($datos);
+            $this->asignarNivel($dependencia);
+
+            return $dependencia->fresh() ?? $dependencia;
+        });
     }
 
     /** @param array<string, mixed> $datos */
     public function actualizarDependencia(Dependencia $dependencia, array $datos): Dependencia
     {
-        $dependencia->update($datos);
+        return DB::transaction(function () use ($dependencia, $datos): Dependencia {
+            $dependencia->update($datos);
+            $this->asignarNivel($dependencia);
 
-        return $dependencia->fresh() ?? $dependencia;
+            return $dependencia->fresh() ?? $dependencia;
+        });
+    }
+
+    /**
+     * Deja el nivel de la dependencia, y el de todo lo que cuelga de ella, en el del padre más uno.
+     */
+    private function asignarNivel(Dependencia $dependencia): void
+    {
+        $dependencia->unsetRelation('padre');
+        $nivel = $dependencia->padre === null ? 1 : $dependencia->padre->nivel_jerarquia + 1;
+        $dependencia->update(['nivel_jerarquia' => $nivel]);
+
+        foreach ($dependencia->hijas()->get() as $hija) {
+            $this->asignarNivel($hija);
+        }
     }
 
     public function retirarDependencia(Dependencia $dependencia, ?string $motivo): Dependencia

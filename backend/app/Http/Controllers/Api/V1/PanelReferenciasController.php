@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Enums\TipoDependencia;
 use App\Http\Controllers\Controller;
 use App\Models\Departamento;
 use App\Models\Dependencia;
@@ -19,6 +20,7 @@ use App\Models\TipoContacto;
 use App\Models\TipoDocumentoIdentidad;
 use App\Models\TipoVinculacion;
 use App\Support\Api\ApiResponse;
+use App\Support\Tramites\ContactoPublicable;
 use Illuminate\Http\JsonResponse;
 use Spatie\Permission\Models\Role;
 
@@ -38,6 +40,10 @@ final class PanelReferenciasController extends Controller
     public function index(): JsonResponse
     {
         return ApiResponse::ok([
+            'tipos_dependencia' => array_map(
+                static fn (TipoDependencia $tipo): array => ['codigo' => $tipo->value, 'nombre' => $tipo->etiqueta()],
+                TipoDependencia::cases(),
+            ),
             'entidades' => Entidad::query()
                 ->whereNull('retirado_en')
                 ->orderByRaw('entidad_padre_id NULLS FIRST')
@@ -61,6 +67,7 @@ final class PanelReferenciasController extends Controller
                     'nivel_jerarquia' => (int) $d->nivel_jerarquia,
                 ])->all(),
             'tipos_contacto' => TipoContacto::query()
+                ->whereNotIn('codigo', ContactoPublicable::TIPOS_NO_PUBLICABLES)
                 ->orderBy('orden')->orderBy('nombre')
                 ->get(['id', 'codigo', 'nombre'])->all(),
             'sedes' => Sede::query()

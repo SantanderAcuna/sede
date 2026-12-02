@@ -151,4 +151,17 @@ final class ServidorPublicoTest extends TestCase
         $this->assertCount(0, $this->getJson('/api/v1/servidores?per_page=10&page=4')->assertOk()->json('data'));
         $this->assertStringNotContainsString('Servidor 31', (string) json_encode($this->getJson('/api/v1/servidores?per_page=50')->json()));
     }
+
+    public function test_filtra_por_el_uuid_de_la_dependencia_aunque_el_nombre_se_repita(): void
+    {
+        $entidad = Entidad::query()->first() ?? Entidad::create(['nombre' => 'Alcaldía']);
+        $crear = fn (): Dependencia => Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Oficina de Apoyo', 'nivel_jerarquia' => 1]);
+        $padre = Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Secretaría de Salud', 'nivel_jerarquia' => 1]);
+        $vacia = $crear();
+        $otra = Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Oficina de Apoyo', 'dependencia_padre_id' => $padre->id, 'nivel_jerarquia' => 2]);
+
+        $this->getJson('/api/v1/servidores?dependencia_uuid='.$vacia->refresh()->uuid)->assertOk()->assertJsonPath('meta.total', 0);
+        $this->getJson('/api/v1/servidores?dependencia_uuid='.$otra->refresh()->uuid)->assertOk();
+        $this->getJson('/api/v1/servidores?dependencia_uuid=no-es-uuid')->assertUnprocessable();
+    }
 }

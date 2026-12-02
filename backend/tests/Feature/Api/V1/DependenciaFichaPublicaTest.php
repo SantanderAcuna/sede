@@ -168,6 +168,20 @@ final class DependenciaFichaPublicaTest extends TestCase
             ->assertJsonPath('data.telefono_entidad', '(+57) 605 420 9600');
     }
 
+    public function test_el_listado_y_la_entidad_traen_el_telefono_propio(): void
+    {
+        $this->seed(EntidadSeeder::class);
+        $alcaldia = Entidad::query()->raiz()->firstOrFail();
+        $salud = $this->dependencia('Secretaría de Salud', ['entidad_id' => $alcaldia->id]);
+        $tipo = TipoContacto::query()->where('codigo', 'telefono')->value('id');
+        Contacto::create(['tipo_contacto_id' => $tipo, 'valor' => '605 420 9632', 'prefijo_pais' => '+57', 'dependencia_id' => $salud->id]);
+
+        $this->assertSame(['+57 605 420 9632'], $this->filaPublica('Secretaría de Salud')['telefonos'] ?? null);
+
+        $enEntidad = collect((array) $this->getJson('/api/v1/entidad')->json('data.dependencias'));
+        $this->assertSame(['+57 605 420 9632'], $enEntidad->firstWhere('nombre', 'Secretaría de Salud')['telefonos'] ?? null);
+    }
+
     public function test_el_listado_publico_es_liviano_y_trae_el_tipo(): void
     {
         $this->dependencia('Secretaría de prueba liviana', [

@@ -19,6 +19,7 @@ use Illuminate\Support\Collection;
  * @property string $nombres_apellidos
  * @property string $cargo
  * @property string $dependencia
+ * @property string $dependencia_uuid
  * @property string $tipo_vinculacion
  * @property string|null $correo_institucional
  * @property string|null $telefono_institucional
@@ -48,6 +49,7 @@ final class ServidorPublicoResource extends JsonResource
             'nombres_apellidos' => $this->nombres_apellidos,
             'cargo' => $this->cargo,
             'dependencia' => $this->dependencia,
+            'dependencia_uuid' => $this->dependencia_uuid,
             'tipo_vinculacion' => $this->tipo_vinculacion,
             'correo_institucional' => $this->correo_institucional,
             'telefono_institucional' => $this->telefono_institucional,

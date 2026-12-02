@@ -13,8 +13,7 @@ import {
   filtrarDependencias,
   ordenarSedes,
   type DependenciaPublica,
-  type SedePublica,
-} from '~/utils/directorio'
+  type SedePublica, telefonoDeDependencia } from '~/utils/directorio'
 
 interface EntidadDirectorio {
   nombre?: string
@@ -43,6 +42,8 @@ const entidad = computed<EntidadDirectorio>(() => respuesta.value?.data ?? {})
 const sedes = computed(() => ordenarSedes(entidad.value.sedes ?? []))
 const busqueda = ref('')
 const dependencias = computed(() => filtrarDependencias(entidad.value.dependencias ?? [], busqueda.value))
+
+const telefonoDe = (fila: DependenciaPublica): string => telefonoDeDependencia(fila, entidad.value.telefono ?? '')
 
 /**
  * Enlace `tel:` sin espacios ni signos, conservando el `+` del indicativo.
@@ -178,7 +179,7 @@ useHead({ title: 'Directorio institucional · Transparencia · Sede Electrónica
                 <span v-if="fila.responsable_nombre">{{ fila.responsable_nombre }}<span v-if="fila.responsable_cargo"> — {{ fila.responsable_cargo }}</span></span>
                 <span v-else class="text-muted">Sin publicar</span>
               </td>
-              <td :class="{ 'text-muted': !fila.extension }">{{ fila.extension ? `Ext. ${fila.extension}` : 'Sin publicar' }}</td>
+              <td :class="{ 'text-muted': telefonoDe(fila) === '' }">{{ telefonoDe(fila) || 'Sin publicar' }}</td>
               <td>
                 <a v-if="fila.correo" :href="`mailto:${fila.correo}`">{{ fila.correo }}</a>
                 <span v-else class="text-muted">Sin publicar</span>

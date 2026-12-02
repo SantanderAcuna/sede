@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import TarjetaDependencia from '../app/components/TarjetaDependencia.vue'
 import { arbolDependencias, recorridoJerarquico, type DependenciaPublica } from '../app/utils/directorio'
-import { contactosPorTipo } from '../app/utils/dependencia'
+import { contactosPorTipo, dependenciasPrincipales } from '../app/utils/dependencia'
 import { violacionesAxe } from './ayudas/axe'
 
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -46,22 +46,37 @@ describe('recorridoJerarquico', () => {
 })
 
 describe('TarjetaDependencia', () => {
-  it('resume la dependencia y enlaza a su propia vista', () => {
-    const w = montar({ dependencia: hacienda, padre: { id: 1, nombre: 'Despacho', padre_id: null } })
+  it('muestra el logo, el nombre y los accesos al responsable y a la dependencia', () => {
+    const w = montar({ dependencia: { ...hacienda, tipo: 'secretaria' }, logo: '/logo.png' })
 
-    expect(w.get('h2 a').attributes('href')).toBe('/dependencias/u-2')
-    expect(w.text()).toContain('Ana Pérez')
-    expect(w.text()).toContain('Depende de Despacho')
-    // Los datos de contacto viven en la vista propia, no en el índice.
-    expect(w.find('a[href^="mailto:"]').exists()).toBe(false)
+    expect(w.get('img').attributes()).toMatchObject({ src: '/logo.png', alt: '' })
+    expect(w.get('h2').text()).toBe('Secretaría de Hacienda')
+    expect(w.get('[data-responsable]').attributes('href')).toBe('/dependencias/u-2/responsable')
+    expect(w.get('[data-responsable]').text()).toContain('Secretario')
+    expect(w.get('[data-dependencia]').attributes('href')).toBe('/dependencias/u-2')
     w.unmount()
   })
 
-  it('no tiene violaciones de accesibilidad', async () => {
-    const w = montar({ dependencia: hacienda, padre: null })
+  it('sin responsable publicado solo ofrece la dependencia y no tiene violaciones de accesibilidad', async () => {
+    const w = montar({ dependencia: { ...hacienda, responsable_nombre: null }, logo: '/logo.png' })
 
+    expect(w.find('[data-responsable]').exists()).toBe(false)
     expect(await violacionesAxe(w.element as HTMLElement)).toEqual([])
     w.unmount()
+  })
+})
+
+describe('dependenciasPrincipales', () => {
+  it('deja secretarías y unidades del Despacho o de un sector, no las direcciones internas', () => {
+    const lista = [
+      { id: 1, uuid: 'a', nombre: 'Despacho', padre_id: null, tipo: 'despacho' },
+      { id: 2, uuid: 'b', nombre: 'Oficina Privada', padre_id: 1, tipo: 'oficina' },
+      { id: 3, uuid: 'c', nombre: 'Sector Salud', padre_id: 1, tipo: 'sector' },
+      { id: 4, uuid: 'd', nombre: 'Secretaría de Salud', padre_id: 3, tipo: 'secretaria' },
+      { id: 5, uuid: 'e', nombre: 'Dirección de Salud Pública', padre_id: 4, tipo: 'direccion' },
+    ]
+
+    expect(dependenciasPrincipales(lista).map((d) => d.nombre)).toEqual(['Secretaría de Salud', 'Oficina Privada'])
   })
 })
 

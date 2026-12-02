@@ -36,6 +36,14 @@ final class PanelDependenciaController extends Controller
     }
 
     /**
+     * @operationId panelObtenerDependencia
+     */
+    public function show(Dependencia $dependencia): JsonResponse
+    {
+        return ApiResponse::objeto(new DependenciaPanelResource($dependencia));
+    }
+
+    /**
      * @operationId panelCrearDependencia
      */
     public function store(GuardarDependenciaRequest $peticion): JsonResponse

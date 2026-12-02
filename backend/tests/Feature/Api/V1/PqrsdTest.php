@@ -282,6 +282,18 @@ final class PqrsdTest extends TestCase
             ->assertJsonValidationErrors(['correo']);
     }
 
+    public function test_no_acepta_dependencias_de_una_entidad_adscrita(): void
+    {
+        // Las adscritas son otras personas jurídicas, con su propio canal de peticiones.
+        $alcaldia = Entidad::query()->raiz()->first() ?? Entidad::create(['nombre' => 'Alcaldía']);
+        $adscrita = Entidad::create(['nombre' => 'Instituto adscrito', 'entidad_padre_id' => $alcaldia->id]);
+        $ajena = Dependencia::create(['entidad_id' => $adscrita->id, 'nombre' => 'INSTITUTO', 'orden' => 1, 'nivel_jerarquia' => 1]);
+
+        $this->postJson('/api/v1/pqrsd', $this->cuerpoPersonal() + ['dependencia_uuid' => $ajena->refresh()->uuid])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['dependencia_uuid']);
+    }
+
     public function test_asigna_la_dependencia_elegida_aunque_otra_se_llame_igual(): void
     {
         Mail::fake();

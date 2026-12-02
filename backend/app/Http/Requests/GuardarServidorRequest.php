@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\Persona;
+use App\Support\Tramites\ContactoPublicable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
@@ -46,7 +47,11 @@ final class GuardarServidorRequest extends FormRequest
             'tipo_vinculacion_id' => ['required', 'integer', Rule::in($this->ids('ref.tipos_vinculacion'))],
             'cargo' => ['required', 'string', 'max:200'],
             'correo_institucional' => ['nullable', 'email', 'max:254'],
-            'telefono_institucional' => ['nullable', 'string', 'max:30'],
+            'telefono_institucional' => ['nullable', 'string', 'max:30', function (string $atributo, mixed $valor, \Closure $fallar): void {
+                if (is_string($valor) && trim($valor) !== '' && ! ContactoPublicable::esInstitucional($valor)) {
+                    $fallar('El teléfono institucional no puede ser un móvil.');
+                }
+            }],
             'escala_salarial_id' => ['nullable', 'integer', Rule::in($this->ids('per.escala_salarial'))],
             'desde' => ['required', 'date'],
             'hasta' => ['nullable', 'date', 'after_or_equal:desde'],

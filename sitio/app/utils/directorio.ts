@@ -18,6 +18,7 @@ export interface DependenciaPublica {
   tipo_etiqueta?: string | null
   correo?: string | null
   extension?: string | null
+  telefonos?: string[]
   responsable_nombre?: string | null
   responsable_cargo?: string | null
 }
@@ -240,4 +241,19 @@ export function listaDeFunciones(texto: string | null | undefined): string[]
     .split(/\r?\n|•/)
     .map((linea) => linea.trim())
     .filter((linea) => linea.length > 0)
+}
+
+/**
+ * Teléfono que se muestra de una dependencia: el suyo o, si no tiene, el conmutador
+ * de la entidad (dicho como tal), con la extensión cuando la hay.
+ *
+ * @return Vacío si no hay teléfono propio, conmutador ni extensión.
+ */
+export function telefonoDeDependencia(dependencia: DependenciaPublica, conmutador: string): string
+{
+  const propios = (dependencia.telefonos ?? []).join(' / ')
+  const base = propios !== '' ? propios : (conmutador === '' ? '' : `Conmutador ${conmutador}`)
+  const extension = dependencia.extension ? `Ext. ${dependencia.extension}` : ''
+
+  return [base, extension].filter((parte) => parte !== '').join(' · ')
 }

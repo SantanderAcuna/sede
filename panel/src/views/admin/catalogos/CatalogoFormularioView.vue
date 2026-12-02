@@ -22,7 +22,7 @@ import type { Referencias } from '@/api/referencias'
 import type { ContactoInput } from '@/api/contactos'
 import type { DependenciaInput } from '@/api/dependencias'
 import type { SedeInput } from '@/api/sedes'
-import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo } from '../catalogos-logica'
+import { CAMPOS, DIAS, cuerpoDesde, validar, type HorarioFormulario, type RecursoCatalogo, etiquetaDeDependencia, padresPosibles, contenidoDeDependencia, formularioDeContenido, type ContenidoFormulario } from '../catalogos-logica'
 import { dejarAviso } from '../avisos'
 
 const props = defineProps<{ recurso: RecursoCatalogo }>()
@@ -54,6 +54,7 @@ const retirando = ref(false)
 const errorRetirar = ref<string | null>(null)
 
 const campos = computed(() => CAMPOS[props.recurso])
+const contenido = reactive<ContenidoFormulario>(formularioDeContenido({}))
 const tarjeta = 'space-y-4 rounded-xl border border-slate-200 bg-white p-5 sm:p-6'
 
 function inicializar(): void {
@@ -67,13 +68,16 @@ function raizId(): number | null {
 async function cargarRegistro(): Promise<void> {
   if (id.value === null) return
   if (props.recurso === 'dependencias') {
-    const fila = (await apiDependencias.listar(100)).data.find((d) => d.id === id.value)
-    if (!fila) return
+    const fila = await apiDependencias.obtener(id.value)
     datos.entidad_id = String(fila.entidad_id ?? '')
     datos.dependencia_padre_id = fila.padre_id ? String(fila.padre_id) : ''
     datos.nombre = fila.nombre ?? ''
     datos.codigo = fila.codigo ?? ''
-    datos.nivel_jerarquia = String(fila.nivel_jerarquia)
+    datos.tipo = fila.tipo ?? ''
+    datos.mision = fila.mision ?? ''
+    datos.vision = fila.vision ?? ''
+    datos.fuente_url = fila.fuente_url ?? ''
+    Object.assign(contenido, formularioDeContenido(fila))
     datos.orden = String(fila.orden)
     datos.correo = fila.correo ?? ''
     datos.extension = fila.extension ?? ''
@@ -124,12 +128,14 @@ function opcionesDe(campo: { fuente?: string; clave: string }): Array<{ valor: s
   const r = referencias.value
   if (!r || !campo.fuente) return []
   if (campo.fuente === 'entidades') return r.entidades.map((e) => ({ valor: String(e.id), etiqueta: `${e.nombre ?? `Entidad ${e.id}`}${e.entidad_padre_id === null ? ' (raíz)' : ''}` }))
+  if (campo.fuente === 'tiposDependencia') return r.tipos_dependencia.map((t) => ({ valor: t.codigo, etiqueta: t.nombre }))
   if (campo.fuente === 'departamentos') return r.departamentos.map((d) => ({ valor: String(d.id), etiqueta: `${d.codigo} · ${d.nombre}` }))
   if (campo.fuente === 'tiposContacto') return r.tipos_contacto.map((t) => ({ valor: String(t.id), etiqueta: `${t.nombre} (${t.codigo})` }))
   if (campo.fuente === 'sedes') return r.sedes.map((s) => ({ valor: String(s.id), etiqueta: s.nombre ?? `Sede ${s.id}` }))
   if (campo.fuente === 'dependencias') {
     const entidad = Number(datos.entidad_id)
-    return r.dependencias.filter((d) => !entidad || d.entidad_id === entidad).map((d) => ({ valor: String(d.id), etiqueta: d.nombre ?? `Dependencia ${d.id}` }))
+    const candidatas = campo.clave === 'dependencia_padre_id' && props.recurso === 'dependencias' ? padresPosibles(r.dependencias, id.value) : r.dependencias
+    return candidatas.filter((d) => !entidad || d.entidad_id === entidad).map((d) => ({ valor: String(d.id), etiqueta: etiquetaDeDependencia(d, r.dependencias) }))
   }
   const depto = Number(datos.departamento_id)
   return r.municipios.filter((m) => !depto || m.departamento_id === depto).map((m) => ({ valor: String(m.id), etiqueta: `${m.codigo} · ${m.nombre}` }))
@@ -146,6 +152,7 @@ async function guardar(): Promise<void> {
   errorGuardar.value = null
   try {
     const cuerpo = cuerpoDesde(props.recurso, datos, horarios.value)
+    if (props.recurso === 'dependencias') Object.assign(cuerpo, contenidoDeDependencia(contenido))
     if (props.recurso === 'dependencias') {
       if (id.value === null) await apiDependencias.crear(cuerpo as unknown as DependenciaInput)
       else await apiDependencias.actualizar(id.value, cuerpo as unknown as DependenciaInput)
@@ -226,7 +233,7 @@ function agregarHorario(): void {
           <div class="grid gap-4 sm:grid-cols-2">
             <template v-for="campo in campos" :key="campo.clave">
               <SelectField
-                v-if="campo.tipo === 'seleccion'"
+                v-if="(campo.tipo === 'seleccion' || campo.tipo === 'opcion')"
                 :model-value="datos[campo.clave] ?? ''"
                 :label="campo.etiqueta"
                 :opciones="opcionesDe(campo)"
@@ -265,6 +272,27 @@ function agregarHorario(): void {
           <p v-if="recurso === 'sedes'" class="text-xs text-slate-500">
             La sede principal se marca en el campo «Es la sede principal».
           </p>
+        </section>
+
+        <section v-if="recurso === 'dependencias'" :class="tarjeta">
+          <h2 class="font-medium text-slate-900">Perfil del responsable</h2>
+          <p class="text-sm text-slate-600">Separe los párrafos con una línea en blanco. No escriba datos personales como documento o teléfono.</p>
+          <FormField v-model="contenido.formacion" type="textarea" :rows="3" label="Formación" />
+          <FormField v-model="contenido.experiencia" type="textarea" :rows="3" label="Experiencia" />
+          <FormField v-model="contenido.resumen" type="textarea" :rows="3" label="Reseña" />
+        </section>
+
+        <section v-if="recurso === 'dependencias'" :class="tarjeta">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-medium text-slate-900">Secciones de la dependencia</h2>
+            <BaseButton variant="secondary" size="sm" @click="contenido.secciones.push({ titulo: '', texto: '' })">Añadir sección</BaseButton>
+          </div>
+          <p v-if="contenido.secciones.length === 0" class="text-sm text-slate-500">Sin secciones. Por ejemplo: Marco normativo, Objetivo.</p>
+          <div v-for="(seccion, indice) in contenido.secciones" :key="indice" class="space-y-3 rounded-lg border border-slate-200 p-3">
+            <FormField v-model="seccion.titulo" type="text" :label="`Título de la sección ${indice + 1}`" />
+            <FormField v-model="seccion.texto" type="textarea" :rows="4" :label="`Texto de la sección ${indice + 1}`" />
+            <BaseButton variant="ghost" size="sm" @click="contenido.secciones.splice(indice, 1)">Quitar sección {{ indice + 1 }}</BaseButton>
+          </div>
         </section>
 
         <section v-if="recurso === 'sedes'" :class="tarjeta">

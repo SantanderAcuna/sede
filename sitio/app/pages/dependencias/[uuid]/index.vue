@@ -8,7 +8,8 @@ import { computed } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
 import { useFichaPrecargada, leerFicha } from '~/composables/useFichaPrecargada'
 import { fichaDeRuta } from '~/utils/miga'
-import { listaDeFunciones } from '~/utils/directorio'
+import { arbolDependencias, listaDeFunciones, type DependenciaPublica, type NodoDependencia } from '~/utils/directorio'
+import OrganigramaDeDependencia from '~/components/OrganigramaDeDependencia.vue'
 import { contactosPorTipo, type FichaDeDependencia } from '~/utils/dependencia'
 
 const api = useClienteApi()
@@ -29,13 +30,27 @@ if (!error.value && status.value === 'success' && dependencia.value === null) {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', fatal: true })
 }
 
+const { data: listado } = await useAsyncData('dependencia-estructura', () =>
+  api.leer<{ data?: DependenciaPublica[] }>('/dependencias', { query: { per_page: 100 }, timeout: 4000 }),
+)
+
+/** Busca en el árbol la unidad de esta ficha, para dibujar su rama. */
+function buscarNodo(nodos: NodoDependencia[]): NodoDependencia | null
+{
+  for (const nodo of nodos) {
+    const hallado = nodo.uuid === uuid ? nodo : buscarNodo(nodo.hijas)
+
+    if (hallado !== null) {
+      return hallado
+    }
+  }
+
+  return null
+}
+
+const rama = computed(() => buscarNodo(arbolDependencias(listado.value?.data ?? [])))
 const funciones = computed(() => listaDeFunciones(dependencia.value?.funciones))
 const contactos = computed(() => contactosPorTipo(dependencia.value?.contactos ?? []))
-const perfil = computed(() => [
-  { titulo: 'Formación', textos: dependencia.value?.responsable_perfil?.formacion ?? [] },
-  { titulo: 'Experiencia', textos: dependencia.value?.responsable_perfil?.experiencia ?? [] },
-  { titulo: 'Reseña', textos: dependencia.value?.responsable_perfil?.resumen ?? [] },
-].filter((apartado) => apartado.textos.length > 0))
 const sinTelefono = computed(() => contactos.value.every((grupo) => grupo.codigo !== 'telefono'))
 
 useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede Electrónica` })
@@ -46,6 +61,7 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
     <p v-if="error" class="alert alert-warning" role="alert">No fue posible cargar la dependencia en este momento.</p>
 
     <article v-else-if="dependencia">
+      <img src="/logo-entidad.png" alt="" width="240" height="135" class="d-block mb-3">
       <p v-if="dependencia.tipo_etiqueta" class="badge text-bg-light">{{ dependencia.tipo_etiqueta }}</p>
       <h1>{{ dependencia.nombre }}</h1>
       <p v-if="dependencia.ruta.length > 0" data-ruta>
@@ -57,17 +73,10 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
         </span>
       </p>
 
-      <section v-if="dependencia.responsable_nombre" aria-labelledby="titulo-responsable">
-        <h2 id="titulo-responsable" class="h4">Responsable</h2>
-        <p class="mb-1"><strong>{{ dependencia.responsable_nombre }}</strong></p>
-        <p v-if="dependencia.responsable_cargo" class="text-muted">{{ dependencia.responsable_cargo }}</p>
-        <template v-for="apartado in perfil" :key="apartado.titulo">
-          <h3 class="h6">{{ apartado.titulo }}</h3>
-          <ul>
-            <li v-for="(texto, indice) in apartado.textos" :key="indice">{{ texto }}</li>
-          </ul>
-        </template>
-      </section>
+      <p v-if="dependencia.responsable_nombre" data-responsable>
+        <strong>{{ dependencia.responsable_nombre }}</strong><span v-if="dependencia.responsable_cargo"> — {{ dependencia.responsable_cargo }}</span>
+        · <NuxtLink :to="`/dependencias/${uuid}/responsable`">Ver perfil</NuxtLink>
+      </p>
 
       <section v-if="dependencia.mision" aria-labelledby="titulo-mision">
         <h2 id="titulo-mision" class="h4">Misión</h2>
@@ -106,13 +115,9 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
         </dl>
       </section>
 
-      <section v-if="dependencia.hijas.length > 0" aria-labelledby="titulo-hijas">
-        <h2 id="titulo-hijas" class="h4">Dependencias a cargo</h2>
-        <ul data-hijas>
-          <li v-for="hija in dependencia.hijas" :key="hija.uuid">
-            <NuxtLink :to="`/dependencias/${hija.uuid}`">{{ hija.nombre }}</NuxtLink>
-          </li>
-        </ul>
+      <section v-if="rama && rama.hijas.length > 0" aria-labelledby="titulo-organigrama-propio">
+        <h2 id="titulo-organigrama-propio" class="h4">Organigrama</h2>
+        <OrganigramaDeDependencia :nodo="rama" />
       </section>
 
       <p v-if="dependencia.fuente_url">

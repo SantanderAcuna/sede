@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\TipoDependencia;
+use App\Support\Tramites\ContactoPublicable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -91,7 +92,9 @@ final class Dependencia extends Model
         $ruta = new Collection;
 
         for ($actual = $this->padre; $actual !== null; $actual = $actual->padre) {
-            $ruta->prepend($actual);
+            if ($actual->retirado_en === null) {
+                $ruta->prepend($actual);
+            }
         }
 
         return $ruta;
@@ -150,6 +153,24 @@ final class Dependencia extends Model
         $textos = array_map(static fn (mixed $texto): string => is_string($texto) ? trim($texto) : '', $valor);
 
         return array_values(array_filter($textos, static fn (string $texto): bool => $texto !== ''));
+    }
+
+    /**
+     * Teléfonos propios publicables. Espera `contactos.tipo` ya cargados.
+     *
+     * @return list<string> Con el indicativo delante cuando lo tienen; vacía si no hay ninguno.
+     */
+    public function telefonosPublicos(): array
+    {
+        $telefonos = [];
+
+        foreach ($this->contactos as $contacto) {
+            if ($contacto->tipo?->codigo === 'telefono' && ContactoPublicable::esInstitucional($contacto->valor)) {
+                $telefonos[] = trim($contacto->prefijo_pais.' '.$contacto->valor);
+            }
+        }
+
+        return $telefonos;
     }
 
     /** @return HasMany<Contacto, $this> */

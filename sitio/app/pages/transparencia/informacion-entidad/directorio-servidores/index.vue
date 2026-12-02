@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { opcionesDeDependencia, type DependenciaElegible } from '~/utils/dependencia'
 /** Directorio público 1.5 — índice (F3). */
 import { computed, ref } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
@@ -19,13 +20,13 @@ const api = useClienteApi()
 const ruta = useRoute()
 const busqueda = ref('')
 const tipo = ref('')
-// `?dependencia=` llega desde la ficha de cada dependencia en `/dependencias`.
+// `?dependencia=<uuid>` preselecciona el filtro.
 const dependencia = ref(typeof ruta.query.dependencia === 'string' ? ruta.query.dependencia : '')
 const pagina = ref(1)
 const { data: dependencias } = await useAsyncData('dependencias-filtro', async () => {
   try {
-    const respuesta = await api.leer<{ data?: Array<{ id: number; nombre: string }> }>('/dependencias', { query: { per_page: 100 }, timeout: 4000 })
-    return respuesta.data ?? []
+    const respuesta = await api.leer<{ data?: DependenciaElegible[] }>('/dependencias', { query: { per_page: 100 }, timeout: 4000 })
+    return opcionesDeDependencia(respuesta.data ?? [])
   } catch { return [] }
 })
 const tipos = [
@@ -37,7 +38,7 @@ const tipos = [
 const { data, pending, error } = await useAsyncData('directorio-servidores', async () => {
   try {
     const respuesta = await api.leer<{ data?: ServidorApi[]; meta?: { current_page: number; last_page: number; total: number } }>('/servidores', {
-      query: { page: pagina.value, per_page: 25, q: busqueda.value || undefined, tipo: tipo.value || undefined, dependencia: dependencia.value || undefined },
+      query: { page: pagina.value, per_page: 25, q: busqueda.value || undefined, tipo: tipo.value || undefined, dependencia_uuid: dependencia.value || undefined },
       timeout: 4000,
     })
     return { filas: respuesta.data ?? [], meta: respuesta.meta ?? null }
@@ -59,7 +60,7 @@ useHead({ title: 'Directorio de servidores públicos · Transparencia' })
     <p v-if="error" class="alert alert-warning" role="alert">No fue posible cargar el directorio en este momento.</p>
     <form class="row g-2 my-4" @submit.prevent="buscar">
       <div class="col-sm-4"><label for="buscar-servidor" class="form-label">Buscar por nombre</label><input id="buscar-servidor" v-model="busqueda" type="search" class="form-control" placeholder="Nombre y apellidos"></div>
-      <div class="col-sm-3"><label for="dependencia-servidor" class="form-label">Dependencia</label><select id="dependencia-servidor" v-model="dependencia" class="form-select"><option value="">Todas</option><option v-for="d in dependencias ?? []" :key="d.id" :value="d.nombre">{{ d.nombre }}</option></select></div>
+      <div class="col-sm-3"><label for="dependencia-servidor" class="form-label">Dependencia</label><select id="dependencia-servidor" v-model="dependencia" class="form-select"><option value="">Todas</option><option v-for="d in dependencias ?? []" :key="d.uuid" :value="d.uuid">{{ d.etiqueta }}</option></select></div>
       <div class="col-sm-3"><label for="tipo-servidor" class="form-label">Tipo de vinculación</label><select id="tipo-servidor" v-model="tipo" class="form-select"><option v-for="t in tipos" :key="t.valor" :value="t.valor">{{ t.etiqueta }}</option></select></div>
       <div class="col-sm-2 d-flex align-items-end"><button type="submit" class="btn btn-primary w-100">Buscar</button></div>
     </form>

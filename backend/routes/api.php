@@ -325,6 +325,8 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             // Catálogos de la Fase 1 — dependencias, contactos y sedes.
             Route::get('/catalogos/dependencias', [PanelDependenciaController::class, 'index'])
                 ->name('catalogos.dependencias.index')->middleware('can:dependencias.ver');
+            Route::get('/catalogos/dependencias/{dependencia}', [PanelDependenciaController::class, 'show'])
+                ->name('catalogos.dependencias.show')->middleware('can:dependencias.ver');
             Route::post('/catalogos/dependencias', [PanelDependenciaController::class, 'store'])
                 ->name('catalogos.dependencias.store')->middleware('can:dependencias.crear');
             Route::patch('/catalogos/dependencias/{dependencia}', [PanelDependenciaController::class, 'update'])

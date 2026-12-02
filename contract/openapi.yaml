@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Sede Electrónica — Alcaldía Distrital de Santa Marta
-  version: 1.4.0
+  version: 1.5.0
   summary: API REST de la sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta.
   description: |
     Fuente de verdad única del intercambio HTTP entre el backend y sus dos clientes:
@@ -38,6 +38,7 @@ info:
 
     | Fecha | Versión | Cambio |
     |---|---|---|
+    | 2026-12-06 | 1.5.0 | Panel de dependencias: `nivel_jerarquia` lo calcula el servidor; ya no es obligatorio. Referencias del panel: `tipos_dependencia`. Servidores: el filtro `dependencia` (nombre) pasa a `dependencia_uuid` (cambio incompatible). |
     | 2026-12-05 | 1.4.0 | Dependencias: `GET /dependencias/{uuid}` (ficha pública), `tipo` en el listado, ficha completa en el panel y en `DependenciaInput`; nombre único por entidad y padre. PQRSD: `dependencia` (nombre) se reemplaza por `dependencia_uuid` (cambio incompatible). |
     | 2026-12-03 | 1.3.0 | PQRSD: `POST /pqrsd` (radicación con adjuntos) y `GET /pqrsd/seguimiento/{codigo}`. |
     | 2026-11-30 | 1.1.0 | Fase 1: `/dependencias`, `/sedes`, `/contactos`; `EntidadItem` con misión, visión y catálogos. |
@@ -432,7 +433,7 @@ paths:
                 dependencia_uuid:
                   type: string
                   format: uuid
-                  description: '`uuid` de una dependencia activa de `GET /dependencias`. Sustituye a `dependencia` (nombre) desde 1.4.0.'
+                  description: '`uuid` de una dependencia activa de la Alcaldía (no de una entidad adscrita), de `GET /dependencias`. Sustituye a `dependencia` (nombre) desde 1.4.0.'
                 anexos:
                   type: array
                   items: { type: string, format: binary }
@@ -526,9 +527,10 @@ paths:
         - name: q
           in: query
           schema: { type: string }
-        - name: dependencia
+        - name: dependencia_uuid
           in: query
-          schema: { type: string }
+          schema: { type: string, format: uuid }
+          description: 'Sustituye a `dependencia` (nombre) desde 1.5.0.'
         - name: tipo
           in: query
           schema: { type: string }
@@ -600,9 +602,10 @@ paths:
         - name: q
           in: query
           schema: { type: string, maxLength: 120 }
-        - name: dependencia
+        - name: dependencia_uuid
           in: query
-          schema: { type: string, maxLength: 200 }
+          schema: { type: string, format: uuid }
+          description: 'Sustituye a `dependencia` (nombre) desde 1.5.0.'
       responses:
         '200':
           description: Directorio paginado
@@ -4540,6 +4543,37 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/catalogos/dependencias/{dependencia}:
+    get:
+      tags: [Panel]
+      operationId: panelObtenerDependencia
+      summary: Una dependencia tal como está guardada
+      description: Requiere el permiso `dependencias.ver`.
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        '200':
+          description: La dependencia, sin filtrar apartados vacíos
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DependenciaPanelItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
     patch:
       tags: [Panel · Dependencias]
       operationId: panelActualizarDependencias
@@ -5536,6 +5570,7 @@ components:
         nombres_apellidos: { type: string }
         cargo: { type: string }
         dependencia: { type: string }
+        dependencia_uuid: { type: string, format: uuid }
         tipo_vinculacion: { type: string }
         correo_institucional: { type: [string, 'null'], format: email }
         telefono_institucional: { type: [string, 'null'] }
@@ -6861,6 +6896,14 @@ components:
       type: object
       required: [entidades, dependencias, tipos_contacto, sedes, departamentos, municipios]
       properties:
+        tipos_dependencia:
+          type: array
+          items:
+            type: object
+            required: [codigo, nombre]
+            properties:
+              codigo: { $ref: '#/components/schemas/TipoDependencia' }
+              nombre: { type: string }
         entidades:
           type: array
           items:
@@ -6946,6 +6989,7 @@ components:
         orden: { type: integer }
         tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
         tipo_etiqueta: { type: [string, 'null'], description: 'Rótulo visible del tipo, en singular.' }
+        telefonos: { type: array, items: { type: string }, description: 'Teléfonos propios; vacío si atiende el conmutador de la entidad.' }
 
     TipoDependencia:
       type: string
@@ -7105,13 +7149,13 @@ components:
 
     DependenciaInput:
       type: object
-      required: [nombre, entidad_id, nivel_jerarquia, orden]
+      required: [nombre, entidad_id, orden]
       properties:
         nombre: { type: string, maxLength: 160 }
         codigo: { type: [string, 'null'], maxLength: 40 }
         entidad_id: { type: integer }
         dependencia_padre_id: { type: [integer, 'null'] }
-        nivel_jerarquia: { type: integer, minimum: 1, maximum: 5 }
+        nivel_jerarquia: { type: integer, minimum: 1, maximum: 5, deprecated: true, description: 'Se ignora: lo calcula el servidor a partir del padre (desde 1.5.0).' }
         extension: { type: [string, 'null'], maxLength: 20 }
         correo: { type: [string, 'null'], format: email }
         funciones: { type: [string, 'null'] }

@@ -33,12 +33,9 @@ final class GuardarDependenciaRequest extends FormRequest
                     $fail('La entidad no existe.');
                 }
             }],
-            'dependencia_padre_id' => ['nullable', 'integer', function (string $attribute, mixed $value, Closure $fail): void {
-                if ($value !== null && ! Dependencia::query()->whereKey($value)->exists()) {
-                    $fail('La dependencia padre no existe.');
-                }
-            }],
-            'nivel_jerarquia' => ['required', 'integer', 'min:1', 'max:5'],
+            'dependencia_padre_id' => ['nullable', 'integer', $this->padreValido()],
+            // Lo calcula el servidor a partir del padre; si llega, se descarta.
+            'nivel_jerarquia' => ['exclude'],
             'extension' => ['nullable', 'string', 'max:20'],
             'correo' => ['nullable', 'email', 'max:240'],
             'funciones' => ['nullable', 'string'],
@@ -51,7 +48,7 @@ final class GuardarDependenciaRequest extends FormRequest
             'fuente_url' => ['nullable', 'url:https', 'max:500'],
             'secciones' => ['nullable', 'array', 'max:30'],
             'secciones.*.titulo' => ['required', 'string', 'max:200'],
-            'secciones.*.parrafos' => ['required', 'array', 'max:100'],
+            'secciones.*.parrafos' => ['present', 'array', 'max:100'],
             'secciones.*.parrafos.*' => ['string', 'max:5000'],
             'responsable_perfil' => ['nullable', 'array:formacion,experiencia,resumen'],
             'responsable_perfil.formacion' => ['nullable', 'array', 'max:50'],
@@ -86,6 +83,42 @@ final class GuardarDependenciaRequest extends FormRequest
 
             if ($repetido) {
                 $fail('Ya existe una dependencia activa con ese nombre bajo el mismo padre.');
+            }
+        };
+    }
+
+    /**
+     * El padre existe, es de la misma entidad y no cuelga de la propia dependencia.
+     *
+     * El disparador de la base impide lo mismo, pero responder aquí da un 422 con el campo señalado.
+     */
+    private function padreValido(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if ($value === null) {
+                return;
+            }
+
+            $padre = Dependencia::query()->find($value);
+            if (! $padre instanceof Dependencia) {
+                $fail('La dependencia padre no existe.');
+
+                return;
+            }
+
+            if ($padre->entidad_id !== (int) $this->input('entidad_id')) {
+                $fail('La dependencia padre es de otra entidad.');
+            }
+
+            $actual = $this->route('dependencia');
+            if ($actual instanceof Dependencia) {
+                for ($nodo = $padre; $nodo !== null; $nodo = $nodo->padre) {
+                    if ($nodo->id === $actual->id) {
+                        $fail('Una dependencia no puede colgar de sí misma ni de las que dependen de ella.');
+
+                        return;
+                    }
+                }
             }
         };
     }

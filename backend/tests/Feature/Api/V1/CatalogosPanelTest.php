@@ -144,6 +144,77 @@ final class CatalogosPanelTest extends TestCase
         ])->assertUnprocessable()->assertJsonValidationErrors(['responsable_perfil']);
     }
 
+    public function test_el_nivel_se_calcula_del_padre_y_arrastra_a_las_que_cuelgan(): void
+    {
+        $gestor = $this->gestor('dependencias');
+        $crear = fn (string $nombre, ?int $padre): int => (int) $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => $nombre, 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $padre,
+            'nivel_jerarquia' => 5,
+        ])->assertCreated()->json('data.id');
+
+        $a = $crear('Nivel A', null);
+        $b = $crear('Nivel B', null);
+        $hija = $crear('Nivel Hija', $b);
+        $this->assertSame(1, Dependencia::query()->findOrFail($b)->nivel_jerarquia, 'Lo que escriba el cliente no cuenta.');
+        $this->assertSame(2, Dependencia::query()->findOrFail($hija)->nivel_jerarquia);
+
+        // Mover B bajo A baja un nivel a B y también a la que cuelga de B.
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/dependencias/{$b}", [
+            'nombre' => 'Nivel B', 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $a,
+        ])->assertOk()->assertJsonPath('data.nivel_jerarquia', 2);
+        $this->assertSame(3, Dependencia::query()->findOrFail($hija)->nivel_jerarquia);
+
+        // Un ciclo es un error de validación, no un 500 del disparador.
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/dependencias/{$a}", [
+            'nombre' => 'Nivel A', 'entidad_id' => $this->entidadId(), 'orden' => 1, 'dependencia_padre_id' => $hija,
+        ])->assertUnprocessable()->assertJsonValidationErrors(['dependencia_padre_id']);
+    }
+
+    public function test_las_referencias_entregan_los_tipos_de_dependencia(): void
+    {
+        $this->actingAs($this->gestor('dependencias'))->getJson('/api/v1/panel/catalogos/referencias')
+            ->assertOk()
+            ->assertJsonPath('data.tipos_dependencia.0.codigo', 'despacho')
+            ->assertJsonPath('data.tipos_dependencia.0.nombre', 'Despacho');
+    }
+
+    public function test_el_panel_abre_una_dependencia_con_lo_guardado_sin_filtrar(): void
+    {
+        // El filtrado de apartados vacíos es del sitio: si el panel lo recibiera, al guardar perdería datos.
+        $secciones = [['titulo' => 'Marco normativo', 'parrafos' => []]];
+        $dependencia = Dependencia::create([
+            'nombre' => 'Dependencia con apartado vacío', 'entidad_id' => $this->entidadId(), 'orden' => 900,
+            'secciones' => $secciones, 'responsable_perfil' => ['formacion' => ['Abogada.']],
+        ]);
+
+        $this->actingAs($this->gestor('dependencias'))->getJson("/api/v1/panel/catalogos/dependencias/{$dependencia->id}")
+            ->assertOk()
+            ->assertJsonPath('data.secciones', $secciones)
+            ->assertJsonPath('data.responsable_perfil', ['formacion' => ['Abogada.']]);
+    }
+
+    public function test_no_se_puede_publicar_un_movil_ni_un_valor_que_no_corresponde_al_tipo(): void
+    {
+        $gestor = $this->gestor('contactos');
+        $tipo = fn (string $codigo): int => (int) TipoContacto::query()->where('codigo', $codigo)->value('id');
+        $crear = fn (string $codigo, string $valor) => $this->actingAs($gestor)
+            ->postJson('/api/v1/panel/catalogos/contactos', ['tipo_contacto_id' => $tipo($codigo), 'valor' => $valor]);
+
+        $crear('telefono', '3007659666')->assertUnprocessable()->assertJsonValidationErrors(['valor']);
+        $crear('celular', '605 420 9600')->assertUnprocessable()->assertJsonValidationErrors(['tipo_contacto_id']);
+        $crear('correo', 'sin-arroba')->assertUnprocessable()->assertJsonValidationErrors(['valor']);
+        $crear('telefono', '605 420 9600')->assertCreated();
+    }
+
+    public function test_guarda_una_seccion_que_aun_no_tiene_parrafos(): void
+    {
+        // El panel permite dejar el título y completar el texto después; el sitio no la muestra vacía.
+        $this->actingAs($this->gestor('dependencias'))->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => 'Con sección vacía', 'entidad_id' => $this->entidadId(), 'orden' => 1,
+            'secciones' => [['titulo' => 'Deberes', 'parrafos' => []]],
+        ])->assertCreated()->assertJsonPath('data.secciones.0.titulo', 'Deberes');
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

@@ -6,6 +6,7 @@
  * 1519, Anexo 1), el buscador de dependencias, el orden de las sedes y la
  * agrupación de horarios por días consecutivos (diseño-01 §5.4).
  */
+import { telefonoDeDependencia } from '../app/utils/directorio'
 import { describe, expect, it } from 'vitest'
 
 import {
@@ -117,5 +118,15 @@ describe('agruparHorarios', () => {
 
   it('sin horarios no hay filas', () => {
     expect(agruparHorarios([])).toEqual([])
+  })
+})
+
+describe('telefonoDeDependencia', () => {
+  const base = { id: 1, nombre: 'Salud', padre_id: null }
+
+  it('prefiere el propio y si no tiene dice que es el conmutador', () => {
+    expect(telefonoDeDependencia({ ...base, telefonos: ['+57 605 111'] }, '605 999')).toBe('+57 605 111')
+    expect(telefonoDeDependencia({ ...base, extension: '12' }, '605 999')).toBe('Conmutador 605 999 · Ext. 12')
+    expect(telefonoDeDependencia(base, '')).toBe('')
   })
 })

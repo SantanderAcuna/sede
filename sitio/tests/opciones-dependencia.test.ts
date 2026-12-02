@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { opcionesDeDependencia } from '../app/utils/dependencia'
+import { opcionesDeDependencia, soloDeLaAlcaldia } from '../app/utils/dependencia'
 
 describe('opcionesDeDependencia', () => {
   const lista = [
@@ -19,5 +19,16 @@ describe('opcionesDeDependencia', () => {
 
   it('no ofrece sectores, que no atienden peticiones', () => {
     expect(opcionesDeDependencia(lista).map((o) => o.uuid)).not.toContain('e')
+  })
+})
+
+describe('soloDeLaAlcaldia', () => {
+  it('deja fuera las dependencias de las entidades adscritas', () => {
+    const lista = [
+      { id: 1, uuid: 'a', nombre: 'Despacho del Alcalde', padre_id: null, tipo: 'despacho', entidad_id: 1 },
+      { id: 2, uuid: 'b', nombre: 'INRED', padre_id: null, tipo: 'instituto', entidad_id: 7 },
+    ]
+
+    expect(soloDeLaAlcaldia(lista).map((d) => d.uuid)).toEqual(['a'])
   })
 })

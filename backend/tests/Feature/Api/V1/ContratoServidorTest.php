@@ -77,4 +77,55 @@ final class ContratoServidorTest extends TestCase
         $this->actingAs($usuario)->deleteJson("/api/v1/panel/servidores/{$uuid}/contrato")->assertOk();
         $this->assertNotNull(VinculacionContrato::query()->firstOrFail()->retirado_en);
     }
+
+    /**
+     * Las fechas de calendario salen como `YYYY-MM-DD`, como declara el contrato (`format: date`).
+     *
+     * El panel las pone tal cual en un `<input type="date">`, que solo acepta ese formato. Con
+     * `2026-01-01T00:00:00.000000Z` el campo «Desde» (obligatorio) quedaba vacío y el navegador
+     * no dejaba guardar el servidor. El servidor sin contrato responde 200 con `data: null`.
+     */
+    public function test_las_fechas_del_panel_salen_como_fecha_de_calendario(): void
+    {
+        $usuario = User::factory()->create();
+        $usuario->givePermissionTo(['servidores.ver', 'servidores.crear', 'servidores.editar']);
+        $entidad = Entidad::create(['uuid' => (string) Str::uuid(), 'nombre' => 'Alcaldía']);
+        $dependencia = Dependencia::create(['uuid' => (string) Str::uuid(), 'entidad_id' => $entidad->id, 'nombre' => 'Dependencia', 'nivel_jerarquia' => 1]);
+        $alta = $this->actingAs($usuario)->postJson('/api/v1/panel/servidores', [
+            'tipo_documento_id' => DB::table('ref.tipos_documento_identidad')->where('codigo', 'CC')->value('id'),
+            'numero_documento' => '87654321',
+            'nombres_apellidos' => 'Servidora de Planta',
+            'dependencia_id' => $dependencia->id,
+            'tipo_vinculacion_id' => DB::table('ref.tipos_vinculacion')->where('codigo', 'contratista_prestacion_servicios')->value('id'),
+            'cargo' => 'Profesional',
+            'desde' => '2026-01-01',
+            'hasta' => '2026-12-31',
+            'publicar' => true,
+        ])->assertCreated()
+            ->assertJsonPath('data.vinculacion.desde', '2026-01-01')
+            ->assertJsonPath('data.vinculacion.hasta', '2026-12-31');
+        $uuid = $alta->json('data.uuid');
+
+        // Sin contrato todavía: no es un error, es la ficha de cualquier servidor de planta.
+        $this->actingAs($usuario)->getJson("/api/v1/panel/servidores/{$uuid}/contrato")
+            ->assertOk()->assertJsonPath('success', true)->assertJsonPath('data', null);
+
+        $this->actingAs($usuario)->getJson("/api/v1/panel/servidores/{$uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.vinculacion.desde', '2026-01-01')
+            ->assertJsonPath('data.vinculacion.hasta', '2026-12-31');
+
+        $this->actingAs($usuario)->patchJson("/api/v1/panel/servidores/{$uuid}/contrato", [
+            'objeto' => 'Apoyo a la gestión',
+            'fecha_inicio' => '2026-02-01',
+            'fecha_fin' => '2026-07-31',
+        ])->assertOk()
+            ->assertJsonPath('data.fecha_inicio', '2026-02-01')
+            ->assertJsonPath('data.fecha_fin', '2026-07-31');
+
+        $this->actingAs($usuario)->getJson("/api/v1/panel/servidores/{$uuid}/contrato")
+            ->assertOk()
+            ->assertJsonPath('data.fecha_inicio', '2026-02-01')
+            ->assertJsonPath('data.fecha_fin', '2026-07-31');
+    }
 }

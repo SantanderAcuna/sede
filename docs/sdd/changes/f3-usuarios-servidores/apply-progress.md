@@ -19,6 +19,8 @@
 
 ## Correcciones de revisión (2026-12-02)
 
+- **H7:** acción de auditoría `guardado` sustituida por `actualizado` (no estaba en el catálogo).
+- **H8:** el recurso público tolera filas sin contrato (`data_get`).
 - **H2:** `GET /panel/servidores/{uuid}` para el formulario.
 - **H3:** `GET /panel/escalas/{id}` y `GET /panel/hojas-vida/{uuid}`.
 - **H5:** contrato en el panel y en la ficha pública; campos publicados: objeto, valor y fechas.
@@ -26,8 +28,8 @@
 ## Verificación
 
 - Backend F3: 23 pruebas / 92 aserciones; PHPStan y Pint limpios.
-- Panel: build y 734 pruebas.
-- Sitio: typecheck.
+- Panel: build y 772 pruebas.
+- Sitio: typecheck y 1135 pruebas (14 omitidas).
 - Contrato: Redocly válido y tipos regenerados.
 
 ## Deuda menor

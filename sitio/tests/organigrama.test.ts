@@ -103,3 +103,25 @@ describe('OrganigramaInteractivo', () => {
     w.unmount()
   })
 })
+
+describe('nombres repetidos en el organigrama', () => {
+  it('cada enlace repetido dice de qué unidad depende, también para un lector de pantalla', () => {
+    const repetidas: DependenciaPublica[] = [
+      { id: 1, uuid: 'u-1', nombre: 'Despacho', padre_id: null, orden: 1, tipo: 'despacho' },
+      { id: 5, uuid: 'u-5', nombre: 'Sector Social', padre_id: 1, orden: 2, tipo: 'sector' },
+      { id: 6, uuid: 'u-6', nombre: 'Secretaría de Salud', padre_id: 5, orden: 1, tipo: 'secretaria' },
+      { id: 7, uuid: 'u-7', nombre: 'Secretaría de Cultura', padre_id: 5, orden: 2, tipo: 'secretaria' },
+      { id: 8, uuid: 'u-8', nombre: 'Oficina de Apoyo', padre_id: 6, orden: 1, tipo: 'oficina' },
+      { id: 9, uuid: 'u-9', nombre: 'Oficina de Apoyo', padre_id: 7, orden: 1, tipo: 'oficina' },
+    ]
+    const w = mount(OrganigramaInteractivo, {
+      props: { entidad: 'Alcaldía', dependencias: repetidas },
+      global: { stubs: { NuxtLink: { props: ['to'], template: '<a :href="to"><slot /></a>' } } },
+    })
+
+    expect(w.get('[data-dependencia="8"] a').text()).toBe('Oficina de Apoyo de Secretaría de Salud')
+    expect(w.get('[data-dependencia="9"] a').text()).toBe('Oficina de Apoyo de Secretaría de Cultura')
+    expect(w.get('[data-dependencia="6"] a').text()).toBe('Secretaría de Salud')
+  })
+})
+

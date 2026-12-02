@@ -55,7 +55,7 @@ useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
         <label for="buscar-dependencias" class="form-label">Buscar dependencia</label>
         <input id="buscar-dependencias" v-model="busqueda" type="search" class="form-control" placeholder="Nombre de la dependencia o responsable">
       </div>
-      <p role="status" class="text-muted">{{ visibles.length }} dependencias</p>
+      <p role="status" class="text-muted">{{ visibles.length }} {{ visibles.length === 1 ? 'dependencia' : 'dependencias' }}</p>
 
       <ul class="row g-4 list-unstyled">
         <li v-for="dependencia in visibles" :key="dependencia.id" class="col-12 col-sm-6 col-lg-3">

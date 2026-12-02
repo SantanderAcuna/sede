@@ -83,3 +83,23 @@ export function columnasDeApoyo(apoyo: NodoDependencia[]): { izquierda: NodoDepe
 
   return { izquierda: apoyo.slice(0, corte), derecha: apoyo.slice(corte) }
 }
+
+/**
+ * Para cada unidad cuyo nombre se repite, el de la unidad de la que depende: sin él,
+ * un lector de pantalla anuncia enlaces idénticos que llevan a sitios distintos.
+ *
+ * @param dependencias Lista plana publicada.
+ * @return Id de la unidad repetida y nombre de su superior; vacío si no hay repetidos.
+ */
+export function superiorDeLasRepetidas(
+  dependencias: readonly { id: number, nombre: string, padre_id: number | null }[],
+): Map<number, string>
+{
+  const porId = new Map(dependencias.map((d) => [d.id, d.nombre]))
+  const veces = new Map<string, number>()
+  dependencias.forEach((d) => veces.set(d.nombre, (veces.get(d.nombre) ?? 0) + 1))
+
+  return new Map(dependencias
+    .filter((d) => (veces.get(d.nombre) ?? 0) > 1 && d.padre_id !== null && porId.has(d.padre_id))
+    .map((d) => [d.id, porId.get(d.padre_id as number) as string]))
+}

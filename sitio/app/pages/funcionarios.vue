@@ -6,6 +6,7 @@
 import { computed, ref } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
 import { normalizar, type DependenciaPublica } from '~/utils/directorio'
+import { superiorDeLasRepetidas } from '~/utils/organigrama'
 
 const api = useClienteApi()
 const { data, error } = await useAsyncData('funcionarios-responsables', () =>
@@ -16,6 +17,9 @@ const dependencia = ref('')
 const tipo = ref('')
 const cargo = ref('')
 const conResponsable = computed(() => (data.value?.data ?? []).filter((d) => d.responsable_nombre))
+const superiores = computed(() => superiorDeLasRepetidas(data.value?.data ?? []))
+const nombreCompleto = (d: DependenciaPublica): string =>
+  superiores.value.has(d.id) ? `${d.nombre} — ${superiores.value.get(d.id)}` : d.nombre
 const tipos = computed(() => [...new Map(conResponsable.value.filter((d) => d.tipo).map((d) => [d.tipo as string, d.tipo_etiqueta ?? d.tipo as string]))])
 const filas = computed(() => conResponsable.value.filter((d) =>
   (dependencia.value === '' || d.uuid === dependencia.value)
@@ -37,7 +41,7 @@ useHead({ title: 'Directivos y responsables · Sede Electrónica' })
         <label for="filtro-dependencia" class="form-label">Dependencia</label>
         <select id="filtro-dependencia" v-model="dependencia" class="form-select">
           <option value="">Todas</option>
-          <option v-for="d in conResponsable" :key="d.id" :value="d.uuid">{{ d.nombre }}</option>
+          <option v-for="d in conResponsable" :key="d.id" :value="d.uuid">{{ nombreCompleto(d) }}</option>
         </select>
       </div>
       <div class="col-md-4">
@@ -52,7 +56,7 @@ useHead({ title: 'Directivos y responsables · Sede Electrónica' })
         <input id="filtro-cargo" v-model="cargo" type="search" class="form-control" placeholder="Por ejemplo, Secretario">
       </div>
     </div>
-    <p role="status" class="text-muted">{{ filas.length }} responsables</p>
+    <p role="status" class="text-muted">{{ filas.length }} {{ filas.length === 1 ? 'responsable' : 'responsables' }}</p>
 
     <div class="table-responsive">
       <table class="table table-striped align-middle">
@@ -62,7 +66,7 @@ useHead({ title: 'Directivos y responsables · Sede Electrónica' })
           <tr v-for="fila in filas" :key="fila.id">
             <th scope="row"><NuxtLink :to="`/dependencias/${fila.uuid}/responsable`">{{ fila.responsable_nombre }}</NuxtLink></th>
             <td>{{ fila.responsable_cargo ?? 'Sin publicar' }}</td>
-            <td><NuxtLink :to="`/dependencias/${fila.uuid}`">{{ fila.nombre }}</NuxtLink></td>
+            <td><NuxtLink :to="`/dependencias/${fila.uuid}`">{{ nombreCompleto(fila) }}</NuxtLink></td>
           </tr>
         </tbody>
       </table>

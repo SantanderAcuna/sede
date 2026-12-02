@@ -20,12 +20,13 @@ Plan y tareas: `docs/sdd/changes/f3-usuarios-servidores/tasks.md`.
 | Comprobación | Resultado |
 |---|---|
 | PHP del entorno | `php -v` → PHP 8.5.13; `composer.json` exige `^8.5` |
-| Backend, pruebas de F3 | **23 passed / 92 assertions** (`PanelServidorTest`, `PanelEscalaTest`, `PanelHojaVidaTest`, `ContratoServidorTest`, `DerivaDelContratoTest`, `ServidorPublicoTest`, `HojaVidaPublicaTest`, `PerEsquemaTest`, `GuardaEsquemaTest`) |
+| Backend, pruebas de F3 | **23 passed / 93 assertions** (`PanelServidorTest`, `PanelEscalaTest`, `PanelHojaVidaTest`, `ContratoServidorTest`, `DerivaDelContratoTest`, `ServidorPublicoTest`, `HojaVidaPublicaTest`, `PerEsquemaTest`, `GuardaEsquemaTest`) |
 | Backend, PHPStan | sin errores |
 | Backend, Pint | sin cambios pendientes |
 | Panel, build (`vue-tsc` + Vite) | código 0 |
-| Panel, Vitest | 51 archivos, **734 pruebas pasan** |
+| Panel, Vitest | 52 archivos, **772 pruebas pasan** |
 | Sitio, `nuxt typecheck` | sin errores |
+| Sitio, Vitest | 52 archivos, **1135 pruebas pasan** y 14 omitidas |
 | Contrato, Redocly 2.55.0 | válido, 27 avisos (los mismos que antes) |
 | Contrato, `make tipos` | tipos regenerados con los nuevos GET y el contrato |
 

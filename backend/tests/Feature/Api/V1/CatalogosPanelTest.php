@@ -193,6 +193,19 @@ final class CatalogosPanelTest extends TestCase
             ->assertJsonPath('data.responsable_perfil', ['formacion' => ['Abogada.']]);
     }
 
+    public function test_no_se_puede_publicar_un_movil_ni_un_valor_que_no_corresponde_al_tipo(): void
+    {
+        $gestor = $this->gestor('contactos');
+        $tipo = fn (string $codigo): int => (int) TipoContacto::query()->where('codigo', $codigo)->value('id');
+        $crear = fn (string $codigo, string $valor) => $this->actingAs($gestor)
+            ->postJson('/api/v1/panel/catalogos/contactos', ['tipo_contacto_id' => $tipo($codigo), 'valor' => $valor]);
+
+        $crear('telefono', '3007659666')->assertUnprocessable()->assertJsonValidationErrors(['valor']);
+        $crear('celular', '605 420 9600')->assertUnprocessable()->assertJsonValidationErrors(['tipo_contacto_id']);
+        $crear('correo', 'sin-arroba')->assertUnprocessable()->assertJsonValidationErrors(['valor']);
+        $crear('telefono', '605 420 9600')->assertCreated();
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

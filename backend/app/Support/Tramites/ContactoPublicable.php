@@ -34,6 +34,9 @@ namespace App\Support\Tramites;
  */
 final class ContactoPublicable
 {
+    /** Tipos del catálogo que son números personales: no se publican. */
+    public const TIPOS_NO_PUBLICABLES = ['celular', 'whatsapp'];
+
     /**
      * El teléfono que se puede publicar, o nulo.
      *

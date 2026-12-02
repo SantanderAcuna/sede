@@ -20,6 +20,7 @@ use App\Models\TipoContacto;
 use App\Models\TipoDocumentoIdentidad;
 use App\Models\TipoVinculacion;
 use App\Support\Api\ApiResponse;
+use App\Support\Tramites\ContactoPublicable;
 use Illuminate\Http\JsonResponse;
 use Spatie\Permission\Models\Role;
 
@@ -66,6 +67,7 @@ final class PanelReferenciasController extends Controller
                     'nivel_jerarquia' => (int) $d->nivel_jerarquia,
                 ])->all(),
             'tipos_contacto' => TipoContacto::query()
+                ->whereNotIn('codigo', ContactoPublicable::TIPOS_NO_PUBLICABLES)
                 ->orderBy('orden')->orderBy('nombre')
                 ->get(['id', 'codigo', 'nombre'])->all(),
             'sedes' => Sede::query()

@@ -28,6 +28,7 @@ final class DependenciaPanelResource extends JsonResource
             'fuente_url' => $this->fuente_url,
             'secciones' => $this->secciones ?? [],
             'responsable_perfil' => (object) ($this->responsable_perfil ?? []),
+            'organigrama_url' => $this->organigrama_uuid === null ? null : '/api/v1/dependencias/'.$this->uuid.'/organigrama',
         ];
     }
 }

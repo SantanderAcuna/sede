@@ -9,6 +9,7 @@ import { useClienteApi } from '~/composables/useClienteApi'
 import { useFichaPrecargada, leerFicha } from '~/composables/useFichaPrecargada'
 import { fichaDeRuta } from '~/utils/miga'
 import { arbolDependencias, listaDeFunciones, type DependenciaPublica, type NodoDependencia } from '~/utils/directorio'
+import AvatarFuncionario from '~/components/AvatarFuncionario.vue'
 import OrganigramaDeDependencia from '~/components/OrganigramaDeDependencia.vue'
 import { contactosPorTipo, type FichaDeDependencia } from '~/utils/dependencia'
 
@@ -61,7 +62,7 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
     <p v-if="error" class="alert alert-warning" role="alert">No fue posible cargar la dependencia en este momento.</p>
 
     <article v-else-if="dependencia">
-      <img src="/logo-entidad.png" alt="" width="240" height="135" class="d-block mb-3">
+      <img :src="dependencia.imagen_url ?? '/logo-entidad.png'" alt="" width="240" height="135" class="d-block mb-3">
       <p v-if="dependencia.tipo_etiqueta" class="badge text-bg-light">{{ dependencia.tipo_etiqueta }}</p>
       <h1>{{ dependencia.nombre }}</h1>
       <p v-if="dependencia.ruta.length > 0" data-ruta>
@@ -73,9 +74,10 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
         </span>
       </p>
 
-      <p v-if="dependencia.responsable_nombre" data-responsable>
-        <strong>{{ dependencia.responsable_nombre }}</strong><span v-if="dependencia.responsable_cargo"> — {{ dependencia.responsable_cargo }}</span>
-        · <NuxtLink :to="`/dependencias/${uuid}/responsable`">Ver perfil</NuxtLink>
+      <p v-if="dependencia.responsable_nombre" data-responsable class="d-flex align-items-center gap-3">
+        <AvatarFuncionario :foto-url="dependencia.responsable_foto_url" />
+        <span><strong>{{ dependencia.responsable_nombre }}</strong><span v-if="dependencia.responsable_cargo"> — {{ dependencia.responsable_cargo }}</span>
+        · <NuxtLink :to="`/dependencias/${uuid}/responsable`">Ver perfil</NuxtLink></span>
       </p>
 
       <section v-if="dependencia.mision" aria-labelledby="titulo-mision">
@@ -115,6 +117,16 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
         </dl>
       </section>
 
+      <section v-if="dependencia.organigrama" aria-labelledby="titulo-organigrama-procedimientos">
+        <h2 id="titulo-organigrama-procedimientos" class="h4">Organigrama de procedimientos</h2>
+        <figure class="organigrama-procedimientos">
+          <img :src="dependencia.organigrama.url" :alt="dependencia.organigrama.alt" class="img-fluid" loading="lazy">
+          <figcaption>
+            <a :href="dependencia.organigrama.url" target="_blank" rel="noopener">Abrir la imagen del organigrama en tamaño completo<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
+          </figcaption>
+        </figure>
+      </section>
+
       <section v-if="rama && rama.hijas.length > 0" aria-labelledby="titulo-organigrama-propio">
         <h2 id="titulo-organigrama-propio" class="h4">Organigrama</h2>
         <OrganigramaDeDependencia :nodo="rama" />
@@ -130,3 +142,11 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
     </article>
   </div>
 </template>
+
+<style scoped>
+.organigrama-procedimientos {
+  margin: 0;
+  max-width: 100%;
+  overflow-x: auto;
+}
+</style>

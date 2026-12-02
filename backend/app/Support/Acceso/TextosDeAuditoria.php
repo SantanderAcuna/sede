@@ -37,6 +37,9 @@ final class TextosDeAuditoria
         'banner_imagen_cambiada' => 'Cambió la imagen de una diapositiva',
         'banner_eliminado' => 'Eliminó una diapositiva del carrusel',
         'banners_reordenados' => 'Cambió el orden del carrusel',
+        // Fichas de dependencias y servidores
+        'imagen_cambiada' => 'Cambió una imagen de una dependencia o de un servidor',
+        'imagen_quitada' => 'Quitó una imagen de una dependencia o de un servidor',
         // Noticias
         'noticia_creada' => 'Creó una noticia',
         'noticia_actualizada' => 'Cambió una noticia',

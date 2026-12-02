@@ -28,7 +28,14 @@ export interface DependenciaPanelItem {
   responsable_nombre: string | null
   responsable_cargo: string | null
   orden: number
+  /** Rutas de las imágenes guardadas en la mediateca; null si no hay. */
+  imagen_url: string | null
+  organigrama_url: string | null
+  responsable_foto_url: string | null
 }
+
+/** Qué imagen de la dependencia se sube: su logo, el organigrama de procedimientos o la foto de quien la dirige. */
+export type CampoDeImagen = 'imagen' | 'organigrama' | 'responsable-foto'
 
 export interface DependenciaInput {
   nombre: string
@@ -78,4 +85,24 @@ export async function actualizar(id: number, datos: DependenciaInput): Promise<D
 
 export async function retirar(id: number, motivo: string | null = null): Promise<void> {
   await http.delete(`/panel/catalogos/dependencias/${id}`, { data: { motivo_retiro: motivo } })
+}
+
+/**
+ * Guarda o reemplaza una imagen de la dependencia en la mediateca.
+ *
+ * @param id Id de la dependencia.
+ * @param campo Cuál de sus imágenes se sube.
+ * @param archivo PNG, JPG o WebP de hasta 5 MB.
+ */
+export async function guardarImagen(id: number, campo: CampoDeImagen, archivo: File): Promise<void> {
+  const datos = new FormData()
+  datos.append('imagen', archivo)
+  await http.post(`/panel/catalogos/dependencias/${id}/media/${campo}`, datos, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+  })
+}
+
+/** Quita una imagen de la dependencia y la borra de la mediateca. */
+export async function quitarImagen(id: number, campo: CampoDeImagen): Promise<void> {
+  await http.delete(`/panel/catalogos/dependencias/${id}/media/${campo}`)
 }

@@ -1,0 +1,178 @@
+{
+  "procedencia": "Páginas oficiales de cada dependencia y de sus perfiles en santamarta.gov.co, leídas el 2026-12-02. Las fotos se reducen a 640 px (JPG) y los organigramas de procedimientos, publicados como SVG, se convierten a PNG para no admitir SVG en la mediateca (H-13). Solo el logo propio de las entidades que lo publican; el resto usa el logo de la entidad.",
+  "dependencias": {
+    "Secretaría de Gobierno": {
+      "foto": "fotos/secretaria-de-gobierno.jpg",
+      "organigrama": "organigramas/secretaria-de-gobierno.png",
+      "perfil": {
+        "formacion": [
+          "Abogada egresada de la Universidad Sergio Arboleda, Especialista en derecho Administrativo, Constitucional y Derechos Humanos. También, cuenta con estudios complementarios en Derecho Inmobiliario, reconocimiento predial y Contratación Estatal en la Pontificia Universidad Javeriana."
+        ],
+        "experiencia": [
+          "Con experiencia en el sector público, especialmente en el ámbito catastral, donde lideró con eficacia el desarrollo y ejecución del proyecto de la Oficina de Catastro Multipropósito, el cual permitió que el Distrito de Santa Marta fuera habilitado como Gestor catastral, fungió como directora encargada de dicha dependencia.",
+          "Se desempeñó como directora de la Oficina de Rentas Distrital marcando un hito en el recaudo de los impuestos especialmente en el predial, y, posterior a ello, estuvo encargada de la Dirección Jurídica de la Alcaldía Distrital, demostrando un firme compromiso con la legalidad y la gestión pública responsable."
+        ]
+      }
+    },
+    "Secretaría de Cultura": {
+      "foto": "fotos/secretaria-de-cultura.jpg",
+      "organigrama": "organigramas/secretaria-de-cultura.png",
+      "perfil": {
+        "formacion": [
+          "Es abogado de profesión, magister en Derechos Humanos y Derecho Internacional; con una amplia experiencia en el sector público, donde ha ejercido como secretario general del Concejo de Santa Marta, secretario de cultura distrital, secretario de Juzgado Penal, asesor jurídico de la Contraloría Distrital de Santa Marta, asesor Jurídico del Tránsito y Salud departamental del Magdalena."
+        ],
+        "experiencia": [
+          "Ha ejercido la docencia como profesor de derecho del Politécnico Gran Colombiano y de Arte de la Universidad Cooperativa de Colombia y ha hecho parte como Consejero Distrital de Cultura. Es miembro de la Junta Distrital de Cultura de Santa Marta, miembro de número de la Academia de Historia del Magdalena, miembro de Número de la Sociedad Bolivariana del Magdalena, miembro del ITI UNESCO e, cofundador del Festival Internacional de Teatro del Caribe, y cofundador de La Fundación de Arte del Magdalena."
+        ]
+      }
+    },
+    "Oficina de Control Interno Institucional": {
+      "foto": "fotos/oficina-de-control-interno-institucional.jpg"
+    },
+    "Secretaría de Educación": {
+      "foto": "fotos/secretaria-de-educacion.jpg",
+      "perfil": {
+        "formacion": [
+          "Abogada de profesión",
+          "Especialista en alta gerencia.",
+          "Especialista en derecho administrativo y constitucional"
+        ],
+        "experiencia": [
+          "Abogada Especialista en Alta Gerencia, Derecho Administrativo y Constitucional, con más de 15 años de experiencia trabajando en el sector público y privado desempeñando cargos de gran responsabilidad.",
+          "Caracterizándome por desarrollar planes estratégicos de gran impacto en la organización, con experiencia en auditoría interna, coordinación administrativa, estructuración y fortalecimiento institucional, gestión y formulación de políticas administrativas, realizando seguimiento y control en pro de la misión institucional y manejo de equipos.",
+          "A través de mi gestión se han diseñado y gestionado programas, políticas y cambios que fomentan la marca organizacional. He desarrollado y fortalecido habilidades de planeación, negociación, organización, planificación de proyectos, redefinición y ajustes de estructura institucional."
+        ]
+      }
+    },
+    "Secretaría de Salud": {
+      "foto": "fotos/secretaria-de-salud.jpg",
+      "organigrama": "organigramas/secretaria-de-salud.png",
+      "perfil": {
+        "formacion": [
+          "Profesional en Enfermería con Doctorado en Ciencias Gerenciales y especializaciones en Gerencia de la Calidad y Auditoría en Salud, Epidemiología y Procesos Pedagógicos."
+        ],
+        "experiencia": [
+          "Cuenta con más de 22 años de experiencia en educación a nivel tecnológica 2 años a nivel superior y más de 13 años de liderazgo en el sector público y privado.",
+          "Es verificadora de estándares y condición de habilitación de instituciones prestadora de servicio en salud. Investigadora y gestora de procesos de transformación cambiante de escenario educativos a nivel técnico y tecnólogos de formación profesional integral basadas en proyectos acorde con el sector productivo, impulsora de unidades de investigación en el sector educativo.",
+          "Experta en gestión de calidad, seguridad del paciente, salud pública, atención prehospitalaria y docencia universitaria, con trayectoria en la dirección de proyectos estratégicos de alto impacto. Reconocida por su visión gerencial, liderazgo de equipos multidisciplinarios y capacidad para transformar procesos institucionales bajo estándares nacionales e internacionales.",
+          "Fue Gerente de Ciudad del Distrito de Santa Marta, con dos meses de experiencia en la proyección de proyectos de ciudad y seguimiento del plan de gobiernos acuerdo a los lineamientos de la admisión pública, con capacidad resolutiva y comunica asertiva en sector productivo de la ciudad"
+        ]
+      }
+    },
+    "Secretaría General": {
+      "foto": "fotos/secretaria-general.jpg"
+    },
+    "Secretaría de Planeación": {
+      "foto": "fotos/secretaria-de-planeacion.jpg",
+      "organigrama": "organigramas/secretaria-de-planeacion.png"
+    },
+    "Secretaría de la Mujer y Equidad de Género": {
+      "foto": "fotos/secretaria-de-la-mujer-y-equidad-de-genero.jpg",
+      "organigrama": "organigramas/secretaria-de-la-mujer-y-equidad-de-genero.png",
+      "perfil": {
+        "formacion": [
+          "Especialista en Gerencia de la Gestión Humana.",
+          "Auditor Interno en Sistemas de Gestión en Calidad, Seguridad y Salud en el Trabajo",
+          "Profesional en Diseño y Comunicación Visual"
+        ],
+        "experiencia": [
+          "Más de 20 años de experiencia liderando proyectos sociales en el sector público y privado.",
+          "Concejal de Santa Marta 2020- 2023 desde donde lideró proyectos de transformación para la ciudad como lo es la creación de la Secretaría de la Mujer, siendo la presidenta de la Comisión Legal para la Equidad de la Mujer del Concejo Distrital.",
+          "Ejerció como Asesora del despacho del Gobernador para el desarrollo de políticas públicas, asesora del despacho de la Gestora Social del departamento del Magdalena y Coordinadora Departamental del programa Adulto Mayor, también fue directora de programas con hogares infantiles de ICBF."
+        ]
+      }
+    },
+    "Secretaría de Desarrollo Económico y Competitividad": {
+      "foto": "fotos/secretaria-de-desarrollo-economico-y-competitividad.jpg",
+      "organigrama": "organigramas/secretaria-de-desarrollo-economico-y-competitividad.png"
+    },
+    "Secretaría de Promoción Social, Inclusión y Equidad": {
+      "organigrama": "organigramas/secretaria-de-promocion-social-inclusion-y-equidad.png"
+    },
+    "Secretaría de Seguridad y Convivencia": {
+      "foto": "fotos/secretaria-de-seguridad-y-convivencia.jpg",
+      "organigrama": "organigramas/secretaria-de-seguridad-y-convivencia.png"
+    },
+    "Secretaría de Movilidad Multimodal y Sostenible": {
+      "foto": "fotos/secretaria-de-movilidad-multimodal-y-sostenible.jpg",
+      "organigrama": "organigramas/secretaria-de-movilidad-multimodal-y-sostenible.png"
+    },
+    "Oficina de Asuntos Disciplinarios": {
+      "foto": "fotos/oficina-de-asuntos-disciplinarios.jpg"
+    },
+    "Dirección de Tecnologías de la Información y las Comunicaciones": {
+      "foto": "fotos/direccion-de-tecnologias-de-la-informacion-y-las-comunicaciones.jpg"
+    },
+    "Gerencia de Infraestructura": {
+      "foto": "fotos/gerencia-de-infraestructura.jpg",
+      "organigrama": "organigramas/gerencia-de-infraestructura.png"
+    },
+    "Alta Consejería para la Paz y el Posconflicto": {
+      "foto": "fotos/alta-consejeria-para-la-paz-y-el-posconflicto.jpg"
+    },
+    "Oficina Asesora de Comunicaciones Estratégicas": {
+      "foto": "fotos/oficina-asesora-de-comunicaciones-estrategicas.jpg",
+      "organigrama": "organigramas/oficina-asesora-de-comunicaciones-estrategicas.png",
+      "perfil": {
+        "formacion": [
+          "Comunicador social y periodista, egresado de la Universidad Autónoma del Caribe y especialista en comunicación estratégica de la Universidad Sergio Arboleda."
+        ],
+        "experiencia": [
+          "Cuenta con más de 30 años de trayectoria profesional. Se desempeñó como director de noticias en siete medios radiales en Santa Marta; ejerció como director de Comunicaciones de la Universidad del Magdalena entre los años 2011 y 2016, dónde dio nacimiento al Campus TV, programa ganador del premio de periodismo Rodrigo Noguera de la Universidad Sergio Arboleda.",
+          "Fue corresponsal de El Espectador y noticieros de televisión nacional y regional (Telecaribe). En la era digital participó en el nacimiento de varios portales informativos."
+        ]
+      }
+    },
+    "Dirección Jurídica Distrital": {
+      "foto": "fotos/direccion-juridica-distrital.jpg"
+    },
+    "Gerencia del Sistema Estratégico de Transporte Público - SETP": {
+      "foto": "fotos/gerencia-del-sistema-estrategico-de-transporte-publico-setp.jpg",
+      "logo": "logos/gerencia-del-sistema-estrategico-de-transporte-publico-setp.png",
+      "organigrama": "organigramas/gerencia-del-sistema-estrategico-de-transporte-publico-setp.png"
+    },
+    "Gerencia de la Empresa de Servicios Públicos - ESSMAR": {
+      "foto": "fotos/gerencia-de-la-empresa-de-servicios-publicos-essmar.jpg",
+      "logo": "logos/gerencia-de-la-empresa-de-servicios-publicos-essmar.png",
+      "perfil": {
+        "formacion": [
+          "El gerente de la Empresa de Servicios Públicos del Distrito de Santa Marta, ESSMAR E.S.P. Es arquitecto de la Universidad del Valle de Cali, magíster en Política Territorial y Urbanística de la Universidad Carlos III de Madrid y Doctor en Estudios territoriales de la Universidad de Caldas en Manizales."
+        ],
+        "experiencia": [
+          "Cuenta con más de 30 años de experiencia en los campos de la arquitectura, el urbanismo, los servicios públicos, la planeación y gestión del desarrollo territorial. Durante su trayectoria se ha desempeñado como asesor del Viceministerio de Agua y Saneamiento Básico del Ministerio de Vivienda; subdirector de Gestión de Suelo de la Secretaría Distrital del Hábitat en Bogotá; gerente de la Empresa municipal de Renovación Urbana de Cali, subdirector de POT y Servicios Públicos de la Alcaldía de Cali , gerente de la Empresa Pública de Gestión de Residuos Sólidos GIRASOL - EICE en Cali; director de Planes Parciales de Renovación Urbana de Cali con la Fundación Universidad del Valle, entre otros.",
+          "Actualmente Gerente de Essmar cargo que está respaldado por su experiencia como asesor del Viceministerio de Agua y Saneamiento Básico, desde donde formuló y coordinó la estrategia Santa Marta 500 Años, orientada a la búsqueda de soluciones estructurales a los problemas de abastecimiento de agua potable y saneamiento básico de la ciudad."
+        ]
+      }
+    },
+    "Gerencia de la Empresa de Desarrollo Urbano Sostenible - EDUS": {
+      "foto": "fotos/gerencia-de-la-empresa-de-desarrollo-urbano-sostenible-edus.jpg",
+      "logo": "logos/gerencia-de-la-empresa-de-desarrollo-urbano-sostenible-edus.png"
+    },
+    "Oficina para la Gestión del Riesgo y el Cambio Climático": {
+      "foto": "fotos/oficina-para-la-gestion-del-riesgo-y-el-cambio-climatico.jpg",
+      "logo": "logos/oficina-para-la-gestion-del-riesgo-y-el-cambio-climatico.png",
+      "organigrama": "organigramas/oficina-para-la-gestion-del-riesgo-y-el-cambio-climatico.png",
+      "perfil": {
+        "experiencia": [
+          "Diputada del Magdalena en el periodo comprendido entre el 2012 y el 2023 y candidata a la Gobernación del departamento.",
+          "A lo largo de su vida profesional he estado al frente de múltiples entidades a nivel distrital y departamental de orden público y privado como: Jefe de la Oficina para la Atención y Prevención del Riesgo de Desastre del Departamento; Jefe de Comunicaciones de la Gobernación del Magdalena, Gerente de Televista, Directora de Noticias Radio K Santa Marta, Directora Ejecutiva del Fondo de Promoción Turística de Santa Marta, Directora Ejecutiva de Cotelco capitulo Magdalena, presentadora de televisión, periodista en varios medios de comunicación, entre otros."
+        ]
+      }
+    },
+    "Dirección del Instituto Distrital de Turismo - INDETUR": {
+      "foto": "fotos/direccion-del-instituto-distrital-de-turismo-indetur.jpg",
+      "logo": "logos/direccion-del-instituto-distrital-de-turismo-indetur.png",
+      "organigrama": "organigramas/direccion-del-instituto-distrital-de-turismo-indetur.png"
+    },
+    "Dirección del Instituto Distrital para la Recreación y el Deporte - INRED": {
+      "foto": "fotos/direccion-del-instituto-distrital-para-la-recreacion-y-el-deporte-inre.jpg",
+      "logo": "logos/direccion-del-instituto-distrital-para-la-recreacion-y-el-deporte-inre.png",
+      "organigrama": "organigramas/direccion-del-instituto-distrital-para-la-recreacion-y-el-deporte-inre.png"
+    },
+    "Dirección del Departamento Administrativo Distrital para la Sostenibilidad Ambiental - DADSA": {
+      "foto": "fotos/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.jpg",
+      "logo": "logos/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.jpg",
+      "organigrama": "organigramas/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.png"
+    }
+  }
+}

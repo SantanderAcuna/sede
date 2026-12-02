@@ -1,5 +1,6 @@
 /**
- * Perfil de quien dirige una dependencia y lista de directivos y responsables.
+ * Perfil de quien dirige una dependencia y directorio de funcionarios (Alcalde, secretarios,
+ * directivos y servidores), con foto o el icono de usuario.
  *
  * Los auto-imports de Nuxt se sustituyen por dobles mínimos. Se comprueba lo que ve la
  * ciudadanía: lo publicado, lo que falta dicho con palabras, la caída de la API y los filtros.
@@ -33,7 +34,7 @@ const dependencias = [
 ]
 
 const ficha = (extra: Record<string, unknown> = {}) => ({
-  uuid: 'u-gob', nombre: 'Secretaría de Gobierno', responsable_nombre: 'Luz Duarte Rivas',
+  uuid: 'u-gob', nombre: 'Secretaría de Gobierno', tipo: 'secretaria', responsable_nombre: 'Luz Duarte Rivas',
   responsable_cargo: 'Secretaria de Gobierno',
   responsable_perfil: { formacion: ['Abogada.'], experiencia: ['Dirección Jurídica.'], resumen: [] },
   ...extra,
@@ -57,8 +58,21 @@ afterEach(() => {
   document.body.innerHTML = ''
 })
 
+const funcionarios = [
+  { origen: 'responsable', uuid: 'u-alc', nombre: 'Carlos Pinedo', cargo: 'Alcalde Distrital', perfil: 'alcalde', perfil_etiqueta: 'Alcalde', dependencia: 'Despacho del Alcalde', dependencia_uuid: 'u-alc', es_responsable: true, foto_url: '/api/v1/dependencias/u-alc/responsable/foto' },
+  { origen: 'responsable', uuid: 'u-gob', nombre: 'Luz Duarte Rivas', cargo: 'Secretario', perfil: 'secretario', perfil_etiqueta: 'Secretario', dependencia: 'Secretaría de Gobierno', dependencia_uuid: 'u-gob', es_responsable: true, foto_url: null },
+  { origen: 'responsable', uuid: 'u-jur', nombre: 'José Martínez', cargo: 'Director Jurídico', perfil: 'directivo', perfil_etiqueta: 'Directivo', dependencia: 'Dirección Jurídica', dependencia_uuid: 'u-jur', es_responsable: true, foto_url: null },
+  { origen: 'servidor', uuid: 'p-1', nombre: 'Joaquín Charris', cargo: 'Técnico Operativo', perfil: 'funcionario', perfil_etiqueta: 'Funcionario', dependencia: 'Secretaría de Gobierno', dependencia_uuid: 'u-gob', es_responsable: false, foto_url: null },
+]
+
 const responder = (laFicha: unknown) => {
-  leer.mockImplementation(async (ruta: string) => ruta === '/dependencias' ? { data: dependencias } : { data: laFicha })
+  leer.mockImplementation(async (ruta: string) => {
+    if (ruta === '/dependencias') {
+      return { data: dependencias }
+    }
+
+    return ruta === '/funcionarios' ? { data: funcionarios, meta: { last_page: 1 } } : { data: laFicha }
+  })
 }
 
 describe('perfil del responsable', () => {
@@ -72,6 +86,26 @@ describe('perfil del responsable', () => {
     expect(w.find('a[href="/dependencias/u-gob"]').text()).toContain('Información sobre Secretaría de Gobierno')
     // Las otras secretarías no incluyen la propia ni unidades que no son secretarías.
     expect(w.findAll('nav a').map((a) => a.text())).toEqual(['Secretaría de Salud'])
+  })
+
+  it('sin foto muestra el icono de usuario y con foto muestra la imagen de la mediateca', async () => {
+    responder(ficha())
+    const sinFoto = await montar(Perfil)
+    expect(sinFoto.find('[data-avatar] img').exists()).toBe(false)
+    expect(sinFoto.find('[data-avatar] svg[aria-hidden="true"]').exists()).toBe(true)
+    sinFoto.unmount()
+
+    responder(ficha({ responsable_foto_url: '/api/v1/dependencias/u-gob/responsable/foto' }))
+    const conFoto = await montar(Perfil)
+    expect(conFoto.get('[data-avatar] img').attributes()).toMatchObject({ src: '/api/v1/dependencias/u-gob/responsable/foto', alt: '' })
+  })
+
+  it('quien dirige una Dirección no ve «Otras Secretarías» sino «Secretarías»', async () => {
+    responder(ficha({ tipo: 'direccion' }))
+    const w = await montar(Perfil)
+
+    expect(w.findAll('h2').map((t) => t.text())).toContain('Secretarías')
+    expect(w.findAll('h2').map((t) => t.text())).not.toContain('Otras Secretarías')
   })
 
   it('dice con palabras que la formación y la experiencia no están publicadas', async () => {
@@ -105,34 +139,68 @@ describe('perfil del responsable', () => {
   })
 })
 
-describe('directivos y responsables', () => {
+describe('directorio de funcionarios', () => {
   const nombres = (w: Awaited<ReturnType<typeof montar>>) => w.findAll('tbody th').map((c) => c.text())
 
-  it('lista solo las dependencias con responsable y enlaza al perfil y a la dependencia', async () => {
+  it('lista al Alcalde, secretarios, directivos y servidores juntos y enlaza al perfil y a la dependencia', async () => {
     responder(null)
     const w = await montar(Funcionarios)
 
-    expect(nombres(w)).toEqual(['Luz Duarte Rivas', 'José Martínez'])
+    expect(nombres(w)).toEqual(['Carlos Pinedo', 'Luz Duarte Rivas', 'José Martínez', 'Joaquín Charris'])
     expect(w.find('tbody a[href="/dependencias/u-gob/responsable"]').exists()).toBe(true)
+    expect(w.find('tbody a[href="/transparencia/informacion-entidad/directorio-servidores/p-1"]').exists()).toBe(true)
     expect(w.find('tbody a[href="/dependencias/u-gob"]').text()).toBe('Secretaría de Gobierno')
-    expect(w.get('[role="status"]').text()).toBe('2 responsables')
+    expect(w.get('[role="status"]').text()).toBe('4 funcionarios')
   })
 
-  it('filtra por dependencia, por clase de unidad y por cargo sin distinguir tildes', async () => {
+  it('cada fila lleva su foto o el icono de usuario y marca a quien es responsable', async () => {
+    responder(null)
+    const w = await montar(Funcionarios)
+    const avatares = w.findAll('[data-avatar]')
+
+    expect(avatares).toHaveLength(4)
+    expect(avatares[0]!.get('img').attributes('src')).toBe('/api/v1/dependencias/u-alc/responsable/foto')
+    expect(avatares[1]!.find('img').exists()).toBe(false)
+    expect(avatares[1]!.find('svg').exists()).toBe(true)
+    expect(w.findAll('.badge').map((b) => b.text())).toEqual(['Responsable', 'Responsable', 'Responsable'])
+  })
+
+  it('filtra por perfil, dependencia, responsabilidad y cargo o nombre sin distinguir tildes', async () => {
     responder(null)
     const w = await montar(Funcionarios)
 
-    await w.get('#filtro-dependencia').setValue('u-jur')
-    expect(nombres(w)).toEqual(['José Martínez'])
-    await w.get('#filtro-dependencia').setValue('')
-
-    await w.get('#filtro-tipo').setValue('secretaria')
+    await w.get('#filtro-perfil').setValue('secretario')
     expect(nombres(w)).toEqual(['Luz Duarte Rivas'])
-    await w.get('#filtro-tipo').setValue('')
+    await w.get('#filtro-perfil').setValue('')
+
+    await w.get('#filtro-dependencia').setValue('u-gob')
+    expect(nombres(w)).toEqual(['Luz Duarte Rivas', 'Joaquín Charris'])
+    await w.get('#filtro-responsable').setValue('no')
+    expect(nombres(w)).toEqual(['Joaquín Charris'])
+    await w.get('#filtro-dependencia').setValue('')
+    await w.get('#filtro-responsable').setValue('')
 
     await w.get('#filtro-cargo').setValue('juridico')
     expect(nombres(w)).toEqual(['José Martínez'])
-    expect(w.get('[role="status"]').text()).toBe('1 responsable')
+    expect(w.get('[role="status"]').text()).toBe('1 funcionario')
+  })
+
+  it('pide todas las páginas del directorio', async () => {
+    leer.mockImplementation(async (_ruta: string, opciones: { query: { page: number } }) => ({
+      data: [funcionarios[opciones.query.page - 1]],
+      meta: { last_page: 2 },
+    }))
+    const w = await montar(Funcionarios)
+
+    expect(nombres(w)).toEqual(['Carlos Pinedo', 'Luz Duarte Rivas'])
+    expect(leer).toHaveBeenCalledTimes(2)
+  })
+
+  it('avisa cuando la API no responde', async () => {
+    falla = true
+    const w = await montar(Funcionarios)
+
+    expect(w.get('[role="alert"]').text()).toContain('No fue posible cargar la información')
   })
 
   it('no tiene violaciones de accesibilidad', async () => {

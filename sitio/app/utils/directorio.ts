@@ -21,6 +21,27 @@ export interface DependenciaPublica {
   telefonos?: string[]
   responsable_nombre?: string | null
   responsable_cargo?: string | null
+  /** Ruta pública del logo o imagen propia de la dependencia; null si no tiene. */
+  imagen_url?: string | null
+  /** Ruta pública de la foto de quien la dirige; null si no tiene. */
+  responsable_foto_url?: string | null
+}
+
+/** Perfil público de un funcionario, deducido de su cargo por el backend. */
+export type PerfilFuncionario = 'alcalde' | 'secretario' | 'directivo' | 'funcionario'
+
+/** Fila de `GET /funcionarios`: quien dirige una dependencia o un servidor publicado. */
+export interface FuncionarioPublico {
+  origen: 'responsable' | 'servidor'
+  uuid: string
+  nombre: string
+  cargo: string | null
+  perfil: PerfilFuncionario
+  perfil_etiqueta: string
+  dependencia: string
+  dependencia_uuid: string
+  es_responsable: boolean
+  foto_url: string | null
 }
 
 /** Nodo del organigrama: la dependencia con sus dependencias adscritas ya ordenadas. */

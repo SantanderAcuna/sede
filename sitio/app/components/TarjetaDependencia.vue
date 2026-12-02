@@ -9,14 +9,14 @@ import { rotuloDelResponsable } from '~/utils/dependencia'
 defineProps<{
   /** Dependencia que se presenta. */
   dependencia: DependenciaPublica
-  /** Imagen de la entidad que encabeza la tarjeta. */
+  /** Imagen de la entidad que encabeza la tarjeta cuando la dependencia no tiene la suya. */
   logo: string
 }>()
 </script>
 
 <template>
   <article class="tarjeta-dependencia">
-    <img :src="logo" alt="" width="240" height="135" loading="lazy" class="tarjeta-dependencia__logo">
+    <img :src="dependencia.imagen_url ?? logo" alt="" width="240" height="135" loading="lazy" class="tarjeta-dependencia__logo">
     <h2 class="tarjeta-dependencia__nombre">{{ dependencia.nombre }}</h2>
     <p class="tarjeta-dependencia__acciones">
       <NuxtLink v-if="dependencia.responsable_nombre" :to="`/dependencias/${dependencia.uuid}/responsable`" class="btn btn-primary" data-responsable>

@@ -57,6 +57,16 @@ describe('TarjetaDependencia', () => {
     w.unmount()
   })
 
+  it('usa el logo propio de la dependencia cuando lo tiene y el de la entidad cuando no', () => {
+    const propio = montar({ dependencia: { ...hacienda, imagen_url: '/api/v1/dependencias/u-2/imagen' }, logo: '/logo.png' })
+    expect(propio.get('img').attributes('src')).toBe('/api/v1/dependencias/u-2/imagen')
+    propio.unmount()
+
+    const entidad = montar({ dependencia: hacienda, logo: '/logo.png' })
+    expect(entidad.get('img').attributes('src')).toBe('/logo.png')
+    entidad.unmount()
+  })
+
   it('sin responsable publicado solo ofrece la dependencia y no tiene violaciones de accesibilidad', async () => {
     const w = montar({ dependencia: { ...hacienda, responsable_nombre: null }, logo: '/logo.png' })
 

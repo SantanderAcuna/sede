@@ -4236,6 +4236,157 @@ paths:
   # ══════════════════════════════════════════════════════════════════════════════
   # FASE 1 — CATÁLOGOS PÚBLICOS
   # ══════════════════════════════════════════════════════════════════════════════
+  /dependencias/{uuid}/imagen:
+    get:
+      tags: [Dependencias]
+      operationId: obtenerImagenDependencia
+      summary: Logo o imagen propia de una dependencia
+      description: "Dirección estable guardada en la mediateca, con `ETag` y `Cache-Control public, max-age=300`. 404 si la dependencia no está activa o no tiene imagen; el sitio muestra entonces el logo de la entidad."
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El archivo de imagen
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /dependencias/{uuid}/organigrama:
+    get:
+      tags: [Dependencias]
+      operationId: obtenerOrganigramaDependencia
+      summary: Organigrama de procedimientos de una dependencia
+      description: "Imagen del organigrama de procedimientos guardada en la mediateca. 404 si la dependencia no está activa o no tiene."
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El archivo de imagen
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /dependencias/{uuid}/responsable/foto:
+    get:
+      tags: [Dependencias]
+      operationId: obtenerFotoResponsableDependencia
+      summary: Foto de quien dirige una dependencia
+      description: "Dirección estable guardada en la mediateca. 404 si la dependencia no está activa o no tiene foto; el sitio muestra entonces el icono de usuario."
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El archivo de imagen
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /servidores/{uuid}/foto:
+    get:
+      tags: [Servidores]
+      operationId: obtenerFotoServidor
+      summary: Foto de un servidor público publicado
+      description: "Dirección estable guardada en la mediateca. 404 si el servidor no está publicado o no tiene foto; el sitio muestra entonces el icono de usuario."
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El archivo de imagen
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+        '503':
+          $ref: '#/components/responses/ServicioNoDisponible'
+
+  /funcionarios:
+    get:
+      tags: [Servidores]
+      operationId: listarFuncionariosPublicos
+      summary: Directorio público de funcionarios
+      description: |
+        Reúne en una sola lista al Alcalde, los secretarios, los directivos y los servidores
+        publicados. Cada fila lleva su perfil (`alcalde`, `secretario`, `directivo`, `funcionario`),
+        deducido del cargo, y si dirige su dependencia. Orden: perfil y nombre. Quien es responsable
+        y servidor a la vez sale una vez. Nunca incluye documento ni contacto personal.
+      x-status: implemented
+      security: []
+      parameters:
+        - $ref: '#/components/parameters/Pagina'
+        - name: per_page
+          in: query
+          schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+        - name: q
+          in: query
+          description: Busca en el nombre y el cargo, sin tildes ni mayúsculas.
+          schema: { type: string, maxLength: 120 }
+        - name: dependencia_uuid
+          in: query
+          schema: { type: string, format: uuid }
+        - name: perfil
+          in: query
+          schema: { $ref: '#/components/schemas/PerfilFuncionario' }
+        - name: responsable
+          in: query
+          description: "`1` solo quienes dirigen su dependencia; `0` solo los demás."
+          schema: { type: boolean }
+      responses:
+        '200':
+          description: Funcionarios paginados
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FuncionarioCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
   /dependencias:
     get:
       tags: [Dependencias]
@@ -4541,6 +4692,181 @@ paths:
           $ref: '#/components/responses/Prohibido'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
+
+  /panel/catalogos/dependencias/{dependencia}/media/{campo}:
+    post:
+      tags: [Panel]
+      operationId: panelGuardarImagenDependencia
+      summary: Subir o reemplazar una imagen
+      description: "Logo, organigrama de procedimientos o foto del responsable de una dependencia. Requiere el permiso de edición. PNG, JPG o WebP, hasta 5 MB; el archivo se guarda en la mediateca y reemplaza al anterior, que se borra. Sin SVG."
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: campo
+          in: path
+          required: true
+          description: "`imagen` (logo), `organigrama` (procedimientos) o `responsable-foto`."
+          schema: { type: string, enum: [imagen, organigrama, responsable-foto] }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagen]
+              properties:
+                imagen: { type: string, format: binary }
+      responses:
+        '200':
+          description: Imagen guardada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: Falta el permiso de edición.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel]
+      operationId: panelQuitarImagenDependencia
+      summary: Quitar una imagen
+      description: "Requiere el permiso de edición. Deja la ficha sin imagen y borra el archivo de la mediateca; si no tenía, no hace nada."
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: dependencia
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: campo
+          in: path
+          required: true
+          description: "`imagen` (logo), `organigrama` (procedimientos) o `responsable-foto`."
+          schema: { type: string, enum: [imagen, organigrama, responsable-foto] }
+      responses:
+        '200':
+          description: Imagen retirada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: Falta el permiso de edición.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+
+  /panel/servidores/{persona}/foto:
+    get:
+      tags: [Panel]
+      operationId: panelVerFotoServidor
+      summary: Ver la foto de un servidor, publicado o no
+      description: "Requiere `servidores.ver`; `Cache-Control: private, no-store`. 404 si no tiene foto."
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          description: Uuid del servidor.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: El archivo de imagen
+          content:
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+    post:
+      tags: [Panel]
+      operationId: panelGuardarFotoServidor
+      summary: Subir o reemplazar una imagen
+      description: "Foto de un servidor. Requiere el permiso de edición. PNG, JPG o WebP, hasta 5 MB; el archivo se guarda en la mediateca y reemplaza al anterior, que se borra. Sin SVG."
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          description: Uuid del servidor.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [imagen]
+              properties:
+                imagen: { type: string, format: binary }
+      responses:
+        '200':
+          description: Imagen guardada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: Falta el permiso de edición.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+    delete:
+      tags: [Panel]
+      operationId: panelQuitarFotoServidor
+      summary: Quitar una imagen
+      description: "Requiere el permiso de edición. Deja la ficha sin imagen y borra el archivo de la mediateca; si no tenía, no hace nada."
+      x-status: implemented
+      security:
+        - cookieSesion: []
+      parameters:
+        - name: persona
+          in: path
+          required: true
+          description: Uuid del servidor.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Imagen retirada
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          description: Falta el permiso de edición.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
 
   /panel/catalogos/dependencias/{dependencia}:
     get:
@@ -5470,6 +5796,7 @@ components:
         pais_nacimiento_id: { type: [integer, 'null'] }
         departamento_nacimiento_id: { type: [integer, 'null'] }
         ciudad_nacimiento: { type: [string, 'null'] }
+        foto_url: { type: [string, 'null'], description: 'Ruta del panel para ver la foto, publicada o no; null si no tiene.' }
         es_pep: { type: boolean }
         fecha_publicacion: { type: [string, 'null'], format: date-time }
         retirado_en: { type: [string, 'null'], format: date-time }
@@ -5575,6 +5902,7 @@ components:
         correo_institucional: { type: [string, 'null'], format: email }
         telefono_institucional: { type: [string, 'null'] }
         desde: { type: string, format: date }
+        foto_url: { type: [string, 'null'], description: 'Ruta pública estable de la foto; null si no hay y el sitio muestra el icono de usuario.' }
         lugar_nacimiento:
           type: object
           properties:
@@ -6990,6 +7318,37 @@ components:
         tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
         tipo_etiqueta: { type: [string, 'null'], description: 'Rótulo visible del tipo, en singular.' }
         telefonos: { type: array, items: { type: string }, description: 'Teléfonos propios; vacío si atiende el conmutador de la entidad.' }
+        imagen_url: { type: [string, 'null'], description: 'Ruta pública del logo o imagen propia; null si no tiene.' }
+        responsable_foto_url: { type: [string, 'null'], description: 'Ruta pública de la foto de quien dirige; null si no tiene.' }
+
+    PerfilFuncionario:
+      type: string
+      description: Perfil público deducido del cargo (enum `App\Enums\PerfilFuncionario`).
+      enum: [alcalde, secretario, directivo, funcionario]
+
+    FuncionarioPublico:
+      type: object
+      required: [origen, uuid, nombre, perfil, perfil_etiqueta, dependencia, dependencia_uuid, es_responsable]
+      properties:
+        origen: { type: string, enum: [responsable, servidor], description: "`responsable`: dirige la dependencia (uuid de la dependencia); `servidor`: servidor publicado (uuid de la persona)." }
+        uuid: { type: string, format: uuid }
+        nombre: { type: string }
+        cargo: { type: [string, 'null'] }
+        perfil: { $ref: '#/components/schemas/PerfilFuncionario' }
+        perfil_etiqueta: { type: string }
+        dependencia: { type: string }
+        dependencia_uuid: { type: string, format: uuid }
+        es_responsable: { type: boolean }
+        foto_url: { type: [string, 'null'], description: 'Ruta pública estable de la foto; null si no hay y el sitio muestra el icono de usuario.' }
+
+    FuncionarioCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/FuncionarioPublico' }
 
     TipoDependencia:
       type: string
@@ -7036,6 +7395,15 @@ components:
             secciones: { type: array, items: { $ref: '#/components/schemas/SeccionDependencia' } }
             responsable_perfil: { $ref: '#/components/schemas/PerfilResponsable' }
             fuente_url: { type: [string, 'null'], format: uri }
+            organigrama:
+              description: Imagen del organigrama de procedimientos; null si la dependencia no tiene.
+              oneOf:
+                - type: object
+                  required: [url, alt]
+                  properties:
+                    url: { type: string }
+                    alt: { type: string }
+                - type: 'null'
             entidad:
               type: object
               properties:
@@ -7063,6 +7431,7 @@ components:
             fuente_url: { type: [string, 'null'], format: uri }
             secciones: { type: array, items: { $ref: '#/components/schemas/SeccionDependencia' } }
             responsable_perfil: { $ref: '#/components/schemas/PerfilResponsable' }
+            organigrama_url: { type: [string, 'null'], description: 'Ruta de la imagen del organigrama de procedimientos; null si no tiene.' }
 
     DependenciaPanelCollection:
       allOf:

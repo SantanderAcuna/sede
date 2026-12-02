@@ -57,12 +57,20 @@ final class ContratoServidorTest extends TestCase
             'publicar' => true,
         ])->assertOk();
 
+        $this->actingAs($usuario)->patchJson("/api/v1/panel/servidores/{$uuid}/contrato", [
+            'objeto' => 'Prestación de servicios actualizada',
+            'valor_total' => 15000000,
+            'fecha_inicio' => '2026-01-02',
+            'fecha_fin' => '2026-06-30',
+            'publicar' => true,
+        ])->assertOk();
+
         $this->assertSame(1, VinculacionContrato::query()->count());
         $this->actingAs($usuario)->getJson("/api/v1/panel/servidores/{$uuid}/contrato")
-            ->assertOk()->assertJsonPath('data.objeto', 'Prestación de servicios profesionales');
+            ->assertOk()->assertJsonPath('data.objeto', 'Prestación de servicios actualizada');
 
         $publica = $this->getJson("/api/v1/servidores/{$uuid}")->assertOk();
-        $this->assertSame('Prestación de servicios profesionales', $publica->json('data.contrato.objeto'));
+        $this->assertSame('Prestación de servicios actualizada', $publica->json('data.contrato.objeto'));
         $this->assertStringNotContainsString('12345678', (string) json_encode($publica->json()));
         $this->assertStringNotContainsString('numero_documento', (string) json_encode($publica->json()));
 

@@ -11,6 +11,11 @@ dos ítems del checklist que no se cumplen.
   corrido las pruebas. Las cifras «23 pruebas / 93 aserciones», «PHP 8.5.13» y «PHPStan/Pint limpios» del
   `verify-report` **no son verificables desde aquí**.
 - No pude verificar las comprobaciones de navegadores de staging (el propio informe dice que no se vigilaron).
+- **BLOQUEADO: las rutas `/home/sacunapolo/Documentos/...` no existen en este entorno** (contenedor en la nube). Usé la
+  copia del diseño que está en el repositorio `elicitacion-deepseek` (`15_Diseno_Frontend`, rama de trabajo). Si la
+  copia local difiere de esa, este contraste no la cubre.
+- **El skill `gentle-sdd-verify` no está disponible** en esta sesión. Seguí a mano el formato de `verify-report.md`
+  de las fases archivadas; no es una ejecución del skill.
 
 ## Checklist contrastado
 
@@ -62,3 +67,42 @@ Backend: no ejecutado (ver límites).
    Es información personal; el requisito no lo precisa.
 2. A3: ¿se debe poder retirar un contrato desde el panel? La retención documental (Ley 594/2000) sigue pendiente de jurídica.
 3. ¿Se reabre F3, o se enmienda el informe de cierre y se registra A1 como deuda?
+
+---
+
+## Anexo B — Contraste contra el diseño `15_Diseno_Frontend` (§5.5 y §5.14)
+
+Lo que el diseño exige para 1.5 y 1.14, frente a lo que está en `develop` (`b38931f`) y en staging.
+
+| ID | Tipo | Sev. | Diseño exige | Evidencia de `develop` | Estado |
+|---|---|---|---|---|---|
+| B1 | requisito | media | 1.5.2 país, departamento y ciudad de nacimiento en la ficha | La vista `per.v_servidor_publico` y `ServidorPublicoResource` no los incluyen; la migración `2026_12_03_000001` no tiene columna `pais_nacimiento_id` | **propuesto**: falta el dato y su publicación |
+| B2 | requisito | media | 1.5.4 experiencia con «Actual» si `hasta` es nulo; 1.5.3 formación en tabla | Mismo hallazgo A1: no se publican | **bloqueado** (ver A1) |
+| B3 | requisito | media | 1.5.9 valor con `Intl.NumberFormat('es-CO', COP)`; spec E3: «formateada en COP» | La ficha imprime `fila.escala.valor` y `fila.contrato.valor_total` tal cual llegan; no hay `NumberFormat` | **propuesto** |
+| B4 | requisito | media | Filtros «Dependencia» y «Tipo de vinculación» en el índice | El índice solo tiene búsqueda por nombre (un `v-model`, sin `<select>`). La API acepta `dependencia`, no `tipo_vinculacion` | **propuesto** |
+| B5 | requisito | baja | 1.14: `mailto:` con asunto «Comentario sobre aspirante a …»; fecha `es-CO`; «Formato DAFP» | `hojas-de-vida/index.vue` usa `mailto:` sin asunto y muestra la fecha ISO; no hay campo de formato DAFP | **propuesto** |
+| B6 | colisión | media | Diseño §5.5: aviso «también puede consultarse en SIGEP»; §10.2: permisos `ver\|crear\|editar\|retirar\|publicar` | La decisión D-21 descartó el SIGEP; el catálogo implementa `ver\|crear\|editar\|eliminar` (sin `publicar`). El diseño no se actualizó | **propuesto**: enmendar el diseño o el catálogo; es decisión de José |
+| B7 | prueba | media | Spec E2 (rol público no puede leer `per.persona`) y E4 (30 personas, `page=2&per_page=10`) | `PerEsquemaTest` y `ServidorPublicoTest` no las ejercitan: E4 solo crea 1 persona; E2 solo prueba la vista | **propuesto** (requiere ejecutar backend) |
+| B8 | documentación | baja | Spec E6 cita `/site/hojas-vida` | La ruta real es `/api/v1/hojas-vida`; `/site/*` no existe | **propuesto**: corregir la spec |
+| B9 | prueba | media | Verificación en staging de la ficha | Reproducido: `/api/v1/servidores` y `/api/v1/hojas-vida` responden 200 con `total: 0`. No hay un solo servidor ni hoja publicados: ninguna ficha ni 1.14 con datos se ha visto en staging | **no verificable**: falta cargar datos de prueba |
+
+## Alcance global del diseño
+
+El diseño `15_Diseno_Frontend` cubre 11 módulos (filas 38-283 de la matriz). F3 cubre solo 1.5 y 1.14, del módulo 1.
+En el sitio hay páginas propias únicamente para esos dos ítems dentro de Transparencia; el resto cae en
+`transparencia/[seccion].vue` (un menú lateral y texto) y `PUBLICADAS.transparencia = false` mantiene el módulo fuera
+del sitemap. `archive-report.md` §8 reconoce que no hay ficha F4. **Hecho: «todo el diseño» no está construido**; lo
+realizado son F1, F2 y F3, y lo restante no tiene alcance aprobado.
+
+## Veredicto actualizado
+
+**F3 no está completamente realizada.** Con A1, A3 y B1–B5 abiertos, el PASS del `verify-report` no se sostiene contra el
+diseño; con A7, la contradicción entre su checklist y sus observaciones sigue. Lo que sí está sólido y reproducido:
+esquema, privacidad del documento, CRUD de panel, contrato OpenAPI, CI, y las cifras de frontend (panel 772, sitio 1135
+en `develop`).
+
+## Preguntas abiertas (añadidas)
+
+4. B1: ¿se publica el lugar de nacimiento? Es dato personal; el diseño lo pide, pero no está en la spec RF-F3.
+5. B6: ¿prevalece el diseño (`retirar`/`publicar`, aviso SIGEP) o la decisión D-21 y el catálogo actual?
+6. B9: ¿se cargan en staging un servidor, un contrato y una hoja de vida de prueba para poder capturarlos?

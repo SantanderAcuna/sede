@@ -87,18 +87,17 @@ describe('índice del directorio', () => {
     expect(w.find('[role=status]').exists()).toBe(true)
   })
 
-  it('llega filtrado por dependencia desde la ficha de /dependencias (?dependencia=)', async () => {
-    // La ficha de cada dependencia enlaza aquí con su nombre en la consulta: el filtro
-    // ya debe estar elegido y la primera lectura de la API debe ir filtrada.
-    vi.stubGlobal('useRoute', () => ({ params: {}, query: { dependencia: 'Despacho' } }))
+  it('llega filtrado por el uuid de la dependencia (?dependencia=)', async () => {
+    // El nombre se repite entre secretarías: el filtro y la consulta usan el uuid.
+    vi.stubGlobal('useRoute', () => ({ params: {}, query: { dependencia: 'u-1' } }))
     leer.mockImplementation(async (ruta: string) =>
-      ruta === '/dependencias' ? { data: [{ id: 1, nombre: 'Despacho' }] } : { data: [servidor()], meta: null },
+      ruta === '/dependencias' ? { data: [{ id: 1, uuid: 'u-1', nombre: 'Despacho', padre_id: null }] } : { data: [servidor()], meta: null },
     )
     const w = await montar(Indice)
     const consulta = leer.mock.calls.find(([ruta]) => ruta === '/servidores')?.[1] as { query: Record<string, unknown> }
 
-    expect(consulta.query.dependencia).toBe('Despacho')
-    expect((w.find('#dependencia-servidor').element as HTMLSelectElement).value).toBe('Despacho')
+    expect(consulta.query.dependencia_uuid).toBe('u-1')
+    expect((w.find('#dependencia-servidor').element as HTMLSelectElement).value).toBe('u-1')
   })
 
   it('el campo de búsqueda tiene su etiqueta', async () => {

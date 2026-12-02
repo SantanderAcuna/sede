@@ -24,12 +24,12 @@ final class ServidorPublicoController extends Controller
             'page' => ['sometimes', 'integer', 'min:1'],
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'q' => ['sometimes', 'string', 'max:120'],
-            'dependencia' => ['sometimes', 'string', 'max:200'],
+            'dependencia_uuid' => ['sometimes', 'uuid'],
             'tipo' => ['sometimes', 'string', 'max:120'],
         ]);
         $consulta = DB::table('per.v_servidor_publico')
             ->when(isset($datos['q']), fn ($q) => $q->where('nombres_apellidos', 'ilike', '%'.$datos['q'].'%'))
-            ->when(isset($datos['dependencia']), fn ($q) => $q->where('dependencia', $datos['dependencia']))
+            ->when(isset($datos['dependencia_uuid']), fn ($q) => $q->where('dependencia_uuid', $datos['dependencia_uuid']))
             ->when(isset($datos['tipo']), fn ($q) => $q->where('tipo_vinculacion', $datos['tipo']))
             ->orderBy('nombres_apellidos');
         $pagina = $consulta->paginate((int) ($datos['per_page'] ?? 25));

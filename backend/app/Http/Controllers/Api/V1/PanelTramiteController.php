@@ -176,10 +176,14 @@ final class PanelTramiteController extends Controller
     {
         Gate::authorize('viewAny', Tramite::class);
 
-        $dependencias = Dependencia::query()
-            ->orderBy('orden')
-            ->get(['id', 'nombre'])
-            ->map(static fn (Dependencia $d): array => ['id' => $d->id, 'nombre' => $d->nombre])
+        $activas = Dependencia::query()->activas()->with('padre')->orderBy('orden')->get();
+        $veces = $activas->countBy('nombre');
+        // Un nombre repetido lleva el de su superior: en un selector, dos iguales no se distinguen.
+        $dependencias = $activas
+            ->map(static fn (Dependencia $d): array => [
+                'id' => $d->id,
+                'nombre' => $veces[$d->nombre] > 1 && $d->padre !== null ? "{$d->nombre} — {$d->padre->nombre}" : $d->nombre,
+            ])
             ->all();
 
         return ApiResponse::ok($dependencias);

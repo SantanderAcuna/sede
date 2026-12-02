@@ -32,6 +32,7 @@ final class EntidadRepository implements EntidadRepositoryInterface
                     ->orderByDesc('es_principal')
                     ->orderBy('nombre'),
                 'dependencias' => fn ($consulta) => $consulta
+                    ->with(['contactos' => fn ($contactos) => $contactos->with('tipo')->whereNull('retirado_en')->orderBy('id')])
                     ->whereNull('retirado_en')
                     ->orderBy('orden')
                     ->orderBy('nombre'),

@@ -37,6 +37,8 @@ final class DependenciaResource extends JsonResource
             'responsable_cargo' => $this->responsable_cargo,
             'orden' => (int) $this->orden,
             'tipo' => $this->tipo?->value,
+            // Teléfonos propios; vacío si no tiene, y entonces atiende el conmutador de la entidad.
+            'telefonos' => $this->relationLoaded('contactos') ? $this->telefonosPublicos() : [],
             'tipo_etiqueta' => $this->tipo?->etiqueta(),
         ];
     }

@@ -6986,6 +6986,7 @@ components:
         orden: { type: integer }
         tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
         tipo_etiqueta: { type: [string, 'null'], description: 'Rótulo visible del tipo, en singular.' }
+        telefonos: { type: array, items: { type: string }, description: 'Teléfonos propios; vacío si atiende el conmutador de la entidad.' }
 
     TipoDependencia:
       type: string

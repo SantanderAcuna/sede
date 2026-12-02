@@ -20,6 +20,7 @@ final class CatalogoPublicoRepository implements CatalogoPublicoRepositoryInterf
     {
         return Dependencia::query()
             ->activas()
+            ->with(['contactos' => fn ($consulta) => $consulta->with('tipo')->whereNull('retirado_en')->orderBy('id')])
             ->orderBy('orden')
             ->orderBy('nombre')
             ->paginate($porPagina);

@@ -1,11 +1,12 @@
 /**
- * El sidebar sigue la matriz de trazabilidad (sección → subsección → módulo) sin perder módulos.
+ * El sidebar sigue la matriz de trazabilidad en UN nivel (sección de la columna B → módulos) sin perder módulos.
  *
  * Lo que fija esta prueba, porque un refactor puede romperlo sin que falle nada más:
- *   · ningún módulo que ya existía desaparece al reorganizar (organizar no es borrar);
+ *   · ningún módulo que ya existía desaparece al reorganizar (organizar no es borrar), y los que el Excel no
+ *     nombra se reparten en la sección más afín;
  *   · las etiquetas no llevan la numeración de la matriz («1.», «1.1-1.3», «4.5-4.10»…);
- *   · ninguna ruta se repite en el menú;
- *   · ninguna subsección queda vacía: la que no tiene módulo recibe uno «en construcción»;
+ *   · ninguna ruta ni ninguna etiqueta se repite en el menú, y una sección no repite su nombre en su único módulo;
+ *   · ninguna sección queda vacía, y la subsección de la matriz sin módulo sigue visible como «en construcción»;
  *   · cada módulo en construcción tiene ruta propia en el enrutador, con su título y permiso.
  * No sustituye la revisión visual.
  */
@@ -27,25 +28,40 @@ const RUTAS_ESPERADAS = [
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const
 
-/** Las secciones de la matriz (columna A), ya sin numeración. */
+/** Las 16 secciones de la matriz (columna B), ya sin numeración, precedidas del Dashboard, que no es sección. */
 const SECCIONES = [
+  'Dashboard',
   'Accesibilidad web', 'Identidad visual y Portal Único del Estado', 'Información de la entidad',
   'Normativa', 'Contratación', 'Planeación, presupuesto e informes', 'Trámites', 'Participa',
   'Datos abiertos', 'Información para grupos de interés', 'Reporte de información específica',
-  'Información tributaria', 'Atención y servicios a la ciudadanía', 'Noticias',
+  'Información tributaria', 'Atención y servicios a la ciudadanía', 'Sección de noticias',
   'Condiciones técnicas y de seguridad digital', 'Informes de solicitudes de acceso a información',
-  'Sistema y administración',
 ] as const
 
-const subgrupos = GRUPOS_NAVEGACION.flatMap((grupo) => grupo.subgrupos)
-const items = subgrupos.flatMap((subgrupo) => subgrupo.items)
-const etiquetas = [
-  ...GRUPOS_NAVEGACION.map((grupo) => grupo.label),
-  ...subgrupos.map((subgrupo) => subgrupo.label),
-  ...items.map((item) => item.label),
-]
+/** Dónde queda cada módulo que el Excel no nombra (la sección más afín; ajustable aquí y solo aquí). */
+const UBICACION_FUERA_DEL_EXCEL: Record<string, string> = {
+  '/configuracion': 'Información de la entidad',
+  '/cms': 'Identidad visual y Portal Único del Estado',
+  '/contenido/menus': 'Identidad visual y Portal Único del Estado',
+  '/portal': 'Identidad visual y Portal Único del Estado',
+  '/sede': 'Identidad visual y Portal Único del Estado',
+  '/reportes': 'Planeación, presupuesto e informes',
+  '/gestion-documental': 'Datos abiertos',
+  '/sigmi': 'Reporte de información específica',
+  '/integraciones': 'Reporte de información específica',
+  '/asignacion': 'Atención y servicios a la ciudadanía',
+  '/carpeta': 'Atención y servicios a la ciudadanía',
+  '/usuarios': 'Condiciones técnicas y de seguridad digital',
+  '/usuarios/roles': 'Condiciones técnicas y de seguridad digital',
+  '/auditoria': 'Condiciones técnicas y de seguridad digital',
+  '/autenticacion': 'Condiciones técnicas y de seguridad digital',
+  '/transparencia': 'Datos abiertos',
+}
 
-describe('sidebar alineado con la matriz', () => {
+const items = GRUPOS_NAVEGACION.flatMap((grupo) => grupo.items)
+const etiquetas = [...GRUPOS_NAVEGACION.map((grupo) => grupo.label), ...items.map((item) => item.label)]
+
+describe('sidebar alineado con la matriz (un nivel)', () => {
   it('conserva todos los módulos que ya existían', () => {
     const reales = items.filter((item) => item.enConstruccion !== true).map((item) => item.ruta)
     expect([...reales].sort()).toEqual([...RUTAS_ESPERADAS].sort())
@@ -53,6 +69,14 @@ describe('sidebar alineado con la matriz', () => {
 
   it('agrupa por las secciones de la matriz, en su orden', () => {
     expect(GRUPOS_NAVEGACION.map((grupo) => grupo.label)).toEqual([...SECCIONES])
+  })
+
+  it('ubica cada módulo que el Excel no nombra en su sección más afín, sin sección «Sistema»', () => {
+    for (const [ruta, seccion] of Object.entries(UBICACION_FUERA_DEL_EXCEL)) {
+      const grupo = GRUPOS_NAVEGACION.find((g) => g.items.some((item) => item.ruta === ruta))
+      expect(grupo?.label, `${ruta} debe estar en «${seccion}»`).toBe(seccion)
+    }
+    expect(GRUPOS_NAVEGACION.map((grupo) => grupo.label)).not.toContain('Sistema y administración')
   })
 
   it('no muestra la numeración de la matriz en ninguna etiqueta', () => {
@@ -67,8 +91,17 @@ describe('sidebar alineado con la matriz', () => {
     expect(repetidas).toEqual([])
   })
 
-  it('ninguna subsección queda vacía', () => {
-    expect(subgrupos.filter((subgrupo) => subgrupo.items.length === 0).map((s) => s.id)).toEqual([])
+  it('no repite etiquetas visibles: una sección con un solo módulo es el enlace, sin cabecera con su mismo nombre', () => {
+    // Con un solo módulo el menú dibuja el enlace directo (sin collapse); con varios, la cabecera y sus módulos.
+    const visibles = GRUPOS_NAVEGACION.flatMap((grupo) =>
+      grupo.items.length === 1 ? [grupo.items[0].label] : [grupo.label, ...grupo.items.map((item) => item.label)],
+    )
+    const repetidas = visibles.filter((etiqueta, indice) => visibles.indexOf(etiqueta) !== indice)
+    expect(repetidas).toEqual([])
+  })
+
+  it('ninguna sección queda vacía', () => {
+    expect(GRUPOS_NAVEGACION.filter((grupo) => grupo.items.length === 0).map((g) => g.id)).toEqual([])
   })
 
   it('cada módulo en construcción abre su propia pantalla con su título y el permiso de transparencia', () => {

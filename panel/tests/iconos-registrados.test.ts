@@ -27,7 +27,7 @@ const RAIZ_SRC = resolve(__dirname, '../src')
 const ARCHIVO_DEL_REGISTRO = join(RAIZ_SRC, 'plugins', 'fontawesome.ts')
 
 /** Cada ítem del sidebar con su etiqueta y su ícono. */
-const ITEMS_DEL_MENU = GRUPOS_NAVEGACION.flatMap((grupo) => grupo.subgrupos.flatMap((subgrupo) => subgrupo.items))
+const ITEMS_DEL_MENU = GRUPOS_NAVEGACION.flatMap((grupo) => grupo.items)
 
 /**
  * Formas en que el código nombra un ícono:

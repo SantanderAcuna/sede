@@ -19,18 +19,18 @@ final class CatalogosTerritorialesTest extends TestCase
     public function test_un_municipio_pertenece_a_un_departamento(): void
     {
         $departamento = DB::table('ref.departamentos')->insertGetId([
-            'codigo' => 'ZZ', 'nombre' => 'MAGDALENA',
+            'codigo' => '47', 'nombre' => 'MAGDALENA',
         ]);
 
         DB::table('ref.municipios')->insert([
-            'codigo' => 'ZZ001', 'nombre' => 'SANTA MARTA', 'departamento_id' => $departamento,
+            'codigo' => '47001', 'nombre' => 'SANTA MARTA', 'departamento_id' => $departamento,
         ]);
 
         $this->assertSame(
             'MAGDALENA',
             DB::table('ref.municipios')
                 ->join('ref.departamentos', 'ref.departamentos.id', '=', 'ref.municipios.departamento_id')
-                ->where('ref.municipios.codigo', 'ZZ001')
+                ->where('ref.municipios.codigo', '47001')
                 ->value('ref.departamentos.nombre'),
         );
     }
@@ -38,11 +38,11 @@ final class CatalogosTerritorialesTest extends TestCase
     public function test_el_codigo_de_municipio_es_unico(): void
     {
         $departamento = DB::table('ref.departamentos')->insertGetId([
-            'codigo' => 'ZZ', 'nombre' => 'MAGDALENA',
+            'codigo' => '47', 'nombre' => 'MAGDALENA',
         ]);
 
         DB::table('ref.municipios')->insert([
-            'codigo' => 'ZZ001', 'nombre' => 'SANTA MARTA', 'departamento_id' => $departamento,
+            'codigo' => '47001', 'nombre' => 'SANTA MARTA', 'departamento_id' => $departamento,
         ]);
 
         $this->expectException(QueryException::class);

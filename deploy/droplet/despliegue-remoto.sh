@@ -610,6 +610,16 @@ if ! $COMPOSE run --rm app php artisan db:seed --class=SedeSeeder --force; then
 fi
 verde "  datos institucionales sembrados"
 
+# Catálogos territoriales DANE (33 departamentos, 1.122 municipios). La migración
+# crea las tablas, pero no las siembra: sin esta carga los selectores de
+# departamento y ciudad del panel quedan vacíos. El comando es idempotente.
+if ! $COMPOSE run --rm app php artisan divipola:importar; then
+  rojo "Falló la importación DIVIPOLA. Los selectores territoriales quedarían vacíos."
+  volver_atras || true
+  exit 1
+fi
+verde "  catálogos territoriales DIVIPOLA cargados"
+
 # Huella (SHA-256) de los archivos que ya existían (Fase 0B, T8). La migración deja la columna
 # vacía a propósito: una migración no lee discos. El comando es idempotente (solo toca filas sin
 # huella) y **no es motivo para volver atrás**: la huella es evidencia de integridad, no algo de

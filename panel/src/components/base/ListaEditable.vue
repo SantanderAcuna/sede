@@ -17,7 +17,7 @@ export interface OpcionCampo {
 export interface CampoLista {
   clave: string
   etiqueta: string
-  tipo: 'texto' | 'fecha' | 'textarea' | 'numero' | 'decimal' | 'url' | 'correo' | 'select' | 'casilla' | 'multi' | 'lista'
+  tipo: 'texto' | 'textarea' | 'numero' | 'decimal' | 'url' | 'correo' | 'fecha' | 'select' | 'casilla' | 'multi' | 'lista'
   opciones?: OpcionCampo[]
   ayuda?: string
   requerido?: boolean

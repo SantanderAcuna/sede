@@ -7,6 +7,8 @@ namespace Tests\Feature\Api\V1;
 use App\Models\Dependencia;
 use App\Models\Entidad;
 use App\Models\EscalaSalarial;
+use App\Models\ExperienciaLaboral;
+use App\Models\FormacionAcademica;
 use App\Models\Persona;
 use App\Models\Vinculacion;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -27,6 +29,7 @@ final class ServidorPublicoTest extends TestCase
         $persona->numero_documento = '12345678';
         $persona->nombres_apellidos = 'Persona de Prueba';
         $persona->es_pep = true;
+        $persona->pais_nacimiento_id = DB::table('ref.paises')->where('codigo', 'CO')->value('id');
         $persona->fecha_publicacion = $publicado ? now() : null;
         $persona->save();
 
@@ -40,6 +43,24 @@ final class ServidorPublicoTest extends TestCase
             'cargo' => 'Profesional universitario',
             'desde' => now()->subYear()->toDateString(),
             'escala_salarial_id' => $escala->id,
+            'fecha_publicacion' => $publicado ? now() : null,
+        ]);
+
+        FormacionAcademica::create([
+            'uuid' => (string) Str::uuid(),
+            'persona_id' => $persona->id,
+            'nivel_educativo_id' => DB::table('ref.niveles_educativos')->where('codigo', 'profesional')->value('id'),
+            'titulo' => 'Ingeniería de Sistemas',
+            'institucion' => 'Universidad de Prueba',
+            'anio' => 2015,
+            'fecha_publicacion' => $publicado ? now() : null,
+        ]);
+        ExperienciaLaboral::create([
+            'uuid' => (string) Str::uuid(),
+            'persona_id' => $persona->id,
+            'entidad' => 'Alcaldía de Prueba',
+            'cargo' => 'Analista',
+            'desde' => now()->subYears(3)->toDateString(),
             'fecha_publicacion' => $publicado ? now() : null,
         ]);
 
@@ -59,6 +80,25 @@ final class ServidorPublicoTest extends TestCase
         $this->assertStringNotContainsString('es_pep', (string) json_encode($json));
         $this->assertStringNotContainsString('documento', (string) json_encode($json));
         $this->assertSame($persona->uuid, $respuesta->json('data.0.uuid'));
+    }
+
+    public function test_los_alias_publicos_del_diseno_responden(): void
+    {
+        $this->crearServidor();
+        $this->getJson('/api/v1/site/servidores')->assertOk()->assertJsonPath('meta.total', 1);
+        $this->getJson('/api/v1/site/hojas-vida')->assertOk();
+        $this->getJson('/api/v1/site/servidores?tipo=Servidor%20p%C3%BAblico')->assertOk()->assertJsonPath('meta.total', 1);
+    }
+
+    public function test_la_ficha_individual_publica_formacion_y_experiencia(): void
+    {
+        [$persona] = $this->crearServidor();
+        $respuesta = $this->getJson("/api/v1/servidores/{$persona->uuid}")->assertOk()
+            ->assertJsonPath('data.lugar_nacimiento.pais', 'Colombia')
+            ->assertJsonPath('data.formaciones.0.nivel', 'Profesional')
+            ->assertJsonPath('data.formaciones.0.titulo', 'Ingeniería de Sistemas')
+            ->assertJsonPath('data.experiencias.0.entidad', 'Alcaldía de Prueba');
+        $this->assertStringNotContainsString('12345678', (string) json_encode($respuesta->json()));
     }
 
     public function test_la_ficha_individual_responde_404_para_uuids_desconocidos(): void

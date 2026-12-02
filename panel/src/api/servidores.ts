@@ -2,25 +2,12 @@
 import { http, desenvolver, desenvolverPagina } from './client'
 import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
 
-export interface FormacionServidor {
-  nivel_educativo_id: number | null
-  titulo: string | null
-  institucion: string | null
-  anio: number | null
-}
-
-export interface ExperienciaServidor {
-  entidad: string | null
-  cargo: string | null
-  desde: string | null
-  hasta: string | null
-}
-
 export interface ServidorPanelItem {
   uuid: string
   nombres_apellidos: string
   numero_documento: string | null
   tipo_documento: { id: number; codigo: string; nombre: string } | null
+  pais_nacimiento_id: number | null
   departamento_nacimiento_id: number | null
   ciudad_nacimiento: string | null
   es_pep: boolean
@@ -41,6 +28,20 @@ export interface ServidorPanelItem {
   } | null
   formaciones?: FormacionServidor[]
   experiencias?: ExperienciaServidor[]
+}
+
+export interface FormacionServidor {
+  nivel_educativo_id: number | null
+  titulo: string | null
+  institucion: string | null
+  anio: number | null
+}
+
+export interface ExperienciaServidor {
+  entidad: string | null
+  cargo: string | null
+  desde: string | null
+  hasta: string | null
 }
 
 export interface ContratoPanelItem {
@@ -65,6 +66,7 @@ export interface ServidorInput {
   tipo_documento_id: number
   numero_documento?: string
   nombres_apellidos: string
+  pais_nacimiento_id: number | null
   departamento_nacimiento_id: number | null
   ciudad_nacimiento: string | null
   es_pep: boolean
@@ -78,7 +80,6 @@ export interface ServidorInput {
   hasta: string | null
   acto: string | null
   publicar: boolean
-  /** Si se envían, **reemplazan** las existentes; omitirlas las conserva. */
   formaciones?: FormacionServidor[]
   experiencias?: ExperienciaServidor[]
 }

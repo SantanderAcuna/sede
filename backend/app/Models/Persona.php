@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property Carbon|null $retirado_en
  */
 #[Fillable([
-    'uuid', 'tipo_documento_id', 'nombres_apellidos', 'departamento_nacimiento_id',
+    'uuid', 'tipo_documento_id', 'nombres_apellidos', 'pais_nacimiento_id', 'departamento_nacimiento_id',
     'ciudad_nacimiento', 'es_pep', 'url_hoja_de_vida', 'fecha_publicacion',
     'retirado_en', 'motivo_retiro', 'created_by', 'updated_by',
 ])]
@@ -83,6 +83,12 @@ final class Persona extends Model
     public function tipoDocumento(): BelongsTo
     {
         return $this->belongsTo(TipoDocumentoIdentidad::class, 'tipo_documento_id');
+    }
+
+    /** @return BelongsTo<Pais, $this> */
+    public function paisNacimiento(): BelongsTo
+    {
+        return $this->belongsTo(Pais::class, 'pais_nacimiento_id');
     }
 
     /** @return BelongsTo<Departamento, $this> */

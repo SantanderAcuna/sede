@@ -25,10 +25,12 @@ final class ServidorPublicoController extends Controller
             'per_page' => ['sometimes', 'integer', 'min:1', 'max:50'],
             'q' => ['sometimes', 'string', 'max:120'],
             'dependencia' => ['sometimes', 'string', 'max:200'],
+            'tipo' => ['sometimes', 'string', 'max:120'],
         ]);
         $consulta = DB::table('per.v_servidor_publico')
             ->when(isset($datos['q']), fn ($q) => $q->where('nombres_apellidos', 'ilike', '%'.$datos['q'].'%'))
             ->when(isset($datos['dependencia']), fn ($q) => $q->where('dependencia', $datos['dependencia']))
+            ->when(isset($datos['tipo']), fn ($q) => $q->where('tipo_vinculacion', $datos['tipo']))
             ->orderBy('nombres_apellidos');
         $pagina = $consulta->paginate((int) ($datos['per_page'] ?? 25));
 
@@ -41,6 +43,32 @@ final class ServidorPublicoController extends Controller
         if ($fila === null) {
             return ApiResponse::notFound('Servidor público no encontrado.');
         }
+        $lugar = DB::table('per.persona as p')
+            ->leftJoin('ref.paises as pa', 'pa.id', '=', 'p.pais_nacimiento_id')
+            ->leftJoin('ref.departamentos as d', 'd.id', '=', 'p.departamento_nacimiento_id')
+            ->where('p.uuid', $uuid)
+            ->select(['p.ciudad_nacimiento', 'd.nombre as departamento_nacimiento', 'pa.nombre as pais_nacimiento'])
+            ->first();
+        $fila->ciudad_nacimiento = $lugar?->ciudad_nacimiento;
+        $fila->departamento_nacimiento = $lugar?->departamento_nacimiento;
+        $fila->pais_nacimiento = $lugar?->pais_nacimiento;
+        $fila->formaciones = DB::table('per.formacion_academica as f')
+            ->join('per.persona as p', 'p.id', '=', 'f.persona_id')
+            ->join('ref.niveles_educativos as n', 'n.id', '=', 'f.nivel_educativo_id')
+            ->where('p.uuid', $uuid)
+            ->whereNotNull('f.fecha_publicacion')
+            ->whereNull('f.retirado_en')
+            ->orderByDesc('f.anio')
+            ->select(['n.nombre as nivel', 'f.titulo', 'f.institucion', 'f.anio'])
+            ->get()->map(static fn (object $f): array => (array) $f)->all();
+        $fila->experiencias = DB::table('per.experiencia_laboral as e')
+            ->join('per.persona as p', 'p.id', '=', 'e.persona_id')
+            ->where('p.uuid', $uuid)
+            ->whereNotNull('e.fecha_publicacion')
+            ->whereNull('e.retirado_en')
+            ->orderByDesc('e.desde')
+            ->select(['e.entidad', 'e.cargo', 'e.desde', 'e.hasta'])
+            ->get()->map(static fn (object $e): array => (array) $e)->all();
         $fila->contrato = DB::table('per.vinculacion_contrato as c')
             ->join('per.vinculacion as v', 'v.id', '=', 'c.vinculacion_id')
             ->join('per.persona as p', 'p.id', '=', 'v.persona_id')

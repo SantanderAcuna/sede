@@ -34,7 +34,8 @@
       "Instituto Distrital de Turismo de Santa Marta: 1 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
       "Instituto Distrital de Santa Marta para la Recreación y el Deporte: 1 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
       "Departamento Administrativo Distrital para la Sostenibilidad Ambiental: 1 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
-      "Empresa de Desarrollo y Renovación Urbano Sostenible de Santa Marta: 2 líneas de «Funciones» descartadas por no ser funciones (texto narrativo)."
+      "Empresa de Desarrollo y Renovación Urbano Sostenible de Santa Marta: 2 líneas de «Funciones» descartadas por no ser funciones (texto narrativo).",
+      "Versión 2: sectores del Nivel de Coordinación y Consejo de Gobierno tomados del SVG oficial; los nombres repetidos van sin sufijo y se enlazan por `clave`."
     ]
   },
   "dependencias": [
@@ -50,12 +51,174 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "despacho-del-alcalde",
+      "tipo": "despacho"
+    },
+    {
+      "clave": "consejo-de-gobierno-codfis",
+      "nombre": "Consejo de Gobierno CODFIS",
+      "tipo": "consejo",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 1,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-de-planeacion-y-desarrollo-sostenible",
+      "nombre": "Sector de Planeación y Desarrollo Sostenible",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 25,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-para-la-competitividad",
+      "nombre": "Sector para la Competitividad",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 29,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-gobierno",
+      "nombre": "Sector Gobierno",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 33,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-social",
+      "nombre": "Sector Social",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 36,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-seguridad",
+      "nombre": "Sector Seguridad",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 43,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-cultural",
+      "nombre": "Sector Cultural",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 46,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-movilidad",
+      "nombre": "Sector Movilidad",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 50,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-de-educacion-y-deporte",
+      "nombre": "Sector de Educación y Deporte",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 53,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
+    },
+    {
+      "clave": "sector-salud",
+      "nombre": "Sector Salud",
+      "tipo": "sector",
+      "nombre_anterior": null,
+      "padre": "despacho-del-alcalde",
+      "orden": 60,
+      "responsable_nombre": null,
+      "responsable_cargo": null,
+      "correo": null,
+      "extension": null,
+      "telefonos": [],
+      "correos_adicionales": [],
+      "funciones": [],
+      "fuente_url": "https://www.santamarta.gov.co/organigrama"
     },
     {
       "nombre": "Oficina Privada del Despacho",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 2,
       "responsable_nombre": "Claudia Marcela Cuello Daza",
       "responsable_cargo": "Jefe Oficina Despacho",
@@ -66,12 +229,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/oficina-privada-de-despacho"
+      "fuente_url": "https://www.santamarta.gov.co/oficina-privada-de-despacho",
+      "clave": "oficina-privada-del-despacho",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección Jurídica Distrital",
       "nombre_anterior": "Dirección Jurídica",
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 3,
       "responsable_nombre": "José Rodolfo Martinez Camargo",
       "responsable_cargo": "Director Jurídica Distrital de Santa Marta",
@@ -96,12 +261,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias",
         "Implementar, mantener y mejorar el Sistema Integral de Gestion para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/direccion-juridica-0"
+      "fuente_url": "https://www.santamarta.gov.co/direccion-juridica-0",
+      "clave": "direccion-juridica-distrital",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Contratación Distrital",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 4,
       "responsable_nombre": "Liliana Margarita Caicedo Camargo",
       "responsable_cargo": "Directora de Contratación",
@@ -133,12 +300,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/direccion-de-contratacion-0"
+      "fuente_url": "https://www.santamarta.gov.co/direccion-de-contratacion-0",
+      "clave": "direccion-de-contratacion-distrital",
+      "tipo": "direccion"
     },
     {
       "nombre": "Oficina de Control Interno Institucional",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 5,
       "responsable_nombre": "Melisa Sofía López Quintero",
       "responsable_cargo": "Jefe de Oficina de Control Interno",
@@ -164,12 +333,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/oficina-de-control-interno-0"
+      "fuente_url": "https://www.santamarta.gov.co/oficina-de-control-interno-0",
+      "clave": "oficina-de-control-interno-institucional",
+      "tipo": "oficina"
     },
     {
       "nombre": "Oficina de Asuntos Disciplinarios",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 6,
       "responsable_nombre": "Veronica Sánchez Polo",
       "responsable_cargo": "Jefe Oficina de Asuntos Disciplinarios",
@@ -195,12 +366,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/oficina-de-atencion-disciplinaria"
+      "fuente_url": "https://www.santamarta.gov.co/oficina-de-atencion-disciplinaria",
+      "clave": "oficina-de-asuntos-disciplinarios",
+      "tipo": "oficina"
     },
     {
       "nombre": "Alta Consejería para la Sierra Nevada y la Zona Rural",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 7,
       "responsable_nombre": null,
       "responsable_cargo": "Alta Consejera para la sierra nevada y zona rural",
@@ -211,12 +384,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-para-la-sierra-y-la-zona-rural-0"
+      "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-para-la-sierra-y-la-zona-rural-0",
+      "clave": "alta-consejeria-para-la-sierra-nevada-y-la-zona-rural",
+      "tipo": "consejeria"
     },
     {
       "nombre": "Alta Consejería para la Paz y el Posconflicto",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 8,
       "responsable_nombre": "Jennifer Del Toro Granados",
       "responsable_cargo": "Alta Consejera para la Paz y el Posconflicto",
@@ -249,12 +424,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-de-paz-y-postconflicto-0"
+      "fuente_url": "https://www.santamarta.gov.co/alta-consejeria-de-paz-y-postconflicto-0",
+      "clave": "alta-consejeria-para-la-paz-y-el-posconflicto",
+      "tipo": "consejeria"
     },
     {
       "nombre": "Gerencia de Infraestructura",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 9,
       "responsable_nombre": "Luis Felipe Gutiérrez Castillo",
       "responsable_cargo": "Gerente de Infraestructura",
@@ -278,12 +455,14 @@
         "Estructurar el Sistema de desplazamientos Urbanos y rurales distritales, con el fin de mejorar el sistema de rutas, el parque automotor, ferrovial, la señalización, parqueo y paraderos.",
         "Adquirir, mantener y administrar la maquinaria y herramientas del Distrito para la ejecución de obras físicas en el mismo."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/gerencia-de-infraestructura-0"
+      "fuente_url": "https://www.santamarta.gov.co/gerencia-de-infraestructura-0",
+      "clave": "gerencia-de-infraestructura",
+      "tipo": "gerencia"
     },
     {
       "nombre": "Oficina para la Gestión del Riesgo y el Cambio Climático",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 10,
       "responsable_nombre": "Claudia Patricia Aarón Viloria",
       "responsable_cargo": "Jefe de la Oficina para la Gestión del Riesgo y el Cambio Climático (Ogricc)",
@@ -294,12 +473,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/riesgo"
+      "fuente_url": "https://www.santamarta.gov.co/riesgo",
+      "clave": "oficina-para-la-gestion-del-riesgo-y-el-cambio-climatico",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección de Tecnologías de la Información y las Comunicaciones",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 11,
       "responsable_nombre": "Cristian Paul Silva Usaquén",
       "responsable_cargo": "Director de las Tecnologías de la Información y Comunicaciones (TIC)",
@@ -343,12 +524,14 @@
         "Implementar y ejecutar las políticas y directrices que establezca la Secretaria General, en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa, de acuerdo con las directrices definidas por la Alcaldía."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/direccion-de-las-tecnologias-de-la-informacion-y-las-comunicaciones-tic-0"
+      "fuente_url": "https://www.santamarta.gov.co/direccion-de-las-tecnologias-de-la-informacion-y-las-comunicaciones-tic-0",
+      "clave": "direccion-de-tecnologias-de-la-informacion-y-las-comunicaciones",
+      "tipo": "direccion"
     },
     {
       "nombre": "Oficina Asesora de Comunicaciones Estratégicas",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 12,
       "responsable_nombre": "Edgar José Salas Ballesteros",
       "responsable_cargo": "Jefe de Oficina Asesora de Comunicaciones Estratégicas",
@@ -359,12 +542,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/oficina-asesora-de-comunicaciones-estrategicas-0"
+      "fuente_url": "https://www.santamarta.gov.co/oficina-asesora-de-comunicaciones-estrategicas-0",
+      "clave": "oficina-asesora-de-comunicaciones-estrategicas",
+      "tipo": "oficina"
     },
     {
       "nombre": "Gerencia de Ciudad",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 13,
       "responsable_nombre": "Safuat Atunes Celedon",
       "responsable_cargo": "Gerente de Ciudad",
@@ -373,12 +558,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/gerencia-de-ciudad"
+      "fuente_url": "https://www.santamarta.gov.co/gerencia-de-ciudad",
+      "clave": "gerencia-de-ciudad",
+      "tipo": "gerencia"
     },
     {
       "nombre": "Oficina de Protocolo",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 14,
       "responsable_nombre": "Luz Elena Dau Crespo",
       "responsable_cargo": "Jefe de Oficina Protocolo",
@@ -389,12 +576,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-protocolo",
+      "tipo": "oficina"
     },
     {
       "nombre": "Secretaría General",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 15,
       "responsable_nombre": "Gabriel Enrique Vicioso Jiménez",
       "responsable_cargo": "Secretario General",
@@ -416,12 +605,14 @@
         "Formular las políticas y estrategias de modernización y desarrollo administrativo del Distrito Capital y realizar el seguimiento y monitoreo de la implementación de las mismas.",
         "Coordinar y consolidar el Plan Anual de Adquisiciones PAA con cada una de las dependencias y entidades de la Administración Distrital, para aprobación del Comité de Contratación o quién haga sus veces, y del ordenador del gasto, y su posterior envío para administración de la Dirección de Contratación Distrital."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-general-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-general-0",
+      "clave": "secretaria-general",
+      "tipo": "secretaria"
     },
     {
       "nombre": "Dirección Administrativa y de Gestión Documental",
       "nombre_anterior": null,
-      "padre": "Secretaría General",
+      "padre": "secretaria-general",
       "orden": 16,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -430,12 +621,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-administrativa-y-de-gestion-documental",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Capital Humano",
       "nombre_anterior": null,
-      "padre": "Secretaría General",
+      "padre": "secretaria-general",
       "orden": 17,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -444,12 +637,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-capital-humano",
+      "tipo": "direccion"
     },
     {
       "nombre": "Oficina de Gestión para la Atención al Ciudadano",
       "nombre_anterior": null,
-      "padre": "Secretaría General",
+      "padre": "secretaria-general",
       "orden": 18,
       "responsable_nombre": "Martha Ines Acosta Muñoz",
       "responsable_cargo": "Jefe Oficina de Gestión para la Atención al Ciudadano",
@@ -460,12 +655,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-gestion-para-la-atencion-al-ciudadano",
+      "tipo": "oficina"
     },
     {
       "nombre": "Oficina del Sistema Integrado de Gestión - SIG",
       "nombre_anterior": null,
-      "padre": "Secretaría General",
+      "padre": "secretaria-general",
       "orden": 19,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -474,12 +671,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-del-sistema-integrado-de-gestion-sig",
+      "tipo": "oficina"
     },
     {
       "nombre": "Secretaría de Hacienda",
       "nombre_anterior": "Hacienda",
-      "padre": "Despacho del Alcalde",
+      "padre": "despacho-del-alcalde",
       "orden": 20,
       "responsable_nombre": "Gonzalo Martín Gutiérrez",
       "responsable_cargo": "Secretario de Hacienda",
@@ -490,12 +689,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-hacienda-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-hacienda-0",
+      "clave": "secretaria-de-hacienda",
+      "tipo": "secretaria"
     },
     {
       "nombre": "Dirección de Rentas",
       "nombre_anterior": null,
-      "padre": "Secretaría de Hacienda",
+      "padre": "secretaria-de-hacienda",
       "orden": 21,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -504,12 +705,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-rentas",
+      "tipo": "direccion"
     },
     {
       "nombre": "Unidad Administrativa Especial Catastro Multipropósito Distrital",
       "nombre_anterior": "Catastro Multipropósito",
-      "padre": "Secretaría de Hacienda",
+      "padre": "secretaria-de-hacienda",
       "orden": 22,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -518,12 +721,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "unidad-administrativa-especial-catastro-multiproposito-distrital",
+      "tipo": "unidad"
     },
     {
       "nombre": "Dirección de Tesorería",
       "nombre_anterior": null,
-      "padre": "Secretaría de Hacienda",
+      "padre": "secretaria-de-hacienda",
       "orden": 23,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -532,12 +737,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-tesoreria",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Gestión Financiera",
       "nombre_anterior": null,
-      "padre": "Secretaría de Hacienda",
+      "padre": "secretaria-de-hacienda",
       "orden": 24,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -546,12 +753,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-gestion-financiera",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Planeación",
       "nombre_anterior": "Planeación",
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-de-planeacion-y-desarrollo-sostenible",
       "orden": 25,
       "responsable_nombre": "Ana Matilde Juvinao Carbonó",
       "responsable_cargo": "Secretaria de Planeación",
@@ -585,12 +794,15 @@
         "Implementar y ejecutar las políticas y directrices en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-planeacion-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-planeacion-0",
+      "clave": "secretaria-de-planeacion",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Subsecretaría de Hábitat y Servicios Públicos",
       "nombre_anterior": null,
-      "padre": "Secretaría de Planeación",
+      "padre": "secretaria-de-planeacion",
       "orden": 26,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -599,12 +811,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "subsecretaria-de-habitat-y-servicios-publicos",
+      "tipo": "subsecretaria"
     },
     {
       "nombre": "Dirección de Planeación Socioeconómica y del Territorio",
       "nombre_anterior": null,
-      "padre": "Secretaría de Planeación",
+      "padre": "secretaria-de-planeacion",
       "orden": 27,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -613,12 +827,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-planeacion-socioeconomica-y-del-territorio",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Gestión de la Inversión y Planeación Institucional",
       "nombre_anterior": null,
-      "padre": "Secretaría de Planeación",
+      "padre": "secretaria-de-planeacion",
       "orden": 28,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -627,12 +843,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-gestion-de-la-inversion-y-planeacion-institucional",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Desarrollo Económico y Competitividad",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-para-la-competitividad",
       "orden": 29,
       "responsable_nombre": "Frank Enrique Cuao Sánchez",
       "responsable_cargo": "Secretario de Desarrollo Económico y Competitividad",
@@ -643,12 +861,15 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-desarrollo-economico-y-competitividad-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-desarrollo-economico-y-competitividad-0",
+      "clave": "secretaria-de-desarrollo-economico-y-competitividad",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Subsecretaría de Desarrollo Rural",
       "nombre_anterior": null,
-      "padre": "Secretaría de Desarrollo Económico y Competitividad",
+      "padre": "secretaria-de-desarrollo-economico-y-competitividad",
       "orden": 30,
       "responsable_nombre": "Yorlys Suarez",
       "responsable_cargo": "Subsecretaría De Desarrollo Economico y Rural",
@@ -659,12 +880,14 @@
       ],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "subsecretaria-de-desarrollo-rural",
+      "tipo": "subsecretaria"
     },
     {
       "nombre": "Dirección de Promoción e Innovación Empresarial",
       "nombre_anterior": null,
-      "padre": "Secretaría de Desarrollo Económico y Competitividad",
+      "padre": "secretaria-de-desarrollo-economico-y-competitividad",
       "orden": 31,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -673,12 +896,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-promocion-e-innovacion-empresarial",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Formalización y Generación de Empleo",
       "nombre_anterior": null,
-      "padre": "Secretaría de Desarrollo Económico y Competitividad",
+      "padre": "secretaria-de-desarrollo-economico-y-competitividad",
       "orden": 32,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -687,12 +912,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-formalizacion-y-generacion-de-empleo",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Gobierno",
       "nombre_anterior": "Gobierno",
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-gobierno",
       "orden": 33,
       "responsable_nombre": "Luz Alejandra Duarte Rivas",
       "responsable_cargo": "Secretaria de Gobierno",
@@ -726,12 +953,15 @@
         "Implementar y ejecutar las políticas y directrices en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-gobierno"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-gobierno",
+      "clave": "secretaria-de-gobierno",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Dirección de Asuntos Policivos y Regularización del Espacio Público",
       "nombre_anterior": null,
-      "padre": "Secretaría de Gobierno",
+      "padre": "secretaria-de-gobierno",
       "orden": 34,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -740,12 +970,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-asuntos-policivos-y-regularizacion-del-espacio-publico",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Asuntos Locales y Participación",
       "nombre_anterior": null,
-      "padre": "Secretaría de Gobierno",
+      "padre": "secretaria-de-gobierno",
       "orden": 35,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -754,12 +986,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-asuntos-locales-y-participacion",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Promoción Social, Inclusión y Equidad",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-social",
       "orden": 36,
       "responsable_nombre": "Eyleen Ruiz Tapia",
       "responsable_cargo": "Secretaria de Promoción Social, Inclusión y Equidad",
@@ -772,12 +1006,15 @@
       "funciones": [
         "Facilitar el acceso a la ciudadanía de los programas sociales ofertados por la Alcaldía Distrital y demás entidades públicas y privadas de orden Distrital, departamental y nacional, garantizando la protección y el restablecimiento de derechos con la implementación de políticas públicas sociales, modelos de atención y servicios y acciones de transformación social que tienen en cuenta las diferencias étnicas, culturales, de discapacidad, de orientación sexual e identidad de género, así como las de cada territorio."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-promocion-social-inclusion-y-equidad"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-promocion-social-inclusion-y-equidad",
+      "clave": "secretaria-de-promocion-social-inclusion-y-equidad",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Oficina para las Comunidades",
       "nombre_anterior": null,
-      "padre": "Secretaría de Promoción Social, Inclusión y Equidad",
+      "padre": "secretaria-de-promocion-social-inclusion-y-equidad",
       "orden": 37,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -786,12 +1023,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-para-las-comunidades",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección de Infancia, Adolescencia y Juventud",
       "nombre_anterior": null,
-      "padre": "Secretaría de Promoción Social, Inclusión y Equidad",
+      "padre": "secretaria-de-promocion-social-inclusion-y-equidad",
       "orden": 38,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -800,12 +1039,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-infancia-adolescencia-y-juventud",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Poblaciones",
       "nombre_anterior": null,
-      "padre": "Secretaría de Promoción Social, Inclusión y Equidad",
+      "padre": "secretaria-de-promocion-social-inclusion-y-equidad",
       "orden": 39,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -814,12 +1055,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-poblaciones",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de la Mujer y Equidad de Género",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-social",
       "orden": 40,
       "responsable_nombre": "Ingrid Gómez Ceballos",
       "responsable_cargo": "Secretaria de la Mujer y Equidad de Género",
@@ -841,12 +1084,15 @@
         "Implementar las estrategias de transversalización, territorialización, coordinación, articulación y responsabilidad; comunicación para la transformación de referentes culturales, gestión del conocimiento para la igualdad, formación y capacitación para el desarrollo de capacidades, derechos de las mujeres, autonomía económica y acceso a activos programas de incorporación para la reactivación económica y productiva, incidencia y participación de las mujeres en espacios de poder y toma de decisiones, derecho a una vida libre de violencias; educación con enfoque de género, salud, plena informada y derechos sexuales y reproductivos, derechos a vivienda digna y un hábitat saludable, desarrollo institucional, gestión con equidad de género y alianza para la equidad fortalecimiento del esquema de coordinación.",
         "Fortalecer el relacionamiento con las distintas secretarías, oficinas o dependencias de la mujer de la Región Caribe, Colombia y a nivel internacional."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-la-mujer-y-equidad-de-genero-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-la-mujer-y-equidad-de-genero-0",
+      "clave": "secretaria-de-la-mujer-y-equidad-de-genero",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Dirección de Políticas de Igualdad y Fortalecimiento de Capacidades",
       "nombre_anterior": null,
-      "padre": "Secretaría de la Mujer y Equidad de Género",
+      "padre": "secretaria-de-la-mujer-y-equidad-de-genero",
       "orden": 41,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -855,12 +1101,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-politicas-de-igualdad-y-fortalecimiento-de-capacidades",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Gestión Corporativa",
       "nombre_anterior": null,
-      "padre": "Secretaría de la Mujer y Equidad de Género",
+      "padre": "secretaria-de-la-mujer-y-equidad-de-genero",
       "orden": 42,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -869,12 +1117,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-gestion-corporativa",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Seguridad y Convivencia",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-seguridad",
       "orden": 43,
       "responsable_nombre": "Hussein Omar Ghotme",
       "responsable_cargo": "Secretario de Seguridad y Convivencia (E)",
@@ -903,12 +1153,15 @@
         "Dirigir el Observatorio de Seguridad y Convivencia – ODSC.",
         "Coordinar con la fuerza pública estrategias para mejorar la seguridad en el Distrito."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-seguridad-y-convivencia-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-seguridad-y-convivencia-0",
+      "clave": "secretaria-de-seguridad-y-convivencia",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Dirección Técnica de Seguridad y Convivencia",
       "nombre_anterior": null,
-      "padre": "Secretaría de Seguridad y Convivencia",
+      "padre": "secretaria-de-seguridad-y-convivencia",
       "orden": 44,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -917,12 +1170,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-tecnica-de-seguridad-y-convivencia",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección Operativa de Seguridad y Convivencia",
       "nombre_anterior": null,
-      "padre": "Secretaría de Seguridad y Convivencia",
+      "padre": "secretaria-de-seguridad-y-convivencia",
       "orden": 45,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -931,12 +1186,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-operativa-de-seguridad-y-convivencia",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Cultura",
       "nombre_anterior": null,
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-cultural",
       "orden": 46,
       "responsable_nombre": "Darío José Linero Mejia",
       "responsable_cargo": "Secretario de Cultura",
@@ -983,12 +1240,15 @@
         "Implementar y ejecutar las políticas y directrices en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-cultura-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-cultura-0",
+      "clave": "secretaria-de-cultura",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
-      "nombre": "Oficina de Apoyo a la Gestión (Secretaría de Cultura)",
-      "nombre_anterior": null,
-      "padre": "Secretaría de Cultura",
+      "nombre": "Oficina de Apoyo a la Gestión",
+      "nombre_anterior": "Oficina de Apoyo a la Gestión (Secretaría de Cultura)",
+      "padre": "secretaria-de-cultura",
       "orden": 47,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -997,12 +1257,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-apoyo-a-la-gestion-secretaria-de-cultura",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección de Fortalecimiento Sectorial",
       "nombre_anterior": null,
-      "padre": "Secretaría de Cultura",
+      "padre": "secretaria-de-cultura",
       "orden": 48,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1011,12 +1273,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-fortalecimiento-sectorial",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Arte y Patrimonio",
       "nombre_anterior": null,
-      "padre": "Secretaría de Cultura",
+      "padre": "secretaria-de-cultura",
       "orden": 49,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1025,12 +1289,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-arte-y-patrimonio",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Movilidad Multimodal y Sostenible",
       "nombre_anterior": "Movilidad",
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-movilidad",
       "orden": 50,
       "responsable_nombre": "Sarita Vives Gutiérrez",
       "responsable_cargo": "Secretaria de Movilidad Multimodal y Sostenible",
@@ -1056,12 +1322,15 @@
         "Asumir el conocimiento de los procesos contravencionales por las infracciones de tránsito y transporte de los comparendos que hayan sido puestos en la ciudad de Santa Marta",
         "Adoptar las medidas necesarias para regular el Tránsito de personas, animales y vehículos por las vías públicas, con el fin de disminuir los índices de accidentalidad y la calidad del medio ambiente."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-movilidad-multimodal-y-sostenible-del-distrito-de-santa-marta-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-movilidad-multimodal-y-sostenible-del-distrito-de-santa-marta-0",
+      "clave": "secretaria-de-movilidad-multimodal-y-sostenible",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Dirección de Movilidad Multimodal y Sostenible",
       "nombre_anterior": null,
-      "padre": "Secretaría de Movilidad Multimodal y Sostenible",
+      "padre": "secretaria-de-movilidad-multimodal-y-sostenible",
       "orden": 51,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1070,12 +1339,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-movilidad-multimodal-y-sostenible",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Servicios de Movilidad",
       "nombre_anterior": null,
-      "padre": "Secretaría de Movilidad Multimodal y Sostenible",
+      "padre": "secretaria-de-movilidad-multimodal-y-sostenible",
       "orden": 52,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1084,12 +1355,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-servicios-de-movilidad",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Educación",
       "nombre_anterior": "Educación",
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-de-educacion-y-deporte",
       "orden": 53,
       "responsable_nombre": "Sandra Patricia Muñoz Dorado",
       "responsable_cargo": "Secretaria de Educación",
@@ -1144,12 +1417,15 @@
         "Implementar y ejecutar las políticas y directrices en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
         "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa."
       ],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-educacion-dependencia"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-educacion-dependencia",
+      "clave": "secretaria-de-educacion",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
       "nombre": "Oficina de Inspección y Vigilancia",
       "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "padre": "secretaria-de-educacion",
       "orden": 54,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1158,12 +1434,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-inspeccion-y-vigilancia",
+      "tipo": "oficina"
     },
     {
-      "nombre": "Oficina de Apoyo a la Gestión (Secretaría de Educación)",
-      "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "nombre": "Oficina de Apoyo a la Gestión",
+      "nombre_anterior": "Oficina de Apoyo a la Gestión (Secretaría de Educación)",
+      "padre": "secretaria-de-educacion",
       "orden": 55,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1172,12 +1450,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-apoyo-a-la-gestion-secretaria-de-educacion",
+      "tipo": "oficina"
     },
     {
-      "nombre": "Oficina de Gestión para la Atención al Ciudadano (Secretaría de Educación)",
-      "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "nombre": "Oficina de Gestión para la Atención al Ciudadano",
+      "nombre_anterior": "Oficina de Gestión para la Atención al Ciudadano (Secretaría de Educación)",
+      "padre": "secretaria-de-educacion",
       "orden": 56,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1186,12 +1466,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-gestion-para-la-atencion-al-ciudadano-secretaria-de-educacion",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección de Calidad Educativa",
       "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "padre": "secretaria-de-educacion",
       "orden": 57,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1200,12 +1482,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-calidad-educativa",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Cobertura Educativa",
       "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "padre": "secretaria-de-educacion",
       "orden": 58,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1214,12 +1498,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-cobertura-educativa",
+      "tipo": "direccion"
     },
     {
-      "nombre": "Dirección de Capital Humano (Secretaría de Educación)",
-      "nombre_anterior": null,
-      "padre": "Secretaría de Educación",
+      "nombre": "Dirección de Capital Humano",
+      "nombre_anterior": "Dirección de Capital Humano (Secretaría de Educación)",
+      "padre": "secretaria-de-educacion",
       "orden": 59,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1228,12 +1514,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-capital-humano-secretaria-de-educacion",
+      "tipo": "direccion"
     },
     {
       "nombre": "Secretaría de Salud",
       "nombre_anterior": "Salud",
-      "padre": "Despacho del Alcalde",
+      "padre": "sector-salud",
       "orden": 60,
       "responsable_nombre": "Silvana Correa Padilla",
       "responsable_cargo": "Secretaria de Salud",
@@ -1247,12 +1535,15 @@
         "dirsaludpublica.sd@santamarta.gov.co"
       ],
       "funciones": [],
-      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-salud-0"
+      "fuente_url": "https://www.santamarta.gov.co/secretaria-de-salud-0",
+      "clave": "secretaria-de-salud",
+      "tipo": "secretaria",
+      "padre_anterior": "despacho-del-alcalde"
     },
     {
-      "nombre": "Oficina de Apoyo a la Gestión (Secretaría de Salud)",
-      "nombre_anterior": null,
-      "padre": "Secretaría de Salud",
+      "nombre": "Oficina de Apoyo a la Gestión",
+      "nombre_anterior": "Oficina de Apoyo a la Gestión (Secretaría de Salud)",
+      "padre": "secretaria-de-salud",
       "orden": 61,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1261,12 +1552,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-apoyo-a-la-gestion-secretaria-de-salud",
+      "tipo": "oficina"
     },
     {
       "nombre": "Oficina de Gestión para la Atención al Ciudadano y Participación Social",
       "nombre_anterior": null,
-      "padre": "Secretaría de Salud",
+      "padre": "secretaria-de-salud",
       "orden": 62,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1275,12 +1568,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "oficina-de-gestion-para-la-atencion-al-ciudadano-y-participacion-social",
+      "tipo": "oficina"
     },
     {
       "nombre": "Dirección de Salud Pública",
       "nombre_anterior": null,
-      "padre": "Secretaría de Salud",
+      "padre": "secretaria-de-salud",
       "orden": 63,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1289,12 +1584,14 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-salud-publica",
+      "tipo": "direccion"
     },
     {
       "nombre": "Dirección de Gestión de Servicios en Salud y Aseguramiento",
       "nombre_anterior": null,
-      "padre": "Secretaría de Salud",
+      "padre": "secretaria-de-salud",
       "orden": 64,
       "responsable_nombre": null,
       "responsable_cargo": null,
@@ -1303,7 +1600,9 @@
       "telefonos": [],
       "correos_adicionales": [],
       "funciones": [],
-      "fuente_url": null
+      "fuente_url": null,
+      "clave": "direccion-de-gestion-de-servicios-en-salud-y-aseguramiento",
+      "tipo": "direccion"
     }
   ],
   "entidades_adscritas": [
@@ -1355,7 +1654,9 @@
           "Implementar y ejecutar las políticas y directrices en materia de gestión de trámites, procedimientos administrativos, peticiones, quejas, reclamos y sugerencias.",
           "Implementar, mantener y mejorar el Sistema Integral de Gestión para los procesos que dirige o participa."
         ],
-        "fuente_url": "https://www.santamarta.gov.co/instituto-distrital-de-turismo-indetur-0"
+        "fuente_url": "https://www.santamarta.gov.co/instituto-distrital-de-turismo-indetur-0",
+        "clave": "indetur",
+        "tipo": "instituto"
       }
     },
     {
@@ -1409,7 +1710,9 @@
           "Nombrar y remover los empleados de la Entidad de conformidad con lo establecido por la ley.",
           "Presentar a la Junta Directiva el informe trimestral sobre la ejecución presupuestal y sobre la situación financiera de la Entidad."
         ],
-        "fuente_url": "https://www.santamarta.gov.co/instituto-distrital-de-santa-marta-para-la-recreacion-y-el-deporte-inred-0"
+        "fuente_url": "https://www.santamarta.gov.co/instituto-distrital-de-santa-marta-para-la-recreacion-y-el-deporte-inred-0",
+        "clave": "inred",
+        "tipo": "instituto"
       }
     },
     {
@@ -1433,7 +1736,9 @@
           "direccion@dadsa.gov.co"
         ],
         "funciones": [],
-        "fuente_url": "https://www.santamarta.gov.co/secretaria-departamento-administrativo-distrital-para-la-sostenibilidad-ambiental-dadsa"
+        "fuente_url": "https://www.santamarta.gov.co/secretaria-departamento-administrativo-distrital-para-la-sostenibilidad-ambiental-dadsa",
+        "clave": "dadsa",
+        "tipo": "descentralizado"
       }
     },
     {
@@ -1457,7 +1762,9 @@
           "info@setpsantamarta.gov.co"
         ],
         "funciones": [],
-        "fuente_url": "https://www.santamarta.gov.co/sistema-estrategico-de-transporte-publico-de-pasajeros-el-setp-santa-marta-sas"
+        "fuente_url": "https://www.santamarta.gov.co/sistema-estrategico-de-transporte-publico-de-pasajeros-el-setp-santa-marta-sas",
+        "clave": "setp",
+        "tipo": "descentralizado"
       }
     },
     {
@@ -1498,7 +1805,9 @@
           "Definir los parámetros de inversión en cada proyecto con un trabajo conjunto y coordinado con la Secretaría de Planeación, en que puede participar el capital privado guardando siempre relación directa con el beneficio social entregado.",
           "Liderar la política de inversión y asociación de capital público y privado para la generación de desarrollo e inclusión, generando equidad entre los ciudadanos."
         ],
-        "fuente_url": "https://www.santamarta.gov.co/empresa-distrital-de-desarrollo-y-renovacion-urbano-sostenible-de-santa-marta-edus-0"
+        "fuente_url": "https://www.santamarta.gov.co/empresa-distrital-de-desarrollo-y-renovacion-urbano-sostenible-de-santa-marta-edus-0",
+        "clave": "edus",
+        "tipo": "descentralizado"
       }
     },
     {
@@ -1520,7 +1829,9 @@
         ],
         "correos_adicionales": [],
         "funciones": [],
-        "fuente_url": "https://www.santamarta.gov.co/Dependencia"
+        "fuente_url": "https://www.santamarta.gov.co/Dependencia",
+        "clave": "essmar",
+        "tipo": "descentralizado"
       }
     }
   ]

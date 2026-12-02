@@ -8,6 +8,7 @@ use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Entidad;
 use App\Models\TipoContacto;
+use App\Support\Tramites\ContactoPublicable;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 
@@ -32,7 +33,7 @@ final class EstructuraOrganizacionalSeeder extends Seeder
 
     private const CANAL = 'dependencia';
 
-    /** @var array<string, int> Id de cada dependencia ya sembrada, por nombre, para resolver el padre. */
+    /** @var array<string, int> Id de cada dependencia ya sembrada, por su `clave` del archivo. */
     private array $ids = [];
 
     /** @var array<int, int> Nivel jerárquico de cada dependencia sembrada, por id. */
@@ -81,7 +82,8 @@ final class EstructuraOrganizacionalSeeder extends Seeder
      */
     private function sembrarDependencia(array $fila, int $entidadId): void
     {
-        $padreId = is_string($fila['padre'] ?? null) ? ($this->ids[$fila['padre']] ?? null) : null;
+        $padreId = $this->idDeClave($fila['padre'] ?? null);
+        $dependencia = $this->buscarExistente($fila, $entidadId, $padreId);
         $estructura = [
             'entidad_id' => $entidadId,
             'dependencia_padre_id' => $padreId,
@@ -89,24 +91,68 @@ final class EstructuraOrganizacionalSeeder extends Seeder
             'nivel_jerarquia' => $padreId === null ? 1 : ($this->niveles[$padreId] ?? 1) + 1,
         ];
 
-        $dependencia = Dependencia::query()->where('nombre', $fila['nombre'])->first();
-        $anterior = $dependencia === null && is_string($fila['nombre_anterior'] ?? null)
-            ? Dependencia::query()->where('nombre', $fila['nombre_anterior'])->first()
-            : null;
-
-        if ($dependencia === null && $anterior !== null) {
-            $anterior->fill(['nombre' => $fila['nombre'], ...$estructura]);
-            $dependencia = $anterior;
-        } elseif ($dependencia === null) {
+        if ($dependencia === null) {
             $dependencia = new Dependencia(['nombre' => $fila['nombre'], ...$estructura]);
+        } elseif ($this->debeReubicarse($dependencia, $fila)) {
+            $dependencia->fill(['nombre' => $fila['nombre'], ...$estructura]);
         }
 
         $this->completarVacios($dependencia, $this->valores($fila));
         $dependencia->save();
 
-        $this->ids[$dependencia->nombre] = $dependencia->id;
+        $this->ids[(string) $fila['clave']] = $dependencia->id;
         $this->niveles[$dependencia->id] = $dependencia->nivel_jerarquia;
         $this->sembrarContactos($dependencia, $fila);
+    }
+
+    /**
+     * Id ya sembrado de una clave del archivo, o nulo si la fila no tiene padre.
+     */
+    private function idDeClave(mixed $clave): ?int
+    {
+        return is_string($clave) ? ($this->ids[$clave] ?? null) : null;
+    }
+
+    /**
+     * La fila que representa a esta dependencia: por nombre y padre, o por como se llamaba antes.
+     *
+     * El nombre solo no basta: «Oficina de Apoyo a la Gestión» existe bajo tres secretarías.
+     *
+     * @param  array<string, mixed>  $fila  Una dependencia del archivo de datos.
+     */
+    private function buscarExistente(array $fila, int $entidadId, ?int $padreId): ?Dependencia
+    {
+        $padres = [$padreId, $this->idDeClave($fila['padre_anterior'] ?? null)];
+
+        foreach (array_unique($padres) as $padre) {
+            $exacta = Dependencia::query()->activas()->where('nombre', $fila['nombre'])
+                ->where('entidad_id', $entidadId)->where('dependencia_padre_id', $padre)->first();
+
+            if ($exacta !== null) {
+                return $exacta;
+            }
+        }
+
+        $anterior = $fila['nombre_anterior'] ?? null;
+
+        return is_string($anterior) ? Dependencia::query()->activas()->where('nombre', $anterior)->first() : null;
+    }
+
+    /**
+     * Solo se mueve o renombra una fila que sigue como la dejó una versión anterior de la siembra
+     * (o las 13 cortas del SUIT): lo que la Entidad reorganizó desde el panel se respeta.
+     *
+     * @param  array<string, mixed>  $fila  Una dependencia del archivo de datos.
+     */
+    private function debeReubicarse(Dependencia $dependencia, array $fila): bool
+    {
+        if ($dependencia->nombre === ($fila['nombre_anterior'] ?? null)) {
+            return true;
+        }
+
+        $padreAnterior = $this->idDeClave($fila['padre_anterior'] ?? null);
+
+        return $padreAnterior !== null && $dependencia->dependencia_padre_id === $padreAnterior;
     }
 
     /**
@@ -120,6 +166,8 @@ final class EstructuraOrganizacionalSeeder extends Seeder
         $funciones = array_values(array_filter((array) ($fila['funciones'] ?? []), 'is_string'));
 
         return [
+            'tipo' => $fila['tipo'] ?? null,
+            'fuente_url' => $fila['fuente_url'] ?? null,
             'responsable_nombre' => $fila['responsable_nombre'] ?? null,
             'responsable_cargo' => $fila['responsable_cargo'] ?? null,
             'correo' => $fila['correo'] ?? null,
@@ -155,7 +203,7 @@ final class EstructuraOrganizacionalSeeder extends Seeder
     {
         $tipos = TipoContacto::query()->whereIn('codigo', ['telefono', 'correo'])->pluck('id', 'codigo');
         $contactos = [
-            ...array_map(static fn (string $valor): array => ['telefono', $valor, self::PREFIJO_COLOMBIA], (array) ($fila['telefonos'] ?? [])),
+            ...array_map(static fn (string $valor): array => ['telefono', $valor, self::PREFIJO_COLOMBIA], array_values(array_filter((array) ($fila['telefonos'] ?? []), ContactoPublicable::esInstitucional(...)))),
             ...array_map(static fn (string $valor): array => ['correo', $valor, null], (array) ($fila['correos_adicionales'] ?? [])),
         ];
 
@@ -187,6 +235,9 @@ final class EstructuraOrganizacionalSeeder extends Seeder
 
         foreach (['nombre', 'telefono', 'correo_atencion'] as $campo) {
             $valor = $fila[$campo] ?? null;
+            if ($campo === 'telefono') {
+                $valor = ContactoPublicable::telefono($valor);
+            }
             if ($valor !== null && $entidad->getAttribute($campo) === null) {
                 $entidad->setAttribute($campo, $campo === 'telefono' ? self::PREFIJO_COLOMBIA.' '.$valor : $valor);
             }

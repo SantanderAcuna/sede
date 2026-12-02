@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Datos;
 
+use App\Enums\TipoDependencia;
 use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Entidad;
+use App\Support\Tramites\ContactoPublicable;
 use Database\Seeders\EntidadSeeder;
 use Database\Seeders\EstructuraOrganizacionalSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -45,7 +47,61 @@ final class EstructuraOrganizacionalSeederTest extends TestCase
         $this->assertSame($despacho->id, $hacienda->dependencia_padre_id);
         $this->assertSame($hacienda->id, $tesoreria->dependencia_padre_id);
         $this->assertSame(3, $tesoreria->nivel_jerarquia);
+        $this->assertSame(TipoDependencia::SECRETARIA, $hacienda->tipo);
         $this->assertNotNull($tesoreria->fecha_publicacion, 'Una dependencia sembrada sin publicar no se vería en el sitio.');
+    }
+
+    public function test_las_secretarias_de_ejecucion_cuelgan_de_su_sector(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $sectores = Dependencia::query()->where('tipo', TipoDependencia::SECTOR->value)->orderBy('orden')->get();
+        $this->assertCount(9, $sectores);
+
+        $social = $sectores->firstWhere('nombre', 'Sector Social');
+        $this->assertNotNull($social);
+        $this->assertSame(
+            ['Secretaría de Promoción Social, Inclusión y Equidad', 'Secretaría de la Mujer y Equidad de Género'],
+            Dependencia::query()->where('dependencia_padre_id', $social->id)->orderBy('orden')->pluck('nombre')->all(),
+        );
+        $this->assertTrue(Dependencia::query()->where('nombre', 'Consejo de Gobierno CODFIS')->exists());
+    }
+
+    public function test_los_nombres_repetidos_van_sin_sufijo_cada_uno_bajo_su_secretaria(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $padres = Dependencia::query()->with('padre')->where('nombre', 'Oficina de Apoyo a la Gestión')->get()
+            ->map(static fn (Dependencia $d): ?string => $d->padre?->nombre)->sort()->values()->all();
+
+        $this->assertSame(['Secretaría de Cultura', 'Secretaría de Educación', 'Secretaría de Salud'], $padres);
+        $this->assertSame(0, Dependencia::query()->where('nombre', 'like', '%(Secretaría%')->count());
+    }
+
+    public function test_mueve_y_renombra_las_filas_de_la_primera_siembra_sin_duplicarlas(): void
+    {
+        // La primera versión colgaba las secretarías del Despacho y usaba sufijos.
+        $alcaldia = (int) Entidad::query()->raiz()->value('id');
+        $despacho = Dependencia::create(['nombre' => 'Despacho del Alcalde', 'entidad_id' => $alcaldia, 'orden' => 1]);
+        $cultura = Dependencia::create(['nombre' => 'Secretaría de Cultura', 'entidad_id' => $alcaldia, 'dependencia_padre_id' => $despacho->id, 'orden' => 2]);
+        $apoyo = Dependencia::create(['nombre' => 'Oficina de Apoyo a la Gestión (Secretaría de Cultura)', 'entidad_id' => $alcaldia, 'dependencia_padre_id' => $cultura->id, 'orden' => 3]);
+
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $this->assertSame(1, Dependencia::query()->where('nombre', 'Secretaría de Cultura')->count());
+        $this->assertSame('Sector Cultural', Dependencia::query()->findOrFail($cultura->id)->padre?->nombre);
+        $this->assertSame('Oficina de Apoyo a la Gestión', Dependencia::query()->findOrFail($apoyo->id)->nombre);
+    }
+
+    public function test_no_publica_telefonos_moviles(): void
+    {
+        $this->seed(EstructuraOrganizacionalSeeder::class);
+
+        $moviles = Contacto::query()->whereHas('tipo', fn ($tipo) => $tipo->where('codigo', 'telefono'))->pluck('valor')
+            ->merge(Entidad::query()->pluck('telefono'))
+            ->filter(static fn (mixed $valor): bool => is_string($valor) && ! ContactoPublicable::esInstitucional($valor));
+
+        $this->assertSame([], $moviles->values()->all());
     }
 
     public function test_siembra_responsable_correo_telefono_y_funciones(): void

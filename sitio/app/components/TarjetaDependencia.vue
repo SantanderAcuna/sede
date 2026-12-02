@@ -1,33 +1,66 @@
 <script setup lang="ts">
 /**
- * Resumen de una dependencia en el índice: qué es, de quién depende y quién la dirige.
- * El detalle está en su propia vista. Presentacional: la página le entrega los datos.
+ * Tarjeta del índice, con el diseño de santamarta.gov.co/dependencias: logo, nombre y
+ * los accesos al perfil de quien la dirige y a la dependencia. Presentacional.
  */
 import type { DependenciaPublica } from '~/utils/directorio'
+import { rotuloDelResponsable } from '~/utils/dependencia'
 
 defineProps<{
   /** Dependencia que se presenta. */
   dependencia: DependenciaPublica
-  /** Dependencia de la que depende, o `null` si es de primer nivel o no está publicada. */
-  padre: DependenciaPublica | null
+  /** Imagen de la entidad que encabeza la tarjeta. */
+  logo: string
 }>()
 </script>
 
 <template>
-  <article class="tarjeta-dependencia card h-100">
-    <div class="card-body">
-      <p v-if="dependencia.tipo_etiqueta" class="badge text-bg-light mb-2">{{ dependencia.tipo_etiqueta }}</p>
-      <h2 class="h5 mb-1">
-        <NuxtLink :to="`/dependencias/${dependencia.uuid}`">{{ dependencia.nombre }}</NuxtLink>
-      </h2>
-      <p v-if="padre" class="text-muted mb-2" data-padre>Depende de {{ padre.nombre }}</p>
-      <p v-if="dependencia.responsable_nombre" class="mb-0">{{ dependencia.responsable_nombre }}</p>
-    </div>
+  <article class="tarjeta-dependencia">
+    <img :src="logo" alt="" width="240" height="135" loading="lazy" class="tarjeta-dependencia__logo">
+    <h2 class="tarjeta-dependencia__nombre">{{ dependencia.nombre }}</h2>
+    <p class="tarjeta-dependencia__acciones">
+      <NuxtLink v-if="dependencia.responsable_nombre" :to="`/dependencias/${dependencia.uuid}/responsable`" class="btn btn-primary" data-responsable>
+        {{ rotuloDelResponsable(dependencia.tipo) }}<span class="visually-hidden"> de {{ dependencia.nombre }}</span>
+      </NuxtLink>
+      <NuxtLink :to="`/dependencias/${dependencia.uuid}`" class="btn btn-primary" data-dependencia>
+        Dependencia<span class="visually-hidden">: {{ dependencia.nombre }}</span>
+      </NuxtLink>
+    </p>
   </article>
 </template>
 
 <style scoped>
 .tarjeta-dependencia {
-  border-block-start: var(--grosor-filete-menu) solid var(--color-enlace);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--espacio-3);
+  text-align: center;
+}
+
+.tarjeta-dependencia__logo {
+  border: 1px solid var(--govcolor-silver);
+  aspect-ratio: 1;
+  width: 100%;
+  max-width: 15rem;
+  height: auto;
+  padding: var(--espacio-4);
+  object-fit: contain;
+  background: var(--govcolor-white);
+}
+
+.tarjeta-dependencia__nombre {
+  margin: 0;
+  font-size: 1.125rem;
+  color: var(--color-superficie-entidad-profunda);
+}
+
+.tarjeta-dependencia__acciones {
+  margin-block-start: auto;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--espacio-3);
 }
 </style>

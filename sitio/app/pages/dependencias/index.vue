@@ -9,39 +9,25 @@
  */
 import { computed, ref } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
-import {
-  arbolDependencias,
-  filtrarDependencias,
-  recorridoJerarquico,
-  type DependenciaPublica,
-} from '~/utils/directorio'
+import { filtrarDependencias, type DependenciaPublica } from '~/utils/directorio'
+import { dependenciasPrincipales } from '~/utils/dependencia'
 
 const api = useClienteApi()
 const { data: entidad, error } = await useAsyncData('entidad-dependencias', () =>
-  api.leer<{ data?: { nombre?: string; dependencias?: DependenciaPublica[] } }>('/entidad', { timeout: 4000 }),
+  api.leer<{ data?: { nombre?: string; logo?: string | null; dependencias?: DependenciaPublica[] } }>('/entidad', { timeout: 4000 }),
 )
 
 const busqueda = ref('')
-const dependencias = computed<DependenciaPublica[]>(() =>
-  (entidad.value?.data?.dependencias ?? []).filter((d) => d.tipo !== 'sector'),
+const { data: publicadas } = await useAsyncData('dependencias-todas', () =>
+  api.leer<{ data?: DependenciaPublica[] }>('/dependencias', { query: { per_page: 100 }, timeout: 4000 }),
 )
-const porId = computed(() => new Map(dependencias.value.map((dependencia) => [dependencia.id, dependencia])))
-const visibles = computed<DependenciaPublica[]>(() => {
-  if (busqueda.value.trim() === '') {
-    return recorridoJerarquico(arbolDependencias(dependencias.value))
-      .map((fila) => porId.value.get(fila.dependencia.id) ?? fila.dependencia)
-  }
-
-  return filtrarDependencias(dependencias.value, busqueda.value)
-})
-
-/**
- * Dependencia de la que depende otra, si está publicada.
- */
-function padreDe(dependencia: DependenciaPublica): DependenciaPublica | null
-{
-  return dependencia.padre_id === null ? null : (porId.value.get(dependencia.padre_id) ?? null)
-}
+// El listado público incluye además las entidades adscritas, que el índice oficial también muestra.
+const dependencias = computed<DependenciaPublica[]>(() => publicadas.value?.data ?? entidad.value?.data?.dependencias ?? [])
+// Sin búsqueda se ven las principales; al buscar, cualquier dependencia.
+const visibles = computed<DependenciaPublica[]>(() => busqueda.value.trim() === ''
+  ? dependenciasPrincipales(dependencias.value)
+  : filtrarDependencias(dependencias.value.filter((d) => d.tipo !== 'sector'), busqueda.value))
+const logo = computed(() => entidad.value?.data?.logo || '/logo-entidad.png')
 
 useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
 </script>
@@ -55,6 +41,7 @@ useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
     </p>
     <p>
       <NuxtLink to="/transparencia/informacion-entidad/organigrama">Ver el organigrama</NuxtLink>
+      · <NuxtLink to="/funcionarios">Directivos y responsables</NuxtLink>
       · <NuxtLink to="/transparencia/informacion-entidad/directorio-institucional">Directorio institucional</NuxtLink>
     </p>
 
@@ -68,11 +55,11 @@ useHead({ title: 'Dependencias de la entidad · Sede Electrónica' })
         <label for="buscar-dependencias" class="form-label">Buscar dependencia</label>
         <input id="buscar-dependencias" v-model="busqueda" type="search" class="form-control" placeholder="Nombre de la dependencia o responsable">
       </div>
-      <p role="status" class="text-muted">{{ visibles.length }} de {{ dependencias.length }} dependencias</p>
+      <p role="status" class="text-muted">{{ visibles.length }} dependencias</p>
 
-      <ul class="row g-3 list-unstyled">
-        <li v-for="dependencia in visibles" :key="dependencia.id" class="col-12 col-md-6 col-lg-4">
-          <TarjetaDependencia :dependencia="dependencia" :padre="padreDe(dependencia)" />
+      <ul class="row g-4 list-unstyled">
+        <li v-for="dependencia in visibles" :key="dependencia.id" class="col-12 col-sm-6 col-lg-3">
+          <TarjetaDependencia :dependencia="dependencia" :logo="logo" />
         </li>
       </ul>
     </template>

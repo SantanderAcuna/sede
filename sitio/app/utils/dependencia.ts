@@ -120,3 +120,56 @@ export function soloDeLaAlcaldia<T extends DependenciaElegible>(dependencias: re
 
   return alcaldia === undefined ? [...dependencias] : dependencias.filter((d) => d.entidad_id === alcaldia)
 }
+
+/** Lo que se necesita para decidir qué se muestra en el índice y en la lista de funcionarios. */
+export interface UnidadDeIndice {
+  id: number
+  padre_id: number | null
+  tipo?: string | null
+  responsable_nombre?: string | null
+  responsable_cargo?: string | null
+}
+
+/** No son unidades que atiendan: la Alcaldía misma y las agrupaciones del organigrama. */
+const SIN_TARJETA: readonly string[] = ['despacho', 'sector', 'consejo']
+
+/**
+ * Las dependencias que encabezan una tarjeta del índice, como en santamarta.gov.co/dependencias:
+ * las secretarías y las unidades que cuelgan directamente del Despacho o de un sector.
+ *
+ * @param dependencias Listado completo, ya en su orden.
+ * @return Las secretarías primero y después las demás, conservando el orden recibido.
+ */
+export function dependenciasPrincipales<T extends UnidadDeIndice>(dependencias: readonly T[]): T[]
+{
+  const tipoPorId = new Map(dependencias.map((d) => [d.id, d.tipo ?? '']))
+  const principales = dependencias.filter((d) => {
+    const superior = d.padre_id === null ? '' : (tipoPorId.get(d.padre_id) ?? '')
+
+    return !SIN_TARJETA.includes(d.tipo ?? '') && (d.tipo === 'secretaria' || ['', 'despacho', 'sector'].includes(superior))
+  })
+
+  return [...principales.filter((d) => d.tipo === 'secretaria'), ...principales.filter((d) => d.tipo !== 'secretaria')]
+}
+
+/** Cómo se llama el botón que abre el perfil de quien dirige la unidad. */
+export function rotuloDelResponsable(tipo: string | null | undefined): string
+{
+  return tipo === 'secretaria' ? 'Secretario' : 'Responsable'
+}
+
+/**
+ * Iniciales para el avatar de una persona (la política de contenido solo admite imágenes
+ * propias y no hay fotos cargadas).
+ *
+ * @param nombre Nombre completo.
+ * @return Una o dos letras en mayúscula; vacío si no hay nombre.
+ */
+export function iniciales(nombre: string): string
+{
+  const palabras = nombre.trim().split(/\s+/).filter((p) => p.length > 2)
+
+  return [palabras[0], palabras.length > 2 ? palabras[2] : palabras[1]]
+    .map((p) => p?.charAt(0).toUpperCase() ?? '')
+    .join('')
+}

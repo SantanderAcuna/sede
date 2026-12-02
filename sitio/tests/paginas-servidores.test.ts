@@ -12,6 +12,8 @@ import { Suspense, h, ref } from 'vue'
 
 const leer = vi.fn()
 vi.mock('~/composables/useClienteApi', () => ({ useClienteApi: () => ({ leer }) }))
+const precargada = { value: null as null | { clave: string; respuesta: unknown } }
+vi.mock('~/composables/useFichaPrecargada', () => ({ useFichaPrecargada: () => precargada }))
 
 import Ficha from '../app/pages/transparencia/informacion-entidad/directorio-servidores/[uuid].vue'
 import Indice from '../app/pages/transparencia/informacion-entidad/directorio-servidores/index.vue'
@@ -34,6 +36,7 @@ const servidor = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   leer.mockReset()
+  precargada.value = null
   cabeceras.length = 0
   vi.stubGlobal('useAsyncData', async (_k: string, fn: () => Promise<unknown>) => ({ data: ref(await fn()), pending: ref(false), error: ref(null) }))
   vi.stubGlobal('useHead', (c: unknown) => cabeceras.push(c))
@@ -103,6 +106,21 @@ describe('ficha del servidor', () => {
     expect(JSON.stringify(cabeceras)).toContain('noindex')
   })
 
+  it('muestra las fechas en es-CO y el lugar de nacimiento con mayúsculas normales', async () => {
+    leer.mockResolvedValue({ data: servidor({ desde: '2026-12-02', lugar_nacimiento: { ciudad: 'SANTA MARTA', departamento: 'MAGDALENA', pais: 'COLOMBIA' } }) })
+    const w = await montar(Ficha)
+    expect(w.text()).toContain('2 de diciembre de 2026')
+    expect(w.text()).not.toContain('2026-12-02')
+    expect(w.text()).toContain('Santa Marta, Magdalena, Colombia')
+  })
+
+  it('reutiliza la lectura que el middleware dejó para la miga, sin otra consulta', async () => {
+    precargada.value = { clave: 'servidor-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', respuesta: { data: servidor() } }
+    const w = await montar(Ficha)
+    expect(leer).not.toHaveBeenCalled()
+    expect(w.find('h1').text()).toBe('Ana Pérez')
+  })
+
   it('sin correo, teléfono ni escala dice «No reportado» en vez de dejar huecos', async () => {
     leer.mockResolvedValue({ data: servidor({ correo_institucional: null, telefono_institucional: null, escala: null }) })
     const w = await montar(Ficha)
@@ -132,9 +150,11 @@ describe('hojas de vida de aspirantes (1.14)', () => {
     leer.mockResolvedValue({ data: [hoja()] })
     const w = await montar(Hojas)
     expect(w.text()).toContain('Luis Gómez')
-    expect(w.find('a[href="mailto:comentarios@ejemplo.gov.co"]').exists()).toBe(true)
+    expect(w.find('a[href^="mailto:comentarios@ejemplo.gov.co"]').exists()).toBe(true)
     const doc = w.find('a[href="https://ejemplo.gov.co/hv.pdf"]')
     expect(doc.attributes('rel')).toContain('noopener')
+    expect(w.find('a[href^="mailto:comentarios@ejemplo.gov.co"]').attributes('href')).toContain('subject=Comentario%20sobre%20aspirante%20a%20Secretario')
+    expect(w.text()).toContain('1 de diciembre de 2026')
     expect(doc.text()).toContain('abre en pestaña nueva')
   })
 

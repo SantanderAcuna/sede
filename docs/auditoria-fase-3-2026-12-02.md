@@ -203,3 +203,42 @@ cumplimiento frente a los tres PDFs es verificable.
 7. **B6** decidir permisos `retirar|publicar` y aviso SIGEP (diseño frente a D-21).
 8. **C3** capitalización de DIVIPOLA.
 9. Aportar los tres PDFs para poder emitir el QA-UI normativo.
+
+---
+
+## Anexo D — Correcciones tras las decisiones de José (2026-12-02)
+
+Decisiones: rótulos de migas de la matriz ITA; retiro lógico de contrato con motivo; mantener D-21 y el catálogo de permisos.
+
+| ID | Estado | Qué se hizo y cómo se verifica |
+|---|---|---|
+| C1 migas | **corregido** | `sitemap.ts` registra «Información de la entidad», «Directorio de servidores públicos, empleados o contratistas» y «Publicación de hojas de vida»; `construirMiga` da prioridad al rótulo registrado sobre el heredado de la sección; la ficha termina en el nombre del servidor (reutiliza la lectura del middleware, sin consulta extra). Pruebas: `miga-de-pan.test.ts` (+5). **Pendiente: confirmar en staging tras el despliegue** |
+| C2 / B5 fechas y `mailto` | **corregido** | `utils/formato-es-co.ts` (fecha sin hora en UTC, con hora en Bogotá); asunto «Comentario sobre aspirante a {cargo}». Pruebas: `formato-es-co.test.ts`, `paginas-servidores.test.ts`. «Formato DAFP» **no** se implementó: no estaba en la decisión |
+| C3 capitalización | **corregido** | `nombrePropio` en el lugar de nacimiento |
+| A3 retiro de contrato | **corregido** | Backend: `RetirarContratoRequest` (motivo obligatorio, 3-500), el controlador lo guarda; contrato OpenAPI con `requestBody` y 422. Panel: botón «Retirar contrato» (solo con contrato publicado y permiso `servidores.eliminar`), modal con motivo, aviso. Pruebas: `ContratoServidorTest` (422 sin motivo, motivo guardado, registro conservado, deja de publicarse) y 6 de panel. **Backend no ejecutado aquí** |
+| B6 permisos y SIGEP | **resuelto (documentación)** | Se mantiene D-21 y el catálogo; `diseño-01` §5.5 y §10.1 enmendados en `elicitacion-deepseek` (commit `44cefdc`): `eliminar` es el retiro lógico y no hay permiso `publicar` aparte |
+| B7 E2 / E4 | **corregido (sin ejecutar)** | `PerPrivilegiosTest` (E2: `sede_lectura` no lee tablas ni columnas sensibles de `per`, sí las dos vistas) y `ServidorPublicoTest::test_la_segunda_pagina_…` (E4: 30 publicados + 1 retirado, `page=2`, total 30). Validan el CI |
+| A5 / A7 | **corregido** | `tasks.md` y `verify-report.md` archivados llevan una enmienda explícita |
+
+### Verificado en esta tanda
+
+| Comprobación | Resultado |
+|---|---|
+| Panel: Vitest, `vue-tsc`, ESLint | 800 pruebas; tipos sin errores; 0 errores (15 avisos, el tope) |
+| Sitio: Vitest, `nuxt typecheck`, stylelint (`app/assets/css/*.css`), `nuxt build` | 1160 pruebas (14 omitidas); sin errores; build correcto |
+| Contrato: Redocly 2.55.0 | válido, 29 avisos (los mismos que `develop`) |
+| Backend | **no ejecutable aquí** (PHP 8.3 frente a ^8.5); `php -l` limpio en los 5 archivos tocados |
+| Captura visual (`scripts/captura-visual.mjs`) | **no ejecutada**: la corre la «Puerta visual» del CI en el PR. Los cambios son de texto y formato, no de diseño |
+
+### Observación nueva (sin corregir)
+
+`RolesBaseDeDatos::aplicar()` concede por defecto `SELECT` a `sede_lectura` en las tablas **futuras** de todo esquema, `per`
+incluido; la regla que lo revierte corre en el siguiente `aplicar()`. Una tabla nueva de `per` sería legible por ese rol hasta
+entonces. `PerPrivilegiosTest` cubre solo las tablas actuales.
+
+### Pendiente real
+
+1. **C4/C5:** cargar en staging una hoja de vida, formación, experiencia y contrato de prueba y capturar la ficha poblada (necesita datos de prueba, que no puedo crear).
+2. Confirmar C1 en staging tras el despliegue.
+3. Los tres PDFs (accesibilidad, kit UI, usabilidad) para emitir el QA-UI normativo.
+4. «Formato DAFP» en 1.14, si José lo quiere.

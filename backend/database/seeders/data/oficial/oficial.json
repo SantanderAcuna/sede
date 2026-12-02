@@ -1,5 +1,5 @@
 {
-  "procedencia": "Páginas oficiales de cada dependencia y de sus perfiles en santamarta.gov.co, leídas el 2026-12-02. Las fotos se reducen a 640 px (JPG) y los organigramas de procedimientos, publicados como SVG, se convierten a PNG para no admitir SVG en la mediateca (H-13). Solo el logo propio de las entidades que lo publican; el resto usa el logo de la entidad.",
+  "procedencia": "Páginas oficiales de cada dependencia y de sus perfiles en santamarta.gov.co, leídas el 2026-12-02. Las fotos se reducen a 640 px (JPG) y los organigramas de procedimientos, publicados como SVG, se convierten a PNG para no admitir SVG en la mediateca (H-13). Solo el logo propio de las entidades que lo publican; el resto usa el logo de la entidad. El Alcalde (foto y reseña) sale de su página oficial, santamarta.gov.co/carlos-pinedo-2024-2027.",
   "dependencias": {
     "Secretaría de Gobierno": {
       "foto": "fotos/secretaria-de-gobierno.jpg",
@@ -173,6 +173,16 @@
       "foto": "fotos/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.jpg",
       "logo": "logos/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.jpg",
       "organigrama": "organigramas/direccion-del-departamento-administrativo-distrital-para-la-sostenibil.png"
+    },
+    "Despacho del Alcalde": {
+      "foto": "fotos/despacho-del-alcalde.jpg",
+      "perfil": {
+        "resumen": [
+          "Soy un samario enamorado de mi tierra, en Santa Marta nací, y ahí he permanecido y espero seguir viviendo el resto de mi vida.",
+          "Mi vocación de servicio me ha permitido trabajar y avanzar de manera ascendente con más de 18 años de experiencia, inicié mi servicio como inspector de policía, inspector de tránsito, y posterior a ello entendí que podía trabajar aún más por mi ciudad, tomando la decisión de postularme al Concejo Distrital, siendo electo en tres periodos consecutivos y obteniendo la mayor votación en la historia del Distrito.",
+          "Actualmente, soy Alcalde de Santa Marta, unos de mis grandes sueños, desde donde deseo construir de la mano de todos una Santa Marta diferente, una ciudad de progreso y desarrollo, con oportunidades, una Santa Marta para todos. Esa es mi mayor motivación, quiero demostrarle a la ciudad y al país, que Santa Marta Sí Puede, tener agua y saneamiento básico, una educación de calidad, salud, empleo digno y formal, ser una ciudad inteligente en materia de seguridad y movilidad, entre otras muchas líneas para trabajar y potencializar."
+        ]
+      }
     }
   }
 }

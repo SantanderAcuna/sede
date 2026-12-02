@@ -92,6 +92,20 @@ final class ContenidoOficialTest extends TestCase
         $this->assertCount(2, $perfil['experiencia']);
     }
 
+    public function test_el_alcalde_queda_con_su_foto_y_su_resena(): void
+    {
+        $despacho = $this->dependencia('Despacho del Alcalde', [
+            'responsable_nombre' => 'Carlos Pinedo Cuello',
+            'responsable_cargo' => 'Alcalde Distrital',
+        ]);
+
+        $this->cargar();
+
+        $despacho->refresh();
+        $this->assertNotNull($despacho->responsable_foto_uuid);
+        $this->assertStringStartsWith('Soy un samario', $despacho->perfilDelResponsable()['resumen'][0]);
+    }
+
     public function test_correrla_dos_veces_no_duplica_archivos(): void
     {
         $this->dependencia('Secretaría de Cultura');

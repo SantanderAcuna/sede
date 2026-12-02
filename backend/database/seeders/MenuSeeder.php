@@ -81,8 +81,11 @@ final class MenuSeeder extends Seeder
         $nuestra = $item(['slug' => 'nuestra-entidad', 'etiqueta' => 'Nuestra Entidad', 'ruta' => null, 'orden' => 5, 'en_sitemap' => false]);
         $item(['slug' => 'nuestra-informacion', 'etiqueta' => 'Información institucional', 'ruta' => '/transparencia#informacion-de-la-entidad', 'orden' => 1, 'en_sitemap' => false], $nuestra);
         $item(['slug' => 'nuestra-dependencias', 'etiqueta' => 'Dependencias', 'ruta' => '/dependencias', 'orden' => 2, 'en_sitemap' => true], $nuestra);
-        $item(['slug' => 'nuestra-sedes', 'etiqueta' => 'Sedes', 'ruta' => '/sedes', 'orden' => 3, 'en_sitemap' => true], $nuestra);
-        $item(['slug' => 'nuestra-normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 4, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-organigrama', 'etiqueta' => 'Organigrama', 'ruta' => '/transparencia/informacion-entidad/organigrama', 'orden' => 3, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-directorio-institucional', 'etiqueta' => 'Directorio institucional', 'ruta' => '/transparencia/informacion-entidad/directorio-institucional', 'orden' => 4, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-directorio-servidores', 'etiqueta' => 'Directorio de servidores públicos', 'ruta' => '/transparencia/informacion-entidad/directorio-servidores', 'orden' => 5, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-sedes', 'etiqueta' => 'Sedes', 'ruta' => '/sedes', 'orden' => 6, 'en_sitemap' => true], $nuestra);
+        $item(['slug' => 'nuestra-normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 7, 'en_sitemap' => true], $nuestra);
 
         $item(['slug' => 'normativa', 'etiqueta' => 'Normativa', 'ruta' => '/normativa', 'orden' => 6, 'en_sitemap' => true]);
         $item(['slug' => 'noticias', 'etiqueta' => 'Noticias', 'ruta' => '/noticias', 'orden' => 7, 'en_sitemap' => true]);
@@ -98,7 +101,8 @@ final class MenuSeeder extends Seeder
                 'participa-identificacion-de-problemas', 'participa-presupuesto-participativo',
                 'participa-consulta-ciudadana', 'participa-innovacion-abierta',
                 'participa-rendicion-de-cuentas', 'participa-control-ciudadano',
-                'nuestra-informacion', 'nuestra-dependencias', 'nuestra-sedes', 'nuestra-normativa',
+                'nuestra-informacion', 'nuestra-dependencias', 'nuestra-organigrama',
+                'nuestra-directorio-institucional', 'nuestra-directorio-servidores', 'nuestra-sedes', 'nuestra-normativa',
             ])
             ->update([
                 'activo' => false,

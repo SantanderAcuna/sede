@@ -17,6 +17,14 @@ interface CatalogoPublicoServiceInterface
     /** @return LengthAwarePaginator<int, Dependencia> */
     public function dependencias(int $porPagina): LengthAwarePaginator;
 
+    /**
+     * La ficha pública de una dependencia.
+     *
+     * @param  string  $uuid  Identificador público de la dependencia.
+     * @return Dependencia|null `null` si no existe o fue retirada: el llamador responde 404.
+     */
+    public function buscarDependencia(string $uuid): ?Dependencia;
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator;
 

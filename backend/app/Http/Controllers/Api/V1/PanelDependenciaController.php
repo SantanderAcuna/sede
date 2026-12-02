@@ -9,7 +9,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\GuardarDependenciaRequest;
 use App\Http\Requests\ListarCatalogoPublicoRequest;
 use App\Http\Requests\RetirarCatalogoRequest;
-use App\Http\Resources\DependenciaResource;
+use App\Http\Resources\DependenciaPanelResource;
 use App\Models\Dependencia;
 use App\Support\Api\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -32,7 +32,7 @@ final class PanelDependenciaController extends Controller
     {
         $pagina = $this->catalogo->dependencias((int) $peticion->query('per_page', 50));
 
-        return ApiResponse::coleccion(DependenciaResource::collection($pagina), $pagina);
+        return ApiResponse::coleccion(DependenciaPanelResource::collection($pagina), $pagina);
     }
 
     /**
@@ -42,7 +42,7 @@ final class PanelDependenciaController extends Controller
     {
         $registro = $this->catalogo->crearDependencia($peticion->validated());
 
-        return ApiResponse::created(new DependenciaResource($registro), 'Dependencia creado.');
+        return ApiResponse::created(new DependenciaPanelResource($registro), 'Dependencia creado.');
     }
 
     /**
@@ -52,7 +52,7 @@ final class PanelDependenciaController extends Controller
     {
         $registro = $this->catalogo->retirarDependencia($dependencia, $peticion->validated('motivo_retiro'));
 
-        return ApiResponse::ok(new DependenciaResource($registro), 'Dependencia retirado.');
+        return ApiResponse::ok(new DependenciaPanelResource($registro), 'Dependencia retirado.');
     }
 
     /**
@@ -62,6 +62,6 @@ final class PanelDependenciaController extends Controller
     {
         $registro = $this->catalogo->actualizarDependencia($dependencia, $peticion->validated());
 
-        return ApiResponse::ok(new DependenciaResource($registro), 'Dependencia actualizado.');
+        return ApiResponse::ok(new DependenciaPanelResource($registro), 'Dependencia actualizado.');
     }
 }

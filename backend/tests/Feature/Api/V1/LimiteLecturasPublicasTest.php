@@ -38,6 +38,7 @@ final class LimiteLecturasPublicasTest extends TestCase
         'v1.noticias.index',
         'v1.noticias.mostrar',
         'v1.dependencias.index',
+        'v1.dependencias.show',
         'v1.sedes.index',
         'v1.contactos.index',
         'v1.servidores.index',

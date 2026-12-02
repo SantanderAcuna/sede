@@ -26,6 +26,11 @@ final class CatalogoPublicoService implements CatalogoPublicoServiceInterface
         return $this->repositorio->dependencias($porPagina);
     }
 
+    public function buscarDependencia(string $uuid): ?Dependencia
+    {
+        return $this->repositorio->buscarDependencia($uuid);
+    }
+
     /** @return LengthAwarePaginator<int, Sede> */
     public function sedes(int $porPagina): LengthAwarePaginator
     {

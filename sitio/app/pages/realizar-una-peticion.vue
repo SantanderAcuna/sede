@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { opcionesDeDependencia, type DependenciaElegible } from '~/utils/dependencia'
 /**
  * Formulario del solicitante para presentar una PQRSD.
  *
@@ -277,25 +278,19 @@ const requiereDireccion = computed<boolean>(() => CANALES_CON_DIRECCION.includes
 /**
  * Dependencias a las que se puede dirigir la solicitud.
  *
- * **El catálogo no lo puede escribir este proyecto.** Lo dice el propio corpus:
- * «Secretaría Jurídica debe proveer la lista» (`_bd/_extraccion/03-servicios-tramites.md:460`)
- * y la única dependencia documentada como destino por defecto es el *Despacho del
- * Alcalde* (pregunta abierta A-11 del módulo 04). Se declara aquí la que está
- * documentada, y el día que la Entidad entregue su catálogo se amplía esta lista
- * y nada más: el desplegable se construye a partir de ella.
+ * **El catálogo no lo escribe este proyecto**: lo publica la Entidad en la BD (estructura
+ * oficial sembrada desde santamarta.gov.co y editable en el panel) y llega por la API.
  */
 const api = useClienteApi()
 const { data: dependenciasPublicas } = await useAsyncData('dependencias-publicas', () =>
-  api.leer<{ data?: Array<{ nombre: string }> }>('/dependencias'),
+  api.leer<{ data?: DependenciaElegible[] }>('/dependencias?per_page=100'),
 )
 /**
  * Catálogo de dependencias desde la API (`GET /dependencias`), no escrito en el código.
  * Si la API no responde, el desplegable queda vacío y el formulario lo declara: no se
  * inventa una dependencia que la Entidad no haya publicado.
  */
-const DEPENDENCIAS = computed<readonly string[]>(() =>
-  (dependenciasPublicas.value?.data ?? []).map((dependencia) => dependencia.nombre),
-)
+const DEPENDENCIAS = computed(() => opcionesDeDependencia(dependenciasPublicas.value?.data ?? []))
 
 const MINIMO_DE_DESCRIPCION = 10
 
@@ -1446,23 +1441,14 @@ async function enviar(): Promise<void> {
                 autocomplete="off"
               >
                 <option value="">Que la Entidad la asigne</option>
-                <option v-for="dependencia in DEPENDENCIAS" :key="dependencia" :value="dependencia">
-                  {{ dependencia }}
+                <option v-for="opcion in DEPENDENCIAS" :key="opcion.uuid" :value="opcion.uuid">
+                  {{ opcion.etiqueta }}
                 </option>
               </select>
 
-              <!--
-                Se dice lo que falta en lugar de inventar un organigrama. El catálogo
-                de dependencias lo tiene que entregar la Entidad (Secretaría Jurídica
-                «debe proveer la lista», `_bd/_extraccion/03-servicios-tramites.md:460`);
-                hoy sólo está documentado el Despacho del Alcalde como destino por
-                defecto (A-11 del módulo 04).
-              -->
               <p class="texto-ayuda">
-                Puede dejarlo en blanco y la Entidad la dirige a quien corresponda. El
-                catálogo completo de dependencias está pendiente de publicación, así que
-                hoy sólo se ofrece el despacho del alcalde; el formulario no inventa el
-                resto del organigrama.
+                Si no sabe a qué dependencia dirigirla, déjelo en blanco y la Entidad la dirige a
+                quien corresponda.
               </p>
             </div>
           </div>

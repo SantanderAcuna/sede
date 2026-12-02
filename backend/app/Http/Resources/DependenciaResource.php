@@ -9,7 +9,11 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 /**
- * Una dependencia pública de la entidad.
+ * Una dependencia de la entidad en su forma liviana: la que viaja en los listados (formulario de
+ * petición, índice del sitio, directorio de servidores, `/entidad`).
+ *
+ * La misión, la visión, las secciones y el perfil del responsable pesan y solo se piden al abrir una
+ * dependencia: ver `DependenciaFichaResource` (sitio) y `DependenciaPanelResource` (panel).
  *
  * @mixin Dependencia
  */
@@ -32,6 +36,8 @@ final class DependenciaResource extends JsonResource
             'responsable_nombre' => $this->responsable_nombre,
             'responsable_cargo' => $this->responsable_cargo,
             'orden' => (int) $this->orden,
+            'tipo' => $this->tipo?->value,
+            'tipo_etiqueta' => $this->tipo?->etiqueta(),
         ];
     }
 }

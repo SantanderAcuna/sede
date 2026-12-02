@@ -237,7 +237,7 @@ final class PqrsdTest extends TestCase
             'sin autorizacion' => ['autorizacion', false],
             'barrio demasiado largo' => ['barrio_vereda', str_repeat('a', 161)],
             'pais demasiado largo' => ['pais', str_repeat('a', 81)],
-            'dependencia que no existe' => ['dependencia', 'Dependencia Fantasma'],
+            'dependencia que no existe' => ['dependencia_uuid', '01900000-0000-7000-8000-000000000000'],
         ];
     }
 
@@ -282,12 +282,15 @@ final class PqrsdTest extends TestCase
             ->assertJsonValidationErrors(['correo']);
     }
 
-    public function test_acepta_una_dependencia_publicada_por_su_nombre(): void
+    public function test_asigna_la_dependencia_elegida_aunque_otra_se_llame_igual(): void
     {
         Mail::fake();
         $entidad = Entidad::factory()->create();
-        $dependencia = Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Secretaría de Hacienda', 'orden' => 1, 'nivel_jerarquia' => 1]);
-        $cuerpo = $this->cuerpoPersonal() + ['dependencia' => 'Secretaría de Hacienda'];
+        $padre = Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Secretaría de Salud de prueba', 'orden' => 1, 'nivel_jerarquia' => 1]);
+        // Dos oficinas con el mismo nombre: la petición debe ir a la elegida, no a la primera.
+        Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Oficina de Apoyo', 'orden' => 1, 'nivel_jerarquia' => 1]);
+        $dependencia = Dependencia::create(['entidad_id' => $entidad->id, 'nombre' => 'Oficina de Apoyo', 'dependencia_padre_id' => $padre->id, 'orden' => 1, 'nivel_jerarquia' => 2]);
+        $cuerpo = $this->cuerpoPersonal() + ['dependencia_uuid' => $dependencia->refresh()->uuid];
 
         $this->postJson(self::RUTA, $cuerpo)->assertCreated();
 

@@ -2,6 +2,8 @@
 /** Ficha pública de un servidor (1.5). */
 import { computed } from 'vue'
 import { useClienteApi } from '~/composables/useClienteApi'
+import { useFichaPrecargada } from '~/composables/useFichaPrecargada'
+import { fechaEsCo, nombrePropio } from '~/utils/formato-es-co'
 
 interface ServidorApi {
   uuid: string
@@ -21,7 +23,12 @@ interface ServidorApi {
 
 const ruta = useRoute()
 const api = useClienteApi()
+const precargada = useFichaPrecargada()
 const { data: servidor } = await useAsyncData(`servidor-${ruta.params.uuid}`, async () => {
+  // El middleware ya la leyó para la miga de pan: no se repite la consulta.
+  if (precargada.value?.clave === `servidor-${ruta.params.uuid}` && precargada.value.respuesta) {
+    return (precargada.value.respuesta as { data?: ServidorApi }).data ?? null
+  }
   try {
     const respuesta = await api.leer<{ data?: ServidorApi }>(`/servidores/${ruta.params.uuid}`, { timeout: 4000 })
     return respuesta.data ?? null
@@ -45,12 +52,12 @@ useHead({ title: `${fila.value?.nombres_apellidos ?? 'Servidor'} · Directorio d
     <p class="lead">{{ fila?.cargo }} · {{ fila?.dependencia }}</p>
     <dl class="row">
       <dt class="col-sm-3">Tipo de vinculación</dt><dd class="col-sm-9">{{ fila?.tipo_vinculacion }}</dd>
-      <dt class="col-sm-3">Desde</dt><dd class="col-sm-9">{{ fila?.desde }}</dd>
-      <dt class="col-sm-3">Lugar de nacimiento</dt><dd class="col-sm-9">{{ [fila?.lugar_nacimiento?.ciudad, fila?.lugar_nacimiento?.departamento, fila?.lugar_nacimiento?.pais].filter(Boolean).join(', ') || 'No reportado' }}</dd>
+      <dt class="col-sm-3">Desde</dt><dd class="col-sm-9">{{ fechaEsCo(fila?.desde) ?? 'No reportado' }}</dd>
+      <dt class="col-sm-3">Lugar de nacimiento</dt><dd class="col-sm-9">{{ [fila?.lugar_nacimiento?.ciudad, fila?.lugar_nacimiento?.departamento, fila?.lugar_nacimiento?.pais].map(nombrePropio).filter(Boolean).join(', ') || 'No reportado' }}</dd>
       <dt class="col-sm-3">Correo institucional</dt><dd class="col-sm-9"><a v-if="fila?.correo_institucional" :href="`mailto:${fila.correo_institucional}`">{{ fila.correo_institucional }}</a><span v-else>No reportado</span></dd>
       <dt class="col-sm-3">Teléfono institucional</dt><dd class="col-sm-9">{{ fila?.telefono_institucional ?? 'No reportado' }}</dd>
       <dt class="col-sm-3">Escala salarial</dt><dd class="col-sm-9"><template v-if="fila?.escala">{{ fila.escala.categoria ?? '—' }} · grado {{ fila.escala.grado ?? '—' }} · {{ fila.escala.codigo }}<span v-if="fila.escala.valor"> · {{ formatoCOP(fila.escala.valor) }}</span></template><span v-else>No reportada</span></dd>
-      <dt class="col-sm-3">Contrato</dt><dd class="col-sm-9"><template v-if="fila?.contrato"><p class="mb-1">{{ fila.contrato.objeto }}</p><p class="mb-0">Valor: {{ formatoCOP(fila.contrato.valor_total) }} · {{ fila.contrato.fecha_inicio }} a {{ fila.contrato.fecha_fin ?? 'vigente' }}</p></template><span v-else>No reportado</span></dd>
+      <dt class="col-sm-3">Contrato</dt><dd class="col-sm-9"><template v-if="fila?.contrato"><p class="mb-1">{{ fila.contrato.objeto }}</p><p class="mb-0">Valor: {{ formatoCOP(fila.contrato.valor_total) }} · {{ fechaEsCo(fila.contrato.fecha_inicio) }} a {{ fechaEsCo(fila.contrato.fecha_fin) ?? 'vigente' }}</p></template><span v-else>No reportado</span></dd>
     </dl>
     <section class="my-4" aria-labelledby="formacion-h">
       <h2 id="formacion-h" class="h4">Formación académica</h2>
@@ -63,7 +70,7 @@ useHead({ title: `${fila.value?.nombres_apellidos ?? 'Servidor'} · Directorio d
       <h2 id="experiencia-h" class="h4">Experiencia laboral</h2>
       <p v-if="!fila?.experiencias?.length" class="text-muted">No reportada.</p>
       <div v-else class="table-responsive">
-        <table class="table table-sm"><caption class="visually-hidden">Experiencia laboral de {{ fila.nombres_apellidos }}</caption><thead><tr><th scope="col">Entidad</th><th scope="col">Cargo</th><th scope="col">Desde</th><th scope="col">Hasta</th></tr></thead><tbody><tr v-for="(e, i) in fila.experiencias" :key="i"><td>{{ e.entidad ?? '—' }}</td><td>{{ e.cargo ?? '—' }}</td><td>{{ e.desde ?? '—' }}</td><td>{{ e.hasta ?? 'Actual' }}</td></tr></tbody></table>
+        <table class="table table-sm"><caption class="visually-hidden">Experiencia laboral de {{ fila.nombres_apellidos }}</caption><thead><tr><th scope="col">Entidad</th><th scope="col">Cargo</th><th scope="col">Desde</th><th scope="col">Hasta</th></tr></thead><tbody><tr v-for="(e, i) in fila.experiencias" :key="i"><td>{{ e.entidad ?? '—' }}</td><td>{{ e.cargo ?? '—' }}</td><td>{{ fechaEsCo(e.desde) ?? '—' }}</td><td>{{ fechaEsCo(e.hasta) ?? 'Actual' }}</td></tr></tbody></table>
       </div>
     </section>
     <NuxtLink to="/transparencia/informacion-entidad/directorio-servidores" class="btn btn-outline-primary">Volver al directorio</NuxtLink>

@@ -32,6 +32,6 @@ final readonly class DatosDeRadicacion
         public ?string $municipio,
         public string $pais,
         public ?CanalRespuestaPqrsd $canalRespuesta,
-        public ?string $dependenciaNombre,
+        public ?string $dependenciaUuid,
     ) {}
 }

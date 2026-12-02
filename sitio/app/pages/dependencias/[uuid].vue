@@ -1,0 +1,127 @@
+<script setup lang="ts">
+/**
+ * Vista propia de una dependencia: responsable, misión, visión, funciones,
+ * secciones publicadas, contactos y su lugar en la estructura. Todo llega de
+ * `GET /dependencias/{uuid}`; un apartado sin datos no se muestra.
+ */
+import { computed } from 'vue'
+import { useClienteApi } from '~/composables/useClienteApi'
+import { useFichaPrecargada, leerFicha } from '~/composables/useFichaPrecargada'
+import { fichaDeRuta } from '~/utils/miga'
+import { listaDeFunciones } from '~/utils/directorio'
+import { contactosPorTipo, type FichaDeDependencia } from '~/utils/dependencia'
+
+const api = useClienteApi()
+const uuid = String(useRoute().params.uuid ?? '')
+const precargada = useFichaPrecargada()
+const ficha = fichaDeRuta(useRoute().path)
+
+const { data, status, error } = await useAsyncData<{ data: FichaDeDependencia } | null>(
+  `dependencia-${uuid}`,
+  async () => precargada.value?.clave === `dependencia-${uuid}`
+    ? (precargada.value.respuesta as { data: FichaDeDependencia } | null)
+    : ficha ? await leerFicha<{ data: FichaDeDependencia }>(api, ficha) : null,
+)
+
+const dependencia = computed(() => data.value?.data ?? null)
+
+if (!error.value && status.value === 'success' && dependencia.value === null) {
+  throw createError({ statusCode: 404, statusMessage: 'Not Found', fatal: true })
+}
+
+const funciones = computed(() => listaDeFunciones(dependencia.value?.funciones))
+const contactos = computed(() => contactosPorTipo(dependencia.value?.contactos ?? []))
+const perfil = computed(() => [
+  { titulo: 'Formación', textos: dependencia.value?.responsable_perfil?.formacion ?? [] },
+  { titulo: 'Experiencia', textos: dependencia.value?.responsable_perfil?.experiencia ?? [] },
+  { titulo: 'Reseña', textos: dependencia.value?.responsable_perfil?.resumen ?? [] },
+].filter((apartado) => apartado.textos.length > 0))
+const sinTelefono = computed(() => contactos.value.every((grupo) => grupo.codigo !== 'telefono'))
+
+useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede Electrónica` })
+</script>
+
+<template>
+  <div class="container py-5">
+    <p v-if="error" class="alert alert-warning" role="alert">No fue posible cargar la dependencia en este momento.</p>
+
+    <article v-else-if="dependencia">
+      <p v-if="dependencia.tipo_etiqueta" class="badge text-bg-light">{{ dependencia.tipo_etiqueta }}</p>
+      <h1>{{ dependencia.nombre }}</h1>
+      <p v-if="dependencia.ruta.length > 0" data-ruta>
+        Depende de
+        <span v-for="(superior, indice) in dependencia.ruta" :key="superior.uuid">
+          <span v-if="indice > 0" aria-hidden="true"> › </span>
+          <NuxtLink v-if="superior.tipo !== 'sector'" :to="`/dependencias/${superior.uuid}`">{{ superior.nombre }}</NuxtLink>
+          <span v-else>{{ superior.nombre }}</span>
+        </span>
+      </p>
+
+      <section v-if="dependencia.responsable_nombre" aria-labelledby="titulo-responsable">
+        <h2 id="titulo-responsable" class="h4">Responsable</h2>
+        <p class="mb-1"><strong>{{ dependencia.responsable_nombre }}</strong></p>
+        <p v-if="dependencia.responsable_cargo" class="text-muted">{{ dependencia.responsable_cargo }}</p>
+        <template v-for="apartado in perfil" :key="apartado.titulo">
+          <h3 class="h6">{{ apartado.titulo }}</h3>
+          <ul>
+            <li v-for="(texto, indice) in apartado.textos" :key="indice">{{ texto }}</li>
+          </ul>
+        </template>
+      </section>
+
+      <section v-if="dependencia.mision" aria-labelledby="titulo-mision">
+        <h2 id="titulo-mision" class="h4">Misión</h2>
+        <p>{{ dependencia.mision }}</p>
+      </section>
+      <section v-if="dependencia.vision" aria-labelledby="titulo-vision">
+        <h2 id="titulo-vision" class="h4">Visión</h2>
+        <p>{{ dependencia.vision }}</p>
+      </section>
+      <section v-if="funciones.length > 0" aria-labelledby="titulo-funciones">
+        <h2 id="titulo-funciones" class="h4">Funciones</h2>
+        <ul>
+          <li v-for="(funcion, indice) in funciones" :key="indice">{{ funcion }}</li>
+        </ul>
+      </section>
+      <section v-for="(seccion, indice) in dependencia.secciones" :key="indice" :aria-labelledby="`titulo-seccion-${indice}`">
+        <h2 :id="`titulo-seccion-${indice}`" class="h4">{{ seccion.titulo }}</h2>
+        <p v-for="(parrafo, n) in seccion.parrafos" :key="n">{{ parrafo }}</p>
+      </section>
+
+      <section aria-labelledby="titulo-contacto">
+        <h2 id="titulo-contacto" class="h4">Contacto</h2>
+        <dl>
+          <template v-if="dependencia.correo">
+            <dt>Correo</dt>
+            <dd><a :href="`mailto:${dependencia.correo}`">{{ dependencia.correo }}</a></dd>
+          </template>
+          <template v-for="grupo in contactos" :key="grupo.codigo">
+            <dt>{{ grupo.nombre }}</dt>
+            <dd v-for="valor in grupo.valores" :key="valor">{{ valor }}</dd>
+          </template>
+          <template v-if="sinTelefono && dependencia.telefono_entidad">
+            <dt>Conmutador de la Alcaldía</dt>
+            <dd>{{ dependencia.telefono_entidad }}<span v-if="dependencia.extension"> · Ext. {{ dependencia.extension }}</span></dd>
+          </template>
+        </dl>
+      </section>
+
+      <section v-if="dependencia.hijas.length > 0" aria-labelledby="titulo-hijas">
+        <h2 id="titulo-hijas" class="h4">Dependencias a cargo</h2>
+        <ul data-hijas>
+          <li v-for="hija in dependencia.hijas" :key="hija.uuid">
+            <NuxtLink :to="`/dependencias/${hija.uuid}`">{{ hija.nombre }}</NuxtLink>
+          </li>
+        </ul>
+      </section>
+
+      <p v-if="dependencia.fuente_url">
+        <a :href="dependencia.fuente_url" rel="noopener external">Fuente: página oficial de la Alcaldía</a>
+      </p>
+      <p>
+        <NuxtLink to="/dependencias">Todas las dependencias</NuxtLink>
+        · <NuxtLink to="/transparencia/informacion-entidad/organigrama">Organigrama</NuxtLink>
+      </p>
+    </article>
+  </div>
+</template>

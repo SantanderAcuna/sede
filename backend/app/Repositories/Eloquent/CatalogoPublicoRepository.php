@@ -19,10 +19,34 @@ final class CatalogoPublicoRepository implements CatalogoPublicoRepositoryInterf
     public function dependencias(int $porPagina): LengthAwarePaginator
     {
         return Dependencia::query()
-            ->whereNull('retirado_en')
+            ->activas()
             ->orderBy('orden')
             ->orderBy('nombre')
             ->paginate($porPagina);
+    }
+
+    public function buscarDependencia(string $uuid): ?Dependencia
+    {
+        return Dependencia::query()
+            ->activas()
+            ->with([
+                'entidad',
+                // La jerarquía admite cinco niveles: cuatro enlaces hacia arriba bastan para la ruta.
+                'padre.padre.padre.padre',
+                'hijas' => fn ($consulta) => $consulta->activas()->orderBy('orden')->orderBy('nombre'),
+                'contactos' => fn ($consulta) => $consulta->with('tipo')->whereNull('retirado_en')->orderBy('id'),
+            ])
+            ->where('uuid', $uuid)
+            ->first();
+    }
+
+    public function conmutadorDeLaEntidad(): string
+    {
+        return (string) Contacto::query()
+            ->whereNull('dependencia_id')
+            ->whereNull('retirado_en')
+            ->where('canal', 'conmutador')
+            ->value('valor');
     }
 
     /** @return LengthAwarePaginator<int, Sede> */

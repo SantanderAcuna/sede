@@ -87,6 +87,63 @@ final class CatalogosPanelTest extends TestCase
         ])->assertOk()->assertJsonPath('data.nombre', 'Dirección de Pruebas (editada)');
     }
 
+    public function test_el_panel_guarda_y_devuelve_la_ficha_completa_de_la_dependencia(): void
+    {
+        $gestor = $this->gestor('dependencias');
+
+        $alta = $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => 'Secretaría de Pruebas', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 400,
+            'tipo' => 'secretaria', 'mision' => 'Misión de prueba.', 'fuente_url' => 'https://www.santamarta.gov.co/prueba',
+            'secciones' => [['titulo' => 'Marco normativo', 'parrafos' => ['Decreto 1.']]],
+            'responsable_perfil' => ['formacion' => ['Abogada.']],
+        ]);
+
+        $alta->assertCreated()
+            ->assertJsonPath('data.tipo', 'secretaria')
+            ->assertJsonPath('data.mision', 'Misión de prueba.')
+            ->assertJsonPath('data.secciones.0.titulo', 'Marco normativo')
+            ->assertJsonPath('data.responsable_perfil.formacion.0', 'Abogada.');
+    }
+
+    public function test_el_panel_rechaza_un_tipo_fuera_del_vocabulario(): void
+    {
+        $this->actingAs($this->gestor('dependencias'))->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => 'X', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 1, 'tipo' => 'inventado',
+        ])->assertUnprocessable()->assertJsonValidationErrors(['tipo']);
+    }
+
+    public function test_el_nombre_repetido_bajo_el_mismo_padre_es_422_y_no_500(): void
+    {
+        // La base ya lo impide con su índice único; sin regla de validación la respuesta sería un 500.
+        $gestor = $this->gestor('dependencias');
+        $datos = ['nombre' => 'Oficina de Apoyo a la Gestión', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 1];
+        $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', $datos)->assertCreated();
+
+        $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', $datos)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['nombre']);
+    }
+
+    public function test_editar_una_dependencia_sin_cambiar_su_nombre_no_choca_consigo_misma(): void
+    {
+        $gestor = $this->gestor('dependencias');
+        $datos = ['nombre' => 'Dirección de Pruebas', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 1];
+        $id = (int) $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', $datos)->json('data.id');
+
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/catalogos/dependencias/{$id}", [...$datos, 'orden' => 2])
+            ->assertOk()
+            ->assertJsonPath('data.orden', 2);
+    }
+
+    public function test_el_perfil_del_responsable_rechaza_claves_fuera_de_su_forma(): void
+    {
+        // Una clave libre se guardaría y se publicaría: por ejemplo, un número de documento.
+        $this->actingAs($this->gestor('dependencias'))->postJson('/api/v1/panel/catalogos/dependencias', [
+            'nombre' => 'Secretaría de Pruebas', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 1,
+            'responsable_perfil' => ['formacion' => ['Abogada.'], 'documento' => ['1082000000']],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['responsable_perfil']);
+    }
+
     public function test_contactos_se_listan_y_crean(): void
     {
         $gestor = $this->gestor('contactos');

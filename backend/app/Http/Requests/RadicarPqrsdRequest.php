@@ -18,6 +18,7 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -74,7 +75,7 @@ final class RadicarPqrsdRequest extends FormRequest
             'municipio' => [$anonima, 'nullable', 'string', 'max:160'],
             'pais' => [$anonima, 'nullable', 'string', 'max:80'],
             'canal_respuesta' => [$anonima, 'required', Rule::enum(CanalRespuestaPqrsd::class)],
-            'dependencia' => ['nullable', 'string', 'max:200', $this->reglaDeDependenciaPublicada()],
+            'dependencia_uuid' => ['nullable', 'uuid', $this->reglaDeDependenciaPublicada()],
             'anexos' => ['nullable', 'array'],
             'anexos.*' => ['file', 'max:'.PqrsdSolicitud::ANEXO_MAXIMO_KB],
         ];
@@ -135,7 +136,7 @@ final class RadicarPqrsdRequest extends FormRequest
             municipio: $this->opcional($v, 'municipio'),
             pais: $this->opcional($v, 'pais') ?? self::PAIS_POR_DEFECTO,
             canalRespuesta: $canal,
-            dependenciaNombre: $this->opcional($v, 'dependencia'),
+            dependenciaUuid: $this->opcional($v, 'dependencia_uuid'),
         );
     }
 
@@ -152,13 +153,13 @@ final class RadicarPqrsdRequest extends FormRequest
     }
 
     /**
-     * Una dependencia sólo vale si la Entidad la tiene publicada con ese nombre: el desplegable del
-     * sitio se llena desde `GET /dependencias`.
+     * Una dependencia sólo vale si la Entidad la tiene publicada: se identifica por su `uuid` porque
+     * el nombre se repite entre secretarías. El desplegable del sitio se llena desde `GET /dependencias`.
      */
     private function reglaDeDependenciaPublicada(): Closure
     {
         return static function (string $atributo, mixed $valor, Closure $fallar): void {
-            $existe = Dependencia::query()->whereNull('retirado_en')->where('nombre', $valor)->exists();
+            $existe = is_string($valor) && Str::isUuid($valor) && Dependencia::query()->activas()->where('uuid', $valor)->exists();
 
             if (! $existe) {
                 $fallar('La dependencia elegida no existe.');

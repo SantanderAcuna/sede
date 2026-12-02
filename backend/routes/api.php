@@ -78,6 +78,11 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('dependencias.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:lecturas-publicas');
+        Route::get('/dependencias/{uuid}', [DependenciaPublicaController::class, 'show'])
+            ->name('dependencias.show')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
         Route::get('/sedes', [SedePublicaController::class, 'index'])
             ->name('sedes.index')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])

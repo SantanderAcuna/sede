@@ -16,9 +16,11 @@ interface ServidorApi {
 }
 
 const api = useClienteApi()
+const ruta = useRoute()
 const busqueda = ref('')
 const tipo = ref('')
-const dependencia = ref('')
+// `?dependencia=` llega desde la ficha de cada dependencia en `/dependencias`.
+const dependencia = ref(typeof ruta.query.dependencia === 'string' ? ruta.query.dependencia : '')
 const pagina = ref(1)
 const { data: dependencias } = await useAsyncData('dependencias-filtro', async () => {
   try {

@@ -65,5 +65,5 @@ interface PqrsdRepositoryInterface
     /**
      * Id de la dependencia publicada con ese nombre, o `null` si no existe o está retirada.
      */
-    public function buscarIdDeDependencia(string $nombre): ?int;
+    public function buscarIdDeDependencia(string $uuid): ?int;
 }

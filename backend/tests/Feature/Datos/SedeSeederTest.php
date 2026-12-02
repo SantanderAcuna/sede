@@ -32,7 +32,9 @@ final class SedeSeederTest extends TestCase
     {
         $this->seed(SedeSeeder::class);
 
-        $this->assertSame(1, Entidad::query()->count(), 'Falta la entidad titular.');
+        // Una sola entidad titular; el resto son las adscritas que siembra la estructura oficial.
+        $this->assertSame(1, Entidad::query()->raiz()->count(), 'Falta la entidad titular.');
+        $this->assertSame(6, Entidad::query()->whereNotNull('entidad_padre_id')->count(), 'Faltan entidades adscritas.');
         $this->assertGreaterThan(0, Tramite::query()->count(), 'El catálogo quedó vacío.');
         $this->assertGreaterThan(0, User::query()->count(), 'Sin super-admin no hay quién administre.');
     }

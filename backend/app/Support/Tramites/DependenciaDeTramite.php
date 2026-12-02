@@ -43,6 +43,38 @@ final class DependenciaDeTramite
         'oficina juridica' => 'Dirección Jurídica',
     ];
 
+    /**
+     * Nombre oficial que `EstructuraOrganizacionalSeeder` da a cada dependencia corta del SUIT,
+     * sobre la misma fila. Coincide con el `nombre_anterior` de `estructura_organizacional.json`
+     * (lo comprueba `DependenciaDeTramiteTest`).
+     *
+     * @var array<string, string>
+     */
+    private const NOMBRES_OFICIALES = [
+        'Educación' => 'Secretaría de Educación',
+        'Planeación' => 'Secretaría de Planeación',
+        'Gobierno' => 'Secretaría de Gobierno',
+        'Hacienda' => 'Secretaría de Hacienda',
+        'Salud' => 'Secretaría de Salud',
+        'Movilidad' => 'Secretaría de Movilidad Multimodal y Sostenible',
+        'Catastro Multipropósito' => 'Unidad Administrativa Especial Catastro Multipropósito Distrital',
+        'DADSA' => 'Dirección del Departamento Administrativo Distrital para la Sostenibilidad Ambiental - DADSA',
+        'Dirección Jurídica' => 'Dirección Jurídica Distrital',
+    ];
+
+    /**
+     * Los nombres con que puede estar guardada una dependencia que esta regla asigna.
+     *
+     * @param  string  $nombreCorto  Nombre que devuelve `para()`.
+     * @return list<string> El nombre corto del SUIT y, si ya se sembró la estructura oficial, su nombre oficial.
+     */
+    public static function nombresPosibles(string $nombreCorto): array
+    {
+        $oficial = self::NOMBRES_OFICIALES[$nombreCorto] ?? null;
+
+        return $oficial === null ? [$nombreCorto] : [$nombreCorto, $oficial];
+    }
+
     /** @return list<string> Las dependencias que esta regla sabe asignar. */
     public static function nombres(): array
     {

@@ -72,6 +72,44 @@ final class EntidadTest extends TestCase
             ]);
     }
 
+    /**
+     * Con entidades adscritas (INRED, DADSA…) la lectura pública sigue siendo la de la Alcaldía.
+     *
+     * `Entidad::first()` no ordena: PostgreSQL devuelve la primera fila del montículo y,
+     * tras actualizar la Alcaldía, su versión nueva queda detrás de la adscrita. Sin una
+     * lectura explícita de la raíz, el sitio mostraría la adscrita como si fuera la Alcaldía.
+     */
+    public function test_la_lectura_publica_es_la_entidad_raiz_aunque_haya_adscritas(): void
+    {
+        $alcaldia = Entidad::query()->whereNull('entidad_padre_id')->firstOrFail();
+        Entidad::query()->create(['nombre' => 'Instituto adscrito de prueba', 'entidad_padre_id' => $alcaldia->id]);
+        // Actualizar la raíz mueve su fila al final del montículo.
+        $alcaldia->update(['telefono' => '(+57) 605 000 0000']);
+
+        $this->getJson('/api/v1/entidad')
+            ->assertOk()
+            ->assertJsonPath('data.id', $alcaldia->id)
+            ->assertJsonPath('data.nombre', $alcaldia->nombre);
+    }
+
+    /**
+     * Y la edición desde el panel modifica la Alcaldía, nunca una entidad adscrita.
+     */
+    public function test_el_panel_actualiza_la_entidad_raiz_aunque_haya_adscritas(): void
+    {
+        $alcaldia = Entidad::query()->whereNull('entidad_padre_id')->firstOrFail();
+        $adscrita = Entidad::query()->create(['nombre' => 'Instituto adscrito de prueba', 'entidad_padre_id' => $alcaldia->id]);
+        $alcaldia->update(['telefono' => '(+57) 605 000 0000']);
+
+        $this->actingAs($this->superAdmin, 'web')
+            ->patchJson('/api/v1/panel/entidad', ['sigla' => 'RAIZ'])
+            ->assertOk()
+            ->assertJsonPath('data.id', $alcaldia->id);
+
+        $this->assertSame('RAIZ', $alcaldia->fresh()?->sigla);
+        $this->assertNull($adscrita->fresh()?->sigla);
+    }
+
     public function test_el_super_admin_puede_actualizar_la_entidad(): void
     {
         $datos = [

@@ -12,6 +12,8 @@ import { Suspense, h, ref } from 'vue'
 
 const leer = vi.fn()
 vi.mock('~/composables/useClienteApi', () => ({ useClienteApi: () => ({ leer }) }))
+const precargada = { value: null as null | { clave: string; respuesta: unknown } }
+vi.mock('~/composables/useFichaPrecargada', () => ({ useFichaPrecargada: () => precargada }))
 
 import Ficha from '../app/pages/transparencia/informacion-entidad/directorio-servidores/[uuid].vue'
 import Indice from '../app/pages/transparencia/informacion-entidad/directorio-servidores/index.vue'
@@ -34,11 +36,12 @@ const servidor = (extra: Record<string, unknown> = {}) => ({
 
 beforeEach(() => {
   leer.mockReset()
+  precargada.value = null
   cabeceras.length = 0
   vi.stubGlobal('useAsyncData', async (_k: string, fn: () => Promise<unknown>) => ({ data: ref(await fn()), pending: ref(false), error: ref(null) }))
   vi.stubGlobal('useHead', (c: unknown) => cabeceras.push(c))
   vi.stubGlobal('refreshNuxtData', vi.fn())
-  vi.stubGlobal('useRoute', () => ({ params: { uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' } }))
+  vi.stubGlobal('useRoute', () => ({ params: { uuid: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' }, query: {} }))
   vi.stubGlobal('createError', (e: object) => Object.assign(new Error('error'), e))
 })
 afterEach(() => vi.unstubAllGlobals())
@@ -84,6 +87,20 @@ describe('índice del directorio', () => {
     expect(w.find('[role=status]').exists()).toBe(true)
   })
 
+  it('llega filtrado por dependencia desde la ficha de /dependencias (?dependencia=)', async () => {
+    // La ficha de cada dependencia enlaza aquí con su nombre en la consulta: el filtro
+    // ya debe estar elegido y la primera lectura de la API debe ir filtrada.
+    vi.stubGlobal('useRoute', () => ({ params: {}, query: { dependencia: 'Despacho' } }))
+    leer.mockImplementation(async (ruta: string) =>
+      ruta === '/dependencias' ? { data: [{ id: 1, nombre: 'Despacho' }] } : { data: [servidor()], meta: null },
+    )
+    const w = await montar(Indice)
+    const consulta = leer.mock.calls.find(([ruta]) => ruta === '/servidores')?.[1] as { query: Record<string, unknown> }
+
+    expect(consulta.query.dependencia).toBe('Despacho')
+    expect((w.find('#dependencia-servidor').element as HTMLSelectElement).value).toBe('Despacho')
+  })
+
   it('el campo de búsqueda tiene su etiqueta', async () => {
     leer.mockResolvedValue({ data: [], meta: null })
     const w = await montar(Indice)
@@ -101,6 +118,21 @@ describe('ficha del servidor', () => {
     expect(w.text()).toContain('Profesional · grado 01 · E1')
     expect(w.find('a[href="mailto:ana@ejemplo.gov.co"]').exists()).toBe(true)
     expect(JSON.stringify(cabeceras)).toContain('noindex')
+  })
+
+  it('muestra las fechas en es-CO y el lugar de nacimiento con mayúsculas normales', async () => {
+    leer.mockResolvedValue({ data: servidor({ desde: '2026-12-02', lugar_nacimiento: { ciudad: 'SANTA MARTA', departamento: 'MAGDALENA', pais: 'COLOMBIA' } }) })
+    const w = await montar(Ficha)
+    expect(w.text()).toContain('2 de diciembre de 2026')
+    expect(w.text()).not.toContain('2026-12-02')
+    expect(w.text()).toContain('Santa Marta, Magdalena, Colombia')
+  })
+
+  it('reutiliza la lectura que el middleware dejó para la miga, sin otra consulta', async () => {
+    precargada.value = { clave: 'servidor-aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', respuesta: { data: servidor() } }
+    const w = await montar(Ficha)
+    expect(leer).not.toHaveBeenCalled()
+    expect(w.find('h1').text()).toBe('Ana Pérez')
   })
 
   it('sin correo, teléfono ni escala dice «No reportado» en vez de dejar huecos', async () => {
@@ -132,9 +164,11 @@ describe('hojas de vida de aspirantes (1.14)', () => {
     leer.mockResolvedValue({ data: [hoja()] })
     const w = await montar(Hojas)
     expect(w.text()).toContain('Luis Gómez')
-    expect(w.find('a[href="mailto:comentarios@ejemplo.gov.co"]').exists()).toBe(true)
+    expect(w.find('a[href^="mailto:comentarios@ejemplo.gov.co"]').exists()).toBe(true)
     const doc = w.find('a[href="https://ejemplo.gov.co/hv.pdf"]')
     expect(doc.attributes('rel')).toContain('noopener')
+    expect(w.find('a[href^="mailto:comentarios@ejemplo.gov.co"]').attributes('href')).toContain('subject=Comentario%20sobre%20aspirante%20a%20Secretario')
+    expect(w.text()).toContain('1 de diciembre de 2026')
     expect(doc.text()).toContain('abre en pestaña nueva')
   })
 

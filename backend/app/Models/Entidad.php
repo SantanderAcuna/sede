@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Traits\HasUuids;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -101,6 +102,21 @@ final class Entidad extends Model
     public function padre(): BelongsTo
     {
         return $this->belongsTo(self::class, 'entidad_padre_id');
+    }
+
+    /**
+     * Limita la consulta a la entidad raíz: la Alcaldía, la única sin entidad padre.
+     *
+     * Las entidades adscritas (institutos, empresas, departamentos administrativos) cuelgan
+     * de ella. Toda lectura de «la entidad» del sitio o del panel pasa por aquí: sin este
+     * filtro, `first()` devuelve una fila cualquiera del montículo.
+     *
+     * @param  Builder<self>  $consulta  Consulta sobre `ent.entidad`.
+     * @return Builder<self> La misma consulta, filtrada a la raíz (a lo sumo una fila).
+     */
+    public function scopeRaiz(Builder $consulta): Builder
+    {
+        return $consulta->whereNull('entidad_padre_id');
     }
 
     /** @return HasMany<self, $this> */

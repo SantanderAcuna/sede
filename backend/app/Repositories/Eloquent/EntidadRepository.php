@@ -14,16 +14,17 @@ use App\Models\Entidad;
 final class EntidadRepository implements EntidadRepositoryInterface
 {
     /**
-     * Obtiene la primera entidad configurada.
+     * Obtiene la entidad raíz (la Alcaldía), no una entidad adscrita.
      */
     public function findFirst(): ?Entidad
     {
-        return Entidad::first();
+        return Entidad::query()->raiz()->first();
     }
 
     public function findFirstConCatalogos(): ?Entidad
     {
         $entidad = Entidad::query()
+            ->raiz()
             ->with([
                 'sedes' => fn ($consulta) => $consulta
                     ->with(['horarios', 'departamento', 'municipio'])
@@ -56,7 +57,7 @@ final class EntidadRepository implements EntidadRepositoryInterface
     }
 
     /**
-     * Actualiza la primera entidad con los datos proporcionados.
+     * Actualiza la entidad raíz con los datos proporcionados.
      *
      * @param  array<string, mixed>  $datos
      *
@@ -64,7 +65,7 @@ final class EntidadRepository implements EntidadRepositoryInterface
      */
     public function update(array $datos): Entidad
     {
-        $entidad = Entidad::first();
+        $entidad = Entidad::query()->raiz()->first();
 
         if ($entidad === null) {
             throw new \RuntimeException('No existe la entidad configurada.');

@@ -281,7 +281,7 @@ final class TramiteSeeder extends Seeder
         // hay, queda vacía para que la Entidad la elija en el panel (nada se deduce por analogía).
         $dependencia = DependenciaDeTramite::para($tramite->puntosAtencion()->pluck('nombre')->map(static fn ($n): string => (string) $n)->all());
         if ($dependencia !== null) {
-            $tramite->dependencia_id = Dependencia::query()->where('nombre', $dependencia)->value('id');
+            $tramite->dependencia_id = Dependencia::query()->whereIn('nombre', DependenciaDeTramite::nombresPosibles($dependencia))->value('id');
             $tramite->save();
         }
     }

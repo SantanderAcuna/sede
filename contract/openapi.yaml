@@ -2,7 +2,7 @@ openapi: 3.1.0
 
 info:
   title: Sede Electrónica — Alcaldía Distrital de Santa Marta
-  version: 1.3.0
+  version: 1.4.0
   summary: API REST de la sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta.
   description: |
     Fuente de verdad única del intercambio HTTP entre el backend y sus dos clientes:
@@ -38,6 +38,7 @@ info:
 
     | Fecha | Versión | Cambio |
     |---|---|---|
+    | 2026-12-05 | 1.4.0 | Dependencias: `GET /dependencias/{uuid}` (ficha pública), `tipo` en el listado, ficha completa en el panel y en `DependenciaInput`; nombre único por entidad y padre. PQRSD: `dependencia` (nombre) se reemplaza por `dependencia_uuid` (cambio incompatible). |
     | 2026-12-03 | 1.3.0 | PQRSD: `POST /pqrsd` (radicación con adjuntos) y `GET /pqrsd/seguimiento/{codigo}`. |
     | 2026-11-30 | 1.1.0 | Fase 1: `/dependencias`, `/sedes`, `/contactos`; `EntidadItem` con misión, visión y catálogos. |
     | 2026-11-30 | 1.2.0 | T11: catálogos del panel (`/panel/catalogos/*`) y `EntidadInput` con misión y visión. |
@@ -428,10 +429,10 @@ paths:
                   type: string
                   enum: [correo, sms, certificado, aviso, fisico]
                   description: Obligatorio en la modalidad personal.
-                dependencia:
+                dependencia_uuid:
                   type: string
-                  maxLength: 200
-                  description: Nombre exacto de una dependencia de `GET /dependencias`.
+                  format: uuid
+                  description: '`uuid` de una dependencia activa de `GET /dependencias`. Sustituye a `dependencia` (nombre) desde 1.4.0.'
                 anexos:
                   type: array
                   items: { type: string, format: binary }
@@ -813,7 +814,9 @@ paths:
       tags: [Panel · Servidores]
       operationId: panelRetirarContratoServidor
       summary: Retirar el contrato del servidor
-      description: Requiere `servidores.eliminar`.
+      description: >-
+        Requiere `servidores.eliminar`. Retiro **lógico**: el contrato se conserva, deja de
+        publicarse y queda el motivo, que es obligatorio.
       x-status: implemented
       security:
         - cookieSesion: []
@@ -822,6 +825,15 @@ paths:
           in: path
           required: true
           schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo_retiro]
+              properties:
+                motivo_retiro: { type: string, minLength: 3, maxLength: 500 }
       responses:
         '200':
           description: Contrato retirado
@@ -832,6 +844,8 @@ paths:
           $ref: '#/components/responses/NoAutenticado'
         '403':
           $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
 
   /panel/servidores/{persona}:
     get:
@@ -4244,6 +4258,38 @@ paths:
         '429':
           $ref: '#/components/responses/DemasiadasSolicitudes'
 
+  /dependencias/{uuid}:
+    get:
+      tags: [Dependencias]
+      operationId: obtenerDependenciaPublica
+      summary: Ficha pública de una dependencia
+      description: |
+        Todo lo que muestra la vista individual de una dependencia: misión, visión, secciones
+        publicadas, perfil del responsable, entidad, ruta de ancestros (de la raíz al padre),
+        dependencias hijas activas y contactos vigentes. Una dependencia retirada responde 404.
+      x-status: implemented
+      security: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: La ficha de la dependencia
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/DependenciaFichaItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '429':
+          $ref: '#/components/responses/DemasiadasSolicitudes'
+
   /sedes:
     get:
       tags: [Sedes]
@@ -4457,7 +4503,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DependenciaCollection'
+                $ref: '#/components/schemas/DependenciaPanelCollection'
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
@@ -4485,7 +4531,7 @@ paths:
                   - $ref: '#/components/schemas/ApiEnvelope'
                   - type: object
                     properties:
-                      data: { $ref: '#/components/schemas/DependenciaItem' }
+                      data: { $ref: '#/components/schemas/DependenciaPanelItem' }
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
@@ -4522,7 +4568,7 @@ paths:
                   - $ref: '#/components/schemas/ApiEnvelope'
                   - type: object
                     properties:
-                      data: { $ref: '#/components/schemas/DependenciaItem' }
+                      data: { $ref: '#/components/schemas/DependenciaPanelItem' }
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
@@ -6898,6 +6944,90 @@ components:
         responsable_nombre: { type: [string, 'null'] }
         responsable_cargo: { type: [string, 'null'] }
         orden: { type: integer }
+        tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
+        tipo_etiqueta: { type: [string, 'null'], description: 'Rótulo visible del tipo, en singular.' }
+
+    TipoDependencia:
+      type: string
+      description: Clase de unidad en la estructura oficial (enum `App\Enums\TipoDependencia`; la base lo restringe con CHECK).
+      enum: [despacho, consejo, sector, secretaria, subsecretaria, direccion, oficina, gerencia, consejeria, unidad, instituto, descentralizado]
+
+    SeccionDependencia:
+      type: object
+      required: [titulo, parrafos]
+      properties:
+        titulo: { type: string, maxLength: 200 }
+        parrafos:
+          type: array
+          maxItems: 100
+          items: { type: string, maxLength: 5000 }
+
+    PerfilResponsable:
+      type: object
+      additionalProperties: false
+      description: Solo estas tres claves; cualquier otra se rechaza con 422.
+      properties:
+        formacion: { type: array, maxItems: 50, items: { type: string, maxLength: 5000 } }
+        experiencia: { type: array, maxItems: 50, items: { type: string, maxLength: 5000 } }
+        resumen: { type: array, maxItems: 50, items: { type: string, maxLength: 5000 } }
+
+    DependenciaEnlace:
+      type: object
+      required: [uuid, nombre]
+      properties:
+        uuid: { type: string, format: uuid }
+        nombre: { type: string }
+        tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
+        tipo_etiqueta: { type: [string, 'null'] }
+        responsable_nombre: { type: [string, 'null'] }
+        responsable_cargo: { type: [string, 'null'] }
+
+    DependenciaFichaItem:
+      allOf:
+        - $ref: '#/components/schemas/DependenciaItem'
+        - type: object
+          properties:
+            mision: { type: [string, 'null'] }
+            vision: { type: [string, 'null'] }
+            secciones: { type: array, items: { $ref: '#/components/schemas/SeccionDependencia' } }
+            responsable_perfil: { $ref: '#/components/schemas/PerfilResponsable' }
+            fuente_url: { type: [string, 'null'], format: uri }
+            entidad:
+              type: object
+              properties:
+                uuid: { type: [string, 'null'], format: uuid }
+                nombre: { type: [string, 'null'] }
+                sigla: { type: [string, 'null'] }
+            ruta:
+              type: array
+              description: Ancestros, de la raíz al padre inmediato. Vacía en el primer nivel.
+              items: { $ref: '#/components/schemas/DependenciaEnlace' }
+            hijas:
+              type: array
+              description: Dependencias hijas activas, en su orden.
+              items: { $ref: '#/components/schemas/DependenciaEnlace' }
+            contactos: { type: array, items: { $ref: '#/components/schemas/ContactoItem' } }
+            telefono_entidad: { type: string, description: 'Conmutador de la Alcaldía; vacío en entidades adscritas.' }
+
+    DependenciaPanelItem:
+      allOf:
+        - $ref: '#/components/schemas/DependenciaItem'
+        - type: object
+          properties:
+            mision: { type: [string, 'null'] }
+            vision: { type: [string, 'null'] }
+            fuente_url: { type: [string, 'null'], format: uri }
+            secciones: { type: array, items: { $ref: '#/components/schemas/SeccionDependencia' } }
+            responsable_perfil: { $ref: '#/components/schemas/PerfilResponsable' }
+
+    DependenciaPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DependenciaPanelItem' }
 
     SedeItem:
       type: object
@@ -6988,6 +7118,12 @@ components:
         responsable_nombre: { type: [string, 'null'], maxLength: 200 }
         responsable_cargo: { type: [string, 'null'], maxLength: 200 }
         orden: { type: integer, minimum: 0, maximum: 65535 }
+        tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
+        mision: { type: [string, 'null'], maxLength: 10000 }
+        vision: { type: [string, 'null'], maxLength: 10000 }
+        fuente_url: { type: [string, 'null'], format: uri, maxLength: 500, description: Solo https. }
+        secciones: { type: [array, 'null'], maxItems: 30, items: { $ref: '#/components/schemas/SeccionDependencia' } }
+        responsable_perfil: { oneOf: [{ $ref: '#/components/schemas/PerfilResponsable' }, { type: 'null' }] }
 
     ContactoInput:
       type: object

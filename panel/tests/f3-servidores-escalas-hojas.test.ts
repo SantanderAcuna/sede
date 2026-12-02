@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { conSesion } from './ayudas/sesion'
 
-vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), obtener: vi.fn(), obtenerContrato: vi.fn(), guardarContrato: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
+vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), obtener: vi.fn(), retirarContrato: vi.fn(), obtenerContrato: vi.fn(), guardarContrato: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/escalas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/hojas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/referencias', () => ({ obtener: vi.fn() }))
@@ -186,6 +186,67 @@ describe('formulario de servidor', () => {
     servidores.obtener.mockRejectedValue(new Error('Request failed with status code 404'))
     const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
     expect(w.find('[role=alert]').text()).toContain('404')
+  })
+})
+
+describe('retiro lógico del contrato', () => {
+  const contrato = { uuid: 'c1', objeto: 'Asesoría jurídica', valor_total: '12000000', fecha_inicio: '2026-01-01', fecha_fin: '2026-12-31', fecha_publicacion: '2026-01-02T00:00:00Z', retirado_en: null }
+  const botonRetirar = (w: Awaited<ReturnType<typeof montar>>['w']) => w.findAll('button').find((b) => b.text() === 'Retirar contrato')
+  const confirmar = (w: Awaited<ReturnType<typeof montar>>['w']) => w.findAll('button').find((b) => b.text() === 'Sí, retirar')
+
+  beforeEach(() => {
+    servidores.obtener.mockResolvedValue(servidor())
+    servidores.obtenerContrato.mockResolvedValue(contrato)
+  })
+
+  it('con contrato publicado y permiso, ofrece «Retirar contrato»', async () => {
+    const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    expect(botonRetirar(w)).toBeDefined()
+  })
+
+  it('sin permiso «eliminar» no lo ofrece', async () => {
+    conSesion(['servidores.ver', 'servidores.editar'])
+    const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    expect(botonRetirar(w)).toBeUndefined()
+  })
+
+  it('sin contrato o con el contrato ya retirado no lo ofrece', async () => {
+    servidores.obtenerContrato.mockResolvedValue(null)
+    expect(botonRetirar((await montar(ServidorFormularioView, `/s/${UUID}/editar`)).w)).toBeUndefined()
+    servidores.obtenerContrato.mockResolvedValue({ ...contrato, retirado_en: '2026-12-02T00:00:00Z' })
+    expect(botonRetirar((await montar(ServidorFormularioView, `/s/${UUID}/editar`)).w)).toBeUndefined()
+  })
+
+  it('el motivo es obligatorio: sin él no se llama a la API', async () => {
+    const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    await botonRetirar(w)!.trigger('click')
+    await confirmar(w)!.trigger('click')
+    await flushPromises()
+    expect(servidores.retirarContrato).not.toHaveBeenCalled()
+    expect(w.text()).toContain('Escriba el motivo del retiro')
+  })
+
+  it('con motivo lo retira, lo dice y deja de ofrecer el botón', async () => {
+    servidores.retirarContrato.mockResolvedValue(undefined)
+    const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    await botonRetirar(w)!.trigger('click')
+    await w.find('textarea').setValue('Cargado por error')
+    await confirmar(w)!.trigger('click')
+    await flushPromises()
+    expect(servidores.retirarContrato).toHaveBeenCalledWith(UUID, 'Cargado por error')
+    expect(w.text()).toContain('Contrato retirado')
+    expect(botonRetirar(w)).toBeUndefined()
+  })
+
+  it('si el servidor rechaza el retiro, lo muestra y conserva el contrato', async () => {
+    servidores.retirarContrato.mockRejectedValue(new Error('No autorizado'))
+    const { w } = await montar(ServidorFormularioView, `/s/${UUID}/editar`)
+    await botonRetirar(w)!.trigger('click')
+    await w.find('textarea').setValue('Motivo válido')
+    await confirmar(w)!.trigger('click')
+    await flushPromises()
+    expect(w.text()).toContain('No autorizado')
+    expect(botonRetirar(w)).toBeDefined()
   })
 })
 

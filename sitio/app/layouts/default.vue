@@ -20,6 +20,7 @@ import { politicasPropiasDesdeApi, type PoliticaPropia } from '~/config/politica
 import { etiquetaFueraDelMenu, menuPrincipal, POLITICAS } from '~/config/sitemap'
 import { useFichaPrecargada } from '~/composables/useFichaPrecargada'
 import { construirMiga, tituloDeFicha } from '~/utils/miga'
+import { sedeDesdeFooter, type FooterApi } from '~/utils/pie'
 
 // Componentes globales de la auditoría (D-01, D-02)
 import BannerCookies from '~/components/BannerCookies.vue'
@@ -45,14 +46,16 @@ useMetadatosComparticion()
 const api = useClienteApi()
 const { data: pieDeApi } = await useAsyncData('pie-redes', async () => {
   try {
-    const respuesta = await api.leer<{ data?: { redes?: RedDeApi[] } }>('/identidad/footer')
+    const respuesta = await api.leer<{ data?: FooterApi & { redes?: RedDeApi[] } }>('/identidad/footer')
     return {
+      sede: sedeDesdeFooter(respuesta.data),
+      autoridad: respuesta.data?.nombre_autoridad ?? null,
       redes: respuesta.data?.redes ?? [],
       // Las cinco obligatorias son fijas; el pie suma las que la Entidad haya publicado.
       politicas: politicasPropiasDesdeApi(respuesta, POLITICAS.map((p) => p.slug)),
     }
   } catch {
-    return { redes: [] as RedDeApi[], politicas: [] as PoliticaPropia[] }
+    return { sede: null, autoridad: null, redes: [] as RedDeApi[], politicas: [] as PoliticaPropia[] }
   }
 })
 const redesDelPie = computed(() => {
@@ -60,6 +63,10 @@ const redesDelPie = computed(() => {
   return redes.length > 0 ? redes : REDES_RESPALDO
 })
 const politicasPropiasDelPie = computed(() => pieDeApi.value?.politicas ?? [])
+// Dirección, horario, teléfonos y correos del pie salen de la BD; si la API no responde,
+// `undefined` deja al componente su respaldo (excepción permanente D-0.4).
+const sedesDelPie = computed(() => (pieDeApi.value?.sede ? [pieDeApi.value.sede] : undefined))
+const autoridadDelPie = computed(() => pieDeApi.value?.autoridad ?? undefined)
 
 // Estado del modal de aviso de salida a sitio externo
 const { visible, enlacePendiente, origenDelAviso, confirmarNavegacion, cancelarNavegacion } =
@@ -337,7 +344,7 @@ const aplicacionesGaleria = [
         <slot />
       </main>
 
-      <PiePaginaGovco :redes-sociales="redesDelPie" :politicas-propias="politicasPropiasDelPie" />
+      <PiePaginaGovco :nombre-entidad="autoridadDelPie" :sedes="sedesDelPie" :redes-sociales="redesDelPie" :politicas-propias="politicasPropiasDelPie" />
     </div>
 
     <VolverArriba />

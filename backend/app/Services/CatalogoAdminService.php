@@ -19,6 +19,7 @@ final class CatalogoAdminService implements CatalogoAdminServiceInterface
 {
     public function __construct(
         private readonly CatalogoAdminRepositoryInterface $repositorio,
+        private readonly ResponsableDeDependencia $responsables,
     ) {}
 
     /** @return LengthAwarePaginator<int, Dependencia> */
@@ -31,6 +32,7 @@ final class CatalogoAdminService implements CatalogoAdminServiceInterface
     public function crearDependencia(array $datos): Dependencia
     {
         $dependencia = $this->repositorio->crearDependencia($datos);
+        $this->responsables->desdeLaDependencia($dependencia);
         Huella::deSesion('creado', 'dependencias', $dependencia->id, ['campos' => array_keys($datos)]);
 
         return $dependencia;
@@ -41,6 +43,7 @@ final class CatalogoAdminService implements CatalogoAdminServiceInterface
     {
         $antes = $dependencia->getAttributes();
         $despues = $this->repositorio->actualizarDependencia($dependencia, $datos);
+        $this->responsables->desdeLaDependencia($despues);
         Huella::deSesion('actualizado', 'dependencias', $despues->id, ['campos' => Huella::diferencias($antes, $despues->getAttributes())]);
 
         return $despues;

@@ -5,8 +5,11 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Contracts\Services\FilesMediaServiceInterface;
+use App\Models\Dependencia;
 use App\Models\FileMedia;
+use App\Models\Persona;
 use App\Models\User;
+use App\Models\Vinculacion;
 use App\Support\Acceso\Huella;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\UploadedFile;
@@ -24,7 +27,10 @@ use Throwable;
  */
 final class ImagenDeFichaService
 {
-    public function __construct(private readonly FilesMediaServiceInterface $archivos) {}
+    public function __construct(
+        private readonly FilesMediaServiceInterface $archivos,
+        private readonly ResponsableDeDependencia $responsables,
+    ) {}
 
     /**
      * Sube una imagen nueva y la deja como la de la columna indicada.
@@ -43,6 +49,7 @@ final class ImagenDeFichaService
         DB::transaction(function () use ($ficha, $columna, $nueva): void {
             $ficha->setAttribute($columna, $nueva->uuid);
             $ficha->save();
+            $this->reflejarSiEsResponsable($ficha);
         });
 
         $this->borrarSiHaySobrante($anterior, $nueva->uuid);
@@ -68,10 +75,65 @@ final class ImagenDeFichaService
         DB::transaction(function () use ($ficha, $columna): void {
             $ficha->setAttribute($columna, null);
             $ficha->save();
+            $this->reflejarSiEsResponsable($ficha);
         });
 
         $this->borrarSiHaySobrante($anterior, null);
         Huella::registrar($actor, 'imagen_quitada', (string) $ficha->getTable(), (int) $ficha->getKey(), ['columna' => $columna]);
+    }
+
+    /**
+     * La foto del responsable de una dependencia es la de su servidor: se sube o se quita en el
+     * servidor y la dependencia la copia, así el sitio y el panel ven la misma.
+     *
+     * Si la dependencia aún no tiene un servidor responsable registrado, la foto queda en la propia
+     * dependencia.
+     *
+     * @param  Dependencia  $dependencia  Dependencia cuyo responsable cambia de foto.
+     * @param  UploadedFile  $archivo  Imagen ya validada por la solicitud.
+     * @param  User  $actor  Persona del panel que hace el cambio.
+     */
+    public function guardarFotoDelResponsable(Dependencia $dependencia, UploadedFile $archivo, User $actor): FileMedia
+    {
+        $vigente = $this->responsables->vigente($dependencia);
+
+        return $vigente === null
+            ? $this->guardar($dependencia, 'responsable_foto_uuid', $archivo, $actor)
+            : $this->guardar($vigente->persona, 'foto_uuid', $archivo, $actor);
+    }
+
+    /**
+     * Quita la foto del responsable de una dependencia, del servidor si lo hay y si no de la dependencia.
+     */
+    public function quitarFotoDelResponsable(Dependencia $dependencia, User $actor): void
+    {
+        $vigente = $this->responsables->vigente($dependencia);
+
+        if ($vigente === null) {
+            $this->quitar($dependencia, 'responsable_foto_uuid', $actor);
+        } else {
+            $this->quitar($vigente->persona, 'foto_uuid', $actor);
+        }
+    }
+
+    /**
+     * Si la ficha es un servidor que dirige una dependencia, la dependencia copia sus datos.
+     */
+    private function reflejarSiEsResponsable(Model $ficha): void
+    {
+        if (! $ficha instanceof Persona) {
+            return;
+        }
+
+        $vinculo = Vinculacion::query()
+            ->where('persona_id', $ficha->id)
+            ->where('es_responsable', true)
+            ->whereNull('retirado_en')
+            ->first();
+
+        if ($vinculo !== null) {
+            $this->responsables->reflejar($vinculo);
+        }
     }
 
     /**

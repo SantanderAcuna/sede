@@ -11,13 +11,24 @@ import DataTable from '@/components/base/DataTable.vue'
 import type { DataTableFeatures } from '@/components/base/dataTableFeatures'
 import FormField from '@/components/base/FormField.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
+import AvatarPersona from '@/components/AvatarPersona.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import * as apiServidores from '@/api/servidores'
 import * as apiReferencias from '@/api/referencias'
-import type { ServidorPanelItem } from '@/api/servidores'
+import type { PerfilServidor, ServidorPanelItem } from '@/api/servidores'
 import type { Referencias } from '@/api/referencias'
 import { tomarAviso } from '../avisos'
 
+/** Con `perfil` la lista muestra solo ese perfil (Alcaldes, Secretarios, Directivos o Funcionarios); sin él, todos. */
+const props = defineProps<{ perfil?: PerfilServidor }>()
+const TEXTOS: Record<PerfilServidor | 'todos', { titulo: string; descripcion: string; vacio: string }> = {
+  todos: { titulo: 'Servidores públicos', descripcion: 'Directorio 1.5: personas, vinculaciones y escalas. El documento solo se ve en el panel.', vacio: 'Aún no hay servidores' },
+  alcalde: { titulo: 'Alcaldes', descripcion: 'Quienes ocupan el cargo de Alcalde o Alcaldesa del Distrito.', vacio: 'Aún no hay alcaldes registrados' },
+  secretario: { titulo: 'Secretarios', descripcion: 'Secretarios y secretarias de despacho. Se editan como cualquier servidor; si dirigen una secretaría, están marcados como responsables.', vacio: 'Aún no hay secretarios registrados' },
+  directivo: { titulo: 'Directivos', descripcion: 'Directores, gerentes, jefes de oficina, subsecretarios y consejeros.', vacio: 'Aún no hay directivos registrados' },
+  funcionario: { titulo: 'Funcionarios', descripcion: 'Servidores que no son alcaldes, secretarios ni directivos.', vacio: 'Aún no hay funcionarios registrados' },
+}
+const textos = computed(() => TEXTOS[props.perfil ?? 'todos'])
 const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo('servidores')
 const filas = ref<ServidorPanelItem[]>([])
 const referencias = ref<Referencias | null>(null)
@@ -50,16 +61,19 @@ async function cargar(): Promise<void> {
 }
 onMounted(cargar)
 
+const delPerfil = computed(() => filas.value.filter((f) => props.perfil === undefined || f.perfil === props.perfil))
 const visibles = computed(() => {
   const q = busqueda.value.trim().toLowerCase()
-  return filas.value.filter((f) => q === '' || `${f.nombres_apellidos} ${f.numero_documento ?? ''} ${f.vinculacion?.cargo ?? ''}`.toLowerCase().includes(q))
+  return delPerfil.value.filter((f) => q === '' || `${f.nombres_apellidos} ${f.numero_documento ?? ''} ${f.vinculacion?.cargo ?? ''}`.toLowerCase().includes(q))
 })
-const vacio = computed(() => !cargando.value && !errorCarga.value && filas.value.length === 0)
+const vacio = computed(() => !cargando.value && !errorCarga.value && delPerfil.value.length === 0)
 
 const columnas: ColumnDef<DataTableFeatures, ServidorPanelItem, unknown>[] = [
   { id: 'nombre', accessorFn: (f) => f.nombres_apellidos, header: 'Servidor', enableSorting: true,
-    cell: ({ row }) => h('div', { class: 'flex flex-col' }, [h('span', { class: 'font-medium text-slate-900' }, row.original.nombres_apellidos), h('span', { class: 'font-mono text-xs text-slate-500' }, row.original.numero_documento ?? '—')]) },
+    cell: ({ row }) => h('div', { class: 'flex items-center gap-3' }, [h(AvatarPersona, { url: row.original.foto_url }), h('div', { class: 'flex flex-col' }, [h('span', { class: 'font-medium text-slate-900' }, row.original.nombres_apellidos), h('span', { class: 'font-mono text-xs text-slate-500' }, row.original.numero_documento ?? 'Sin documento')])]) },
   { id: 'cargo', accessorFn: (f) => f.vinculacion?.cargo ?? '', header: 'Cargo', enableSorting: false, cell: ({ getValue }) => h('span', { class: 'text-slate-700' }, String(getValue() || '—')) },
+  { id: 'perfil', accessorFn: (f) => f.perfil_etiqueta, header: 'Perfil', enableSorting: false,
+    cell: ({ row }) => h('div', { class: 'flex flex-wrap items-center gap-2' }, [h('span', { class: 'text-slate-700' }, row.original.perfil_etiqueta), row.original.es_responsable ? h(BaseBadge, { variant: 'info' }, () => 'Responsable') : null]) },
   { id: 'dependencia', accessorFn: (f) => nombreDependencia(f.vinculacion?.dependencia_id), header: 'Dependencia', enableSorting: false, cell: ({ getValue }) => h('span', { class: 'text-slate-700' }, String(getValue())) },
   { id: 'estado', accessorFn: (f) => (f.retirado_en ? 'retirado' : f.fecha_publicacion ? 'publicado' : 'borrador'), header: 'Estado', enableSorting: false,
     cell: ({ getValue }) => h(BaseBadge, { variant: getValue() === 'publicado' ? 'success' : getValue() === 'retirado' ? 'danger' : 'warning', dot: true }, () => String(getValue())) },
@@ -85,20 +99,20 @@ async function confirmarRetiro(): Promise<void> {
   <div class="space-y-5">
     <header class="flex flex-wrap items-start justify-between gap-3">
       <div>
-        <h1 class="text-xl font-semibold text-slate-900">Servidores públicos</h1>
-        <p class="mt-1 text-sm text-slate-600">Directorio 1.5: personas, vinculaciones y escalas. El documento solo se ve en el panel.</p>
+        <h1 class="text-xl font-semibold text-slate-900">{{ textos.titulo }}</h1>
+        <p class="mt-1 text-sm text-slate-600">{{ textos.descripcion }}</p>
       </div>
       <RouterLink v-if="puedeCrear" :to="{ name: 'panel.servidores.nuevo' }" class="inline-flex h-10 items-center rounded-lg bg-gov-blue px-4 text-sm font-medium text-white hover:bg-gov-blue-dark">Nuevo servidor</RouterLink>
     </header>
     <p v-if="aviso" class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
-    <div v-if="!cargando && !errorCarga && filas.length" class="rounded-xl bg-white p-4 ring-1 ring-slate-200">
+    <div v-if="!cargando && !errorCarga && delPerfil.length" class="rounded-xl bg-white p-4 ring-1 ring-slate-200">
       <label for="servidor-buscar" class="text-sm font-medium text-slate-700">Buscar</label>
       <input id="servidor-buscar" v-model="busqueda" type="search" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none" placeholder="Nombre, documento o cargo">
     </div>
     <div v-if="cargando" class="rounded-xl bg-white p-6 text-sm text-slate-600 ring-1 ring-slate-200">Cargando…</div>
     <div v-else-if="errorCarga" class="rounded-xl border border-red-200 bg-red-50 p-5" role="alert"><p class="font-medium text-red-800">No se pudo cargar</p><p class="text-sm text-red-700">{{ errorCarga }}</p><BaseButton class="mt-3" variant="outline" size="sm" @click="cargar">Reintentar</BaseButton></div>
-    <div v-else-if="vacio" class="rounded-xl bg-white ring-1 ring-slate-200"><EmptyState title="Aún no hay servidores" subtitle="Cree el primero para alimentar el directorio público." /></div>
-    <DataTable v-else :data="visibles" :columns="columnas" :global-filter="busqueda" :page-size="10" :clicable="false" caption="Servidores públicos" empty="Ningún servidor coincide" />
+    <div v-else-if="vacio" class="rounded-xl bg-white ring-1 ring-slate-200"><EmptyState :title="textos.vacio" subtitle="Cree el primero para alimentar el directorio público." /></div>
+    <DataTable v-else :data="visibles" :columns="columnas" :global-filter="busqueda" :page-size="10" :clicable="false" :caption="textos.titulo" empty="Ningún servidor coincide" />
     <ConfirmModal v-model="dialogoAbierto" title="¿Retirar este servidor?" confirmar="Sí, retirar" :cargando="retirando" :error="errorRetirar" @confirmar="confirmarRetiro">
       <p>Dejará de publicarse en el directorio.</p><FormField v-model="motivo" type="textarea" :rows="2" label="Motivo (opcional)" />
     </ConfirmModal>

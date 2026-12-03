@@ -115,6 +115,12 @@ const rutas: RouteRecordRaw[] = [
       // Catálogos de la Fase 1: dependencias, contactos y sedes (T11). La lista y el
       // formulario son vistas propias, como en trámites y noticias.
       {
+        path: 'configuracion/catalogos/dependencias/organigrama',
+        name: 'panel.organigrama',
+        component: () => import('@/views/admin/OrganigramaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Estructura orgánica - organigrama', permiso: PERMISO_POR_RUTA['/configuracion/catalogos/dependencias/organigrama'] },
+      },
+      {
         path: 'configuracion/catalogos/dependencias',
         name: 'panel.catalogos.dependencias',
         component: () => import('@/views/admin/catalogos/CatalogosListaView.vue'),
@@ -202,6 +208,34 @@ const rutas: RouteRecordRaw[] = [
         name: 'panel.servidores',
         component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
         meta: { requiereSesion: true, titulo: 'Servidores públicos', permiso: PERMISO_POR_RUTA['/configuracion/servidores'] },
+      },
+      {
+        path: 'configuracion/servidores/alcaldes',
+        name: 'panel.servidores.alcaldes',
+        component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
+        props: { perfil: 'alcalde' },
+        meta: { requiereSesion: true, titulo: 'Alcaldes', permiso: PERMISO_POR_RUTA['/configuracion/servidores/alcaldes'] },
+      },
+      {
+        path: 'configuracion/servidores/secretarios',
+        name: 'panel.servidores.secretarios',
+        component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
+        props: { perfil: 'secretario' },
+        meta: { requiereSesion: true, titulo: 'Secretarios', permiso: PERMISO_POR_RUTA['/configuracion/servidores/secretarios'] },
+      },
+      {
+        path: 'configuracion/servidores/directivos',
+        name: 'panel.servidores.directivos',
+        component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
+        props: { perfil: 'directivo' },
+        meta: { requiereSesion: true, titulo: 'Directivos', permiso: PERMISO_POR_RUTA['/configuracion/servidores/directivos'] },
+      },
+      {
+        path: 'configuracion/servidores/funcionarios',
+        name: 'panel.servidores.funcionarios',
+        component: () => import('@/views/admin/servidores/ServidoresListaView.vue'),
+        props: { perfil: 'funcionario' },
+        meta: { requiereSesion: true, titulo: 'Funcionarios', permiso: PERMISO_POR_RUTA['/configuracion/servidores/funcionarios'] },
       },
       {
         path: 'configuracion/servidores/nuevo',

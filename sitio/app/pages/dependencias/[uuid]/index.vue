@@ -11,7 +11,7 @@ import { fichaDeRuta } from '~/utils/miga'
 import { arbolDependencias, listaDeFunciones, type DependenciaPublica, type NodoDependencia } from '~/utils/directorio'
 import AvatarFuncionario from '~/components/AvatarFuncionario.vue'
 import OrganigramaDeDependencia from '~/components/OrganigramaDeDependencia.vue'
-import { contactosPorTipo, type FichaDeDependencia } from '~/utils/dependencia'
+import { contactosPorTipo, pesoLegible, type FichaDeDependencia } from '~/utils/dependencia'
 
 const api = useClienteApi()
 const uuid = String(useRoute().params.uuid ?? '')
@@ -122,7 +122,7 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
         <figure class="organigrama-procedimientos">
           <img :src="dependencia.organigrama.url" :alt="dependencia.organigrama.alt" class="img-fluid" loading="lazy">
           <figcaption>
-            <a :href="dependencia.organigrama.url" target="_blank" rel="noopener">Abrir la imagen del organigrama en tamaño completo<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
+            <a :href="dependencia.organigrama.url" target="_blank" rel="noopener">Abrir el organigrama en tamaño completo ({{ dependencia.organigrama.formato }}, {{ pesoLegible(dependencia.organigrama.bytes) }})<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
           </figcaption>
         </figure>
       </section>

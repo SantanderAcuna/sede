@@ -124,8 +124,10 @@ final class LimitesPorRolTest extends TestCase
         $this->assertNotEmpty($filas, 'sede_app no tiene ajustes.');
         foreach ($filas as $fila) {
             $this->assertNotSame(0, (int) $fila->setdatabase, 'El ajuste vale para todas las bases del clúster.');
-            $this->assertSame(DB::connection()->getDatabaseName(), $fila->datname);
         }
+        // Otras bases del mismo servidor (las de otras verificaciones) pueden tener sus propios ajustes:
+        // lo que importa es que esta base tenga los suyos y que ninguno sea del clúster entero.
+        $this->assertContains(DB::connection()->getDatabaseName(), array_column($filas, 'datname'), 'sede_app no tiene ajustes en esta base.');
     }
 
     public function test_aplicar_de_nuevo_deja_los_mismos_limites(): void
@@ -136,8 +138,10 @@ final class LimitesPorRolTest extends TestCase
         $app = $this->como('sede_app', 'prueba-app');
         $this->assertSame(5000, $this->ms($app, 'statement_timeout'));
         $this->assertSame(1, (int) DB::scalar(
-            "select count(*) from pg_db_role_setting s join pg_roles r on r.oid = s.setrole where r.rolname = 'sede_app'"
-        ), 'Debe haber una sola fila de ajustes del rol, no una por cada aplicación.');
+            "select count(*) from pg_db_role_setting s join pg_roles r on r.oid = s.setrole
+               join pg_database d on d.oid = s.setdatabase
+              where r.rolname = 'sede_app' and d.datname = current_database()"
+        ), 'Debe haber una sola fila de ajustes del rol en esta base, no una por cada aplicación.');
     }
 
     public function test_una_consulta_lenta_se_corta_con_57014(): void

@@ -63,7 +63,7 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
 
     <article v-else-if="dependencia">
       <img :src="dependencia.imagen_url ?? '/logo-entidad.png'" alt="" width="240" height="135" class="d-block mb-3">
-      <p v-if="dependencia.tipo_etiqueta" class="badge text-bg-light">{{ dependencia.tipo_etiqueta }}</p>
+      <p v-if="dependencia.tipo_etiqueta" class="badge etiqueta-neutra">{{ dependencia.tipo_etiqueta }}</p>
       <h1>{{ dependencia.nombre }}</h1>
       <p v-if="dependencia.ruta.length > 0" data-ruta>
         Depende de
@@ -120,7 +120,8 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
       <section v-if="dependencia.organigrama" aria-labelledby="titulo-organigrama-procedimientos">
         <h2 id="titulo-organigrama-procedimientos" class="h4">Organigrama de procedimientos</h2>
         <figure class="organigrama-procedimientos">
-          <img :src="dependencia.organigrama.url" :alt="dependencia.organigrama.alt" class="img-fluid" loading="lazy">
+          <img :src="dependencia.organigrama.url" :alt="dependencia.organigrama.alt" :aria-describedby="dependencia.organigrama.descripcion ? 'descripcion-organigrama' : undefined" class="img-fluid" loading="lazy">
+          <p v-if="dependencia.organigrama.descripcion" id="descripcion-organigrama" class="organigrama-descripcion">{{ dependencia.organigrama.descripcion }}</p>
           <figcaption>
             <a :href="dependencia.organigrama.url" target="_blank" rel="noopener">Abrir el organigrama en tamaño completo ({{ dependencia.organigrama.formato }}, {{ pesoLegible(dependencia.organigrama.bytes) }})<span class="visually-hidden"> (se abre en una pestaña nueva)</span></a>
           </figcaption>
@@ -144,6 +145,10 @@ useHead({ title: () => `${dependencia.value?.nombre ?? 'Dependencia'} · Sede El
 </template>
 
 <style scoped>
+.organigrama-descripcion {
+  white-space: pre-line;
+}
+
 .organigrama-procedimientos {
   margin: 0;
   max-width: 100%;

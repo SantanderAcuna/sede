@@ -144,3 +144,17 @@ ahora responde 200 y conserva su documento; antes respondía 422 porque `sometim
 El documento no lo exige la matriz Ley 1712 para el directorio (filas 1.5.1 a 1.5.10); la cédula solo aparece en 3.2.3 y 3.2.4 (formulario de
 PQRSD del ciudadano), así que hacerlo opcional para los responsables no contradice la matriz.
 
+
+## Adenda: accesibilidad en staging (2026-12-02)
+
+Axe 4.x en Chrome real (WCAG 2.0, 2.1 y 2.2 A y AA, escritorio y 375 px) sobre `/funcionarios`, `/dependencias`, la ficha de Gobierno,
+el perfil del Alcalde y el organigrama de transparencia: 0 violaciones. Panel (sesión autenticada, solo lectura, comprobaciones propias sobre el
+DOM, no axe): Alcaldes, Secretarios, Directivos, Funcionarios, Dependencias y Estructura orgánica sin controles sin nombre, sin IDs duplicados.
+
+| ID | Tipo | Severidad | Ubicación | Evidencia | Impacto | Corrección | Verificación | Estado |
+|---|---|---|---|---|---|---|---|---|
+| H-14 | accesibilidad | media | Sitio: insignia "Responsable" (`funcionarios.vue`) y de tipo (`dependencias/[uuid]`) | Usaban `text-bg-light`, clase que Bootstrap 5.0.2 no incluye: color computado blanco sin fondo. | Insignia invisible. | Clase `.etiqueta-neutra` con tokens. | `sitio/tests/etiqueta-neutra.test.ts` | corregido |
+| H-15 | accesibilidad | media | Panel: `BaseButton`, `SubirImagen`, `OrganigramaView` | Anillo de foco `ring-gov-blue/40` (azul al 40 %); `box-shadow` medido en Tab real. | Foco bajo 3:1 (WCAG 1.4.11). | Anillos sólidos. | `panel/tests/anillo-de-foco.test.ts` | corregido |
+| H-04 | accesibilidad | alta | Ficha: organigrama de procedimientos | `alt` solo nombra la imagen; no había texto con su contenido. | Quien no ve la imagen no accede al contenido (WCAG 1.1.1). | Columna `ent.dependencia.organigrama_descripcion` (opcional), campo en el formulario de dependencias, párrafo visible enlazado con `aria-describedby`. | `CatalogosPanelTest`, `DependenciaFichaPublicaTest`, `organigrama-descripcion.test.ts` | corregido en código; **el texto de cada organigrama debe redactarlo la Entidad** |
+
+**No verificado:** NVDA y VoiceOver reales; axe sobre el panel; el resto de pantallas del panel. Sin descripción cargada la ficha se ve igual que antes.

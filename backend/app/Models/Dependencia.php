@@ -38,6 +38,7 @@ use Illuminate\Support\Collection;
  * @property TipoDependencia|null $tipo
  * @property string|null $mision
  * @property string|null $vision
+ * @property string|null $organigrama_descripcion
  * @property list<array{titulo: string, parrafos: list<string>}>|null $secciones
  * @property array{formacion?: list<string>, experiencia?: list<string>, resumen?: list<string>}|null $responsable_perfil
  * @property string|null $fuente_url
@@ -51,7 +52,7 @@ use Illuminate\Support\Collection;
     'uuid', 'entidad_id', 'dependencia_padre_id', 'codigo', 'nombre', 'nivel_jerarquia',
     'extension', 'correo', 'funciones', 'responsable_nombre', 'responsable_cargo', 'responsable_id', 'orden',
     'tipo', 'mision', 'vision', 'secciones', 'responsable_perfil', 'fuente_url',
-    'imagen_uuid', 'organigrama_uuid', 'responsable_foto_uuid',
+    'imagen_uuid', 'organigrama_uuid', 'organigrama_descripcion', 'responsable_foto_uuid',
     'fecha_publicacion', 'retirado_en', 'motivo_retiro',
 ])]
 final class Dependencia extends Model

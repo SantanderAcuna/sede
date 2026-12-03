@@ -7403,10 +7403,11 @@ components:
               description: Imagen del organigrama de procedimientos; null si la dependencia no tiene.
               oneOf:
                 - type: object
-                  required: [url, alt, formato, bytes]
+                  required: [url, alt, formato, bytes, descripcion]
                   properties:
                     url: { type: string }
                     alt: { type: string }
+                    descripcion: { type: [string, 'null'], description: 'Texto que describe el contenido del organigrama, redactado por la Entidad; null si aún no lo tiene.' }
                     formato: { type: string, description: 'Extensión del archivo en mayúsculas (PNG, JPG, WEBP).' }
                     bytes: { type: integer, description: 'Peso del archivo, para el enlace de descarga.' }
                 - type: 'null'
@@ -7434,6 +7435,7 @@ components:
           properties:
             mision: { type: [string, 'null'] }
             vision: { type: [string, 'null'] }
+            organigrama_descripcion: { type: [string, 'null'] }
             fuente_url: { type: [string, 'null'], format: uri }
             secciones: { type: array, items: { $ref: '#/components/schemas/SeccionDependencia' } }
             responsable_perfil: { $ref: '#/components/schemas/PerfilResponsable' }
@@ -7540,6 +7542,7 @@ components:
         tipo: { oneOf: [{ $ref: '#/components/schemas/TipoDependencia' }, { type: 'null' }] }
         mision: { type: [string, 'null'], maxLength: 10000 }
         vision: { type: [string, 'null'], maxLength: 10000 }
+        organigrama_descripcion: { type: [string, 'null'], maxLength: 5000, description: Texto que describe el contenido del organigrama de procedimientos. }
         fuente_url: { type: [string, 'null'], format: uri, maxLength: 500, description: Solo https. }
         secciones: { type: [array, 'null'], maxItems: 30, items: { $ref: '#/components/schemas/SeccionDependencia' } }
         responsable_perfil: { oneOf: [{ $ref: '#/components/schemas/PerfilResponsable' }, { type: 'null' }] }

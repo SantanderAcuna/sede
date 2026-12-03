@@ -30,12 +30,12 @@ defineEmits<{ (e: 'click', ev: MouseEvent): void }>();
 
 const classes = computed(() => {
   const variants: Record<Variant, string> = {
-    primary:   'bg-gov-blue text-white hover:bg-gov-blue-dark focus:ring-gov-blue/40',
-    secondary: 'bg-white text-gov-blue ring-1 ring-gov-blue/30 hover:bg-gov-blue-light focus:ring-gov-blue/40',
-    outline:   'bg-transparent text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 focus:ring-slate-400',
-    ghost:     'bg-transparent text-slate-700 hover:bg-slate-100 focus:ring-slate-300',
-    danger:    'bg-red-600 text-white hover:bg-red-700 focus:ring-red-400',
-    success:   'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-400',
+    primary:   'bg-gov-blue text-white hover:bg-gov-blue-dark focus:ring-gov-blue',
+    secondary: 'bg-white text-gov-blue ring-1 ring-gov-blue/30 hover:bg-gov-blue-light focus:ring-gov-blue',
+    outline:   'bg-transparent text-slate-700 ring-1 ring-slate-300 hover:bg-slate-50 focus:ring-slate-600',
+    ghost:     'bg-transparent text-slate-700 hover:bg-slate-100 focus:ring-slate-600',
+    danger:    'bg-red-600 text-white hover:bg-red-700 focus:ring-red-600',
+    success:   'bg-emerald-600 text-white hover:bg-emerald-700 focus:ring-emerald-700',
   };
   const sizes: Record<Size, string> = {
     sm: props.iconOnly ? 'h-8 w-8 text-sm'  : 'h-8 px-3 text-sm gap-1.5',

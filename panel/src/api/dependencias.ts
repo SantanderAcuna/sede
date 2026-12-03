@@ -19,6 +19,7 @@ export interface DependenciaPanelItem {
   tipo_etiqueta: string | null
   mision: string | null
   vision: string | null
+  organigrama_descripcion: string | null
   fuente_url: string | null
   secciones: { titulo: string; parrafos: string[] }[]
   responsable_perfil: { formacion?: string[]; experiencia?: string[]; resumen?: string[] }
@@ -47,6 +48,7 @@ export interface DependenciaInput {
   tipo?: string | null
   mision?: string | null
   vision?: string | null
+  organigrama_descripcion?: string | null
   fuente_url?: string | null
   secciones?: { titulo: string; parrafos: string[] }[]
   responsable_perfil?: { formacion?: string[]; experiencia?: string[]; resumen?: string[] }

@@ -117,7 +117,7 @@ useHead({ title: 'Funcionarios · Sede Electrónica' })
             <td>{{ fila.cargo ?? 'Sin publicar' }}</td>
             <td>
               {{ fila.perfil_etiqueta }}
-              <span v-if="fila.es_responsable" class="badge text-bg-light">Responsable</span>
+              <span v-if="fila.es_responsable" class="badge etiqueta-neutra">Responsable</span>
             </td>
             <td><NuxtLink :to="`/dependencias/${fila.dependencia_uuid}`">{{ fila.dependencia }}</NuxtLink></td>
           </tr>

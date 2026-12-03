@@ -138,7 +138,7 @@ defineExpose({ reiniciar })
       >
       <label
         :for="`${id}-archivo`"
-        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-gov-blue/40"
+        class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-medium text-slate-800 hover:bg-slate-50 focus-within:ring-2 focus-within:ring-gov-blue"
       >
         {{ hayImagen ? 'Cambiar la imagen' : 'Elegir una imagen' }}
       </label>

@@ -2181,3 +2181,10 @@ main figcaption {
     content: ' (' attr(href) ')';
   }
 }
+
+/* Insignia neutra: Bootstrap 5.0.2 no trae `text-bg-light`, así que el texto quedaba blanco sin fondo. */
+.etiqueta-neutra {
+  color: var(--color-texto-fuerte);
+  background-color: var(--color-superficie-neutra);
+  border: 1px solid currentColor;
+}

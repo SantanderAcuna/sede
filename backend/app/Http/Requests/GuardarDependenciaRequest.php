@@ -45,6 +45,7 @@ final class GuardarDependenciaRequest extends FormRequest
             'tipo' => ['nullable', Rule::enum(TipoDependencia::class)],
             'mision' => ['nullable', 'string', 'max:10000'],
             'vision' => ['nullable', 'string', 'max:10000'],
+            'organigrama_descripcion' => ['nullable', 'string', 'max:5000'],
             'fuente_url' => ['nullable', 'url:https', 'max:500'],
             'secciones' => ['nullable', 'array', 'max:30'],
             'secciones.*.titulo' => ['required', 'string', 'max:200'],

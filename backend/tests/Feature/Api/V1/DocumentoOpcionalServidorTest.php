@@ -122,4 +122,20 @@ final class DocumentoOpcionalServidorTest extends TestCase
 
         $this->editar($persona, ['tipo_documento_id' => $this->tipo()])->assertOk();
     }
+
+    public function test_con_documento_enviar_el_numero_vacio_lo_ignora_y_no_lo_borra(): void
+    {
+        $persona = $this->persona('111');
+
+        $this->editar($persona, ['numero_documento' => null])->assertOk();
+        $this->editar($persona, ['numero_documento' => '   '])->assertOk();
+
+        $this->assertSame('111', $persona->refresh()->numero_documento);
+    }
+
+    public function test_sin_documento_con_tipo_y_numero_vacio_pide_el_numero(): void
+    {
+        $this->editar($this->persona(null), ['tipo_documento_id' => $this->tipo(), 'numero_documento' => ''])
+            ->assertStatus(422)->assertJsonValidationErrors(['numero_documento']);
+    }
 }

@@ -138,3 +138,9 @@ inclusive. Es la misma regla que ya aplica la vista pública (`hasta IS NULL OR 
 **Comprobado sin hallazgo:** el CHECK rechaza tipo sin número (23514); dos personas sin documento conviven (el único aplica solo a huellas no nulas);
 un segundo responsable vigente en la misma dependencia da 23505 y con el anterior retirado se acepta; la vista no expone documento;
 `down` se niega con personas sin documento sin borrarlas y, sin ellas, `down` y `up` de nuevo restauran el esquema.
+
+**Cambio de comportamiento de H-10 (anotado y fijado con prueba):** a quien ya tiene documento, enviar `numero_documento` vacío o nulo
+ahora responde 200 y conserva su documento; antes respondía 422 porque `sometimes` + `string` rechazaba el nulo. Es más tolerante y no borra datos.
+El documento no lo exige la matriz Ley 1712 para el directorio (filas 1.5.1 a 1.5.10); la cédula solo aparece en 3.2.3 y 3.2.4 (formulario de
+PQRSD del ciudadano), así que hacerlo opcional para los responsables no contradice la matriz.
+

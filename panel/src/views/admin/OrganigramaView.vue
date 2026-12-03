@@ -1,11 +1,12 @@
 <script setup lang="ts">
 /**
- * Estructura orgánica: las dependencias de la Alcaldía con su jerarquía, sus datos y su contenido.
+ * Estructura orgánica: las dependencias de la Alcaldía con su jerarquía y sus datos.
  *
  * Aquí se organiza el organigrama del sitio: se crean dependencias (y adscritas a una dependencia), se
  * editan, se suben y bajan entre sus hermanas y se retiran. El orden y el padre que se guardan son los
- * que el sitio publica. Cada fila muestra quién la dirige (un servidor del directorio) y qué contenido
- * propio ya tiene, para ver de un vistazo qué falta.
+ * que el sitio publica. Cada dependencia es una tarjeta con quién la dirige (un servidor del directorio)
+ * y su contacto: en pantallas anchas las tarjetas se alinean en columnas con una cabecera común y en
+ * celulares se apilan con sus rótulos visibles, así no hay desplazamiento horizontal.
  */
 import { computed, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -18,7 +19,7 @@ import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import { mensajeDeError } from '@/api/client'
 import * as apiDependencias from '@/api/dependencias'
 import type { DependenciaPanelItem } from '@/api/dependencias'
-import { apartadosDe, cambiosAlMover, entradaDe, filasDeEstructura } from './organigrama-logica'
+import { cambiosAlMover, entradaDe, filasDeEstructura } from './organigrama-logica'
 import { dejarAviso, tomarAviso } from './avisos'
 
 const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo('dependencias')
@@ -38,12 +39,26 @@ const dialogoAbierto = computed({
   set: (abierto) => { if (!abierto) { porRetirar.value = null; motivo.value = ''; errorRetirar.value = null } },
 })
 
+/** Niveles de la jerarquía que se sangran; más profundo se dibuja igual para no gastar el ancho en celulares. */
+const MAXIMO_DE_SANGRIA = 4
+
+/** Franja de color de cada tarjeta según su nivel: la raíz destaca y las adscritas se calman. */
+const ACENTOS = ['border-gov-blue', 'border-sky-400', 'border-slate-300']
+const acentoDe = (nivel: number): string => ACENTOS[Math.min(nivel, ACENTOS.length - 1)] ?? 'border-slate-300'
+
+const BOTON = 'inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue/40 disabled:cursor-not-allowed disabled:opacity-50'
+const BOTON_NEUTRO = `${BOTON} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`
+const BOTON_PRINCIPAL = `${BOTON} border-gov-blue/40 bg-gov-blue-light text-gov-blue-dark hover:border-gov-blue`
+const BOTON_PELIGRO = `${BOTON} border-red-200 bg-white text-red-700 hover:bg-red-50`
+
 const filas = computed(() => filasDeEstructura(dependencias.value))
 const conOrganigrama = computed(() => dependencias.value.filter((d) => d.organigrama_url !== null).length)
 const contacto = (d: DependenciaPanelItem): string => [d.correo, d.extension ? `ext. ${d.extension}` : null].filter(Boolean).join(' · ') || '—'
 
 async function cargar(): Promise<void> {
-  cargando.value = true
+  // Solo la primera carga reemplaza la lista por «Cargando…»: al recargar tras subir, bajar o retirar, la lista
+  // se queda a la vista y no se pierde el lugar en que se estaba.
+  cargando.value = dependencias.value.length === 0
   error.value = null
   try {
     dependencias.value = await apiDependencias.listarTodas()
@@ -124,53 +139,65 @@ async function confirmarRetiro(): Promise<void> {
     </div>
     <template v-else>
       <p role="status" class="text-sm text-slate-600">{{ filas.length }} dependencias, {{ conOrganigrama }} con organigrama de procedimientos.</p>
-      <div class="overflow-x-auto rounded-xl bg-white ring-1 ring-slate-200">
-        <table class="w-full text-left text-sm">
-          <caption class="sr-only">Estructura orgánica de la Alcaldía</caption>
-          <thead class="bg-slate-50 text-xs uppercase text-slate-500">
-            <tr>
-              <th scope="col" class="px-4 py-3">Dependencia</th>
-              <th scope="col" class="px-4 py-3">Clase</th>
-              <th scope="col" class="px-4 py-3">Responsable</th>
-              <th scope="col" class="px-4 py-3">Contacto</th>
-              <th scope="col" class="px-4 py-3">Contenido</th>
-              <th scope="col" class="px-4 py-3 text-right">Acciones</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100">
-            <tr v-for="fila in filas" :key="fila.dependencia.id" data-dependencia>
-              <th scope="row" class="px-4 py-2 font-medium text-slate-900">
-                <span :style="{ paddingInlineStart: `${fila.nivel * 1.25}rem` }" :data-nivel="fila.nivel">{{ fila.dependencia.nombre }}</span>
-                <span v-if="fila.dependencia.codigo" class="ml-2 font-mono text-xs font-normal text-slate-500">{{ fila.dependencia.codigo }}</span>
-              </th>
-              <td class="px-4 py-2 text-slate-700">{{ fila.dependencia.tipo_etiqueta ?? '—' }}</td>
-              <td class="px-4 py-2 text-slate-700">
-                <template v-if="fila.dependencia.responsable_nombre">{{ fila.dependencia.responsable_nombre }}<span v-if="fila.dependencia.responsable_cargo" class="text-slate-500"> — {{ fila.dependencia.responsable_cargo }}</span></template>
-                <template v-else>Sin responsable publicado</template>
-              </td>
-              <td class="px-4 py-2 text-slate-700">{{ contacto(fila.dependencia) }}</td>
-              <td class="px-4 py-2">
-                <ul class="flex flex-wrap gap-1" aria-label="Contenido de la dependencia">
-                  <li v-for="apartado in apartadosDe(fila.dependencia)" :key="apartado.etiqueta" data-apartado>
-                    <BaseBadge :variant="apartado.cargado ? 'success' : 'neutral'" size="sm">{{ apartado.etiqueta }}<span class="sr-only">: {{ apartado.cargado ? 'cargado' : 'sin cargar' }}</span></BaseBadge>
-                  </li>
-                </ul>
-              </td>
-              <td class="px-4 py-2">
-                <div class="flex flex-wrap justify-end gap-x-3 gap-y-1">
-                  <template v-if="puedeEditar">
-                    <button type="button" class="font-medium text-gov-blue hover:underline disabled:opacity-50" :disabled="moviendo !== null" data-subir @click="mover(fila.dependencia, -1)">Subir<span class="sr-only"> {{ fila.dependencia.nombre }}</span></button>
-                    <button type="button" class="font-medium text-gov-blue hover:underline disabled:opacity-50" :disabled="moviendo !== null" data-bajar @click="mover(fila.dependencia, 1)">Bajar<span class="sr-only"> {{ fila.dependencia.nombre }}</span></button>
-                    <RouterLink :to="{ name: 'panel.catalogos.dependencias.editar', params: { id: fila.dependencia.id } }" class="font-medium text-gov-blue hover:underline" data-editar>Editar<span class="sr-only"> {{ fila.dependencia.nombre }}</span></RouterLink>
-                  </template>
-                  <RouterLink v-if="puedeCrear" :to="{ name: 'panel.catalogos.dependencias.nueva', query: { padre: fila.dependencia.id } }" class="font-medium text-gov-blue hover:underline" data-adscrita>Nueva adscrita<span class="sr-only"> a {{ fila.dependencia.nombre }}</span></RouterLink>
-                  <button v-if="puedeEliminar" type="button" class="font-medium text-red-700 hover:underline" data-retirar @click="porRetirar = fila.dependencia">Retirar<span class="sr-only"> {{ fila.dependencia.nombre }}</span></button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
+
+      <div class="hidden grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] gap-6 px-5 text-xs font-semibold uppercase tracking-wide text-slate-500 xl:grid 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto]" aria-hidden="true">
+        <span>Dependencia</span>
+        <span>Responsable</span>
+        <span>Contacto</span>
+        <span class="hidden text-right 2xl:block">Acciones</span>
       </div>
+
+      <ul class="space-y-2" aria-label="Estructura orgánica de la Alcaldía">
+        <li
+          v-for="fila in filas"
+          :key="fila.dependencia.id"
+          data-dependencia
+          :style="{ '--nivel': Math.min(fila.nivel, MAXIMO_DE_SANGRIA) }"
+          :class="['ms-[calc(var(--nivel)*0.75rem)] rounded-xl border-s-4 bg-white p-4 shadow-sm ring-1 ring-slate-200 xl:ms-[calc(var(--nivel)*1.5rem)]', acentoDe(fila.nivel)]"
+        >
+          <dl class="grid gap-x-6 gap-y-3 md:grid-cols-2 xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] xl:items-center 2xl:grid-cols-[minmax(0,2fr)_minmax(0,1.5fr)_minmax(0,1.5fr)_auto]">
+            <div class="min-w-0">
+              <dt class="sr-only">Dependencia</dt>
+              <dd>
+                <span :data-nivel="fila.nivel" class="block break-words font-semibold text-slate-900">{{ fila.dependencia.nombre }}</span>
+                <span class="mt-1.5 flex flex-wrap items-center gap-2">
+                  <BaseBadge v-if="fila.dependencia.tipo_etiqueta" variant="gov" size="sm">{{ fila.dependencia.tipo_etiqueta }}</BaseBadge>
+                  <span v-if="fila.dependencia.codigo" class="font-mono text-xs text-slate-500">{{ fila.dependencia.codigo }}</span>
+                </span>
+              </dd>
+            </div>
+
+            <div class="min-w-0">
+              <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 xl:sr-only">Responsable</dt>
+              <dd>
+                <template v-if="fila.dependencia.responsable_nombre">
+                  <span class="block break-words font-medium text-slate-800">{{ fila.dependencia.responsable_nombre }}</span>
+                  <span v-if="fila.dependencia.responsable_cargo" class="block break-words text-sm text-slate-600">{{ fila.dependencia.responsable_cargo }}</span>
+                </template>
+                <span v-else class="text-sm italic text-slate-600">Sin responsable publicado</span>
+              </dd>
+            </div>
+
+            <div class="min-w-0">
+              <dt class="text-xs font-semibold uppercase tracking-wide text-slate-500 xl:sr-only">Contacto</dt>
+              <dd class="text-sm text-slate-700 [overflow-wrap:anywhere]">{{ contacto(fila.dependencia) }}</dd>
+            </div>
+
+            <div class="border-t border-slate-100 pt-3 md:col-span-2 xl:col-span-3 2xl:col-span-1 2xl:border-0 2xl:pt-0">
+              <dt class="sr-only">Acciones</dt>
+              <dd class="flex flex-wrap gap-2 2xl:justify-end">
+                <template v-if="puedeEditar">
+                  <button type="button" :class="[BOTON_NEUTRO, 'w-10 px-0']" :disabled="moviendo !== null" data-subir @click="mover(fila.dependencia, -1)"><span aria-hidden="true">↑</span><span class="sr-only">Subir {{ fila.dependencia.nombre }}</span></button>
+                  <button type="button" :class="[BOTON_NEUTRO, 'w-10 px-0']" :disabled="moviendo !== null" data-bajar @click="mover(fila.dependencia, 1)"><span aria-hidden="true">↓</span><span class="sr-only">Bajar {{ fila.dependencia.nombre }}</span></button>
+                  <RouterLink :to="{ name: 'panel.catalogos.dependencias.editar', params: { id: fila.dependencia.id } }" :class="BOTON_PRINCIPAL" data-editar>Editar<span class="sr-only"> {{ fila.dependencia.nombre }}</span></RouterLink>
+                </template>
+                <RouterLink v-if="puedeCrear" :to="{ name: 'panel.catalogos.dependencias.nueva', query: { padre: fila.dependencia.id } }" :class="BOTON_NEUTRO" data-adscrita><span aria-hidden="true">+</span> Adscrita<span class="sr-only"> a {{ fila.dependencia.nombre }}</span></RouterLink>
+                <button v-if="puedeEliminar" type="button" :class="BOTON_PELIGRO" data-retirar @click="porRetirar = fila.dependencia">Retirar<span class="sr-only"> {{ fila.dependencia.nombre }}</span></button>
+              </dd>
+            </div>
+          </dl>
+        </li>
+      </ul>
     </template>
 
     <ConfirmModal v-model="dialogoAbierto" title="¿Retirar esta dependencia?" confirmar="Sí, retirar" :cargando="retirando" :error="errorRetirar" @confirmar="confirmarRetiro">

@@ -6,6 +6,7 @@
  * crear, mover, editar y retirar dependencias con sus datos completos; y que el menú y las rutas
  * respeten el orden de la matriz y los permisos.
  */
+import axe from 'axe-core'
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
@@ -25,7 +26,7 @@ import enrutadorReal from '../src/router/index'
 import AvatarPersona from '../src/components/AvatarPersona.vue'
 import OrganigramaView from '../src/views/admin/OrganigramaView.vue'
 import ServidoresListaView from '../src/views/admin/servidores/ServidoresListaView.vue'
-import { apartadosDe, cambiosAlMover, entradaDe, filasDeEstructura } from '../src/views/admin/organigrama-logica'
+import { cambiosAlMover, entradaDe, filasDeEstructura } from '../src/views/admin/organigrama-logica'
 
 const servidores = vi.mocked(apiServidores)
 const dependencias = vi.mocked(apiDependencias)
@@ -179,14 +180,6 @@ describe('lógica de la estructura orgánica', () => {
 
     expect(entradaDe(d, { orden: 7 })).toMatchObject({ nombre: 'Cultura', entidad_id: 1, mision: 'Texto', funciones: 'F1', responsable_nombre: 'Ana', orden: 7, secciones: [{ titulo: 'T', parrafos: ['p'] }] })
   })
-
-  it('dice qué contenido tiene cada dependencia', () => {
-    const d = dependencia({ mision: 'Texto', vision: '  ', funciones: 'F', imagen_url: '/x', organigrama_url: null })
-
-    expect(apartadosDe(d).map((a) => [a.etiqueta, a.cargado])).toEqual([
-      ['Misión', true], ['Visión', false], ['Funciones', true], ['Logo', true], ['Organigrama', false],
-    ])
-  })
 })
 
 describe('pantalla de estructura orgánica', () => {
@@ -203,11 +196,13 @@ describe('pantalla de estructura orgánica', () => {
     const filas = w.findAll('[data-dependencia]')
 
     expect(filas).toHaveLength(3)
-    expect(filas[0]!.text()).toContain('Carlos Pinedo Cuello — Alcalde Distrital')
+    expect(filas[0]!.text()).toContain('Carlos Pinedo Cuello')
+    expect(filas[0]!.text()).toContain('Alcalde Distrital')
     expect(filas[0]!.text()).toContain('alcalde@santamarta.gov.co · ext. 101')
     expect(filas[1]!.find('[data-nivel="1"]').exists()).toBe(true)
     expect(filas[1]!.text()).toContain('Sin responsable publicado')
-    expect(filas[0]!.findAll('[data-apartado]').map((a) => a.text())).toEqual(['Misión: cargado', 'Visión: sin cargar', 'Funciones: sin cargar', 'Logo: sin cargar', 'Organigrama: sin cargar'])
+    expect(w.text()).not.toContain('Contenido')
+    expect(w.find('[data-apartado]').exists()).toBe(false)
     expect(w.get('[role="status"]').text()).toBe('3 dependencias, 1 con organigrama de procedimientos.')
   })
 
@@ -274,6 +269,67 @@ describe('pantalla de estructura orgánica', () => {
     expect(dependencias.retirar).toHaveBeenCalledWith(3, 'Se fusiona con otra')
     expect(dependencias.listarTodas).toHaveBeenCalledTimes(2)
     expect(w.text()).toContain('«Secretaría de Cultura» se retiró de la estructura.')
+  })
+
+  it('es una lista de tarjetas que se adapta al ancho, no una tabla, con rótulos que el lector de pantalla anuncia', async () => {
+    listar()
+    const w = await montar(OrganigramaView, '/o')
+
+    expect(w.find('table').exists()).toBe(false)
+    expect(w.get('ul[aria-label="Estructura orgánica de la Alcaldía"]').findAll('li')).toHaveLength(3)
+    const tarjeta = w.findAll('[data-dependencia]')[0]!
+    expect(tarjeta.findAll('dt').map((t) => t.text())).toEqual(['Dependencia', 'Responsable', 'Contacto', 'Acciones'])
+    // En pantallas anchas los rótulos se ven en una cabecera común; el lector de pantalla los oye en cada tarjeta.
+    expect(tarjeta.findAll('dt').filter((t) => t.classes().includes('xl:sr-only')).map((t) => t.text())).toEqual(['Responsable', 'Contacto'])
+    expect(w.find('[aria-hidden="true"].xl\\:grid').exists()).toBe(true)
+  })
+
+  it('cada nivel de la jerarquía se sangra, hasta un tope, y la raíz lleva otro acento que sus adscritas', async () => {
+    dependencias.listarTodas.mockResolvedValue([
+      dependencia({ id: 1, nombre: 'Raíz', padre_id: null }),
+      dependencia({ id: 2, nombre: 'Hija', padre_id: 1 }),
+      dependencia({ id: 3, nombre: 'Nieta', padre_id: 2 }),
+      dependencia({ id: 4, nombre: 'Bisnieta', padre_id: 3 }),
+      dependencia({ id: 5, nombre: 'Tataranieta', padre_id: 4 }),
+      dependencia({ id: 6, nombre: 'Quinta', padre_id: 5 }),
+    ])
+    const w = await montar(OrganigramaView, '/o')
+    const tarjetas = w.findAll('[data-dependencia]')
+
+    expect(tarjetas.map((t) => (t.element as HTMLElement).style.getPropertyValue('--nivel'))).toEqual(['0', '1', '2', '3', '4', '4'])
+    expect(tarjetas[0]!.classes()).toContain('border-gov-blue')
+    expect(tarjetas[1]!.classes()).toContain('border-sky-400')
+    expect(tarjetas[2]!.classes()).toContain('border-slate-300')
+  })
+
+  it('al subir o bajar la lista se queda a la vista mientras recarga, sin volver a «Cargando…»', async () => {
+    listar()
+    dependencias.actualizar.mockResolvedValue({} as never)
+    const w = await montar(OrganigramaView, '/o')
+    let terminar: (filas: ReturnType<typeof datos>) => void = () => undefined
+    dependencias.listarTodas.mockReturnValueOnce(new Promise((resolver) => { terminar = resolver }))
+
+    await w.findAll('[data-dependencia]')[2]!.get('[data-subir]').trigger('click')
+    await flushPromises()
+
+    expect(w.text()).not.toContain('Cargando…')
+    expect(w.findAll('[data-dependencia]')).toHaveLength(3)
+    terminar(datos())
+    await flushPromises()
+    expect(w.findAll('[data-dependencia]')).toHaveLength(3)
+  })
+
+  it('no tiene violaciones de accesibilidad detectables sin diseño (WCAG 2 A y AA, sin contraste)', async () => {
+    listar()
+    const w = await montar(OrganigramaView, '/o')
+    document.body.appendChild(w.element)
+
+    const resultado = await axe.run(w.element as HTMLElement, {
+      runOnly: ['wcag2a', 'wcag2aa'],
+      rules: { 'color-contrast': { enabled: false } },
+    })
+
+    expect(resultado.violations.map((v) => `${v.id}: ${v.nodes.length}`)).toEqual([])
   })
 
   it('sin permisos de crear, editar y eliminar solo se ve la estructura', async () => {

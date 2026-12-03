@@ -72,6 +72,39 @@ export async function listar(perPage = 50): Promise<PaginaDependencias> {
   return { data: pagina.datos, meta: pagina.meta }
 }
 
+/** Máximo de filas por página que acepta la API (`per_page` mayor da 422). */
+export const MAXIMO_POR_PAGINA = 100
+
+/** Tope de páginas que se recorren, para no pedir sin fin si el servidor responde algo inesperado. */
+const MAXIMO_DE_PAGINAS = 50
+
+/**
+ * Trae todas las dependencias activas, página por página.
+ *
+ * La estructura orgánica necesita verlas todas para armar la jerarquía; pedirlas de una vez con un
+ * `per_page` mayor al máximo de la API da 422, así que se recorren las páginas de a 100.
+ *
+ * @return Todas las dependencias en el orden en que las entrega la API; vacío si no hay ninguna.
+ */
+export async function listarTodas(): Promise<DependenciaPanelItem[]> {
+  const todas: DependenciaPanelItem[] = []
+
+  for (let numero = 1; numero <= MAXIMO_DE_PAGINAS; numero++) {
+    const respuesta = await http.get<PaginatedEnvelope<DependenciaPanelItem>>(
+      '/panel/catalogos/dependencias',
+      { params: { per_page: MAXIMO_POR_PAGINA, page: numero } },
+    )
+    const pagina = desenvolverPagina(respuesta.data)
+    todas.push(...pagina.datos)
+
+    if (numero >= pagina.meta.last_page) {
+      break
+    }
+  }
+
+  return todas
+}
+
 export async function obtener(id: number): Promise<DependenciaPanelItem> {
   const respuesta = await http.get<ApiEnvelope<DependenciaPanelItem>>(`/panel/catalogos/dependencias/${id}`)
   return desenvolver(respuesta.data)

@@ -4,13 +4,17 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1;
 
+use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Enums\TipoDependencia;
 use App\Models\Contacto;
 use App\Models\Dependencia;
 use App\Models\Entidad;
+use App\Models\FileMedia;
 use App\Models\TipoContacto;
 use Database\Seeders\EntidadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
@@ -69,6 +73,26 @@ final class DependenciaFichaPublicaTest extends TestCase
             ->assertJsonPath('data.fuente_url', 'https://www.santamarta.gov.co/secretaria-de-salud-0')
             ->assertJsonPath('data.entidad.nombre', 'Alcaldía Distrital')
             ->assertJsonPath('data.entidad.sigla', 'ADSM');
+    }
+
+    public function test_el_organigrama_trae_la_descripcion_textual_que_dio_la_entidad(): void
+    {
+        Storage::fake((string) config('filesystems.default'));
+        $imagen = app(FilesMediaServiceInterface::class)->upload(UploadedFile::fake()->image('organigrama.png', 80, 40), FileMedia::USO_IMAGEN);
+        $descrita = $this->dependencia('Secretaría Descrita', [
+            'organigrama_uuid' => $imagen->uuid,
+            'organigrama_descripcion' => 'El despacho coordina tres procesos.',
+        ]);
+        $muda = $this->dependencia('Secretaría Muda', ['organigrama_uuid' => $imagen->uuid]);
+
+        $this->getJson("/api/v1/dependencias/{$descrita->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.organigrama.descripcion', 'El despacho coordina tres procesos.')
+            ->assertJsonPath('data.organigrama.alt', 'Organigrama de procedimientos de Secretaría Descrita');
+
+        $this->getJson("/api/v1/dependencias/{$muda->uuid}")
+            ->assertOk()
+            ->assertJsonPath('data.organigrama.descripcion', null);
     }
 
     public function test_incluye_la_ruta_de_ancestros_desde_la_raiz(): void

@@ -42,6 +42,7 @@ export const CAMPOS: Record<RecursoCatalogo, CampoCatalogo[]> = {
     { clave: 'extension', etiqueta: 'Extensión', tipo: 'texto', obligatorio: false },
     { clave: 'mision', etiqueta: 'Misión', tipo: 'area', obligatorio: false },
     { clave: 'vision', etiqueta: 'Visión', tipo: 'area', obligatorio: false },
+    { clave: 'organigrama_descripcion', etiqueta: 'Descripción del organigrama de procedimientos', tipo: 'area', obligatorio: false, ayuda: 'Texto para quien no ve la imagen: quién depende de quién y qué procesos agrupa.' },
     { clave: 'funciones', etiqueta: 'Funciones', tipo: 'area', obligatorio: false },
     { clave: 'fuente_url', etiqueta: 'Fuente oficial (https)', tipo: 'texto', obligatorio: false },
     { clave: 'responsable_nombre', etiqueta: 'Responsable', tipo: 'texto', obligatorio: false },

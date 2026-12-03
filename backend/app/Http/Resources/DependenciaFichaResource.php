@@ -46,6 +46,7 @@ final class DependenciaFichaResource extends JsonResource
             'organigrama' => $this->organigrama_uuid === null ? null : [
                 'url' => '/api/v1/dependencias/'.$this->uuid.'/organigrama',
                 'alt' => 'Organigrama de procedimientos de '.$this->nombre,
+                'descripcion' => $this->organigrama_descripcion,
                 // Formato y peso para el enlace de descarga (diseño 5.2 de 15_Diseno_Frontend).
                 'formato' => strtoupper(pathinfo((string) $this->organigrama?->filename, PATHINFO_EXTENSION)),
                 'bytes' => (int) $this->organigrama?->size,

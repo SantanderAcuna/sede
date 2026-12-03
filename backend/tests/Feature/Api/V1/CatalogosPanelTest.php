@@ -105,6 +105,21 @@ final class CatalogosPanelTest extends TestCase
             ->assertJsonPath('data.responsable_perfil.formacion.0', 'Abogada.');
     }
 
+    public function test_el_panel_guarda_y_valida_la_descripcion_del_organigrama(): void
+    {
+        $gestor = $this->gestor('dependencias');
+        $base = ['nombre' => 'Secretaría Descrita', 'entidad_id' => $this->entidadId(), 'nivel_jerarquia' => 1, 'orden' => 410];
+
+        $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', $base + [
+            'organigrama_descripcion' => 'La Secretaría agrupa tres procesos bajo el despacho.',
+        ])->assertCreated()
+            ->assertJsonPath('data.organigrama_descripcion', 'La Secretaría agrupa tres procesos bajo el despacho.');
+
+        $this->actingAs($gestor)->postJson('/api/v1/panel/catalogos/dependencias', ['nombre' => 'Otra'] + $base + [
+            'organigrama_descripcion' => str_repeat('a', 5001),
+        ])->assertUnprocessable()->assertJsonValidationErrors(['organigrama_descripcion']);
+    }
+
     public function test_el_panel_rechaza_un_tipo_fuera_del_vocabulario(): void
     {
         $this->actingAs($this->gestor('dependencias'))->postJson('/api/v1/panel/catalogos/dependencias', [

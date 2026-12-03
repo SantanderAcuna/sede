@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Models\Dependencia;
 use App\Models\Persona;
 use App\Models\Vinculacion;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -149,16 +150,46 @@ final class ResponsableDeDependencia
     }
 
     /**
-     * El vínculo vigente de quien dirige la dependencia, o null si no tiene responsable registrado.
+     * El vínculo vigente de quien dirige la dependencia, o null si no tiene responsable vigente.
+     *
+     * Vigente es sin fecha de fin, o con fecha de fin hoy o después: quien ya pasó su `hasta` dejó de dirigir.
      */
     public function vigente(Dependencia $dependencia): ?Vinculacion
     {
         return Vinculacion::query()
             ->with('persona')
+            ->vigentes()
             ->where('dependencia_id', $dependencia->id)
             ->where('es_responsable', true)
-            ->whereNull('retirado_en')
             ->first();
+    }
+
+    /**
+     * Suelta a los responsables cuya vinculación ya terminó (pasó su fecha `hasta`).
+     *
+     * La dependencia queda sin responsable publicado y el servidor sigue en el directorio como servidor. Se
+     * ejecuta a diario: sin esto, quien terminó seguiría ocupando el lugar de responsable (el índice único de
+     * la base no puede mirar la fecha de hoy) y la copia publicada en la dependencia seguiría mostrándolo.
+     *
+     * @return int Cuántos responsables se soltaron; 0 si ninguna vinculación había terminado.
+     */
+    public function liberarVencidos(): int
+    {
+        $vencidos = Vinculacion::query()
+            ->where('es_responsable', true)
+            ->whereNull('retirado_en')
+            ->whereNotNull('hasta')
+            ->where('hasta', '<', Carbon::today()->toDateString())
+            ->get();
+
+        foreach ($vencidos as $vinculo) {
+            DB::transaction(function () use ($vinculo): void {
+                $this->liberar($vinculo);
+                $vinculo->update(['es_responsable' => false]);
+            });
+        }
+
+        return $vencidos->count();
     }
 
     /**

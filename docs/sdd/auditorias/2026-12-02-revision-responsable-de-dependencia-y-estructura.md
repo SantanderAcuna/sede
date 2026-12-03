@@ -2,7 +2,7 @@
 
 Alcance: el responsable de cada dependencia (Alcalde, secretarios, directivos), las vistas por perfil del panel, la
 pantalla «Estructura orgánica - organigrama» con CRUD y el organigrama de procedimientos del sitio. Rama
-`feat/panel-funcionarios-organigrama`, **sin publicar** (ni push ni PR).
+`feat/panel-funcionarios-organigrama` (PR #901 contra `develop`; ver el anexo al final para la revisión de esquema).
 
 ## 1. Análisis previo
 
@@ -119,3 +119,22 @@ Las pruebas del backend usan la base `sede_pruebas` y una `APP_KEY` desechable. 
 1. ¿Quién redacta el texto accesible del organigrama de procedimientos de cada dependencia?
 2. ¿Dónde está el ejecutable de `gentle-sdd-verify`, o cómo se invoca?
 3. ¿Se publica la rama (push, PR y promoción a staging)? Hasta ahora no se subió nada.
+
+## Anexo — Revisión del esquema (documento opcional, `es_responsable` y migraciones)
+
+Revisión posterior a la apertura del PR #901, sobre `per.persona` (documento opcional con CHECK), `per.vinculacion.es_responsable`
+con su índice único parcial, la vista `per.v_servidor_publico` y las migraciones `2026_12_08_000001` y `000002`.
+
+**Decisión del usuario (2026-12-02):** un responsable es **vigente** si su vinculación no tiene fecha `hasta`, o hasta esa fecha
+inclusive. Es la misma regla que ya aplica la vista pública (`hasta IS NULL OR hasta >= CURRENT_DATE`).
+
+| ID | Tipo | Sev. | Ubicación | Evidencia | Impacto | Corrección | Verificación | Estado |
+|---|---|---|---|---|---|---|---|---|
+| H-10 | bug | media | `GuardarServidorRequest` | PATCH con solo `tipo_documento_id` o solo `numero_documento` a una persona sin documento respondía **500** (CHECK 23514 sin validar). | Error opaco para quien edita. | El campo que falta se pide con **422** (`completaElDocumento`). A quien ya tiene documento se le puede cambiar una mitad. | `DocumentoOpcionalServidorTest` (5) | corregido |
+| H-11 | consistencia | baja | `ResponsableDeDependencia::vigente()` | Ignoraba `hasta`: un vínculo terminado seguía siendo «responsable» para el panel y la dependencia seguía copiando su nombre, aunque la vista pública ya lo ocultaba. | Responsable que ya no dirige. | `Vinculacion::scopeVigentes()` y `estaVigente()` con la regla del usuario; `vigente()` los usa; el panel no deja marcar como responsable a un vínculo terminado; el comando diario `responsables:liberar-vencidos` (00:10 Bogotá) suelta a quien pasó su `hasta` y deja a la dependencia sin responsable publicado. El índice único no puede mirar la fecha de hoy (no es inmutable), por eso la tarea. | `ResponsableVigenciaTest` (8) | corregido |
+| H-12 | prueba | baja | `LimitesPorRolTest` (2 pruebas) | Fallaban en el Postgres local por seis bases de verificación viejas (`sede_f1_check`, `sede_f1_verify_tests`, `sede_f2_check`, `sede_f3_check`, `sede_pruebas_banner`, `sede_vista_tmp`) que tienen sus propios ajustes de `sede_app`: las pruebas exigían que **todas** las filas del clúster fueran de la base actual. | Ruido en la suite local; no fallaba en un clúster limpio (CI). | Las pruebas verifican lo que importa: ningún ajuste vale para todo el clúster, esta base tiene los suyos y `aplicar()` dos veces deja **una** fila en esta base. No se tocó el clúster. | `LimitesPorRolTest` (9) | corregido |
+| H-13 | accesibilidad | media | Pantallas nuevas del panel | Sin lector de pantalla ni navegadores reales. | No se puede afirmar conformidad. | — | — | bloqueado |
+
+**Comprobado sin hallazgo:** el CHECK rechaza tipo sin número (23514); dos personas sin documento conviven (el único aplica solo a huellas no nulas);
+un segundo responsable vigente en la misma dependencia da 23505 y con el anterior retirado se acepta; la vista no expone documento;
+`down` se niega con personas sin documento sin borrarlas y, sin ellas, `down` y `up` de nuevo restauran el esquema.

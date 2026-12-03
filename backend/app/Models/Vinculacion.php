@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Models\Traits\HasUuids;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -49,6 +50,30 @@ final class Vinculacion extends Model
             'fecha_publicacion' => 'datetime',
             'retirado_en' => 'datetime',
         ];
+    }
+
+    /**
+     * Vínculos vigentes: no retirados y sin fecha de fin, o con fecha de fin hoy o después.
+     *
+     * Es la misma regla de la vista pública de servidores: sin `hasta` la vinculación no tiene fin, y con
+     * `hasta` vale hasta esa fecha inclusive.
+     *
+     * @param  Builder<Vinculacion>  $consulta
+     * @return Builder<Vinculacion>
+     */
+    public function scopeVigentes(Builder $consulta): Builder
+    {
+        return $consulta
+            ->whereNull('retirado_en')
+            ->where(fn (Builder $fechas): Builder => $fechas->whereNull('hasta')->orWhere('hasta', '>=', Carbon::today()->toDateString()));
+    }
+
+    /**
+     * ¿Esta vinculación está vigente hoy? (misma regla que `scopeVigentes`).
+     */
+    public function estaVigente(): bool
+    {
+        return $this->retirado_en === null && ($this->hasta === null || ! $this->hasta->isBefore(Carbon::today()));
     }
 
     /** @return BelongsTo<Persona, $this> */

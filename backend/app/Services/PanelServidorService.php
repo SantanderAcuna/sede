@@ -208,6 +208,8 @@ final class PanelServidorService
     private function sincronizarResponsable(Vinculacion $vinculacion, bool $eraResponsable, ?int $dependenciaAnterior, array $datos): void
     {
         $quiere = array_key_exists('es_responsable', $datos) ? (bool) $datos['es_responsable'] : $eraResponsable;
+        // Quien ya pasó su fecha de fin no dirige la dependencia, aunque se pida: no está vigente.
+        $quiere = $quiere && $vinculacion->estaVigente();
 
         if ($eraResponsable && ($dependenciaAnterior !== $vinculacion->dependencia_id || ! $quiere)) {
             $anterior = new Vinculacion(['dependencia_id' => $dependenciaAnterior]);

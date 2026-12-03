@@ -80,7 +80,7 @@ export interface FichaDeDependencia {
   /** Foto de quien la dirige; null si no tiene. */
   responsable_foto_url?: string | null
   /** Imagen del organigrama de procedimientos, con su texto alternativo; null si no tiene. */
-  organigrama?: { url: string, alt: string, formato: string, bytes: number } | null
+  organigrama?: { url: string, alt: string, formato: string, bytes: number, descripcion: string | null } | null
   ruta: EnlaceDeDependencia[]
   hijas: EnlaceDeDependencia[]
   contactos: ContactoDeDependencia[]

@@ -10,7 +10,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { conSesion } from './ayudas/sesion'
 
-vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), obtener: vi.fn(), retirarContrato: vi.fn(), obtenerContrato: vi.fn(), guardarContrato: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
+vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), obtener: vi.fn(), retirarContrato: vi.fn(), obtenerContrato: vi.fn(), guardarContrato: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn(), listarResponsables: vi.fn().mockResolvedValue([]) }))
 vi.mock('../src/api/escalas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/hojas', () => ({ listar: vi.fn(), crear: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/referencias', () => ({ obtener: vi.fn() }))
@@ -85,6 +85,7 @@ beforeEach(() => {
   conSesion()
   refs.obtener.mockResolvedValue(referencias)
   servidores.obtenerContrato.mockResolvedValue(null)
+  servidores.listarResponsables.mockResolvedValue([])
 })
 
 describe('permisos y rutas', () => {

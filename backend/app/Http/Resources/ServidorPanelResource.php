@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources;
 
+use App\Enums\PerfilFuncionario;
 use App\Models\Persona;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -20,6 +21,7 @@ final class ServidorPanelResource extends JsonResource
     public function toArray(Request $request): array
     {
         $vinculacion = $this->vinculaciones->first();
+        $perfil = PerfilFuncionario::desdeCargo($vinculacion?->cargo);
 
         return [
             'uuid' => $this->uuid,
@@ -30,6 +32,9 @@ final class ServidorPanelResource extends JsonResource
             'departamento_nacimiento_id' => $this->departamento_nacimiento_id,
             'ciudad_nacimiento' => $this->ciudad_nacimiento,
             'es_pep' => (bool) $this->es_pep,
+            'perfil' => $perfil->value,
+            'perfil_etiqueta' => $perfil->etiqueta(),
+            'es_responsable' => $vinculacion !== null && $vinculacion->es_responsable,
             // Ruta del panel: la foto se ve aunque el servidor aún no esté publicado.
             'foto_url' => $this->foto_uuid === null ? null : '/api/v1/panel/servidores/'.$this->uuid.'/foto',
             'fecha_publicacion' => $this->fecha_publicacion,

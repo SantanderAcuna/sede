@@ -30,6 +30,10 @@ Artisan::command('inspire', function () {
 // 19:00 de Bogotá, en plena tarde, borrando de una vez lo que pasó la retención mientras la sede
 // tiene tráfico. Va DESPUÉS de limpiar (01:00) y de copiar (01:30, que puede tardar) para no
 // competir con ellas, y antes del hash (03:00).
+// Quien pasó la fecha de fin de su vinculación deja de ser responsable de su dependencia. De madrugada y antes
+// de la copia (01:00), para que el sitio amanezca con la estructura al día.
+Schedule::command('responsables:liberar-vencidos')->dailyAt('00:10')->timezone('America/Bogota')->withoutOverlapping($caducidadDiaria);
+
 Schedule::command('consentimientos:depurar')->dailyAt('02:15')->timezone('America/Bogota')->withoutOverlapping($caducidadDiaria);
 
 // Copias de seguridad de la base (docs/copias-de-seguridad.md). Las ejecuta el servicio

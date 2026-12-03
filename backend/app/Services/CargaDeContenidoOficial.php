@@ -33,7 +33,10 @@ final class CargaDeContenidoOficial
     /** Tipo de contenido por extensión de los archivos del manifiesto. */
     private const TIPOS = ['jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'png' => 'image/png', 'webp' => 'image/webp'];
 
-    public function __construct(private readonly FilesMediaServiceInterface $archivos) {}
+    public function __construct(
+        private readonly FilesMediaServiceInterface $archivos,
+        private readonly ResponsableDeDependencia $responsables,
+    ) {}
 
     /**
      * Carga el contenido del manifiesto en las dependencias activas con ese nombre.
@@ -115,6 +118,8 @@ final class CargaDeContenidoOficial
 
         if ($guardadas > 0) {
             $dependencia->save();
+            // La foto del responsable es del servidor: se la damos al servidor además de la dependencia.
+            $this->responsables->asegurar($dependencia);
         }
 
         return $guardadas;

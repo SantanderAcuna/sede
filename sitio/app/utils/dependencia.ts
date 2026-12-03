@@ -80,7 +80,7 @@ export interface FichaDeDependencia {
   /** Foto de quien la dirige; null si no tiene. */
   responsable_foto_url?: string | null
   /** Imagen del organigrama de procedimientos, con su texto alternativo; null si no tiene. */
-  organigrama?: { url: string, alt: string } | null
+  organigrama?: { url: string, alt: string, formato: string, bytes: number } | null
   ruta: EnlaceDeDependencia[]
   hijas: EnlaceDeDependencia[]
   contactos: ContactoDeDependencia[]
@@ -179,4 +179,28 @@ export function iniciales(nombre: string): string
   return [palabras[0], palabras.length > 2 ? palabras[2] : palabras[1]]
     .map((p) => p?.charAt(0).toUpperCase() ?? '')
     .join('')
+}
+
+/** Tamaños de archivo, de menor a mayor, con la base 1024 de los sistemas de archivos. */
+const UNIDADES_DE_PESO = ['B', 'KB', 'MB', 'GB'] as const
+
+/**
+ * Peso de un archivo en palabras que una persona lee: «147 KB», «1,2 MB».
+ *
+ * @param bytes Tamaño en bytes; cero o negativo da «0 B».
+ * @return El tamaño con la unidad más grande que lo deje en uno o más, y la coma decimal de es-CO.
+ */
+export function pesoLegible(bytes: number): string
+{
+  let valor = Math.max(0, bytes)
+  let unidad = 0
+
+  while (valor >= 1024 && unidad < UNIDADES_DE_PESO.length - 1) {
+    valor /= 1024
+    unidad++
+  }
+
+  const decimales = unidad === 0 || valor >= 100 ? 0 : 1
+
+  return `${new Intl.NumberFormat('es-CO', { maximumFractionDigits: decimales }).format(valor)} ${UNIDADES_DE_PESO[unidad]}`
 }

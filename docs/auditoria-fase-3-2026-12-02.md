@@ -242,3 +242,26 @@ entonces. `PerPrivilegiosTest` cubre solo las tablas actuales.
 2. Confirmar C1 en staging tras el despliegue.
 3. Los tres PDFs (accesibilidad, kit UI, usabilidad) para emitir el QA-UI normativo.
 4. «Formato DAFP» en 1.14, si José lo quiere.
+
+---
+
+## Anexo E — Estado a 2026-12-03 (verificado en staging y en `origin/develop` `0dff039`)
+
+Sustituye, para el cierre de la fase, el «Veredicto actualizado (Anexo C)» y la lista «Qué falta por corregir», que quedaron
+desactualizados frente al Anexo D (C1, C2, C3, A3, A5, A7, B5, B6 y B7 ya están corregidos).
+
+| # | Pendiente de cierre | Estado verificado | Bloquea |
+|---|---|---|---|
+| 1 | Datos reales para 1.5 y 1.14 | **No cumple.** `GET /api/v1/servidores`: 32 servidores, 0 con formación, 0 con experiencia, 0 con contrato. `GET /api/v1/hojas-vida`: 1 hoja de vida publicada, de aspecto de prueba. | Sí |
+| 2 | Captura de la ficha poblada | **No cumple:** ninguna ficha tiene contrato, formación o experiencia. | Sí |
+| 3 | C1 (migas) en staging | **Cumple.** Directorio, ficha y 1.14 muestran `Inicio > Transparencia y acceso a la información pública > Información de la entidad > {página}`; la ficha termina en el nombre del servidor. | No |
+| 4 | QA-UI normativo contra los PDFs | Los tres PDF **existen** en `/home/sacunapolo/Documentos/AUDITORIA`; el contraste formal criterio por criterio sigue sin hacerse. | Sí |
+| 5 | Lector de pantalla y contraste | **Parcial.** `axe-core` (WCAG 2.0, 2.1 y 2.2 A y AA) sin violaciones en las 3 páginas de F3 a 1280, 375 y 320 px, sin desplazamiento horizontal. Contraste medido a mano en la tabla móvil: 15,4:1 (texto) y 8,5:1 (enlaces). Sin NVDA ni VoiceOver. | Sí |
+| 6 | Texto accesible del organigrama de procedimientos (H-04) | **Código desplegado** (columna `organigrama_descripcion`, campo en el panel, párrafo en la ficha). **Sin contenido:** lo debe redactar la Entidad. | Sí (contenido) |
+| 7 | Cierre documental | `archive-report.md` enmendado (2026-12-03); este anexo reemplaza el veredicto del Anexo C. | No |
+| 8 | H4: fecha de la migración `per` | Regla documentada en `docs/verificacion-fase-3-2026-12-02.md`; no se renombra sin ventana controlada. | No |
+| 9 | Formato DAFP en 1.14 | No implementado (opcional, sin decisión). | No |
+
+**Veredicto:** F3 **no se puede declarar cerrada**. Lo que queda abierto son los ítems 1, 2, 4, 5 y 6, que dependen de datos y contenido de la
+Entidad o de pruebas con lector de pantalla real; ya no depende de hallazgos de código.
+

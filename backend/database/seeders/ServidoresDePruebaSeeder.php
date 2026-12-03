@@ -63,6 +63,8 @@ final class ServidoresDePruebaSeeder extends Seeder
             throw new RuntimeException('No hay dependencias activas: corra antes EstructuraOrganizacionalSeeder.');
         }
 
+        $this->verificarCatalogos();
+
         $this->servidorConFormacion($dependencia);
         $this->contratistaConContrato($dependencia);
         $this->aspiranteConHojaDeVida();
@@ -167,6 +169,18 @@ final class ServidoresDePruebaSeeder extends Seeder
             'correo_comentarios' => self::CORREO_DE_PRUEBA,
             'fecha_publicacion' => now(),
         ]);
+    }
+
+    /**
+     * Comprueba antes de escribir que existen los códigos de catálogo que se usarán, para no dejar
+     * una persona a medias si falta uno.
+     */
+    private function verificarCatalogos(): void
+    {
+        $this->idDe('ref.tipos_vinculacion', self::TIPO_SERVIDOR);
+        $this->idDe('ref.tipos_vinculacion', self::TIPO_CONTRATISTA);
+        $this->idDe('ref.niveles_educativos', 'profesional');
+        $this->idDe('ref.niveles_educativos', 'especializacion');
     }
 
     private function yaExiste(string $nombre): bool

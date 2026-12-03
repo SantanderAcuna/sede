@@ -12,10 +12,11 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { conSesion } from './ayudas/sesion'
 
 vi.mock('../src/api/servidores', () => ({ listar: vi.fn(), retirar: vi.fn() }))
-vi.mock('../src/api/dependencias', () => ({ listar: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
+vi.mock('../src/api/dependencias', () => ({ listarTodas: vi.fn(), actualizar: vi.fn(), retirar: vi.fn() }))
 vi.mock('../src/api/referencias', () => ({ obtener: vi.fn() }))
 
 import * as apiDependencias from '../src/api/dependencias'
+import { ErrorApi } from '../src/api/client'
 import * as apiReferencias from '../src/api/referencias'
 import * as apiServidores from '../src/api/servidores'
 import { GRUPOS_NAVEGACION } from '../src/config/navegacion'
@@ -194,7 +195,7 @@ describe('pantalla de estructura orgánica', () => {
     dependencia({ id: 2, nombre: 'Secretaría de Gobierno', padre_id: 1, organigrama_url: '/api/v1/dependencias/u-2/organigrama', orden: 1 }),
     dependencia({ id: 3, nombre: 'Secretaría de Cultura', padre_id: 1, orden: 2 }),
   ]
-  const listar = () => dependencias.listar.mockResolvedValue({ data: datos(), meta: {} as never })
+  const listar = () => dependencias.listarTodas.mockResolvedValue(datos())
 
   it('muestra la jerarquía con los datos completos de cada dependencia', async () => {
     listar()
@@ -231,7 +232,7 @@ describe('pantalla de estructura orgánica', () => {
     expect(dependencias.actualizar).toHaveBeenCalledTimes(2)
     expect(dependencias.actualizar).toHaveBeenCalledWith(3, expect.objectContaining({ nombre: 'Secretaría de Cultura', orden: 1, dependencia_padre_id: 1, entidad_id: 1 }))
     expect(dependencias.actualizar).toHaveBeenCalledWith(2, expect.objectContaining({ nombre: 'Secretaría de Gobierno', orden: 2 }))
-    expect(dependencias.listar).toHaveBeenCalledTimes(2)
+    expect(dependencias.listarTodas).toHaveBeenCalledTimes(2)
     expect(w.text()).toContain('«Secretaría de Cultura» subió en la estructura.')
   })
 
@@ -247,7 +248,7 @@ describe('pantalla de estructura orgánica', () => {
 
   it('si el servidor rechaza el cambio de orden lo dice y no avisa éxito', async () => {
     listar()
-    dependencias.actualizar.mockRejectedValue(new Error('Ya existe una dependencia con ese nombre'))
+    dependencias.actualizar.mockRejectedValue(new ErrorApi('Ya existe una dependencia con ese nombre', 422))
     const w = await montar(OrganigramaView, '/o')
 
     await w.findAll('[data-dependencia]')[2]!.get('[data-subir]').trigger('click')
@@ -271,7 +272,7 @@ describe('pantalla de estructura orgánica', () => {
     await flushPromises()
 
     expect(dependencias.retirar).toHaveBeenCalledWith(3, 'Se fusiona con otra')
-    expect(dependencias.listar).toHaveBeenCalledTimes(2)
+    expect(dependencias.listarTodas).toHaveBeenCalledTimes(2)
     expect(w.text()).toContain('«Secretaría de Cultura» se retiró de la estructura.')
   })
 
@@ -289,13 +290,13 @@ describe('pantalla de estructura orgánica', () => {
   })
 
   it('dice la verdad en vacío y en error, y permite reintentar', async () => {
-    dependencias.listar.mockResolvedValue({ data: [], meta: {} as never })
+    dependencias.listarTodas.mockResolvedValue([])
     expect((await montar(OrganigramaView, '/o')).text()).toContain('Aún no hay dependencias')
 
-    dependencias.listar.mockRejectedValue(new Error('caída'))
+    dependencias.listarTodas.mockRejectedValue(new ErrorApi('El servidor no pudo listar las dependencias.', 422, null))
     const w = await montar(OrganigramaView, '/o')
-    expect(w.get('[role="alert"]').text()).toContain('caída')
-    dependencias.listar.mockResolvedValue({ data: [dependencia({})], meta: {} as never })
+    expect(w.get('[role="alert"]').text()).toContain('El servidor no pudo listar las dependencias.')
+    dependencias.listarTodas.mockResolvedValue([dependencia({})])
     await w.get('[role="alert"] button').trigger('click')
     await flushPromises()
     expect(w.findAll('[data-dependencia]')).toHaveLength(1)

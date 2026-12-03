@@ -15,6 +15,8 @@ export interface DependenciaPanelItem {
   codigo: string | null
   nivel_jerarquia: number
   tipo: string | null
+  /** Rótulo visible del tipo, en singular (por ejemplo «Secretaría»); null si no tiene tipo. */
+  tipo_etiqueta: string | null
   mision: string | null
   vision: string | null
   fuente_url: string | null

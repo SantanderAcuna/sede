@@ -40,28 +40,6 @@ export function filasDeEstructura(dependencias: readonly DependenciaPanelItem[])
   return filas
 }
 
-/** Un apartado de contenido de la dependencia y si ya está cargado. */
-export interface ApartadoDeContenido {
-  etiqueta: string
-  cargado: boolean
-}
-
-/**
- * Qué contenido propio tiene una dependencia, para ver de un vistazo qué le falta.
- *
- * @param dependencia Dependencia tal como la entrega el panel.
- * @return Un apartado por cada pieza que el sitio puede mostrar: misión, visión, funciones, logo y organigrama.
- */
-export function apartadosDe(dependencia: DependenciaPanelItem): ApartadoDeContenido[] {
-  return [
-    { etiqueta: 'Misión', cargado: (dependencia.mision ?? '').trim() !== '' },
-    { etiqueta: 'Visión', cargado: (dependencia.vision ?? '').trim() !== '' },
-    { etiqueta: 'Funciones', cargado: (dependencia.funciones ?? '').trim() !== '' },
-    { etiqueta: 'Logo', cargado: dependencia.imagen_url !== null },
-    { etiqueta: 'Organigrama', cargado: dependencia.organigrama_url !== null },
-  ]
-}
-
 /** Un cambio de orden: la dependencia queda con ese número entre sus hermanas. */
 export interface CambioDeOrden {
   id: number

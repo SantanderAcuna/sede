@@ -25,6 +25,7 @@ final class DependenciaPanelResource extends JsonResource
             ...(new DependenciaResource($this->resource))->toArray($request),
             'mision' => $this->mision,
             'vision' => $this->vision,
+            'organigrama_descripcion' => $this->organigrama_descripcion,
             'fuente_url' => $this->fuente_url,
             'secciones' => $this->secciones ?? [],
             'responsable_perfil' => (object) ($this->responsable_perfil ?? []),

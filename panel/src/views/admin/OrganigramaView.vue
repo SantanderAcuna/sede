@@ -46,7 +46,7 @@ const MAXIMO_DE_SANGRIA = 4
 const ACENTOS = ['border-gov-blue', 'border-sky-400', 'border-slate-300']
 const acentoDe = (nivel: number): string => ACENTOS[Math.min(nivel, ACENTOS.length - 1)] ?? 'border-slate-300'
 
-const BOTON = 'inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue/40 disabled:cursor-not-allowed disabled:opacity-50'
+const BOTON = 'inline-flex min-h-10 items-center justify-center gap-1 rounded-lg border px-3 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue disabled:cursor-not-allowed disabled:opacity-50'
 const BOTON_NEUTRO = `${BOTON} border-slate-300 bg-white text-slate-800 hover:bg-slate-50`
 const BOTON_PRINCIPAL = `${BOTON} border-gov-blue/40 bg-gov-blue-light text-gov-blue-dark hover:border-gov-blue`
 const BOTON_PELIGRO = `${BOTON} border-red-200 bg-white text-red-700 hover:bg-red-50`

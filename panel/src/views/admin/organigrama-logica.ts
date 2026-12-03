@@ -99,6 +99,7 @@ export function entradaDe(dependencia: DependenciaPanelItem, cambios: Partial<De
     tipo: dependencia.tipo,
     mision: dependencia.mision,
     vision: dependencia.vision,
+    organigrama_descripcion: dependencia.organigrama_descripcion,
     fuente_url: dependencia.fuente_url,
     secciones: dependencia.secciones,
     responsable_perfil: dependencia.responsable_perfil,

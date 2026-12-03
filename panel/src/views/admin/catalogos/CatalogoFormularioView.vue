@@ -92,6 +92,7 @@ async function cargarRegistro(): Promise<void> {
     datos.tipo = fila.tipo ?? ''
     datos.mision = fila.mision ?? ''
     datos.vision = fila.vision ?? ''
+    datos.organigrama_descripcion = fila.organigrama_descripcion ?? ''
     datos.fuente_url = fila.fuente_url ?? ''
     Object.assign(contenido, formularioDeContenido(fila))
     datos.orden = String(fila.orden)

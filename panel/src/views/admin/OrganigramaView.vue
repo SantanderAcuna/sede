@@ -15,12 +15,12 @@ import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
+import { mensajeDeError } from '@/api/client'
 import * as apiDependencias from '@/api/dependencias'
 import type { DependenciaPanelItem } from '@/api/dependencias'
 import { apartadosDe, cambiosAlMover, entradaDe, filasDeEstructura } from './organigrama-logica'
 import { dejarAviso, tomarAviso } from './avisos'
 
-const POR_PAGINA = 200
 const { puedeCrear, puedeEditar, puedeEliminar } = usePermisosDeModulo('dependencias')
 const dependencias = ref<DependenciaPanelItem[]>([])
 const cargando = ref(true)
@@ -46,9 +46,9 @@ async function cargar(): Promise<void> {
   cargando.value = true
   error.value = null
   try {
-    dependencias.value = (await apiDependencias.listar(POR_PAGINA)).data
+    dependencias.value = await apiDependencias.listarTodas()
   } catch (causa) {
-    error.value = causa instanceof Error ? causa.message : 'No se pudo cargar la estructura.'
+    error.value = mensajeDeError(causa, 'No se pudo cargar la estructura.')
   } finally {
     cargando.value = false
   }
@@ -71,7 +71,7 @@ async function mover(dependencia: DependenciaPanelItem, direccion: -1 | 1): Prom
     aviso.value = `«${dependencia.nombre}» ${direccion === -1 ? 'subió' : 'bajó'} en la estructura.`
     await cargar()
   } catch (causa) {
-    errorAccion.value = causa instanceof Error ? causa.message : 'No se pudo cambiar el orden.'
+    errorAccion.value = mensajeDeError(causa, 'No se pudo cambiar el orden.')
   } finally {
     moviendo.value = null
   }
@@ -90,7 +90,7 @@ async function confirmarRetiro(): Promise<void> {
     aviso.value = tomarAviso()
     await cargar()
   } catch (causa) {
-    errorRetirar.value = causa instanceof Error ? causa.message : 'No se pudo retirar la dependencia.'
+    errorRetirar.value = mensajeDeError(causa, 'No se pudo retirar la dependencia.')
   } finally {
     retirando.value = false
   }

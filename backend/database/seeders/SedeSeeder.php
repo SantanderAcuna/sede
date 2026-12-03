@@ -7,6 +7,7 @@ namespace Database\Seeders;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Los datos institucionales de la Sede, en el orden en que se necesitan.
@@ -70,5 +71,27 @@ final class SedeSeeder extends Seeder
         $this->call(MenuSeeder::class);
         $this->call(MenuTransparenciaSeeder::class);
         $this->call(SuperAdminSeeder::class);
+
+        $this->sembrarDatosDePruebaEnStaging();
+    }
+
+    /**
+     * Servidores, contrato y hoja de vida ficticios, solo en el despliegue a staging.
+     *
+     * Va al final y no detiene el despliegue si falla: son datos de prueba, y una sede institucional
+     * que no se levanta por ellos sería peor que verla sin ellos. Producción no entra aquí:
+     * `datos_de_prueba.sembrar_en_despliegue` solo es verdadera cuando `SEDE_ENTORNO` es `staging`.
+     */
+    private function sembrarDatosDePruebaEnStaging(): void
+    {
+        if (! config('datos_de_prueba.sembrar_en_despliegue')) {
+            return;
+        }
+
+        try {
+            $this->call(ServidoresDePruebaSeeder::class);
+        } catch (RuntimeException $e) {
+            $this->command?->warn('No se sembraron los datos de prueba de staging: '.$e->getMessage());
+        }
     }
 }

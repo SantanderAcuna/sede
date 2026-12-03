@@ -13,7 +13,9 @@ use Database\Seeders\SedeSeeder;
 use Database\Seeders\ServidoresDePruebaSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -166,6 +168,57 @@ final class ServidoresDePruebaSeederTest extends TestCase
         $this->seed(SedeSeeder::class);
 
         $this->assertSame(0, Persona::query()->where('nombres_apellidos', 'like', '%(ficticia)')->count());
+    }
+
+    public function test_el_despliegue_a_staging_los_siembra(): void
+    {
+        config(['datos_de_prueba.sembrar_en_despliegue' => true]);
+
+        $this->seed(SedeSeeder::class);
+
+        $this->assertSame(3, Persona::query()->where('nombres_apellidos', 'like', '%(ficticia)')->count());
+    }
+
+    public function test_el_despliegue_a_staging_no_se_detiene_si_el_sembrador_de_prueba_falla(): void
+    {
+        config(['datos_de_prueba.sembrar_en_despliegue' => true]);
+        // Sin este nivel educativo el sembrador de prueba se niega con una RuntimeException.
+        DB::table('ref.niveles_educativos')->where('codigo', 'profesional')->delete();
+
+        $this->seed(SedeSeeder::class);
+
+        $this->assertGreaterThan(0, Dependencia::query()->count(), 'El despliegue institucional debía completarse.');
+        $this->assertSame(0, Persona::query()->where('nombres_apellidos', 'like', '%(ficticia)')->count(), 'No debía quedar nada a medias.');
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: bool, 2: bool}>
+     */
+    public static function entornos(): array
+    {
+        return [
+            'staging siembra y permite' => ['staging', true, true],
+            'producción ni siembra ni permite' => ['produccion', false, false],
+            'sin nombre de entorno no siembra' => ['', false, false],
+            'un nombre desconocido no siembra' => ['pruebas', false, false],
+        ];
+    }
+
+    #[DataProvider('entornos')]
+    public function test_la_configuracion_solo_habilita_los_datos_de_prueba_en_staging(string $entorno, bool $siembra, bool $permite): void
+    {
+        putenv($entorno === '' ? 'SEDE_ENTORNO' : "SEDE_ENTORNO={$entorno}");
+        putenv('PERMITIR_DATOS_DE_PRUEBA');
+
+        try {
+            /** @var array{permitir: bool, sembrar_en_despliegue: bool} $config */
+            $config = require config_path('datos_de_prueba.php');
+        } finally {
+            putenv('SEDE_ENTORNO');
+        }
+
+        $this->assertSame($siembra, $config['sembrar_en_despliegue']);
+        $this->assertSame($permite, $config['permitir']);
     }
 
     public function test_el_sembrador_por_defecto_no_los_siembra_fuera_de_local(): void

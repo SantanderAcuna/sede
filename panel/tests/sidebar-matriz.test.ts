@@ -19,8 +19,8 @@ import enrutador from '../src/router/index'
 /** Los módulos reales que había antes de reorganizar: todos deben seguir en el menú. */
 const RUTAS_ESPERADAS = [
   '/configuracion/entidad', '/configuracion/entidad/entes',
-  '/configuracion/catalogos/dependencias', '/configuracion/catalogos/contactos', '/configuracion/catalogos/sedes',
-  '/configuracion/servidores', '/configuracion/escalas', '/configuracion/hojas-vida',
+  '/configuracion/catalogos/dependencias', '/configuracion/catalogos/dependencias/organigrama', '/configuracion/catalogos/contactos', '/configuracion/catalogos/sedes',
+  '/configuracion/servidores', '/configuracion/servidores/alcaldes', '/configuracion/servidores/secretarios', '/configuracion/servidores/directivos', '/configuracion/servidores/funcionarios', '/configuracion/escalas', '/configuracion/hojas-vida',
   '/configuracion/politicas', '/tramites', '/citas', '/notificaciones', '/pqrsd',
   '/contenidos/noticias', '/', '/usuarios', '/usuarios/roles', '/auditoria',
   '/cms', '/contenido/menus', '/contenidos/carrusel', '/portal', '/transparencia',

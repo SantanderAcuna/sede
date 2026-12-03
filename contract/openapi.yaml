@@ -5797,6 +5797,9 @@ components:
         departamento_nacimiento_id: { type: [integer, 'null'] }
         ciudad_nacimiento: { type: [string, 'null'] }
         foto_url: { type: [string, 'null'], description: 'Ruta del panel para ver la foto, publicada o no; null si no tiene.' }
+        perfil: { $ref: '#/components/schemas/PerfilFuncionario' }
+        perfil_etiqueta: { type: string }
+        es_responsable: { type: boolean, description: 'Dirige la dependencia de su vínculo; a lo sumo uno vigente por dependencia.' }
         es_pep: { type: boolean }
         fecha_publicacion: { type: [string, 'null'], format: date-time }
         retirado_en: { type: [string, 'null'], format: date-time }
@@ -5823,15 +5826,16 @@ components:
 
     ServidorPanelInput:
       type: object
-      required: [tipo_documento_id, nombres_apellidos, dependencia_id, tipo_vinculacion_id, cargo, desde]
+      required: [nombres_apellidos, dependencia_id, tipo_vinculacion_id, cargo, desde]
       properties:
-        tipo_documento_id: { type: integer }
-        numero_documento: { type: string, maxLength: 30 }
+        tipo_documento_id: { type: integer, description: 'Obligatorio al crear; opcional al editar (el responsable cargado desde el portal oficial no tiene documento).' }
+        numero_documento: { type: string, maxLength: 30, description: 'Obligatorio al crear; opcional al editar.' }
         nombres_apellidos: { type: string, maxLength: 250 }
         pais_nacimiento_id: { type: [integer, 'null'] }
         departamento_nacimiento_id: { type: [integer, 'null'] }
         ciudad_nacimiento: { type: [string, 'null'], maxLength: 120 }
         es_pep: { type: boolean }
+        es_responsable: { type: boolean, description: 'Marca al servidor como responsable de su dependencia: la dependencia copia su nombre, cargo y foto, y deja de serlo quien lo era. Ausente conserva lo que había.' }
         dependencia_id: { type: integer }
         tipo_vinculacion_id: { type: integer }
         cargo: { type: string, maxLength: 200 }
@@ -7399,10 +7403,12 @@ components:
               description: Imagen del organigrama de procedimientos; null si la dependencia no tiene.
               oneOf:
                 - type: object
-                  required: [url, alt]
+                  required: [url, alt, formato, bytes]
                   properties:
                     url: { type: string }
                     alt: { type: string }
+                    formato: { type: string, description: 'Extensión del archivo en mayúsculas (PNG, JPG, WEBP).' }
+                    bytes: { type: integer, description: 'Peso del archivo, para el enlace de descarga.' }
                 - type: 'null'
             entidad:
               type: object

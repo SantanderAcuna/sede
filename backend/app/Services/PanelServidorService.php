@@ -20,6 +20,8 @@ use Illuminate\Validation\ValidationException;
  */
 final class PanelServidorService
 {
+    public function __construct(private readonly ResponsableDeDependencia $responsables) {}
+
     /**
      * @param  array<string, mixed>  $filtros
      * @return LengthAwarePaginator<int, Persona>
@@ -87,6 +89,10 @@ final class PanelServidorService
     public function retirar(Persona $persona, ?string $motivo): Persona
     {
         DB::transaction(function () use ($persona, $motivo): void {
+            foreach ($persona->vinculaciones()->where('es_responsable', true)->whereNull('retirado_en')->get() as $vinculo) {
+                $this->responsables->liberar($vinculo);
+            }
+            $persona->vinculaciones()->update(['es_responsable' => false]);
             $persona->vinculaciones()->update(['retirado_en' => now(), 'motivo_retiro' => $motivo, 'updated_by' => Auth::id()]);
             $persona->update(['retirado_en' => now(), 'motivo_retiro' => $motivo, 'updated_by' => Auth::id()]);
             Huella::deSesion('retirado', 'servidores', $persona->id, ['campos' => ['retirado_en', 'motivo_retiro']]);
@@ -143,8 +149,10 @@ final class PanelServidorService
     /** @param array<string, mixed> $datos */
     private function llenarPersona(Persona $persona, array $datos): void
     {
+        if (($datos['tipo_documento_id'] ?? null) !== null) {
+            $persona->tipo_documento_id = $datos['tipo_documento_id'];
+        }
         $persona->fill([
-            'tipo_documento_id' => $datos['tipo_documento_id'],
             'nombres_apellidos' => $datos['nombres_apellidos'],
             'pais_nacimiento_id' => $datos['pais_nacimiento_id'] ?? null,
             'departamento_nacimiento_id' => $datos['departamento_nacimiento_id'] ?? null,
@@ -161,6 +169,8 @@ final class PanelServidorService
     private function guardarVinculacion(Persona $persona, array $datos): Vinculacion
     {
         $vinculacion = $persona->vinculaciones()->whereNull('retirado_en')->latest('id')->first();
+        $eraResponsable = $vinculacion !== null && $vinculacion->es_responsable;
+        $dependenciaAnterior = $vinculacion?->dependencia_id;
         if ($vinculacion === null) {
             $vinculacion = new Vinculacion;
             $vinculacion->uuid = (string) Str::uuid();
@@ -181,8 +191,34 @@ final class PanelServidorService
             'fecha_publicacion' => ($datos['publicar'] ?? false) ? now() : null,
         ]);
         $vinculacion->save();
+        $this->sincronizarResponsable($vinculacion, $eraResponsable, $dependenciaAnterior, $datos);
 
         return $vinculacion;
+    }
+
+    /**
+     * Deja a la dependencia de acuerdo con quién la dirige.
+     *
+     * Si el servidor queda como responsable (o ya lo era y sigue), la dependencia copia su nombre, cargo y
+     * foto. Si dejó de serlo, o se cambió de dependencia, la dependencia que dirigía queda sin responsable
+     * publicado.
+     *
+     * @param  array<string, mixed>  $datos  Lo enviado; `es_responsable` ausente conserva lo que ya había.
+     */
+    private function sincronizarResponsable(Vinculacion $vinculacion, bool $eraResponsable, ?int $dependenciaAnterior, array $datos): void
+    {
+        $quiere = array_key_exists('es_responsable', $datos) ? (bool) $datos['es_responsable'] : $eraResponsable;
+
+        if ($eraResponsable && ($dependenciaAnterior !== $vinculacion->dependencia_id || ! $quiere)) {
+            $anterior = new Vinculacion(['dependencia_id' => $dependenciaAnterior]);
+            $anterior->es_responsable = true;
+            $this->responsables->liberar($anterior);
+            $vinculacion->update(['es_responsable' => false]);
+        }
+
+        if ($quiere) {
+            $this->responsables->haciaLaDependencia($vinculacion->refresh());
+        }
     }
 
     /** @param array<string, mixed> $datos */

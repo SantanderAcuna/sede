@@ -50,7 +50,7 @@ const errorCarga = ref<string | null>(null); const errorGuardar = ref<string | n
 const errores = ref<Record<string, string>>({})
 const form = reactive({
   tipo_documento_id: '', numero_documento: '', nombres_apellidos: '',
-  pais_nacimiento_id: '', departamento_nacimiento_id: '', ciudad_nacimiento: '', es_pep: 'false',
+  pais_nacimiento_id: '', departamento_nacimiento_id: '', ciudad_nacimiento: '', es_pep: 'false', es_responsable: 'false',
   dependencia_id: '', tipo_vinculacion_id: '', cargo: '',
   correo_institucional: '', telefono_institucional: '', escala_salarial_id: '',
   desde: '', hasta: '', acto: '', publicar: 'true',
@@ -90,6 +90,7 @@ async function cargar(): Promise<void> {
     form.nombres_apellidos = servidor.nombres_apellidos
     form.numero_documento = servidor.numero_documento ?? ''
     form.es_pep = String(servidor.es_pep)
+    form.es_responsable = String(servidor.es_responsable)
     form.pais_nacimiento_id = servidor.pais_nacimiento_id ? String(servidor.pais_nacimiento_id) : ''
     form.departamento_nacimiento_id = servidor.departamento_nacimiento_id ? String(servidor.departamento_nacimiento_id) : ''
     form.ciudad_nacimiento = servidor.ciudad_nacimiento ?? ''
@@ -125,13 +126,14 @@ onMounted(cargar)
 async function guardar(): Promise<void> {
   guardando.value = true; errorGuardar.value = null; errores.value = {}
   const datos: apiServidores.ServidorInput = {
-    tipo_documento_id: Number(form.tipo_documento_id),
+    tipo_documento_id: form.tipo_documento_id ? Number(form.tipo_documento_id) : undefined,
     numero_documento: form.numero_documento || undefined,
     nombres_apellidos: form.nombres_apellidos.trim(),
     pais_nacimiento_id: form.pais_nacimiento_id ? Number(form.pais_nacimiento_id) : null,
     departamento_nacimiento_id: form.departamento_nacimiento_id ? Number(form.departamento_nacimiento_id) : null,
     ciudad_nacimiento: form.ciudad_nacimiento || null,
     es_pep: form.es_pep === 'true',
+    es_responsable: form.es_responsable === 'true',
     dependencia_id: Number(form.dependencia_id),
     tipo_vinculacion_id: Number(form.tipo_vinculacion_id),
     cargo: form.cargo.trim(),
@@ -181,7 +183,7 @@ async function guardar(): Promise<void> {
         <section class="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
           <h2 class="font-medium text-slate-900">Identificación</h2>
           <div class="grid gap-4 sm:grid-cols-2">
-            <SelectField v-model="form.tipo_documento_id" label="Tipo de documento" :opciones="tiposDocumento" required :error="errores.tipo_documento_id" />
+            <SelectField v-model="form.tipo_documento_id" label="Tipo de documento" :opciones="tiposDocumento" :required="esNuevo" :error="errores.tipo_documento_id" />
             <FormField v-model="form.numero_documento" label="Número de documento" :required="esNuevo" :error="errores.numero_documento" hint="Solo visible en el panel." />
             <FormField v-model="form.nombres_apellidos" label="Nombres y apellidos" required :error="errores.nombres_apellidos" />
             <SelectField v-model="form.pais_nacimiento_id" label="País de nacimiento" :opciones="(referencias?.paises ?? []).map((p) => ({ valor: String(p.id), etiqueta: p.nombre }))" vacio="Sin dato" />
@@ -203,6 +205,8 @@ async function guardar(): Promise<void> {
             <FormField v-model="form.hasta" type="date" label="Hasta" />
             <FormField v-model="form.acto" label="Acto administrativo" />
           </div>
+          <label class="flex items-center gap-2 text-sm"><input v-model="form.es_responsable" type="checkbox" :true-value="'true'" :false-value="'false'"> Es el responsable de esta dependencia</label>
+          <p class="text-xs text-slate-600">La dependencia publica su nombre, cargo y foto; quien lo era deja de serlo. Hay un solo responsable por dependencia.</p>
           <label class="flex items-center gap-2 text-sm"><input v-model="form.publicar" type="checkbox" :true-value="'true'" :false-value="'false'"> Publicar en el directorio</label>
         </section>
         <section v-if="!esNuevo && uuid !== null" class="space-y-4 rounded-xl border border-slate-200 bg-white p-5" aria-labelledby="s-foto-h">

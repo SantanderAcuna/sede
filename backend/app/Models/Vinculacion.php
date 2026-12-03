@@ -17,6 +17,11 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string $uuid
  * @property string $cargo
+ * @property int $persona_id
+ * @property Persona $persona La persona vinculada; la clave foránea es obligatoria, así que nunca es nula.
+ * @property int $dependencia_id
+ * @property bool $es_responsable Dirige la dependencia de este vínculo; a lo sumo uno vigente por dependencia.
+ * @property Carbon|null $retirado_en
  * @property string|null $correo_institucional
  * @property string|null $telefono_institucional
  * @property Carbon $desde Inicio de la vinculación (columna `date`, sin hora).
@@ -26,7 +31,7 @@ use Illuminate\Support\Carbon;
     'uuid', 'persona_id', 'dependencia_id', 'tipo_vinculacion_id', 'cargo',
     'correo_institucional', 'telefono_institucional', 'escala_salarial_id',
     'desde', 'hasta', 'acto', 'fecha_publicacion', 'retirado_en', 'motivo_retiro',
-    'created_by', 'updated_by',
+    'created_by', 'updated_by', 'es_responsable',
 ])]
 final class Vinculacion extends Model
 {
@@ -38,6 +43,7 @@ final class Vinculacion extends Model
     protected function casts(): array
     {
         return [
+            'es_responsable' => 'boolean',
             'desde' => 'date',
             'hasta' => 'date',
             'fecha_publicacion' => 'datetime',

@@ -127,6 +127,19 @@ async function cargarRegistro(): Promise<void> {
   }
 }
 
+/**
+ * Una dependencia nueva creada desde «Nueva adscrita» (`?padre=<id>`) nace bajo esa dependencia y en su misma entidad.
+ * Un padre que no existe en las referencias se ignora: el formulario queda como una dependencia de primer nivel.
+ */
+function preseleccionarPadre(): void {
+  if (props.recurso !== 'dependencias' || !esNuevo.value) return
+  const padreId = Number(ruta.query.padre)
+  const padre = referencias.value?.dependencias.find((d) => d.id === padreId)
+  if (!padre) return
+  datos.dependencia_padre_id = String(padre.id)
+  if (padre.entidad_id) datos.entidad_id = String(padre.entidad_id)
+}
+
 onMounted(async () => {
   inicializar()
   try {
@@ -135,6 +148,7 @@ onMounted(async () => {
       const raiz = raizId()
       if (raiz) datos.entidad_id = String(raiz)
     }
+    preseleccionarPadre()
     await cargarRegistro()
   } catch (e) {
     errorCarga.value = e instanceof Error ? e.message : 'No se pudo cargar el formulario.'

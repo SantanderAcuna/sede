@@ -8,7 +8,7 @@ import { describe, expect, it } from 'vitest'
 
 import TarjetaDependencia from '../app/components/TarjetaDependencia.vue'
 import { arbolDependencias, recorridoJerarquico, type DependenciaPublica } from '../app/utils/directorio'
-import { contactosPorTipo, dependenciasPrincipales } from '../app/utils/dependencia'
+import { contactosPorTipo, dependenciasPrincipales, pesoLegible } from '../app/utils/dependencia'
 import { violacionesAxe } from './ayudas/axe'
 
 const NuxtLink = { props: ['to'], template: '<a :href="to"><slot /></a>' }
@@ -98,5 +98,13 @@ describe('contactosPorTipo', () => {
     ])
 
     expect(grupos.map((g) => [g.nombre, g.valores])).toEqual([['Teléfono', ['+57 605 111']], ['Dirección', ['Calle 22 # 16-14']]])
+  })
+})
+
+describe('pesoLegible', () => {
+  it.each([
+    [0, '0 B'], [-5, '0 B'], [512, '512 B'], [1024, '1 KB'], [150901, '147 KB'], [1536, '1,5 KB'], [1258291, '1,2 MB'], [5 * 1024 ** 3, '5 GB'],
+  ])('%i bytes se lee «%s»', (bytes, esperado) => {
+    expect(pesoLegible(bytes)).toBe(esperado)
   })
 })

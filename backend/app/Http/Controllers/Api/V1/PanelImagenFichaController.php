@@ -28,6 +28,9 @@ final class PanelImagenFichaController extends Controller
         'responsable-foto' => 'responsable_foto_uuid',
     ];
 
+    /** Campo de la ruta cuya imagen es la foto del servidor responsable, no una columna de la dependencia. */
+    private const CAMPO_FOTO_DEL_RESPONSABLE = 'responsable-foto';
+
     public function __construct(private readonly ImagenDeFichaService $imagenes) {}
 
     /**
@@ -38,7 +41,11 @@ final class PanelImagenFichaController extends Controller
      */
     public function guardarDeDependencia(SubirImagenFichaRequest $peticion, Dependencia $dependencia, string $campo): JsonResponse
     {
-        $this->imagenes->guardar($dependencia, self::COLUMNAS_DE_DEPENDENCIA[$campo], $peticion->file('imagen'), $this->actor());
+        if ($campo === self::CAMPO_FOTO_DEL_RESPONSABLE) {
+            $this->imagenes->guardarFotoDelResponsable($dependencia, $peticion->file('imagen'), $this->actor());
+        } else {
+            $this->imagenes->guardar($dependencia, self::COLUMNAS_DE_DEPENDENCIA[$campo], $peticion->file('imagen'), $this->actor());
+        }
 
         return ApiResponse::ok(['campo' => $campo], 'Imagen guardada correctamente.');
     }
@@ -48,7 +55,11 @@ final class PanelImagenFichaController extends Controller
      */
     public function quitarDeDependencia(Dependencia $dependencia, string $campo): JsonResponse
     {
-        $this->imagenes->quitar($dependencia, self::COLUMNAS_DE_DEPENDENCIA[$campo], $this->actor());
+        if ($campo === self::CAMPO_FOTO_DEL_RESPONSABLE) {
+            $this->imagenes->quitarFotoDelResponsable($dependencia, $this->actor());
+        } else {
+            $this->imagenes->quitar($dependencia, self::COLUMNAS_DE_DEPENDENCIA[$campo], $this->actor());
+        }
 
         return ApiResponse::ok(['campo' => $campo], 'Imagen retirada.');
     }

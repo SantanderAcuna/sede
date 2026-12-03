@@ -11,6 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -181,6 +182,18 @@ final class Dependencia extends Model
     public function contactos(): HasMany
     {
         return $this->hasMany(Contacto::class, 'dependencia_id');
+    }
+
+    /**
+     * El vínculo vigente de quien dirige la dependencia, con su servidor.
+     *
+     * @return HasOne<Vinculacion, $this>
+     */
+    public function responsableVinculacion(): HasOne
+    {
+        return $this->hasOne(Vinculacion::class, 'dependencia_id')
+            ->where('es_responsable', true)
+            ->whereNull('retirado_en');
     }
 
     /**

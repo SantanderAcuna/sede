@@ -5,22 +5,19 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Enums\PerfilFuncionario;
-use App\Models\Dependencia;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
- * Directorio público de funcionarios: quienes dirigen una dependencia y los servidores publicados.
+ * Directorio público de funcionarios: los servidores publicados, con su perfil y si dirigen su dependencia.
  *
- * Reúne dos fuentes que hoy viven separadas. Los responsables salen de las columnas
- * `responsable_*` de `ent.dependencia` (el Alcalde, los secretarios, directores y jefes) y los
- * servidores de la vista pública `per.v_servidor_publico`. Si un servidor es la misma persona que
- * el responsable de su dependencia (mismo nombre, sin tildes ni mayúsculas) aparece una sola vez,
- * como responsable, y hereda la foto del servidor cuando el responsable no tiene una.
+ * Sale de la vista pública `per.v_servidor_publico`, que ya trae solo lo publicable. El Alcalde, los
+ * secretarios y los directivos están ahí como cualquier servidor: son los que tienen `es_responsable`
+ * (ver `ResponsableDeDependencia`). El perfil se deduce del cargo con `PerfilFuncionario`.
  *
- * Nunca entrega un número de documento ni datos de contacto personales: solo lo que la lista
- * blanca de la vista ya publica más el nombre y el cargo del responsable.
+ * Nunca entrega un número de documento ni datos de contacto personales: solo lo que la lista blanca de
+ * la vista ya publica.
  */
 final class DirectorioDeFuncionarios
 {
@@ -29,7 +26,7 @@ final class DirectorioDeFuncionarios
     public const ORIGEN_SERVIDOR = 'servidor';
 
     /**
-     * Lista los funcionarios que cumplen los filtros, ordenados por perfil y nombre.
+     * Lista los servidores publicados que cumplen los filtros, ordenados por perfil y nombre.
      *
      * @param  array{q?: string, dependencia_uuid?: string, perfil?: string, responsable?: bool}  $filtros
      *                                                                                                      `q` busca en nombre o cargo; `perfil` es un valor de `PerfilFuncionario`;
@@ -38,42 +35,13 @@ final class DirectorioDeFuncionarios
      */
     public function listar(array $filtros): Collection
     {
-        $filas = $this->unir($this->responsables(), $this->servidores());
-
-        return $filas
+        return $this->servidores()
             ->filter(fn (array $fila): bool => $this->cumple($fila, $filtros))
             ->sortBy([
                 fn (array $a, array $b): int => $this->rango($a['perfil']) <=> $this->rango($b['perfil']),
                 fn (array $a, array $b): int => $a['nombre'] <=> $b['nombre'],
             ])
             ->values();
-    }
-
-    /**
-     * Quienes dirigen una dependencia activa, una fila por dependencia con responsable publicado.
-     *
-     * @return Collection<int, array<string, mixed>>
-     */
-    private function responsables(): Collection
-    {
-        return Dependencia::query()
-            ->activas()
-            ->whereNotNull('responsable_nombre')
-            ->where('responsable_nombre', '<>', '')
-            ->orderBy('orden')
-            ->get()
-            ->map(fn (Dependencia $dependencia): array => $this->fila(
-                self::ORIGEN_RESPONSABLE,
-                (string) $dependencia->uuid,
-                (string) $dependencia->responsable_nombre,
-                $dependencia->responsable_cargo,
-                (string) $dependencia->nombre,
-                (string) $dependencia->uuid,
-                true,
-                $dependencia->responsable_foto_uuid === null
-                    ? null
-                    : '/api/v1/dependencias/'.$dependencia->uuid.'/responsable/foto',
-            ));
     }
 
     /**
@@ -87,48 +55,15 @@ final class DirectorioDeFuncionarios
             ->orderBy('nombres_apellidos')
             ->get()
             ->map(fn (object $servidor): array => $this->fila(
-                self::ORIGEN_SERVIDOR,
+                (bool) $servidor->es_responsable ? self::ORIGEN_RESPONSABLE : self::ORIGEN_SERVIDOR,
                 (string) $servidor->uuid,
                 (string) $servidor->nombres_apellidos,
                 $servidor->cargo,
                 (string) $servidor->dependencia,
                 (string) $servidor->dependencia_uuid,
-                false,
+                (bool) $servidor->es_responsable,
                 $servidor->foto_uuid === null ? null : '/api/v1/servidores/'.$servidor->uuid.'/foto',
             ));
-    }
-
-    /**
-     * Une las dos fuentes sin repetir a quien es responsable y servidor a la vez.
-     *
-     * @param  Collection<int, array<string, mixed>>  $responsables
-     * @param  Collection<int, array<string, mixed>>  $servidores
-     * @return Collection<int, array<string, mixed>>
-     */
-    private function unir(Collection $responsables, Collection $servidores): Collection
-    {
-        $filas = $responsables->values()->all();
-        $indice = [];
-        foreach ($filas as $posicion => $fila) {
-            $indice[$this->clave($fila['dependencia_uuid'], $fila['nombre'])] = $posicion;
-        }
-
-        $propios = [];
-        foreach ($servidores as $servidor) {
-            $clave = $this->clave($servidor['dependencia_uuid'], $servidor['nombre']);
-            if (! array_key_exists($clave, $indice)) {
-                $propios[] = $servidor;
-
-                continue;
-            }
-
-            $posicion = $indice[$clave];
-            if ($filas[$posicion]['foto_url'] === null && $servidor['foto_url'] !== null) {
-                $filas[$posicion]['foto_url'] = $servidor['foto_url'];
-            }
-        }
-
-        return new Collection([...$filas, ...$propios]);
     }
 
     /**
@@ -197,11 +132,6 @@ final class DirectorioDeFuncionarios
         $posicion = array_search($perfil, PerfilFuncionario::valores(), true);
 
         return $posicion === false ? count(PerfilFuncionario::valores()) : $posicion;
-    }
-
-    private function clave(string $dependenciaUuid, string $nombre): string
-    {
-        return $dependenciaUuid.'|'.$this->normalizar($nombre);
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Models\FileMedia;
 use App\Models\Persona;
 use App\Models\User;
 use App\Models\Vinculacion;
+use App\Services\ResponsableDeDependencia;
 use Database\Seeders\PermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -97,6 +98,9 @@ final class FuncionariosPublicosTest extends TestCase
         $gobierno = $this->dependencia($entidad, 'Secretaría de Gobierno', 'Luz Duarte', 'Secretario');
         $contratacion = $this->dependencia($entidad, 'Dirección de Contratación', 'Liliana Caicedo', 'Directora de Contratación');
         $tecnico = $this->servidor($gobierno, 'Joaquín Charris', 'Técnico Operativo', '111');
+        foreach ([$despacho, $gobierno, $contratacion] as $dependencia) {
+            app(ResponsableDeDependencia::class)->asegurar($dependencia);
+        }
 
         return compact('despacho', 'gobierno', 'contratacion', 'tecnico');
     }
@@ -131,17 +135,21 @@ final class FuncionariosPublicosTest extends TestCase
         $this->getJson('/api/v1/funcionarios?perfil=inventado')->assertStatus(422);
     }
 
-    public function test_quien_es_responsable_y_servidor_sale_una_vez_con_la_foto_del_servidor(): void
+    public function test_quien_ya_es_servidor_y_se_nombra_responsable_sale_una_vez_con_su_foto(): void
     {
-        $datos = $this->escenario();
-        $persona = $this->servidor($datos['contratacion'], 'LILIANA CAICEDO', 'Directora de Contratación', '222');
+        $entidad = $this->entidad();
+        $contratacion = $this->dependencia($entidad, 'Dirección de Contratación', 'Liliana Caicedo', 'Directora de Contratación');
+        $persona = $this->servidor($contratacion, 'LILIANA CAICEDO', 'Directora de Contratación', '222');
         $archivo = app(FilesMediaServiceInterface::class)->upload($this->imagen(), FileMedia::USO_IMAGEN);
         $persona->foto_uuid = $archivo->uuid;
         $persona->save();
 
-        $respuesta = $this->getJson('/api/v1/funcionarios?dependencia_uuid='.$datos['contratacion']->uuid)->assertOk();
+        app(ResponsableDeDependencia::class)->asegurar($contratacion);
 
+        $respuesta = $this->getJson('/api/v1/funcionarios')->assertOk();
         $respuesta->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.es_responsable', true)
+            ->assertJsonPath('data.0.origen', 'responsable')
+            ->assertJsonPath('data.0.uuid', $persona->uuid)
             ->assertJsonPath('data.0.foto_url', '/api/v1/servidores/'.$persona->uuid.'/foto');
     }
 
@@ -169,8 +177,10 @@ final class FuncionariosPublicosTest extends TestCase
         $uuid = (string) $datos['gobierno']->refresh()->responsable_foto_uuid;
         $this->assertNotSame('', $uuid);
         $this->assertDatabaseHas('file_media', ['uuid' => $uuid, 'uso' => FileMedia::USO_IMAGEN]);
+        $responsable = $datos['gobierno']->responsableVinculacion()->firstOrFail()->persona;
+        $this->assertSame($uuid, $responsable->foto_uuid, 'La foto del responsable es la de su servidor.');
         $this->getJson('/api/v1/funcionarios?perfil=secretario')
-            ->assertJsonPath('data.0.foto_url', '/api/v1/dependencias/'.$datos['gobierno']->uuid.'/responsable/foto');
+            ->assertJsonPath('data.0.foto_url', '/api/v1/servidores/'.$responsable->uuid.'/foto');
         $this->get('/api/v1/dependencias/'.$datos['gobierno']->uuid.'/responsable/foto')->assertOk()
             ->assertHeader('Content-Type', 'image/png');
     }
@@ -188,7 +198,9 @@ final class FuncionariosPublicosTest extends TestCase
 
         $this->getJson('/api/v1/dependencias/'.$datos['gobierno']->uuid)->assertOk()
             ->assertJsonPath('data.organigrama.url', '/api/v1/dependencias/'.$datos['gobierno']->uuid.'/organigrama')
-            ->assertJsonPath('data.organigrama.alt', 'Organigrama de procedimientos de Secretaría de Gobierno');
+            ->assertJsonPath('data.organigrama.alt', 'Organigrama de procedimientos de Secretaría de Gobierno')
+            ->assertJsonPath('data.organigrama.formato', 'PNG')
+            ->assertJsonPath('data.organigrama.bytes', fn (int $bytes): bool => $bytes > 0);
         $this->get('/api/v1/dependencias/'.$datos['gobierno']->uuid.'/organigrama')->assertOk();
     }
 

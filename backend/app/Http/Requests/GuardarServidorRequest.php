@@ -36,7 +36,7 @@ final class GuardarServidorRequest extends FormRequest
         $persona = $this->route('persona');
 
         return [
-            'tipo_documento_id' => ['required', 'integer', Rule::in($this->ids('ref.tipos_documento_identidad'))],
+            'tipo_documento_id' => [$persona === null ? 'required' : 'nullable', 'integer', Rule::in($this->ids('ref.tipos_documento_identidad'))],
             'numero_documento' => [$persona === null ? 'required' : 'sometimes', 'string', 'max:30'],
             'nombres_apellidos' => ['required', 'string', 'max:250'],
             'pais_nacimiento_id' => ['nullable', 'integer', Rule::in($this->ids('ref.paises'))],
@@ -67,6 +67,7 @@ final class GuardarServidorRequest extends FormRequest
             'experiencias.*.cargo' => ['nullable', 'string', 'max:200'],
             'experiencias.*.desde' => ['nullable', 'date'],
             'experiencias.*.hasta' => ['nullable', 'date', 'after_or_equal:experiencias.*.desde'],
+            'es_responsable' => ['sometimes', 'boolean'],
             'publicar' => ['sometimes', 'boolean'],
         ];
     }

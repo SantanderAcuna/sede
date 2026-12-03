@@ -2,6 +2,9 @@
 import { http, desenvolver, desenvolverOpcional, desenvolverPagina } from './client'
 import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
 
+/** Perfil público de un servidor, deducido de su cargo por el backend. */
+export type PerfilServidor = 'alcalde' | 'secretario' | 'directivo' | 'funcionario'
+
 export interface ServidorPanelItem {
   uuid: string
   nombres_apellidos: string
@@ -11,6 +14,11 @@ export interface ServidorPanelItem {
   departamento_nacimiento_id: number | null
   ciudad_nacimiento: string | null
   es_pep: boolean
+  /** Perfil deducido del cargo: alcalde, secretario, directivo o funcionario. */
+  perfil: PerfilServidor
+  perfil_etiqueta: string
+  /** Dirige la dependencia de su vínculo; a lo sumo uno vigente por dependencia. */
+  es_responsable: boolean
   /** Ruta del panel para ver la foto, publicada o no; null si no tiene. */
   foto_url: string | null
   fecha_publicacion: string | null
@@ -65,13 +73,16 @@ export interface ContratoInput {
 }
 
 export interface ServidorInput {
-  tipo_documento_id: number
+  /** Obligatorio al crear; al editar puede faltar (el responsable cargado del portal oficial no tiene documento). */
+  tipo_documento_id?: number
   numero_documento?: string
   nombres_apellidos: string
   pais_nacimiento_id: number | null
   departamento_nacimiento_id: number | null
   ciudad_nacimiento: string | null
   es_pep: boolean
+  /** Marca al servidor como responsable de su dependencia; ausente conserva lo que había. */
+  es_responsable?: boolean
   dependencia_id: number
   tipo_vinculacion_id: number
   cargo: string

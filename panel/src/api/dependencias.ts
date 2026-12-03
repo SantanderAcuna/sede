@@ -46,6 +46,8 @@ export interface DependenciaInput {
   mision?: string | null
   vision?: string | null
   fuente_url?: string | null
+  secciones?: { titulo: string; parrafos: string[] }[]
+  responsable_perfil?: { formacion?: string[]; experiencia?: string[]; resumen?: string[] }
   extension: string | null
   correo: string | null
   funciones: string | null

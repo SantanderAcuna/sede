@@ -28,7 +28,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string | null]; blur: []
 const id = useId();
 const describedBy = computed(() => {
   const ids: string[] = [];
-  if (props.hint) ids.push(`${id}-hint`);
+  if (props.hint && !props.error) ids.push(`${id}-hint`);
   if (props.error) ids.push(`${id}-error`);
   return ids.join(' ') || undefined;
 });

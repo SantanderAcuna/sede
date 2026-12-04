@@ -73,11 +73,7 @@ final class BuscarTransparenciaRequest extends FormRequest
      */
     public function tipo(): ?string
     {
-        return match ($this->subseccion()) {
-            'tramites' => 'tramite',
-            'informacion-entidad' => 'politica',
-            default => null,
-        };
+        return $this->subseccion() === 'tramites' ? 'tramite' : null;
     }
 
     /**
@@ -85,9 +81,7 @@ final class BuscarTransparenciaRequest extends FormRequest
      */
     public function seccionSoportada(): bool
     {
-        $subseccion = $this->subseccion();
-
-        return $subseccion === null || in_array($subseccion, ['tramites', 'informacion-entidad'], true);
+        return $this->subseccion() === null || $this->subseccion() === 'tramites';
     }
 
     protected function failedValidation(Validator $validator): void

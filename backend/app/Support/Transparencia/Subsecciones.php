@@ -86,8 +86,9 @@ final class Subsecciones
     /**
      * La subsección a la que pertenece un resultado de la búsqueda.
      *
-     * Solo los trámites y las políticas tienen contenido indexado hoy; el resto de secciones
-     * existe en el contrato, pero no tiene documentos que buscar.
+     * Solo los trámites están indexados dentro de una subsección de transparencia. Las políticas
+     * son documentos legales del pie y no pertenecen a una de las diez secciones: viajan sin
+     * subsección en vez de asignarles una que no les corresponde.
      *
      * @return array<string, mixed>|null
      */
@@ -95,7 +96,6 @@ final class Subsecciones
     {
         $orden = match ($tipo) {
             'tramite' => 5,
-            'politica' => 1,
             default => null,
         };
 

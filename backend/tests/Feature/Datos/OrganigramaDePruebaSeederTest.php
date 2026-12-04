@@ -52,7 +52,7 @@ final class OrganigramaDePruebaSeederTest extends TestCase
 
         $this->assertSame(
             OrganigramaDePruebaSeeder::DESCRIPCION,
-            $dependencia->fresh()->organigrama_descripcion
+            $dependencia->refresh()->organigrama_descripcion
         );
     }
 
@@ -65,7 +65,7 @@ final class OrganigramaDePruebaSeederTest extends TestCase
 
         $this->assertSame(
             'Texto oficial de la Entidad.',
-            $dependencia->fresh()->organigrama_descripcion
+            $dependencia->refresh()->organigrama_descripcion
         );
     }
 
@@ -80,7 +80,7 @@ final class OrganigramaDePruebaSeederTest extends TestCase
         $this->assertSame($antes, Dependencia::query()->count());
         $this->assertSame(
             OrganigramaDePruebaSeeder::DESCRIPCION,
-            $dependencia->fresh()->organigrama_descripcion
+            $dependencia->refresh()->organigrama_descripcion
         );
     }
 
@@ -97,7 +97,7 @@ final class OrganigramaDePruebaSeederTest extends TestCase
             $this->assertStringContainsString('PERMITIR_DATOS_DE_PRUEBA', $e->getMessage());
         }
 
-        $this->assertNull($dependencia->fresh()->organigrama_descripcion);
+        $this->assertNull($dependencia->refresh()->organigrama_descripcion);
     }
 
     public function test_corre_en_staging_con_permiso_expreso_aunque_el_entorno_sea_produccion(): void
@@ -110,7 +110,7 @@ final class OrganigramaDePruebaSeederTest extends TestCase
 
         $this->assertSame(
             OrganigramaDePruebaSeeder::DESCRIPCION,
-            $dependencia->fresh()->organigrama_descripcion
+            $dependencia->refresh()->organigrama_descripcion
         );
     }
 

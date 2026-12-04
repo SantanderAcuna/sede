@@ -51,6 +51,8 @@ const props = withDefaults(
   }
 );
 
+const NOMBRE_REGION_POR_DEFECTO = 'Tabla de datos';
+
 const emit = defineEmits<{
   rowClick: [row: TData];
   cambiarPagina: [pagina: number];
@@ -139,7 +141,17 @@ function ariaSort(estado: false | 'asc' | 'desc'): 'ascending' | 'descending' | 
 
 <template>
   <div class="overflow-hidden rounded-xl ring-1 ring-slate-200 bg-white">
-    <div class="overflow-x-auto">
+    <!--
+      Una región que se desplaza debe poder recibir foco: sin él, quien usa teclado no
+      alcanza las columnas que quedan fuera de la pantalla (WCAG 2.1.1). El nombre sale de
+      `caption` para que el lector de pantalla diga qué tabla es.
+    -->
+    <div
+      class="overflow-x-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-gov-blue"
+      role="region"
+      tabindex="0"
+      :aria-label="caption ?? NOMBRE_REGION_POR_DEFECTO"
+    >
       <table class="min-w-full divide-y divide-slate-200">
         <caption v-if="caption" class="sr-only">{{ caption }}</caption>
         <thead class="bg-slate-50">

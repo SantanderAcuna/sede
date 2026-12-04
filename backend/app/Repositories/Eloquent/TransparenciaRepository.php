@@ -29,7 +29,7 @@ final class TransparenciaRepository implements TransparenciaRepositoryInterface
 
         if ($raiz === null) {
             /** @var Collection<int, Menu> $vacia */
-            $vacia = new Collection();
+            $vacia = new Collection;
 
             return $vacia;
         }

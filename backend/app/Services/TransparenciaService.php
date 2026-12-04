@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Repositories\TransparenciaRepositoryInterface;
 use App\Contracts\Services\BusquedaServiceInterface;
 use App\Contracts\Services\TransparenciaServiceInterface;
+use App\DTOs\Busqueda\ResultadoBusqueda;
 use App\Models\Menu;
 use App\Support\Transparencia\Subsecciones;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -41,12 +42,12 @@ final class TransparenciaService implements TransparenciaServiceInterface
     }
 
     /**
-     * @return LengthAwarePaginator<int, \App\DTOs\Busqueda\ResultadoBusqueda>
+     * @return LengthAwarePaginator<int, ResultadoBusqueda>
      */
     public function buscar(string $texto, ?string $subseccion, int $pagina, int $porPagina): LengthAwarePaginator
     {
         if ($subseccion !== null && $subseccion !== 'tramites') {
-            /** @var LengthAwarePaginator<int, \App\DTOs\Busqueda\ResultadoBusqueda> $vacia */
+            /** @var LengthAwarePaginator<int, ResultadoBusqueda> $vacia */
             $vacia = new LengthAwarePaginator(
                 [],
                 0,

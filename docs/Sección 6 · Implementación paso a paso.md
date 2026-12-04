@@ -330,6 +330,8 @@ flowchart TD
 
 ## Seguimiento de avance (verificado el 2026-12-03)
 
+> **Esta sección es la fuente única de estado.** La tabla duplicada de §6.14 se retiró el 2026-12-04.
+>
 > Esta sección se añadió al final; **no modifica ninguna línea anterior** del plan. Marca cada paso con lo realmente comprobado en
 > `origin/develop` (`0dff039`) y en `https://staging.santamarta.gov.co`, con el navegador integrado, `curl` y `axe-core`.
 >
@@ -391,7 +393,7 @@ flowchart TD
 | 4.2 | 🟡 | Se ejecutó con la etiqueta `wcag22aa` sin violaciones; el tamaño de objetivo 24×24 px y la reautenticación no tienen informe propio. |
 | 4.3 | ❌ | No hay SAST (SonarQube, Semgrep, CodeQL) ni DAST (OWASP ZAP) en `.github/workflows/`. |
 | 4.4 | ❓ | Pentesting externo: no hay informe. |
-| 4.5 | ✅ | Pie de página verificado en staging (entidad, dirección, teléfonos, correos, términos, privacidad, datos personales, cookies, derechos de autor, accesibilidad). Falta el acta firmada. |
+| 4.5 | 🟡 | Pie de página verificado en staging (entidad, dirección, teléfonos, correos, términos, privacidad, datos personales, cookies, derechos de autor, accesibilidad). Falta el acta firmada. |
 | 4.6 | ❓ | La Sección 4 describe la política; no hay plan de respuesta a incidentes con roles asignados. |
 
 ### Fase 5 — Pruebas funcionales, accesibilidad y seguridad
@@ -436,118 +438,32 @@ flowchart TD
 
 | Estado | Cantidad |
 |---|---|
-| ✅ | 11 |
-| 🟡 | 16 |
+| ✅ | 10 |
+| 🟡 | 17 |
 | ❌ | 12 |
 | ❓ | 16 |
 
 Los conteos incluyen los pasos de las Fases 0 a 6, los ocho sprints y las trece historias del backlog (56 filas; 1 fuera de v1 sin estado).
 
-## 6.14 Estado de ejecución verificado (auditoría 2026-12-04)
 
-> **Marcado aditivo.** Esta sección no modifica ni reescribe el contenido anterior: solo registra,
-> paso por paso, qué existe hoy en `/home/sacunapolo/Documentos/sede` con evidencia verificable.
-> Leyenda: **HECHO** = entregable localizado y contrastado; **PARCIAL** = existe una parte, falta
-> el entregable completo o su verificación; **NO EJECUTADO** = no hay evidencia; **NO VERIFICABLE**
-> = el artefacto no es accesible desde este entorno.
+## 6.14 Conciliación de estados (2026-12-04)
 
-**Límite de esta pasada:** el entorno no tiene PHP, Node, PostgreSQL ni Docker
-(`command -v php|node|psql|docker` → ausentes), por lo que **no se ejecutaron** pruebas, migraciones
-ni seeders. La validación fue estática (código, contrato, CI, documentos) más una comprobación HTTP
-de staging (`https://staging.santamarta.gov.co/` → 200). `gentle-sdd-verify` **no está instalado**
-(no existe binario; los `archive-report.md` de F1 y F2 lo declaran: «gentle-ai 5.1.0 no expone el
-comando nativo `sdd-status`»).
+> **Fuente única:** el «Seguimiento de avance (verificado el 2026-12-03)» de arriba. La tabla
+> duplicada que estaba en esta sección se retiró para no mantener dos estados contradictorios.
 
-### Fase 0 — Definición y aprobación del alcance
+Correcciones aplicadas al seguimiento:
 
-| Paso | Estado | Evidencia verificada / brecha |
+| Paso | Estado | Motivo |
 |---|---|---|
-| 0.1 Inventario y scoring MoSCoW de trámites | **NO EJECUTADO** | Solo existe el catálogo SUIT (`backend/database/datos/tramites-0043-suit.json`) y `TramiteSeeder`; no hay hoja de scoring. |
-| 0.2 Selección de 5-10 trámites v1 | **NO EJECUTADO** | No hay listado priorizado ni acta de alcance. |
-| 0.3 Matriz «dato ↔ habilitación legal» (Ley 1581) | **NO EJECUTADO** | No hay matriz; solo referencias genéricas en `docs/Sección 1` y `docs/Sección 4`. |
-| 0.4 Acta de inicio firmada | **NO EJECUTADO** | No existe acta de inicio. La única acta es de cierre de F1 (`docs/sdd/archive/2026-12-01-f1-entidad-dependencias/acta-cierre-fase1.md`). |
-| 0.5 Publicación del alcance en intranet | **NO VERIFICABLE** | Sin evidencia documental ni captura. |
+| 4.5 | 🟡 | El pie está verificado en staging; falta el acta firmada. |
+| 0.1, 1.4, 1.5, 4.2 | 🟡 | Alcance parcial: falta scoring MoSCoW, CCD, producción y objetivo 24×24/reautenticación. |
+| 1.6, 4.3, 5.1 | ❌ | El certificado no es EV; no hay SAST/DAST; el backend no mide cobertura. |
+| 2.2 | ✅ | Versión A del pie (1 sede); si se exige acta explícita A/B, bajar a 🟡. |
 
-### Fase 1 — Kickoff normativo y casos de uso
+**Corrección de evidencia:** la versión anterior de esta sección decía que no había axe por página;
+es incorrecto. El seguimiento registra axe en 5 páginas y 23 archivos de prueba, y la auditoría del
+2026-12-04 en 45 páginas del sitio y 23 rutas del panel.
 
-| Paso | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| 1.1 Matriz trámite ↔ artículo (Decreto 2106/2019) | **PARCIAL** | `docs/investigacion/informe-requisitos-obligatorios.md` mapea requisitos a secciones, no trámite por trámite. |
-| 1.2 Journey del ciudadano | **PARCIAL** | El flujo se describe en `docs/verificacion-entidad-dependencia-2026-11-29.md`; no hay entregable de journey independiente. |
-| 1.3 Criterios FUN / historias por trámite | **PARCIAL** | Existen specs SDD de F1-F3 (`docs/sdd/specs/`); no hay historias FUN por trámite v1. |
-| 1.4 ADR de arquitectura | **HECHO** | `docs/adr/README.md` → ADR-0001 (Laravel 13 + Vue 3 + PostgreSQL 18 + API REST). |
-| 1.5 Repositorio, CI/CD y entornos | **HECHO** | `.github/workflows/ci.yml` con 8 trabajos; staging responde 200; `docs/entorno-local.md`. |
-| 1.6 Certificado TLS EV | **PARCIAL** | TLS en staging vía Cloudflare; el certificado EV no está evidenciado y el TLS a la base está apagado en staging (`docs/adr/0004…`, `docs/verificacion-fase-0a-2026-11-17.md:31-32`). Producción aplazada (D-12). |
-
-### Fase 2 — Diseño UX + maquetación con Kit UI 9.2
-
-| Paso | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| 2.1 Auditoría de branding vs paleta Gov.co | **PARCIAL** | `docs/kit-ui-licencia-tipografias.md` y `docs/kit-ui-estados-cubiertos.md`; no hay informe de brechas de marca. |
-| 2.2 Decisión versión A/B del pie | **PARCIAL** | `sitio/app/components/govco/PiePaginaGovco.vue` implementado; no hay decisión A/B documentada. |
-| 2.3 Cabecera (barra superior, logo, buscador, menú) | **HECHO** | `BarraSuperior.vue`, `CabeceraGovco.vue`, `BuscadorGovco.vue`, `MenuNavegacionGovco.vue`. |
-| 2.4 Barra de accesibilidad | **HECHO** | `BotonAccesibilidad.vue`, `PanelAccesibilidad.vue`. |
-| 2.5 Plantillas Home, Trámites, Participa, Transparencia, Noticias, Sedes | **HECHO** | `sitio/app/pages/`: `index`, `tramites/index`, `participa/index`, `transparencia/index`, `noticias/index`, `sedes`. |
-| 2.6 Plantillas login, formulario, seguimiento, autogestión | **PARCIAL** | Existen formulario (`realizar-una-peticion.vue`), seguimiento (`seguimiento.vue`) y login de panel; no hay panel de autogestión ciudadana. |
-| 2.7 Revisión de accesibilidad de mockups | **PARCIAL** | `docs/revision-movil.md` y `kit-ui-estados-cubiertos.md`; no hay checklist firmado de contraste/foco/táctil. |
-| 2.8 Aprobación del kit visual | **NO VERIFICABLE** | Sin acta ni evidencia de aprobación. |
-
-### Fase 3 — Construcción (sprints S1-S8)
-
-| Sprint | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| S1 Bootstrap, CI, shell, login CCD | **PARCIAL** | Shell y CI hechos; el login es de panel con Sanctum, no con Carpeta Ciudadana Digital (solo enlaces informativos en `barra-superior`). |
-| S2 Catálogo, buscador, paginación, migas | **HECHO** | `tramites/index.vue`, `buscar.vue`, `PaginacionGovco.vue`, `MigaDePanGovco.vue`. |
-| S3 Detalle, formulario, validaciones, CAPTCHA | **PARCIAL** | Detalle (`tramites/[slug].vue`) y formulario PQRSD (`realizar-una-peticion.vue`) con validaciones; no se localizó CAPTCHA (búsqueda de `captcha|honeypot` sin resultados). |
-| S4 Panel de autogestión ciudadana | **NO EJECUTADO** | No hay autenticación ni panel de ciudadano. |
-| S5 Pagos PSE y notificaciones certificadas | **NO EJECUTADO** | Sin integración PSE ni correo certificado. |
-| S6 Transparencia, Participa, Noticias | **PARCIAL** | Rutas y páginas existen; las secciones de transparencia son plantillas y varias quedan vacías (hallazgo X-01 de `15_Diseno_Frontend`). |
-| S7 Endurecimiento (cabeceras, CSP, rate limit, logs, copias) | **PARCIAL** | `CabecerasDeSeguridad.php` (CSP/HSTS/X-Frame-Options), `docs/copias-de-seguridad.md`; no se verificó rate limiting en esta pasada. |
-| S8 Hardening de accesibilidad e i18n | **PARCIAL** | Correcciones de accesibilidad recientes; no hay i18n ni auditoría con lector de pantalla. |
-
-### Fase 4 — Accesibilidad y seguridad integradas
-
-| Paso | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| 4.1 Auditoría WCAG 2.1 AA (axe + NVDA/VoiceOver) | **PARCIAL** | `axe-core` y `@axe-core/playwright` están instalados, pero no hay ejecución por página ni informe con lector de pantalla. La «Puerta visual» de CI es Playwright de regresión visual. |
-| 4.2 Auditoría WCAG 2.2 | **NO EJECUTADO** | No hay informe de criterios nuevos. |
-| 4.3 SAST + DAST | **PARCIAL** | CI ejecuta SCA (`composer audit`, auditoría npm) y PHPStan/Pint; **no** hay Semgrep/SonarQube ni OWASP ZAP. |
-| 4.4 Pentesting externo | **NO EJECUTADO** | Sin informe ni evidencia. |
-| 4.5 Verificación del pie institucional | **PARCIAL** | Componente implementado; no hay captura ni acta. |
-| 4.6 Política de respuesta a incidentes | **NO EJECUTADO** | Solo se menciona en las secciones normativas; no hay plan con roles. |
-
-### Fase 5 — Pruebas funcionales, accesibilidad y seguridad
-
-| Paso | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| 5.1 Regresión automatizada ≥ 70 % | **PARCIAL** | Panel y sitio tienen umbrales altos en `vitest.config.ts`; el backend corre con `coverage: none` en CI, así que no se mide el 70 %. |
-| 5.2 Pruebas exploratorias | **NO EJECUTADO** | Sin reporte. |
-| 5.3 Carga ≥ 500 concurrentes | **NO EJECUTADO** | Sin k6/Artillery/JMeter ni reporte. |
-| 5.4 UAT firmada | **NO EJECUTADO** | Sin acta. |
-| 5.5 Smoke en staging + checklist de go-live | **PARCIAL** | Hay despliegue y sonda (`deploy/`, `.github/workflows/sonda.yml`); no hay checklist de go-live firmado. |
-
-### Fase 6 — Piloto, despliegue y transferencia
-
-| Paso | Estado | Evidencia verificada / brecha |
-|---|---|---|
-| 6.1 Piloto cerrado 50-100 usuarios | **NO EJECUTADO** | Sin métricas ni reporte. |
-| 6.2 Go-live canary | **NO EJECUTADO** | Producción aplazada (D-12); solo staging. |
-| 6.3 Capacitación al equipo de operaciones | **NO EJECUTADO** | Sin material ni acta. |
-| 6.4 Transferencia y matriz de escalamiento | **NO EJECUTADO** | Sin handover. |
-| 6.5 Cierre y retrospectiva | **NO EJECUTADO** | Sin acta. |
-
-### Resumen del marcado
-
-| Estado | Pasos |
-|---|---|
-| **HECHO** | 6 |
-| **PARCIAL** | 18 |
-| **NO EJECUTADO** | 17 |
-| **NO VERIFICABLE** | 2 |
-| **Total** | 43 |
-
-**Colisión de planes detectada (no corregida en este archivo):** estas fases F0-F6 son un plan
-genérico de proyecto y **no** coinciden con las fases ejecutadas del ciclo SDD (`f1-entidad-dependencias`,
-`f2-roles-permisos-menus`, `f3-usuarios-servidores`) ni con el plan rector v3.5 (F0-F8). El proyecto
-real sigue el plan v3.5; este documento debe declarar esa correspondencia antes de usarse como
-fuente de verdad de ejecución.
+**Colisión de planes:** estas fases F0-F6 no coinciden con las fases SDD F1-F3 ni con el plan rector
+v3.5 (F0-F8). El proyecto real sigue el v3.5; este documento debe declarar esa correspondencia antes
+de usarse como fuente de verdad de ejecución.

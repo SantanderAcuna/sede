@@ -4,78 +4,40 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\V1;
 
-use App\Contracts\Services\BusquedaServiceInterface;
+use App\Contracts\Services\TransparenciaServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BuscarTransparenciaRequest;
 use App\Http\Resources\TransparenciaDocumentoResource;
-use App\Models\Menu;
 use App\Support\Api\ApiResponse;
-use App\Support\Transparencia\Subsecciones;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * Los dos primeros endpoints públicos de transparencia.
  *
- * `subsecciones` lee el menú lateral administrado; `buscar` reutiliza el índice de trámites y
- * políticas. No hay todavía una tabla de documentos de transparencia: las secciones sin contenido
- * indexado devuelven una página vacía, no resultados inventados.
+ * El controlador solo valida, delega y envuelve; las reglas están en el servicio y el acceso al
+ * menú en el repositorio.
  */
 final class TransparenciaController extends Controller
 {
-    public function __construct(private readonly BusquedaServiceInterface $busqueda) {}
+    public function __construct(private readonly TransparenciaServiceInterface $transparencia) {}
 
     /**
      * Las 10 subsecciones obligatorias, en el orden de la matriz ITA.
      */
     public function subsecciones(): JsonResponse
     {
-        $raiz = Menu::query()->where('slug', 'transparencia-indice')->first();
-
-        if ($raiz === null) {
-            return ApiResponse::ok([]);
-        }
-
-        $items = $raiz->hijos()
-            ->where('activo', true)
-            ->whereNull('retirado_en')
-            ->where('visible', true)
-            ->orderBy('orden')
-            ->get()
-            ->map(static fn (Menu $menu): ?array => Subsecciones::desdeMenu($menu))
-            ->filter()
-            ->values()
-            ->all();
-
-        return ApiResponse::ok($items);
+        return ApiResponse::ok($this->transparencia->subsecciones());
     }
 
     /**
-     * Búsqueda en el contenido indexado; el filtro `subseccion` se traduce al tipo del índice.
+     * Búsqueda en el contenido indexado; el filtro `subseccion` lo resuelve el servicio.
      */
     public function buscar(BuscarTransparenciaRequest $peticion): JsonResponse
     {
         $texto = $peticion->texto();
-
-        if (! $peticion->seccionSoportada()) {
-            $vacia = new LengthAwarePaginator(
-                [],
-                0,
-                $peticion->porPagina(),
-                $peticion->pagina(),
-                ['path' => $peticion->url()],
-            );
-
-            return ApiResponse::coleccion(
-                TransparenciaDocumentoResource::collection($vacia),
-                $vacia,
-                ['termino' => $texto],
-            );
-        }
-
-        $pagina = $this->busqueda->buscar(
+        $pagina = $this->transparencia->buscar(
             $texto,
-            $peticion->tipo(),
+            $peticion->subseccion(),
             $peticion->pagina(),
             $peticion->porPagina(),
         );

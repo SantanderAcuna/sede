@@ -6,6 +6,7 @@ namespace App\Providers;
 
 use App\Contracts\Repositories\AuthRepositoryInterface;
 use App\Contracts\Repositories\BusquedaRepositoryInterface;
+use App\Contracts\Repositories\TransparenciaRepositoryInterface;
 use App\Contracts\Repositories\CatalogoAdminRepositoryInterface;
 use App\Contracts\Repositories\CatalogoPublicoRepositoryInterface;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
@@ -17,6 +18,7 @@ use App\Contracts\Repositories\TramiteRepositoryInterface;
 use App\Contracts\Services\AuthServiceInterface;
 use App\Contracts\Services\BannerServiceInterface;
 use App\Contracts\Services\BusquedaServiceInterface;
+use App\Contracts\Services\TransparenciaServiceInterface;
 use App\Contracts\Services\CatalogoAdminServiceInterface;
 use App\Contracts\Services\CatalogoPublicoServiceInterface;
 use App\Contracts\Services\EntidadServiceInterface;
@@ -62,6 +64,7 @@ use App\Policies\UsuarioPolicy;
 use App\Policies\ValoracionPolicy;
 use App\Repositories\Eloquent\AuthRepository;
 use App\Repositories\Eloquent\BusquedaRepository;
+use App\Repositories\Eloquent\TransparenciaRepository;
 use App\Repositories\Eloquent\CatalogoAdminRepository;
 use App\Repositories\Eloquent\CatalogoPublicoRepository;
 use App\Repositories\Eloquent\EntidadRepository;
@@ -73,6 +76,7 @@ use App\Repositories\Eloquent\TramiteRepository;
 use App\Services\AuthService;
 use App\Services\BannerService;
 use App\Services\BusquedaService;
+use App\Services\TransparenciaService;
 use App\Services\CatalogoAdminService;
 use App\Services\CatalogoPublicoService;
 use App\Services\EntidadService;
@@ -152,6 +156,10 @@ class AppServiceProvider extends ServiceProvider
         // Búsqueda de la sede (T-22)
         $this->app->bind(BusquedaRepositoryInterface::class, BusquedaRepository::class);
         $this->app->bind(BusquedaServiceInterface::class, BusquedaService::class);
+
+        // Transparencia: subsecciones y búsqueda sobre el contenido indexado
+        $this->app->bind(TransparenciaRepositoryInterface::class, TransparenciaRepository::class);
+        $this->app->bind(TransparenciaServiceInterface::class, TransparenciaService::class);
 
         // FilesMedia: archivos subidos
         $this->app->bind(FilesMediaServiceInterface::class, FilesMediaService::class);

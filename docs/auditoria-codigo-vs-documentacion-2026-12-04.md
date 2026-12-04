@@ -81,7 +81,7 @@ Hallazgos del paquete (PK-xx) comprobados contra los archivos; los del informe a
 | PK-05 validador (paquete) | **Aplicada** | `validate.sh`: falla con `a`/`b` vacíos; paridad solo si `LARAVEL_MIGRATED=1` |
 | PK-01 y PK-02 (paquete) | **Aplicada** | `pruebas_cms.md` y `ci_cd.md` marcados «no construido»; `/site/*` marcado como propuesta en el OpenAPI y el contrato público |
 | PK-06 y conteos (paquete) | **Aplicada** | `FACTS` y documentos unificados a **134/134**; 313 tablas, 57 CMS, 18 vistas (10 de `cms`), 283 políticas, 304 de dominio, 9 ADR; medido el 2026-12-04 |
-| Slice de transparencia (subsecciones y buscar) | **Aplicada** | `TransparenciaController`, `Subsecciones`, `BuscarTransparenciaRequest`, `TransparenciaDocumentoResource`; rutas y contrato a `implemented`; prueba `TransparenciaApiTest` |
+| Slice de transparencia (subsecciones y buscar) | **Aplicada** | `TransparenciaController` → `TransparenciaService`/`TransparenciaRepository` con sus contratos; `Subsecciones`; `BuscarTransparenciaRequest`; `TransparenciaDocumentoResource`; rutas y contrato a `implemented`; prueba `TransparenciaApiTest` |
 | AD-04 y LEY-02 | **Parcial / bloqueada** | AD-04: 2 de 6 endpoints implementados; el resto requiere el dominio de documentos (F9-F13) y publicar contenido. D-10 ya está decidida (A) |
 | Resto de la tabla del §2 | Propuestas, sin cambios de código | — |
 

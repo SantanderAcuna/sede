@@ -73,8 +73,8 @@ RUN set -eu; \
     }; \
     reintentar apk --no-cache upgrade; \
     reintentar apk add --no-cache --virtual .construccion \
-        $PHPIZE_DEPS postgresql-dev icu-dev libzip-dev libpng-dev freetype-dev jpeg-dev oniguruma-dev; \
-    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+        $PHPIZE_DEPS postgresql-dev icu-dev libzip-dev libpng-dev freetype-dev jpeg-dev libwebp-dev oniguruma-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" \
         pdo_pgsql pgsql intl zip gd bcmath exif pcntl mbstring; \
     REDIS_VERSION=6.4.0RC1; \
@@ -87,7 +87,7 @@ RUN set -eu; \
     docker-php-ext-enable redis; \
     rm -rf /tmp/redis-src /tmp/redis.tgz; \
     apk del .construccion; \
-    reintentar apk add --no-cache libpq icu-libs libzip freetype libpng libjpeg-turbo oniguruma; \
+    reintentar apk add --no-cache libpq icu-libs libzip freetype libpng libjpeg-turbo libwebp libwebpdemux libwebpmux oniguruma; \
     rm -rf /tmp/pear /var/cache/apk/*
 
 # Las extensiones se COMPRUEBAN, no se dan por hechas.
@@ -110,6 +110,12 @@ RUN faltan=""; \
       exit 1; \
     fi; \
     echo "Las diez extensiones cargan."
+
+# GD se compila con WebP porque el adaptador de banners y el recodificador de imágenes
+# llaman a `imagewebp()`. Sin él, subir un WebP termina en un error fatal; el CI no lo
+# notaba porque `setup-php` trae GD con WebP.
+RUN php -r 'exit(function_exists("imagewebp") && function_exists("imagecreatefromwebp") ? 0 : 1);' \
+    || { echo "GD se compiló sin WebP: faltan imagewebp() o imagecreatefromwebp()."; exit 1; }
 
 # Lo único que hace falta en ejecución. `fcgi` aporta el cliente con el que la
 # sonda de salud habla con PHP-FPM, que no entiende HTTP.

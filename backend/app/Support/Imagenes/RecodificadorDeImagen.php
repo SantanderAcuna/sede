@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Imagenes;
 
+use App\Exceptions\ImagenNoDecodificable;
 use Illuminate\Http\UploadedFile;
 use InvalidArgumentException;
 
@@ -16,14 +17,31 @@ use InvalidArgumentException;
  */
 final class RecodificadorDeImagen
 {
+    /**
+     * Devuelve la imagen vuelta a dibujar, en un archivo temporal que quien lo recibe debe borrar.
+     *
+     * @param  UploadedFile  $archivo  Imagen subida (PNG, JPG o WebP ya validada por tipo).
+     * @return UploadedFile El mismo formato, sin metadatos ni bytes que no sean píxeles.
+     *
+     * @throws ImagenNoDecodificable Si GD no puede leer sus píxeles: un WebP animado o un archivo dañado.
+     * @throws InvalidArgumentException Si el contenido no es una imagen o su formato no está permitido.
+     */
     public function recodificar(UploadedFile $archivo): UploadedFile
     {
         $contenido = (string) $archivo->getContent();
         $info = @getimagesizefromstring($contenido);
-        $origen = @imagecreatefromstring($contenido);
 
-        if ($info === false || $origen === false) {
+        if ($info === false) {
             throw new InvalidArgumentException('El archivo no es una imagen válida.');
+        }
+
+        if ($info[2] === IMAGETYPE_WEBP && AdaptadorDeBanner::esWebpAnimado($contenido)) {
+            throw new ImagenNoDecodificable;
+        }
+
+        $origen = @imagecreatefromstring($contenido);
+        if ($origen === false) {
+            throw new ImagenNoDecodificable;
         }
 
         [$formato, $extension] = match ($info[2]) {

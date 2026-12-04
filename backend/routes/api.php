@@ -33,6 +33,7 @@ use App\Http\Controllers\Api\V1\PanelServidorController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
 use App\Http\Controllers\Api\V1\PoliticaController;
+use App\Http\Controllers\Api\V1\TransparenciaController;
 use App\Http\Controllers\Api\V1\PqrsdController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
 use App\Http\Controllers\Api\V1\ServidorPublicoController;
@@ -260,6 +261,17 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->middleware('throttle:busqueda');
         Route::get('/buscar', [BusquedaController::class, 'buscar'])
             ->name('busqueda.buscar')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:busqueda');
+
+        // Transparencia: las 10 subsecciones y la búsqueda sobre el contenido ya indexado.
+        Route::get('/transparencia/subsecciones', [TransparenciaController::class, 'subsecciones'])
+            ->name('transparencia.subsecciones')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/buscar', [TransparenciaController::class, 'buscar'])
+            ->name('transparencia.buscar')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
     });

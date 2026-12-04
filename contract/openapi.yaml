@@ -1652,7 +1652,7 @@ paths:
       operationId: listarSubseccionesTransparencia
       summary: 10 subsecciones de Ley 1712
       description: Lista las 10 subsecciones obligatorias de transparencia. RF-02-001.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-02-001, RN-02]
       responses:
         '200':
@@ -1834,7 +1834,7 @@ paths:
       operationId: buscarTransparencia
       summary: Búsqueda full-text con tolerancia ortográfica
       description: Búsqueda en documentos de transparencia. RF-02-027.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-02-027, RNF-REND-01]
       parameters:
         - name: q

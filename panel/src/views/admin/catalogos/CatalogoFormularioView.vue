@@ -273,6 +273,7 @@ function agregarHorario(): void {
                 :opciones="opcionesDe(campo)"
                 :required="campo.obligatorio"
                 :error="errorDe(campo.clave)"
+                :hint="campo.ayuda"
                 :vacio="campo.obligatorio ? 'Seleccione…' : 'Sin asignar'"
                 @update:model-value="datos[campo.clave] = $event; campo.clave === 'entidad_id' ? (datos.dependencia_padre_id = '') : null"
               />
@@ -283,6 +284,7 @@ function agregarHorario(): void {
                 :rows="3"
                 :label="campo.etiqueta"
                 :error="errorDe(campo.clave)"
+                :hint="campo.ayuda"
               />
               <label v-else-if="campo.tipo === 'booleano'" class="flex items-start gap-3 rounded-lg border border-slate-200 p-3">
                 <input
@@ -300,6 +302,7 @@ function agregarHorario(): void {
                 :label="campo.etiqueta"
                 :required="campo.obligatorio"
                 :error="errorDe(campo.clave)"
+                :hint="campo.ayuda"
               />
             </template>
           </div>

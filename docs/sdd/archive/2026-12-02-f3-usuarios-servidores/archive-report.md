@@ -6,6 +6,12 @@
 **Almacén de artefactos:** `docs/sdd/` (excepción declarada del proyecto)
 **Estado:** `archived` — sin bloqueos críticos abiertos
 
+> **Enmienda (2026-12-03):** el «✅ PASS» y las cifras de este informe («23 pruebas / 93 aserciones», «PHPStan sin errores», «Pint limpio»)
+> son las del cierre original y **no se reprodujeron fuera del CI**. El PASS no cubría la formación y la experiencia publicadas en la ficha
+> (RF-F3-05), el país de nacimiento, los filtros ni DIVIPOLA, que se corrigieron después (ver `docs/auditoria-fase-3-2026-12-02.md`, Anexos B a D).
+> Tampoco hay datos reales de hoja de vida, formación, experiencia ni contrato publicados en staging: la fase **no se puede declarar cerrada**
+> hasta cargarlos y capturar la ficha poblada (Anexo E de la auditoría). El texto de arriba se conserva como registro histórico.
+
 ## 1. Puerta de archivo
 
 | Requisito | Resultado |

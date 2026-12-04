@@ -328,6 +328,121 @@ flowchart TD
 
 ---
 
+## Seguimiento de avance (verificado el 2026-12-03)
+
+> Esta sección se añadió al final; **no modifica ninguna línea anterior** del plan. Marca cada paso con lo realmente comprobado en
+> `origin/develop` (`0dff039`) y en `https://staging.santamarta.gov.co`, con el navegador integrado, `curl` y `axe-core`.
+>
+> **Leyenda:** ✅ cumplido y verificado · 🟡 parcial · ❌ no cumplido o no implementado · ❓ no verificable desde el repositorio ni desde
+> staging (es un acta, un acuerdo o un entregable de la organización: hay que aportar el documento).
+
+### Fase 0 — Definición y aprobación del alcance
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 0.1 | 🟡 | El catálogo existe y tiene 123 trámites cargados (`/api/v1/tramites`, total 123). La hoja de cálculo con el scoring MoSCoW no está en el repositorio. |
+| 0.2 | ❓ | No hay listado priorizado de 5 a 10 trámites v1. Staging publica los 123 como ficha informativa. |
+| 0.3 | ❓ | Las Secciones 1 y 4 describen Habeas Data como marco normativo; no hay matriz «dato ↔ habilitación legal» propia del proyecto. |
+| 0.4 | ❓ | Acta de inicio firmada: no está en el repositorio. |
+| 0.5 | ❓ | Comunicación interna: no verificable. |
+
+### Fase 1 — Kickoff normativo y casos de uso
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 1.1 | ❓ | Matriz trámite ↔ artículo del Decreto 2106/2019: no existe como entregable del proyecto (solo el marco de la Sección 1). |
+| 1.2 | ❓ | Boceto del journey ciudadano: no está en este repositorio. |
+| 1.3 | ❓ | Historias de usuario por trámite: no están en el repositorio (existe el PDF de criterios de aceptación de funcionalidad). |
+| 1.4 | 🟡 | ADR 0001 a 0011 en `docs/adr/`. Arquitectura: API Laravel + Nuxt (sitio) + Vue (panel) + PostgreSQL. La autenticación con Carpeta Ciudadana Digital **no está integrada** (el sitio solo enlaza a `carpetaciudadana.gov.co`). |
+| 1.5 | 🟡 | `ci.yml` y `despliegue.yml`; CI en verde en los PR recientes; staging operativo. El entorno de producción no está activo (el trabajo de producción del despliegue se omite). |
+| 1.6 | ❌ | El certificado de staging lo emite Google Trust Services (CN=WE1, validación de dominio), vigente hasta 2027-02-14. **No es EV.** TLS 1.2+ y HSTS sí están (`max-age=63072000; includeSubDomains; preload`). |
+
+### Fase 2 — Diseño UX + maquetación con Kit UI 9.2
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 2.1 | 🟡 | Hay evidencia parcial (`docs/kit-ui-estados-cubiertos.md`, ADR 0003). El «informe de brechas» formal contra la paleta no está como documento. |
+| 2.2 | ✅ | Pie de página con la sede principal, dirección, horario, conmutador, línea gratuita, línea anticorrupción, correos institucional y de notificaciones judiciales, redes y enlaces legales (versión de 1 a 3 sedes; `/sedes` publica 1 sede). |
+| 2.3 | ✅ | Barra superior GOV.CO, logo de la Alcaldía, buscador y menú principal con **exactamente 7 ítems** (Inicio, Transparencia, Atención, Participa, Nuestra Entidad, Normativa, Noticias). |
+| 2.4 | ✅ | El panel de accesibilidad abre y funciona: texto 100 % a 125 % (`zoom: 1.25` en `<html>`), contraste normal, alto contraste (clase `contraste-govco`), invertido y escala de grises, espaciado, dislexia, resaltar enlaces, guía de lectura y detener animaciones; «Restablecer todo» devuelve a 100 %. Anuncia los cambios con `role=status`. |
+| 2.5 | ✅ | Cargan Home, `/tramites`, `/participa`, `/transparencia`, `/noticias` y `/sedes`, cada una con un `h1` y migas. |
+| 2.6 | 🟡 | Existen `/realizar-una-peticion` (formulario de 20+ campos, 10 obligatorios, con anexos) y `/seguimiento` (campo «Código de seguimiento»). **No hay login ciudadano ni panel de autogestión** (ver S4). |
+| 2.7 | 🟡 | `axe-core` (WCAG 2.0, 2.1 y 2.2 A y AA) sin violaciones en 5 páginas públicas y 3 de F3, en 1280, 375 y 320 px; hay pruebas con axe en 23 archivos de prueba. Tamaño táctil ≥ 44 px: no medido. Checklist firmado: ❓. |
+| 2.8 | ❓ | Acta de aprobación del kit visual: no verificable. |
+
+### Fase 3 — Construcción
+
+| Sprint | Estado | Evidencia |
+|---|---|---|
+| S1 | 🟡 | Shell navegable (cabecera, barra superior, pie, accesibilidad) ✅. Login con Carpeta Ciudadana ❌. |
+| S2 | ✅ | `/tramites`: «Mostrando 1 a 10 de 123 resultados», paginación, buscador interno y migas `Inicio > Trámites y servicios`. El buscador predictivo del encabezado (`role=combobox`) muestra 6 sugerencias al escribir «certificado». |
+| S3 | 🟡 | La ficha de trámite tiene 10 secciones (proceso, quién, requisitos, pasos, documentos, dónde, estado, resultado, norma, valoración). Formulario con validaciones: `/realizar-una-peticion`. **CAPTCHA: no existe** (límite de peticiones por IP sí). La ficha no es un formulario dinámico de captura. |
+| S4 | ❌ | `carpeta`, `citas`, `notificaciones` y otros módulos del panel usan `EnConstruccionView` (marcador). No hay panel de autogestión del ciudadano. |
+| S5 | ❌ | No hay pagos PSE ni correo certificado implementados. |
+| S6 | 🟡 | Transparencia ✅ (carga con su menú y páginas de la matriz ITA) y Noticias ✅ (9 por página con paginación). Participa 🟡: publica «Mecanismos de participación» y «Portales»; **no hay foros ni encuestas**. |
+| S7 | 🟡 | Rate limiting ✅ (`x-ratelimit-limit: 300`), HSTS ✅, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy` y `Permissions-Policy` ✅, copias de seguridad documentadas (`docs/copias-de-seguridad.md`) ✅. **La CSP está solo en modo informe** (`content-security-policy-report-only`), no se aplica. |
+| S8 | 🟡 | axe sin violaciones (ver 2.7) y navegación por teclado probada en el panel. **Sin lector de pantalla real** (NVDA o VoiceOver). |
+
+### Fase 4 — Accesibilidad y seguridad integradas
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 4.1 | 🟡 | `axe-core` ✅ (informes en `docs/sdd/auditorias/`). Revisión manual con NVDA o VoiceOver ❌. |
+| 4.2 | 🟡 | Se ejecutó con la etiqueta `wcag22aa` sin violaciones; el tamaño de objetivo 24×24 px y la reautenticación no tienen informe propio. |
+| 4.3 | ❌ | No hay SAST (SonarQube, Semgrep, CodeQL) ni DAST (OWASP ZAP) en `.github/workflows/`. |
+| 4.4 | ❓ | Pentesting externo: no hay informe. |
+| 4.5 | ✅ | Pie de página verificado en staging (entidad, dirección, teléfonos, correos, términos, privacidad, datos personales, cookies, derechos de autor, accesibilidad). Falta el acta firmada. |
+| 4.6 | ❓ | La Sección 4 describe la política; no hay plan de respuesta a incidentes con roles asignados. |
+
+### Fase 5 — Pruebas funcionales, accesibilidad y seguridad
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 5.1 | ❌ | Las pruebas existen y pasan (backend 1347, panel 854, sitio 1223 en la última corrida), pero **la cobertura no se mide** (`coverage: none` en el CI): no se puede afirmar ≥ 70 %. |
+| 5.2 | ❓ | Sesiones exploratorias con usuarios piloto: sin reporte. |
+| 5.3 | ❌ | Sin pruebas de carga (≥ 500 usuarios concurrentes): no hay herramienta ni reporte. |
+| 5.4 | ❓ | UAT firmado: no verificable. |
+| 5.5 | 🟡 | La sonda de disponibilidad (`sonda.yml`, cada 15 minutos) y el CI cubren parte del smoke test; el checklist de go-live firmado es ❓. |
+
+### Fase 6 — Piloto, despliegue y transferencia
+
+| Paso | Estado | Evidencia |
+|---|---|---|
+| 6.1 | ❌ | No hay piloto ni métricas de uso. |
+| 6.2 | ❌ | Sin go-live: el trabajo de producción del despliegue se omite. |
+| 6.3 | ❓ | Capacitación de operaciones: sin material ni acta (existen `docs/despliegue-secretos.md` y `docs/entorno-local.md`). |
+| 6.4 | ❓ | Documento de handover: no existe. |
+| 6.5 | ❓ | Acta de cierre: no verificable. |
+
+### Backlog MoSCoW (6.9)
+
+| Prioridad | Historia | Estado |
+|---|---|---|
+| Must | Catálogo de trámites v1 | ✅ |
+| Must | Autenticación con Carpeta Ciudadana Digital | ❌ |
+| Must | 5-10 trámites completos en v1 | ❓ (hay 123 fichas informativas, ninguno con flujo completo en línea) |
+| Must | Cabecera + barra de accesibilidad + pie Kit UI | ✅ |
+| Must | TLS 1.2+, CSP/HSTS, rate limiting | 🟡 (TLS, HSTS y rate limiting ✅; CSP solo en modo informe) |
+| Should | Buscador predictivo | ✅ |
+| Should | Panel de autogestión del ciudadano | ❌ |
+| Should | Pagos PSE | ❌ |
+| Should | Notificaciones por correo certificado | ❌ |
+| Should | Soporte multi-idioma (lengua de señas, lenguas indígenas) | 🟡 (banner y enlace a videollamadas en lengua de señas colombiana; sin lenguas indígenas) |
+| Could | App Gallery (apps GOV.CO en cabecera) | ✅ («Abrir aplicaciones y servicios») |
+| Could | Carrusel en Home | ✅ (5 diapositivas, con control de reproducción) |
+| Won't | Firma electrónica avanzada | — (fuera de v1) |
+
+### Resumen
+
+| Estado | Cantidad |
+|---|---|
+| ✅ | 11 |
+| 🟡 | 16 |
+| ❌ | 12 |
+| ❓ | 16 |
+
+Los conteos incluyen los pasos de las Fases 0 a 6, los ocho sprints y las trece historias del backlog (56 filas; 1 fuera de v1 sin estado).
+
 ## 6.14 Estado de ejecución verificado (auditoría 2026-12-04)
 
 > **Marcado aditivo.** Esta sección no modifica ni reescribe el contenido anterior: solo registra,

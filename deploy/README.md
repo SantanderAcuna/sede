@@ -194,6 +194,33 @@ sudo docker compose -f /opt/sede/staging/compose.yaml --env-file /opt/sede/stagi
 **Nunca en `produccion`.** Es idempotente: repetirlo no duplica. Para quitarlas, se
 eliminan desde el panel (Noticias) las que dicen «Noticia de prueba».
 
+## Servidores, contrato y hoja de vida de prueba en staging
+
+Para ver la ficha del servidor (1.5) con formación, experiencia y contrato, y la tabla de hojas
+de vida (1.14) con una fila, existe `ServidoresDePruebaSeeder`: tres personas que dicen ser
+ficticias en su nombre y en su cargo («Persona de prueba 01 (ficticia)»), sin documento de
+identidad.
+
+**El despliegue a `staging` las siembra solo.** La plantilla del entorno fija
+`SEDE_ENTORNO=${ENTORNO}` (`staging` o `produccion`; `APP_ENV` vale `production` en los dos y no
+distingue). `SedeSeeder`, que corre en cada despliegue, llama al sembrador de prueba solo si
+`SEDE_ENTORNO` es `staging` (`config/datos_de_prueba.php`). Con cualquier otro valor, o sin él,
+no se siembra: **en `produccion` nunca**. Si el sembrador de prueba falla, el despliegue no se
+detiene. Es idempotente.
+
+Para sembrarlas a mano (por ejemplo en una base que no pasó por el despliegue):
+
+```bash
+sudo docker compose -f /opt/sede/staging/compose.yaml --env-file /opt/sede/staging/.env \
+  run --rm -e PERMITIR_DATOS_DE_PRUEBA=1 app \
+  php artisan db:seed --class=ServidoresDePruebaSeeder --force
+```
+
+Para quitarlas, desde el panel se retiran los servidores y la hoja de vida que dicen
+«(ficticia)»; mientras `staging` siga desplegándose, el sembrador las vuelve a crear si faltan.
+Estos datos solo sirven para capturar la ficha poblada y probar la interfaz: no son los datos
+reales que exige el cierre de la fase 3, que debe cargar la Entidad.
+
 ## Cuando la siembra no llega sola
 
 `ingesta: tramites:ingerir` **no** es un sembrador y no corre en el despliegue.

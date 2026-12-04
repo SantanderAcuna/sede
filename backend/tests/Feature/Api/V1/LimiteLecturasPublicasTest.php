@@ -36,6 +36,7 @@ final class LimiteLecturasPublicasTest extends TestCase
         'v1.identidad.sitemap',
         'v1.tramites.listar',
         'v1.tramites.mostrar',
+        'v1.transparencia.subsecciones',
         'v1.noticias.index',
         'v1.noticias.mostrar',
         'v1.dependencias.index',

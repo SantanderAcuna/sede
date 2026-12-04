@@ -13,7 +13,7 @@ Todo lo afirmado se midió hoy sobre el código, sobre staging o sobre los archi
 
 | Artefacto | Estado | Nota |
 |---|---|---|
-| Plan `Sección 6 · Implementación paso a paso.md` | Accesible | 444 líneas; sección de seguimiento añadida el 2026-12-03 |
+| Plan `Sección 6 · Implementación paso a paso.md` | Accesible | 469 líneas; seguimiento del 2026-12-03 como fuente única y §6.14 conciliado el 2026-12-04 |
 | `docs/sdd` | Accesible | 3 cambios archivados: F1, F2, F3 |
 | Matriz Ley 1712 2026 (`.xlsx`) | Accesible | En `elicitacion-deepseek/`; 268 filas con ítem; columnas SI/NO/N/A vacías en el original |
 | `15_Diseno_Frontend` | Accesible | 15 archivos |

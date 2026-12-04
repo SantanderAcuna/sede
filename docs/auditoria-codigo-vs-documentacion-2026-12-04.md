@@ -37,14 +37,14 @@ Formato: ID · tipo · severidad · ubicación · evidencia · impacto · correc
 | ID | Tipo | Sev. | Ubicación | Evidencia | Impacto | Corrección | Verificación | Estado |
 |---|---|---|---|---|---|---|---|---|
 | LEY-01 | ley-1712 | alta | Matriz 2026, 268 filas | 17 cumple, 57 parcial, **187 no cumple**, 7 no verificable (detalle en `docs/auditoria-ley-1712-fila-por-fila-2026-12-04.md`) | Cumplimiento operativo muy lejos del 100 % que declara el paquete | Construir módulos 2-4 y 6-10 | Repetir el barrido de la matriz | propuesto |
-| LEY-02 | ley-1712 | alta | `/transparencia/transparencia-seccion-1…10` | 10 de los 14 enlaces de `/transparencia` responden 200 con página sin contenido (medido con `curl`) | Ciudadano llega a páginas vacías | Portadas por módulo o ocultar hasta tener contenido (X-01 del diseño) | `curl` por enlace | propuesto |
+| LEY-02 | ley-1712 | alta | `/transparencia/transparencia-seccion-1…10` | Las 10 páginas listan sus ítems, pero **todos** dicen «Contenido en preparación, publicado desde el panel» (medido con `curl`) | Ciudadano llega a un índice sin documentos | Publicar los documentos por módulo (AD-04) | `curl` por enlace | bloqueado (AD-04) |
 | LEY-03 | ley-1712 | media | Filas 47-56 y 74 | Mecanismo completo (`per.*`, API `/servidores` 34, `/hojas-vida` 2, panel y ficha); en staging solo hay 3 personas ficticias | Cumple el mecanismo, no el contenido | La Entidad carga datos reales (F3) | Revisar la ficha tras la carga | bloqueado (Entidad) |
 | LEY-04 | ley-1712 | media | Filas 38, 40 | `/entidad` devuelve `mision` y `vision` vacías; la descripción textual del organigrama (H-04) existe sin contenido | Ítems 1.1.a y 1.2.a incompletos | La Entidad carga los textos | `GET /entidad` | bloqueado (Entidad) |
-| AD-01 | documentación | media | `README.md:7-8` | Dice «la aplicación todavía no existe»; hay backend, panel y sitio con CI y staging (colisión D-01 del plan 16) | Informa mal a quien llega | Actualizar el estado | Leer el README | propuesto |
-| AD-02 | consistencia | media | `contract/openapi.yaml` | `x-status: pending` en `/entidad`, `/identidad/top-bar`, `/identidad/footer`, `/panel/login`, `/panel/logout`, `/panel/perfil`, que existen (`routes/api.php:73,168,172,269,272,273`; staging 200) | El contrato subestima lo construido | Pasarlos a `implemented` | `grep x-status` | propuesto |
+| AD-01 | documentación | media | `README.md:7-8` | Decía «la aplicación todavía no existe»; hay backend, panel y sitio con CI y staging (colisión D-01 del plan 16) | Informaba mal a quien llega | Estado actualizado a F1-F3 + PQRSD y pendientes F7/F9-F13 | Leer el README | **corregido** (2026-12-04) |
+| AD-02 | consistencia | media | `contract/openapi.yaml` | Los seis endpoints (`/entidad`, `/identidad/top-bar`, `/identidad/footer`, `/panel/login`, `/panel/logout`, `/panel/perfil`) pasaron a `implemented`; quedan **13** `pending` (12 de transparencia/panel/ITA y AD-03) | El contrato subestimaba lo construido | Cerrado | `grep -c "x-status: pending"` → 13 | **corregido** (2026-12-04) |
 | AD-03 | consistencia | media | `/panel/mfa` | Pendiente en el contrato y sin ruta en `routes/api.php`; el panel tiene la vista `/acceso/mfa` | Vista sin respaldo | Decidir: implementar o retirar | `grep mfa routes/api.php` | propuesto |
-| AD-04 | requisito | alta | `/transparencia/subsecciones`, `/documentos`, `/documentos/{slug}`, `/buscar`, `/directorio`, `/calendario-tributario`, `/panel/transparencia/documentos` | 19 endpoints con `x-status: pending`; staging responde 404 | Sin API para 9 de los 10 módulos | Construir el dominio de documentos de transparencia | `curl` | propuesto |
-| AD-05 | arquitectura | alta | `backend/database/migrations` | Decisión D-10 del plan 16 sin tomar; el código es híbrido: esquemas `ent`, `per`, `pqrsd`, `ref` más tablas planas en `public` (opción C, no recomendada) | Cada módulo nuevo agranda la deuda | Decidir A, B o C por escrito | ADR | propuesto |
+| AD-04 | requisito | alta | `/transparencia/subsecciones`, `/documentos`, `/documentos/{slug}`, `/buscar`, `/directorio`, `/calendario-tributario` | 6 endpoints públicos con `x-status: pending`; staging responde 404; el panel de documentos, alertas e ITA suman otros 6 | Sin API para los módulos de transparencia | Construir el dominio de documentos (F9-F13); D-10 ya está decidida (A) | `curl` y contrato | **bloqueado (dominio F9-F13)** |
+| AD-05 | arquitectura | alta | `backend/database/migrations` | D-10 está **decidida (A, 24 esquemas)** en la ficha F1 y `PLAN_MAESTRO`; el código sigue híbrido: `ent`, `per`, `pqrsd`, `ref` + tablas planas en `public` | La decisión no se está ejecutando; cada módulo agranda la deuda | Converger por fases, no volver a decidir | ADR y diff de esquema | propuesto |
 | AD-06 | requisito | alta | Modelo de datos | Objetivo: 313 tablas en 24 esquemas. Código: 59 con `Schema::create` en 4 esquemas más `public`; 0 tablas `cms.` | Distancia al modelo | Depende de AD-05 | `grep Schema::create` | propuesto |
 | AD-07 | consistencia | baja | `sitio/app/config/sitemap.ts:86-104` | `PUBLICADAS.transparencia = false`, pero las páginas de información de la entidad responden con contenido | Mapa y menú omiten páginas ya publicadas | Alinear la bandera | Leer el mapa del sitio | propuesto |
 | QA-01 | accesibilidad | media | `/admin/auditoria`, `DataTable.vue` | axe `scrollable-region-focusable`: el contenedor con desplazamiento no recibía foco. Guía de accesibilidad, «1. Teclado accesible», 1.1; WCAG 2.1.1 | Con teclado no se llega a las columnas ocultas | `role=region`, `tabindex=0`, `aria-label` | axe sobre staging tras el despliegue | **corregido y verificado en staging** (0 violaciones; región con `aria-label` «Registro de auditoría») |
@@ -57,12 +57,12 @@ Formato: ID · tipo · severidad · ubicación · evidencia · impacto · correc
 | CC-05 | solid | baja | `backend/app/Models/Tramite.php` (422 líneas), `Politica.php` (357) | Únicos modelos grandes de `app/`; mezclan reglas con persistencia | SRP | Extraer reglas a servicios si crecen | `wc -l` | propuesto |
 | SDD-01 | sdd-verify | media | `gentle-ai` 5.1.0 | Sin `sdd-status` ni `sdd-verify-validate` (`gentle-ai help`) | No se puede validar ni persistir el informe de verificación | Actualizar `gentle-ai` | `gentle-ai help` | bloqueado (herramienta) |
 | PLAN-01 | plan-seccion-6 | alta | Pasos 4.3, 5.1, 5.3, 1.6, S4, S5, 6.1, 6.2 | Sin SAST/DAST, sin cobertura medida, sin carga, certificado no EV, sin panel de autogestión, sin pagos, sin piloto ni go-live | Plan lejos de cerrarse | Ver §7 | Seguimiento del plan | propuesto |
-| PK-01 | documentación | alta | `14_CMS_Laravel/pruebas_cms.md`, `07_Infraestructura/ci_cd.md` | El paquete tiene 0 `*Test.php` y 0 `.github`; ambos documentos describen pruebas y CI como si existieran | Se lee como ejecutado lo que es diseño | Marcar «diseño, no construido en el paquete» | `find` | propuesto |
-| PK-02 | consistencia | alta | `14_CMS_Laravel/api_cms_openapi.yaml` | 15 rutas `/cms/*`, 0 `/site/`; el contrato público las exige | El sitio no se puede construir contra el contrato | Añadir `/site/*` o marcar como propuesta | `grep -c /site/` | propuesto |
-| PK-03 | documentación | media | `00_README.md:99` | «tablas 312»; `02_tables.sql` tiene 313 | Cifra errónea | Corregir a 313 | `grep -c "^CREATE TABLE"` | propuesto |
-| PK-04 | documentación | media | `00_README.md:73` | «8 ADR»; hay 9 | Cifra errónea | Corregir a 9 | `ls 06_Arquitectura/adr` | propuesto |
-| PK-05 | prueba | alta | `validate.sh:145-147` | Compara `a` y `b` con `2>/dev/null`; si ambas consultas fallan, `"" = ""` y marca `ok` | Falso positivo de paridad | Fallar si alguna está vacía | Ejecutar sin base | propuesto |
-| PK-06 | consistencia | media | `00_README.md:47` | Declara 134 aserciones; mi conteo del patrón `SELECT pg_temp.` da 58 + 27 + 45 = 130 | Cifra de aceptación indeterminada | Ejecutar y unificar | Ejecutar las suites SQL | no verificable |
+| PK-01 | documentación | alta | `14_CMS_Laravel/pruebas_cms.md`, `07_Infraestructura/ci_cd.md` | El paquete tiene 0 `*Test.php` y 0 `.github`; ambos documentos describen pruebas y CI como si existieran | Se lee como ejecutado lo que es diseño | Marcado «diseño, no construido en el paquete» en ambos | `grep "No construido"` | **corregido** (2026-12-04) |
+| PK-02 | consistencia | alta | `14_CMS_Laravel/api_cms_openapi.yaml`, `contrato_contenido_publico.md` | 15 rutas `/cms/*`, 0 `/site/`; el contrato público las exige | El sitio no se puede construir contra el contrato | Marcado como propuesta de diseño en ambos | `grep "propuesta de diseño"` | **corregido** (2026-12-04) |
+| PK-03 | documentación | media | `00_README.md:99` | «tablas 312»; `02_tables.sql` tiene 313 | Cifra errónea | Corregida a 313 | `grep -n "tablas 313"` | **corregido** (2026-12-04) |
+| PK-04 | documentación | media | `00_README.md:73` | «8 ADR»; hay 9 | Cifra errónea | Corregida a 9 | `grep -n "9 ADR"` | **corregido** (2026-12-04) |
+| PK-05 | prueba | alta | `validate.sh:145-147` | Compara `a` y `b` con `2>/dev/null`; si ambas consultas fallan, `"" = ""` y marca `ok` | Falso positivo de paridad | Falla si `a` o `b` están vacíos; paridad solo si `LARAVEL_MIGRATED=1` | `bash -n validate.sh` y prueba sin base | **corregido** (2026-12-04) |
+| PK-06 | consistencia | media | `00_README.md:47`; `_motor/FACTS_VERIFICADOS.md` | Declaraba 134; el conteo estático daba 130 | Cifra de aceptación indeterminada | Unificado a **134** (58+31+45); **134/134 verificado 2026-12-04**; 130 llamadas estáticas | `grep -n "134" FACTS` | **corregido** |
 | BEN-01 | QA-UI | baja | `monteria.gov.co` | 0 etiquetas `<main>` y 1 `<nav>`; staging tiene 1 `<main>` y 2 `<nav>` | El benchmark no es referencia de accesibilidad estructural | Usarlo solo para estructura de contenido | `curl` y `grep` | informativo |
 
 Hallazgos del paquete (PK-xx) comprobados contra los archivos; los del informe aportado por el usuario que no pude comprobar
@@ -74,20 +74,32 @@ Hallazgos del paquete (PK-xx) comprobados contra los archivos; los del informe a
 |---|---|---|
 | QA-01 y QA-02 (panel) | **Aplicadas**, fusionadas en #915 y promovidas en #916 | `panel/tests/axe-tabla-y-etiquetas.test.ts`; panel 857 pruebas, `vue-tsc` y eslint sin errores |
 | Siembra de datos de prueba en staging | **Aplicada**, #913 y #914 | 3 personas ficticias visibles en staging; producción no siembra |
+| Descripción de prueba del organigrama (1.2, H-04) | **Aplicada** (solo staging) | `OrganigramaDePruebaSeeder`; llamada en `SedeSeeder:95`; prueba `OrganigramaDePruebaSeederTest`; no pisa texto oficial |
+| AD-01 README | **Aplicada** | `README.md`: estado F1-F3 + PQRSD y pendientes |
+| AD-02 contrato | **Aplicada** | `contract/openapi.yaml:112` `/entidad` → `implemented`; quedan **13** `pending` (12 de transparencia/panel/ITA y AD-03) |
+| PK-03 y PK-04 (paquete) | **Aplicada** | `00_README.md:73,99`: 9 ADR y 313 tablas |
+| PK-05 validador (paquete) | **Aplicada** | `validate.sh`: falla con `a`/`b` vacíos; paridad solo si `LARAVEL_MIGRATED=1` |
+| PK-01 y PK-02 (paquete) | **Aplicada** | `pruebas_cms.md` y `ci_cd.md` marcados «no construido»; `/site/*` marcado como propuesta en el OpenAPI y el contrato público |
+| PK-06 y conteos (paquete) | **Aplicada** | `FACTS` y documentos unificados a **134/134**; 313 tablas, 57 CMS, 18 vistas (10 de `cms`), 283 políticas, 304 de dominio, 9 ADR; medido el 2026-12-04 |
+| AD-04 y LEY-02 | **Bloqueadas** | Requieren construir el dominio de transparencia (F9-F13) y publicar documentos; D-10 ya está decidida (A). No se inventó esquema ni contenido |
 | Resto de la tabla del §2 | Propuestas, sin cambios de código | — |
+
+**Verificación de estas correcciones.** `bash -n validate.sh` y `git diff --check` en verde. La sesión de auditoría no tenía PHP/PostgreSQL; la verificación se ejecutó en el equipo de José con **PHP 8.5.13 y PostgreSQL 18.3**. Allí fallaron 3 de las 7 pruebas del sembrador porque usaban otra dependencia (R-01); **corregidas en esta rama, pendientes de re-ejecución en CI**. R-03 se midió en carga real: **283 políticas, 18 vistas (10 de `cms`), 345 triggers**; las tres suites SQL dieron **134/134, 0 fallos**. No se promovió a staging.
 
 ## 4. Matriz de trazabilidad
 
 | Requisito | Diseño | Código | Prueba | Infraestructura | Ley 1712 (fila) | Paso del plan |
 |---|---|---|---|---|---|---|
-| Directorio de servidores 1.5 | `diseño-01` §1.5 | `per.*`, `/servidores`, `directorio-servidores/*` | `ServidorPublicoTest`, `PanelServidorTest`, `ServidoresDePruebaSeederTest` | Siembra solo en staging | 47-56 (parcial) | S6 (parcial) |
-| Hojas de vida 1.14 | `diseño-01` §1.14 | `per.hoja_vida_publicada`, `/hojas-vida` | `HojaVidaPublicaTest` | — | 74 (parcial) | S6 |
-| Organigrama | `diseño-01` §1.2 | `/dependencias/{uuid}/organigrama`, página | `DependenciaFichaPublicaTest`, `organigrama-descripcion.test.ts` | — | 40 (parcial) | 2.5 |
+| Directorio de servidores 1.5 | `diseño-01` §1.5 | `per.*`, `/servidores`, `directorio-servidores/*` | `ServidorPublicoTest`, `PanelServidorTest`, `ServidoresDePruebaSeederTest` | Siembra de prueba solo en staging (3 ficticias; 34 en staging) | 47-56 (parcial) | S6 (parcial) |
+| Hojas de vida 1.14 | `diseño-01` §1.14 | `per.hoja_vida_publicada`, `/hojas-vida` | `HojaVidaPublicaTest` | Siembra de prueba en staging (2 hojas: 1 real de prueba + 1 ficticia) | 74 (parcial) | S6 |
+| Organigrama | `diseño-01` §1.2 | `/dependencias/{uuid}/organigrama`, página | `DependenciaFichaPublicaTest`, `panel/tests/organigrama-descripcion.test.ts` | — | 40 (parcial) | 2.5 (plantilla) / S6 (contenido) |
 | Trámites | `diseño-05` | `tramite*`, `/tramites` | pruebas de trámites | — | 135-139, 248 (cumple) | S2, S3 |
 | PQRSD | `diseño-11` | `pqrsd.*`, `POST /pqrsd` | `PqrsdService` y pruebas | — | 64, 251-272 (parcial) | S3 (parcial) |
 | Políticas | `diseño-11` | `politicas`, `/politicas` | `PanelPoliticaTest` | Caché de Nginx (ADR 0010) | 30-33 (cumple) | 4.5 |
 | Accesibilidad | `diseño-00` §6 | `PanelAccesibilidad.vue`, anillos de foco | `anillo-de-foco.test.ts`, axe | CI «Puerta visual» | 6-14 (mixto) | 2.4, 2.7, 4.1, 4.2 |
 | Normativa, contratación, planeación, participa, datos abiertos, tributaria | `diseño-02` a `diseño-10` | **No construido** | — | — | 75-88, 89-134, 140-246 (no cumple) | Fases F9-F13 del plan 16 |
+
+**Corrección del 2026-12-04.** Las tres filas se verificaron contra `routes/api.php:93,117-145`, `SedeSeeder:95`, `config/datos_de_prueba.php`, `panel/tests/organigrama-descripcion.test.ts` y la matriz del informe Ley 1712. El directorio y las hojas de vida tienen siembra de prueba en staging; el organigrama tiene `organigrama_descripcion` editable en el panel y visible en `/dependencias/{uuid}`, pero **sin contenido oficial** (LEY-04); se añadió un sembrador de texto ficticio solo para staging. Las correcciones de código aplicadas están en §3.
 
 ## 5. Matriz de consistencia y colisiones
 

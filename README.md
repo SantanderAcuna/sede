@@ -4,8 +4,13 @@ Sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta,
 para cumplir el Decreto Ley 2106 de 2019, la Resolución MinTIC 1519 de 2020 y los criterios
 de aceptación del expediente normativo que vive en `docs/`.
 
-**Estado:** en construcción. Aprovisionamiento del servidor terminado; la aplicación todavía
-no existe. El plan completo está en [`plan.md`](docs/archivo/plan.md).
+**Estado:** en construcción sobre staging (`https://staging.santamarta.gov.co`). El backend
+(Laravel 13), el panel (Vue 3) y el sitio (Nuxt 4) existen y están desplegados. Fases SDD
+cerradas: **F1** (entidad y dependencias), **F2** (roles, permisos y menús) y **F3** (usuarios
+y servidores); **PQRSD** con radicación y consulta por código (API); la página de seguimiento
+no está publicada. Pendientes: CMS editorial (F7), módulos
+de transparencia 2-4 y 6-10, y el paso a producción. El plan completo está en
+[`plan.md`](docs/archivo/plan.md).
 
 ---
 

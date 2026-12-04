@@ -109,7 +109,7 @@ paths:
 
         Los campos que la entidad todavía no ha ratificado formalmente viajan en
         `datos_por_confirmar` en lugar de publicarse como si estuvieran confirmados.
-      x-status: pending
+      x-status: implemented
       x-criterios: [FUN-007, FUN-009, FUN-014, FUN-015, SEG-006, CAG-12]
       responses:
         '200':
@@ -1350,7 +1350,7 @@ paths:
       operationId: obtenerTopBar
       summary: Configuración del top bar GOV.CO
       description: Alimenta la barra superior institucional con el logo y enlace a GOV.CO. RF-01-001.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-01-001, RNF-ACES-01]
       responses:
         '200':
@@ -1386,7 +1386,7 @@ paths:
       operationId: obtenerFooter
       summary: Configuración del footer GOV.CO
       description: Alimenta el pie de página con los 8 datos institucionales, redes y las 5 políticas. RF-01-002, RF-01-018.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-01-002, RF-01-018, FUN-014]
       responses:
         '200':
@@ -2201,7 +2201,7 @@ paths:
       operationId: login
       summary: Iniciar sesión
       description: Autenticación con Sanctum. Puede requerir MFA si está habilitado. RF-SEG-02.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-SEG-02, RNF-SEG-02]
       requestBody:
         required: true
@@ -2320,7 +2320,7 @@ paths:
       tags: [Panel — Auth]
       operationId: logout
       summary: Cerrar sesión
-      x-status: pending
+      x-status: implemented
       responses:
         '204':
           description: Sesión cerrada
@@ -2333,7 +2333,7 @@ paths:
       operationId: perfil
       summary: Perfil del usuario autenticado
       description: Devuelve los datos del usuario autenticado actual.
-      x-status: pending
+      x-status: implemented
       responses:
         '200':
           description: Perfil del usuario

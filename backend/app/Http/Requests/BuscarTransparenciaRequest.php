@@ -68,22 +68,6 @@ final class BuscarTransparenciaRequest extends FormRequest
         return $this->integer('per_page', 15);
     }
 
-    /**
-     * El tipo que entiende el servicio de búsqueda, cuando la subsección tiene contenido indexado.
-     */
-    public function tipo(): ?string
-    {
-        return $this->subseccion() === 'tramites' ? 'tramite' : null;
-    }
-
-    /**
-     * Las subsecciones sin documentos indexados devuelven una página vacía, no un error.
-     */
-    public function seccionSoportada(): bool
-    {
-        return $this->subseccion() === null || $this->subseccion() === 'tramites';
-    }
-
     protected function failedValidation(Validator $validator): void
     {
         throw new HttpResponseException(

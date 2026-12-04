@@ -198,7 +198,7 @@ const columnas: ColumnDef<DataTableFeatures, PoliticaPanelItem, unknown>[] = [
                 href: `/politicas/${row.original.slug}.pdf`,
                 target: '_blank',
                 rel: 'noopener',
-                'aria-label': `Ver el PDF de «${row.original.nombre}» (se abre en otra pestaña)`,
+                'aria-label': `Ver PDF de «${row.original.nombre}» (se abre en otra pestaña)`,
                 class:
                   'inline-flex h-9 items-center rounded-lg px-3 text-sm font-medium text-slate-700 ring-1 ring-slate-200 hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue',
               },

@@ -26,6 +26,9 @@ final class TransparenciaApiTest extends TestCase
         $this->seed(MenuTransparenciaSeeder::class);
     }
 
+    /**
+     * @param  array<string, mixed>  $cambios  Atributos que sustituyen a los de la fábrica.
+     */
     private function publicarTramite(array $cambios = []): Tramite
     {
         return Tramite::factory()->published()->create(array_merge([

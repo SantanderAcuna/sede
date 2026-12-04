@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Services;
 
+use App\DTOs\Busqueda\ResultadoBusqueda;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
@@ -24,7 +25,7 @@ interface TransparenciaServiceInterface
     /**
      * Una página de documentos de transparencia.
      *
-     * @return LengthAwarePaginator<int, \App\DTOs\Busqueda\ResultadoBusqueda>
+     * @return LengthAwarePaginator<int, ResultadoBusqueda>
      */
     public function buscar(string $texto, ?string $subseccion, int $pagina, int $porPagina): LengthAwarePaginator;
 }

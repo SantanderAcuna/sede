@@ -84,7 +84,7 @@ Hallazgos del paquete (PK-xx) comprobados contra los archivos; los del informe a
 | AD-04 y LEY-02 | **Bloqueadas** | Requieren construir el dominio de transparencia (F9-F13) y publicar documentos; D-10 ya está decidida (A). No se inventó esquema ni contenido |
 | Resto de la tabla del §2 | Propuestas, sin cambios de código | — |
 
-**Verificación de estas correcciones.** `bash -n validate.sh` y `git diff --check` en verde. La sesión de auditoría no tenía PHP/PostgreSQL; la verificación se ejecutó en el equipo de José con **PHP 8.5.13 y PostgreSQL 18.3**. Allí fallaron 3 de las 7 pruebas del sembrador porque usaban otra dependencia (R-01); **corregidas en esta rama, pendientes de re-ejecución en CI**. R-03 se midió en carga real: **283 políticas, 18 vistas (10 de `cms`), 345 triggers**; las tres suites SQL dieron **134/134, 0 fallos**. No se promovió a staging.
+**Verificación de estas correcciones.** `bash -n validate.sh` y `git diff --check` en verde. La sesión de auditoría no tenía PHP/PostgreSQL; la verificación se ejecutó en el equipo de José con **PHP 8.5.13 y PostgreSQL 18.3**. Allí fallaron 3 de las 7 pruebas del sembrador porque usaban otra dependencia (R-01); **corregidas y re-ejecutadas el 2026-12-04: las 7 pasan (23 de 23 con `ServidoresDePruebaSeederTest`)**. `phpstan` nivel 8 rechazaba 5 accesos a `fresh()` (puede devolver `null`); se cambió a `refresh()` y quedó en 0 errores; `pint` en verde. R-03 se midió en carga real: **283 políticas, 18 vistas (10 de `cms`), 345 triggers**; las tres suites SQL dieron **134/134, 0 fallos**. No se promovió a staging.
 
 ## 4. Matriz de trazabilidad
 

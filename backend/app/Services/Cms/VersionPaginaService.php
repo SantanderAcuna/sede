@@ -167,18 +167,34 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
         $publicadas = 0;
         foreach ($this->repositorio->programadasVencidas() as $version) {
             try {
-                $this->guardar(fn (): PaginaVersion => $this->aplicar(
-                    $this->repositorio->conRelaciones($version),
-                    new EntradaDeTransicion(self::ESTADO_PUBLICADO, null, null),
-                    null,
-                ));
-                $publicadas++;
+                if ($this->publicarSiSigueProgramada($version)) {
+                    $publicadas++;
+                }
             } catch (Throwable $error) {
                 report($error);
             }
         }
 
         return $publicadas;
+    }
+
+    /**
+     * Publica la versión si, al releerla, sigue programada: otra corrida o una persona pudo moverla antes.
+     *
+     * @return bool `true` si la publicó.
+     */
+    private function publicarSiSigueProgramada(PaginaVersion $version): bool
+    {
+        return $this->guardar(function () use ($version): bool {
+            $actual = $this->repositorio->conRelaciones($version->refresh());
+            if ($actual->estado->codigo !== self::ESTADO_PROGRAMADO) {
+                return false;
+            }
+
+            $this->aplicar($actual, new EntradaDeTransicion(self::ESTADO_PUBLICADO, null, null), null);
+
+            return true;
+        });
     }
 
     private function aplicar(PaginaVersion $version, EntradaDeTransicion $entrada, ?int $usuarioId): PaginaVersion

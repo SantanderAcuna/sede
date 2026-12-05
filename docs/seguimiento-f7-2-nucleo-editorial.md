@@ -129,6 +129,33 @@ Verificación del corte:
 | Las pruebas detectan el fallo | Sin la regla de borrador fallan 6; la regla del texto alternativo la repite la base de datos, y la API traduce su rechazo al mismo 422 |
 | Un error real que encontraron | La versión cargaba la página sin `sitio_id`; al copiar bloques daba 500. Corregido en el repositorio |
 
+### F7.2d · roles editoriales por sección (hecho en local)
+
+**Alcance corregido por José:** el sistema ya tiene una auditoría de todo lo que se hace (`audit_log`, escrita con `Huella` y
+consultada en `GET /panel/auditoria`) y ya tiene Spatie para roles y permisos (`PanelRolController`, `PanelUsuarioController`,
+catálogo módulo × acción). Se verificó en el código y se **descartó el visor de auditoría del CMS** y cualquier módulo de
+permisos aparte. Lo único que Spatie no expresa es el rol editorial por sección (D-35), y eso es lo que se agregó, dentro de
+la gestión de usuarios.
+
+| Pieza | Detalle |
+|---|---|
+| Modelos | `PermisoSeccion` y `RolEditorial` |
+| Capas | `PermisoSeccionRepository` y `SeccionEditorialService`, con sus contratos; reutiliza `AutorizadorEditorial` |
+| API | 4 rutas bajo usuarios: roles editoriales de un usuario (listar, otorgar, revocar) y catálogo de roles; abren con `usuarios.ver` y `usuarios.editar` |
+| Auditoría | Se escribe en la auditoría existente con `Huella`: `seccion_editorial_otorgada` y `seccion_editorial_revocada` |
+| Contrato | 4 operaciones y 2 esquemas |
+
+Reglas: abrir la pantalla de usuarios no basta para otorgar; solo lo hace quien es administrador de contenido de esa sección
+(el rol `admin` lo es en todo el sitio), así nadie se da a sí mismo ni a otro más poder del que tiene. Un rol repetido, una
+página o un rol inexistentes son 422; un permiso de otro usuario no se revoca.
+
+Verificación del corte:
+
+| Comprobación | Resultado |
+|---|---|
+| `SeccionesEditorialesTest` | 12 de 12: permisos, otorgar y listar, duplicados, escalada, alcance a hijas y no a ajenas, efecto real en el flujo, revocar, usuario inexistente y auditoría |
+| La prueba detecta el fallo | Sin la comprobación de administrador fallan 3 |
+
 ## Decisión de José: D-35
 
 **Spatie para abrir la pantalla y rol editorial por sección.** Los permisos de Spatie (módulo × acción) abren las pantallas;

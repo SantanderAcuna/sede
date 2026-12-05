@@ -2858,6 +2858,149 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/usuarios/{uuid}/secciones-editoriales:
+    get:
+      tags: [Panel — Usuarios]
+      operationId: listarSeccionesEditoriales
+      summary: Roles editoriales de un usuario por sección
+      description: Requiere `usuarios.ver`. Cada rol alcanza a la página raíz de la sección y a todas sus descendientes.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SeccionEditorial' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel — Usuarios]
+      operationId: otorgarSeccionEditorial
+      summary: Otorgar un rol editorial sobre una sección
+      description: Requiere `usuarios.editar` y ser administrador de contenido de esa sección (el rol `admin` lo es en todo el sitio); abrir la pantalla no basta para otorgar roles.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeccionEditorialEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SeccionEditorial' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/usuarios/{uuid}/secciones-editoriales/{permiso}:
+    delete:
+      tags: [Panel — Usuarios]
+      operationId: revocarSeccionEditorial
+      summary: Revocar un rol editorial
+      description: Requiere `usuarios.editar` y ser administrador de contenido de la sección del permiso.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+        - name: permiso
+          in: path
+          required: true
+          description: Identificador del permiso por sección.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/roles-editoriales:
+    get:
+      tags: [Panel — Usuarios]
+      operationId: listarRolesEditoriales
+      summary: Roles editoriales disponibles
+      description: Requiere `usuarios.ver`. Editor, revisor, aprobador y administrador de contenido.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/permisos:
     get:
       tags: [Panel — Roles]
@@ -7479,6 +7622,28 @@ components:
           type: array
           maxItems: 500
           items: { type: string, format: uuid }
+
+    SeccionEditorial:
+      type: object
+      required: [id, type, pagina, rol]
+      properties:
+        id: { type: integer }
+        type: { type: string, const: seccion_editorial }
+        pagina:
+          type: object
+          properties:
+            uuid: { type: string, format: uuid }
+            clave: { type: string }
+        rol: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        otorgado_en: { type: [string, 'null'], format: date-time }
+        otorgado_por: { type: [string, 'null'], description: Nombre de quien lo otorgó. }
+
+    SeccionEditorialEntrada:
+      type: object
+      required: [pagina_uuid, rol]
+      properties:
+        pagina_uuid: { type: string, format: uuid, description: Página raíz de la sección. }
+        rol: { type: string, maxLength: 40, description: 'Código del rol editorial: editor, revisor, aprobador o administrador_contenido.' }
 
     ArchivoDocumentoTransparencia:
       type: object

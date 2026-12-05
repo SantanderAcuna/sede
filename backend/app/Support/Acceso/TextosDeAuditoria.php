@@ -73,6 +73,8 @@ final class TextosDeAuditoria
         'bloque_actualizado' => 'Cambió un bloque de una versión de página',
         'bloque_eliminado' => 'Eliminó un bloque de una versión de página',
         'bloques_ordenados' => 'Reordenó los bloques de una región de una versión de página',
+        'seccion_editorial_otorgada' => 'Otorgó un rol editorial sobre una sección del sitio',
+        'seccion_editorial_revocada' => 'Revocó un rol editorial sobre una sección del sitio',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',

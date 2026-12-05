@@ -366,6 +366,15 @@ const contactos = () => sobre([
   contacto('correo', 'atencion@ejemplo.test', 'atencion'),
 ])
 
+/**
+ * `GET /cms/principal/paginas/{slug}` (F7.4b). La ruta comodín del sitio pregunta al CMS por CUALQUIER dirección
+ * desconocida antes de responder 404; el simulador no tiene páginas del CMS publicadas, así que contesta lo que
+ * contesta la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
+ */
+const PREFIJO_PAGINA_CMS = '/api/v1/cms/principal/paginas/'
+const paginaDelCms = () =>
+  new Respuesta(404, { success: false, message: 'Recurso no encontrado.', data: null, errors: null })
+
 /** Ruta → manejador. La clave es la ruta exacta, sin la consulta. */
 const RUTAS = new Map([
   ['/api/v1/entidad', entidad],
@@ -412,7 +421,7 @@ export async function iniciarApiSimulada() {
       return
     }
 
-    const manejador = RUTAS.get(destino.pathname)
+    const manejador = destino.pathname.startsWith(PREFIJO_PAGINA_CMS) ? paginaDelCms : RUTAS.get(destino.pathname)
     if (manejador === undefined) {
       desconocidas.add(clave)
       respuesta.writeHead(404, cabeceras)

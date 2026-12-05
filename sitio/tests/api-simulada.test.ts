@@ -173,6 +173,14 @@ describe('API simulada de la puerta de diseño', () => {
     expect(simulada.rutasDesconocidas()).not.toContain('GET /api/v1/identidad/sitemap')
   })
 
+  it('una página del CMS que no existe responde 404 con el sobre real y no cuenta como ruta desconocida (F7.4b)', async () => {
+    const { estado, cuerpo } = await pedir('/api/v1/cms/principal/paginas/no-existe?idioma=es-CO')
+    expect(estado).toBe(404)
+    expect(cuerpo).toMatchObject({ success: false, data: null })
+    expect(simulada.rutasAtendidas()).toContain('GET /api/v1/cms/principal/paginas/no-existe')
+    expect(simulada.rutasDesconocidas()).not.toContain('GET /api/v1/cms/principal/paginas/no-existe')
+  })
+
   it('una ruta desconocida responde 404 con el sobre real y queda registrada', async () => {
     const { estado, cuerpo } = await pedir('/api/v1/ruta-que-no-existe')
     expect(estado).toBe(404)

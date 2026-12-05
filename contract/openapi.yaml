@@ -8154,7 +8154,7 @@ components:
             robots: { type: string }
         regiones:
           type: object
-          description: Bloques por región (`hero`, `superior`, `principal`, `lateral`, `inferior`, `pie`), cada uno en su orden. Los bloques de lista traen sus `items` ya resueltos (páginas de un tipo o noticias de una categoría, con el límite y el orden pedidos).
+          description: Bloques por región (`hero`, `superior`, `principal`, `lateral`, `inferior`, `pie`), cada uno en su orden. Los bloques de lista traen sus `items` ya resueltos (páginas de un tipo o noticias de una categoría, con el límite y el orden pedidos). Cada ítem de una lista de noticias con imagen principal pública trae `imagen` (`url` del medio y `alt`); sin imagen, la clave no existe.
           additionalProperties:
             type: array
             items:

@@ -41,5 +41,33 @@ Verificación del corte:
 |---|---|---|---|---|---|
 | H-1 | bug | alta | `LecturaPublicaService::contenidoDelBloque` | El bloque `lista` entregaba su configuración (tipo, categoría, límite, orden) pero no sus ítems, así que el sitio no podía pintarlo | Corregido: `itemsDeLista()` resuelve páginas por tipo y noticias por categoría; cubierto por dos pruebas |
 | H-2 | prueba | media | `LecturaPublicaCmsTest` | El camino de un micrositio (`/cms/{slug}/...`) no tenía prueba | Corregido: el micrositio se lee por su slug y no se mezcla con el principal |
-| H-3 | clean-code | baja | `LecturaPublicaRepository::archivoDeMedio` | Encuentra el archivo por su ruta (`path`) porque `v_medio_publico` no trae el uuid de `file_media`; la ruta es única por construcción (nombres con uuid) pero es un acoplamiento frágil | Propuesto: agregar el uuid del archivo a la vista en una migración posterior |
-| H-4 | requisito | media | Bloques de lista de noticias | Los ítems no traen imagen: `v_noticias_publicadas` expone la ruta interna de almacenamiento, que no debe salir por la API | Propuesto: la imagen vendrá por el uuid del medio al renderizar en F7.4b |
+| H-3 | clean-code | baja | `LecturaPublicaRepository::archivoDeMedio` | Encuentra el archivo por su ruta (`path`) porque `v_medio_publico` no trae el uuid de `file_media`; la ruta es única por construcción (nombres con uuid) pero es un acoplamiento frágil | Corregido en F7.4b: `v_medio_publico.archivo_uuid`; el archivo se busca por uuid |
+| H-4 | requisito | media | Bloques de lista de noticias | Los ítems no traen imagen: `v_noticias_publicadas` expone la ruta interna de almacenamiento, que no debe salir por la API | Corregido en F7.4b: `v_noticias_publicadas.imagen_medio_uuid`; el ítem trae `imagen` (`url` y `alt`) solo si el medio es público |
+
+## F7.4b · Render del sitio por bloques
+
+La ruta comodín del sitio (`sitio/app/pages/[...ruta].vue`) pregunta al CMS por cualquier dirección que ninguna otra página
+atienda. Si hay una página publicada con ese slug la dibuja por bloques; si no, responde 404 real como antes. Una ruta
+anterior llega con los datos de la canónica y se redirige con 301. Si la API no contesta, responde 503 (no un 200 con aviso).
+
+| Pieza | Detalle |
+|---|---|
+| Backend | Migración `2026_12_11_000003`: `v_medio_publico.archivo_uuid` y `v_noticias_publicadas.imagen_medio_uuid` (columnas al final, conserva privilegios); la vista de noticias ya no entrega la ruta de un medio no público; reversible, probada subiendo, bajando y subiendo |
+| Sitio | `BloqueCms.vue` dibuja texto, imagen/hero, video, galería, enlace, acordeón, lista, aviso, documento y separador con el Kit (acordeón) y Bootstrap, sin CSS ni colores nuevos; `utils/cms.ts` reúne la lógica pura |
+| Seguridad | Enlaces solo `https`, `http`, `mailto`, `tel` o rutas propias; video solo de YouTube (sin cookies) y Vimeo, otros como enlace; HTML saneado otra vez en el servidor del sitio |
+| SEO | Título, descripción y robots del CMS; canónica y vista previa por el composable existente |
+| Simulador | La API simulada atiende `/cms/principal/paginas/{slug}` con 404 real para que la puerta no lo cuente como ruta desconocida |
+
+Verificación: suite del backend en contenedor equivalente al CI (Pint, PHPStan nivel 8, 1629 pruebas); sitio con 65 archivos y
+1255 pruebas, typecheck y build; la puerta visual local pasa en todas las rutas y anchos; prueba con navegador real de una
+página con los 10 tipos de bloque: axe WCAG 2.1 A/AA sin violaciones, sin errores de consola ni reflujo horizontal a 390 px,
+imágenes cargadas, script del HTML descartado, 301, 404, 503 y dos segmentos como 404.
+
+Pendiente de F7.4b, por decisión de José: la cabecera (menú) y el pie del sitio salen hoy de `/identidad/menu` y
+`/identidad/footer`; pasarlos a `/cms/principal/menus` y `/cms/principal/pie` cambia el origen del contenido institucional y
+toca la disposición global, que el diseño aprobado protege. Los avisos del sitio (`/cms/principal/avisos`) igual.
+
+| ID | Tipo | Severidad | Hallazgo | Estado |
+|---|---|---|---|---|
+| H-5 | requisito | media | El bloque `formulario` llega por la API pero el sitio no lo dibuja: no existe una ruta pública para enviarlo | Propuesto: ruta de envío y render en un corte posterior |
+| H-6 | requisito | baja | El mapa del sitio (`sitemap.xml`) no incluye las páginas del CMS | Propuesto: consumir `/cms/principal/mapa` al fusionar el CMS con el mapa |

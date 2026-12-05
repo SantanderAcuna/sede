@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
 use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
+use App\Http\Controllers\Api\V1\Cms\CmsPublicoController;
 use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsSitioController;
 use App\Http\Controllers\Api\V1\Cms\CmsVersionPaginaController;
@@ -285,6 +286,37 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('transparencia.buscar')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
+
+        // CMS: lectura pública de lo publicado, por clave de sitio (`principal` o el slug de un micrositio).
+        Route::get('/cms/medios/{uuid}/archivo', [CmsPublicoController::class, 'archivoDeMedio'])
+            ->name('cms-publico.medio')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
+        Route::get('/cms/{sitio}/paginas/{slug}', [CmsPublicoController::class, 'pagina'])
+            ->name('cms-publico.pagina')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/mapa', [CmsPublicoController::class, 'mapa'])
+            ->name('cms-publico.mapa')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/menus/{ubicacion}', [CmsPublicoController::class, 'menu'])
+            ->name('cms-publico.menu')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/pie', [CmsPublicoController::class, 'pie'])
+            ->name('cms-publico.pie')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/avisos', [CmsPublicoController::class, 'avisos'])
+            ->name('cms-publico.avisos')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/redirecciones', [CmsPublicoController::class, 'redireccion'])
+            ->name('cms-publico.redireccion')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
 
         // Transparencia: documentos publicados de las diez subsecciones y la descarga de su archivo.
         Route::get('/transparencia/documentos', [DocumentoTransparenciaPublicoController::class, 'index'])

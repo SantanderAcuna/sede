@@ -265,11 +265,11 @@ final class BloquesDePaginaTest extends TestCase
     }
 
     /**
-     * @return array<string, array{0: string, 1: string}>
+     * @return array<string, array{0: string}>
      */
     public static function destinosPeligrosos(): array
     {
-        return ['javascript' => ['javascript:alert(1)', 'enlace'], 'data' => ['data:text/html,x', 'enlace'], 'protocolo relativo' => ['//malo.example', 'enlace']];
+        return ['javascript' => ['javascript:alert(1)'], 'data' => ['data:text/html,x'], 'protocolo relativo' => ['//malo.example']];
     }
 
     #[DataProvider('destinosPeligrosos')]

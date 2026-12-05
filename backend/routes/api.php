@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\BusquedaController;
 use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
+use App\Http\Controllers\Api\V1\DocumentoTransparenciaPublicoController;
 use App\Http\Controllers\Api\V1\EntidadController;
 use App\Http\Controllers\Api\V1\FuncionarioPublicoController;
 use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Api\V1\NoticiaController;
 use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
+use App\Http\Controllers\Api\V1\PanelDocumentoTransparenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
 use App\Http\Controllers\Api\V1\PanelEscalaSalarialController;
 use App\Http\Controllers\Api\V1\PanelHojaVidaController;
@@ -274,6 +276,22 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('transparencia.buscar')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
+
+        // Transparencia: documentos publicados de las diez subsecciones y la descarga de su archivo.
+        Route::get('/transparencia/documentos', [DocumentoTransparenciaPublicoController::class, 'index'])
+            ->name('transparencia.documentos.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/documentos/{slug}', [DocumentoTransparenciaPublicoController::class, 'show'])
+            ->name('transparencia.documentos.show')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/documentos/{slug}/archivo', [DocumentoTransparenciaPublicoController::class, 'archivo'])
+            ->name('transparencia.documentos.archivo')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
     });
 
     // Panel — Auth (requiere autenticación Sanctum)
@@ -341,6 +359,16 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('hojas-vida.update')->middleware('can:hojasvida.editar');
             Route::delete('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'destroy'])
                 ->name('hojas-vida.destroy')->middleware('can:hojasvida.eliminar');
+            Route::get('/transparencia/documentos', [PanelDocumentoTransparenciaController::class, 'index'])
+                ->name('transparencia.documentos.index')->middleware('can:documentos.ver');
+            Route::get('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'show'])
+                ->name('transparencia.documentos.show')->middleware('can:documentos.ver');
+            Route::post('/transparencia/documentos', [PanelDocumentoTransparenciaController::class, 'store'])
+                ->name('transparencia.documentos.store')->middleware('can:documentos.crear');
+            Route::patch('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'update'])
+                ->name('transparencia.documentos.update')->middleware('can:documentos.editar');
+            Route::delete('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'destroy'])
+                ->name('transparencia.documentos.destroy')->middleware('can:documentos.eliminar');
             Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
                 ->name('escalas.index')->middleware('can:escalas.ver');
             Route::get('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'show'])

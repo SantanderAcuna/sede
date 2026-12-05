@@ -8,6 +8,9 @@ use App\Contracts\Repositories\AuthRepositoryInterface;
 use App\Contracts\Repositories\BusquedaRepositoryInterface;
 use App\Contracts\Repositories\CatalogoAdminRepositoryInterface;
 use App\Contracts\Repositories\CatalogoPublicoRepositoryInterface;
+use App\Contracts\Repositories\Cms\PaginaRepositoryInterface;
+use App\Contracts\Repositories\Cms\RutaPaginaRepositoryInterface;
+use App\Contracts\Repositories\Cms\SitioRepositoryInterface;
 use App\Contracts\Repositories\DocumentoTransparenciaRepositoryInterface;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Repositories\MenuRepositoryInterface;
@@ -21,6 +24,9 @@ use App\Contracts\Services\BannerServiceInterface;
 use App\Contracts\Services\BusquedaServiceInterface;
 use App\Contracts\Services\CatalogoAdminServiceInterface;
 use App\Contracts\Services\CatalogoPublicoServiceInterface;
+use App\Contracts\Services\Cms\PaginaServiceInterface;
+use App\Contracts\Services\Cms\RutaPaginaServiceInterface;
+use App\Contracts\Services\Cms\SitioServiceInterface;
 use App\Contracts\Services\DocumentoTransparenciaServiceInterface;
 use App\Contracts\Services\EntidadServiceInterface;
 use App\Contracts\Services\FilesMediaServiceInterface;
@@ -69,6 +75,9 @@ use App\Repositories\Eloquent\AuthRepository;
 use App\Repositories\Eloquent\BusquedaRepository;
 use App\Repositories\Eloquent\CatalogoAdminRepository;
 use App\Repositories\Eloquent\CatalogoPublicoRepository;
+use App\Repositories\Eloquent\Cms\PaginaRepository;
+use App\Repositories\Eloquent\Cms\RutaPaginaRepository;
+use App\Repositories\Eloquent\Cms\SitioRepository;
 use App\Repositories\Eloquent\DocumentoTransparenciaRepository;
 use App\Repositories\Eloquent\EntidadRepository;
 use App\Repositories\Eloquent\MenuRepository;
@@ -82,6 +91,9 @@ use App\Services\BannerService;
 use App\Services\BusquedaService;
 use App\Services\CatalogoAdminService;
 use App\Services\CatalogoPublicoService;
+use App\Services\Cms\PaginaService;
+use App\Services\Cms\RutaPaginaService;
+use App\Services\Cms\SitioService;
 use App\Services\DocumentoTransparenciaService;
 use App\Services\EntidadService;
 use App\Services\FilesMediaService;
@@ -166,6 +178,14 @@ class AppServiceProvider extends ServiceProvider
         // Transparencia: subsecciones y búsqueda sobre el contenido indexado
         $this->app->bind(TransparenciaRepositoryInterface::class, TransparenciaRepository::class);
         $this->app->bind(TransparenciaServiceInterface::class, TransparenciaService::class);
+
+        // CMS editorial (F7): sitios, páginas y rutas
+        $this->app->bind(SitioRepositoryInterface::class, SitioRepository::class);
+        $this->app->bind(SitioServiceInterface::class, SitioService::class);
+        $this->app->bind(PaginaRepositoryInterface::class, PaginaRepository::class);
+        $this->app->bind(PaginaServiceInterface::class, PaginaService::class);
+        $this->app->bind(RutaPaginaRepositoryInterface::class, RutaPaginaRepository::class);
+        $this->app->bind(RutaPaginaServiceInterface::class, RutaPaginaService::class);
 
         // Documentos de transparencia: lectura pública y gestión desde el panel
         $this->app->bind(DocumentoTransparenciaRepositoryInterface::class, DocumentoTransparenciaRepository::class);

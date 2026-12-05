@@ -53,6 +53,7 @@ export interface Referencias {
   tipos_documento: Array<{ id: number; codigo: string; nombre: string }>
   tipos_vinculacion: Array<{ id: number; codigo: string; nombre: string }>
   niveles_educativos: Array<{ id: number; codigo: string; nombre: string }>
+  tipos_documento_publicable: Array<{ id: number; codigo: string; nombre: string }>
   escalas: Array<{ id: number; codigo: string; grado: string | null; categoria: string | null }>
   personas: Array<{ id: number; uuid: string; nombres_apellidos: string }>
   paises: Array<{ id: number; codigo: string; nombre: string }>

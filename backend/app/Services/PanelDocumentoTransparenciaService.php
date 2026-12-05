@@ -4,70 +4,78 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Contracts\Repositories\DocumentoTransparenciaRepositoryInterface;
 use App\Contracts\Services\FilesMediaServiceInterface;
+use App\Contracts\Services\PanelDocumentoTransparenciaServiceInterface;
+use App\DTOs\Transparencia\EntradaDeDocumento;
 use App\Models\DocumentoTransparencia;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
  * Alta, edición y retiro de documentos de transparencia desde el panel.
- *
- * Reúne lo que el controlador no debe saber: cómo se genera el `slug` único, cómo se guarda el archivo
- * en la mediateca y cuándo un documento pasa a ser público.
  */
-final class PanelDocumentoTransparenciaService
+final class PanelDocumentoTransparenciaService implements PanelDocumentoTransparenciaServiceInterface
 {
     private const LONGITUD_MAXIMA_DEL_SLUG = 180;
 
-    public function __construct(private readonly FilesMediaServiceInterface $archivos) {}
+    public function __construct(
+        private readonly DocumentoTransparenciaRepositoryInterface $repositorio,
+        private readonly FilesMediaServiceInterface $archivos,
+    ) {}
 
     /**
-     * @param  array<string, mixed>  $datos  Campos validados de `GuardarDocumentoTransparenciaRequest`.
-     * @param  bool  $publicar  Verdadero para publicar ahora; falso deja el documento como borrador.
+     * {@inheritDoc}
      */
-    public function crear(array $datos, ?UploadedFile $archivo, bool $publicar, ?int $usuarioId): DocumentoTransparencia
+    public function paginar(string $texto, ?int $subseccion, int $porPagina): LengthAwarePaginator
     {
-        return DB::transaction(function () use ($datos, $archivo, $publicar, $usuarioId): DocumentoTransparencia {
-            $campos = $this->campos($datos);
-            $campos['slug'] = $this->slugUnico((string) $datos['titulo']);
-            $campos['archivo_uuid'] = $archivo === null ? null : $this->guardar($archivo, $usuarioId);
-            $campos['fecha_publicacion'] = $publicar ? now() : null;
-            $campos['created_by'] = $usuarioId;
-            $campos['updated_by'] = $usuarioId;
+        return $this->repositorio->paginarParaPanel($texto, $subseccion, $porPagina);
+    }
 
-            return DocumentoTransparencia::create($campos);
+    public function detalle(DocumentoTransparencia $documento): DocumentoTransparencia
+    {
+        return $this->repositorio->conRelaciones($documento);
+    }
+
+    public function crear(EntradaDeDocumento $entrada): DocumentoTransparencia
+    {
+        return DB::transaction(function () use ($entrada): DocumentoTransparencia {
+            $campos = $this->campos($entrada->campos);
+            $campos['slug'] = $this->slugUnico((string) $entrada->campos['titulo']);
+            $campos['archivo_uuid'] = $this->guardar($entrada->archivo, $entrada->usuarioId);
+            $campos['fecha_publicacion'] = $entrada->publicar ? now() : null;
+            $campos['created_by'] = $entrada->usuarioId;
+            $campos['updated_by'] = $entrada->usuarioId;
+
+            return $this->repositorio->crear($campos);
         });
     }
 
-    /**
-     * El `slug` no cambia al editar: la dirección pública de un documento publicado no debe romperse.
-     *
-     * @param  array<string, mixed>  $datos  Campos validados de `GuardarDocumentoTransparenciaRequest`.
-     */
-    public function actualizar(DocumentoTransparencia $documento, array $datos, ?UploadedFile $archivo, bool $publicar, ?int $usuarioId): DocumentoTransparencia
+    public function actualizar(DocumentoTransparencia $documento, EntradaDeDocumento $entrada): DocumentoTransparencia
     {
-        return DB::transaction(function () use ($documento, $datos, $archivo, $publicar, $usuarioId): DocumentoTransparencia {
-            $campos = $this->campos($datos);
-            if ($archivo !== null) {
-                $campos['archivo_uuid'] = $this->guardar($archivo, $usuarioId);
+        return DB::transaction(function () use ($documento, $entrada): DocumentoTransparencia {
+            $campos = $this->campos($entrada->campos);
+            if ($entrada->archivo !== null) {
+                $campos['archivo_uuid'] = $this->guardar($entrada->archivo, $entrada->usuarioId);
             }
-            $campos['fecha_publicacion'] = $publicar ? ($documento->fecha_publicacion ?? now()) : null;
+            $campos['fecha_publicacion'] = $entrada->publicar ? ($documento->fecha_publicacion ?? now()) : null;
             $campos['retirado_en'] = null;
             $campos['motivo_retiro'] = null;
-            $campos['updated_by'] = $usuarioId;
-            $documento->update($campos);
+            $campos['updated_by'] = $entrada->usuarioId;
 
-            return $documento->refresh();
+            return $this->repositorio->actualizar($documento, $campos);
         });
     }
 
-    /** El retiro es lógico: el documento deja de ser público pero se conserva con su motivo. */
     public function retirar(DocumentoTransparencia $documento, string $motivo, ?int $usuarioId): DocumentoTransparencia
     {
-        $documento->update(['retirado_en' => now(), 'motivo_retiro' => $motivo, 'updated_by' => $usuarioId]);
-
-        return $documento->refresh();
+        return $this->repositorio->actualizar($documento, [
+            'retirado_en' => now(),
+            'motivo_retiro' => $motivo,
+            'updated_by' => $usuarioId,
+        ]);
     }
 
     /**
@@ -87,9 +95,10 @@ final class PanelDocumentoTransparenciaService
         ];
     }
 
-    private function guardar(UploadedFile $archivo, ?int $usuarioId): string
+    /** Guarda el archivo en la mediateca y devuelve su uuid; `null` si no hay archivo. */
+    private function guardar(?UploadedFile $archivo, ?int $usuarioId): ?string
     {
-        return $this->archivos->upload($archivo, 'documento', $usuarioId)->uuid;
+        return $archivo === null ? null : $this->archivos->upload($archivo, 'documento', $usuarioId)->uuid;
     }
 
     /** `slug` a partir del título; si ya existe, añade un sufijo numérico. */
@@ -98,7 +107,7 @@ final class PanelDocumentoTransparenciaService
         $base = Str::limit(Str::slug($titulo), self::LONGITUD_MAXIMA_DEL_SLUG, '');
         $base = $base === '' ? 'documento' : $base;
         $slug = $base;
-        for ($n = 2; DocumentoTransparencia::query()->where('slug', $slug)->exists(); $n++) {
+        for ($n = 2; $this->repositorio->slugExiste($slug); $n++) {
             $slug = $base.'-'.$n;
         }
 

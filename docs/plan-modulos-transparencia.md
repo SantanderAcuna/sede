@@ -3,6 +3,11 @@
 Fecha: 2026-12-05. Decisión de José: se construyen **todos** los módulos de transparencia, sin dejar ninguno,
 y `/panel/mfa` queda **para el final**, cuando todo lo demás esté construido y él decida.
 
+**Orden global (D-25, `docs/sdd/decisiones/2026-12-05-decisiones-cms.md`):** primero el **CMS editorial completo**
+(F7, `docs/sdd/specs/f7-cms-editorial.md`), después el **modelo ITA** y, por último, los módulos de transparencia de
+este plan. Los módulos publican y se administran desde el CMS. Este documento queda como la hoja de ruta de lo que
+viene después de F7.
+
 Fuentes: `15_Diseno_Frontend/diseño-01…11`, la matriz Ley 1712 2026, `contract/openapi.yaml`,
 `04_BD_PostgreSQL18/02_tables.sql`, `16_Plan_Correccion_Sede_Actual.md` (fases F9 a F13) y
 `docs/auditoria-ley-1712-fila-por-fila-2026-12-04.md`.
@@ -23,9 +28,9 @@ Se contrastó el plan con las fuentes antes de construir. Cambios frente a la pr
    directorio de entidades (1.6).
 5. **Faltaban frentes del plan 16 / matriz**: informes de solicitudes de acceso (filas 280-283), agenda de citas
    (fila 250), interoperabilidad (`interop.*`) y autoevaluación de accesibilidad (`acc.*`).
-6. **Divergencia con el plan 16**: allí F9 a F13 dependen de F7 (CMS, `cms.*`), que no está construido. Se decide
-   avanzar sin F7 porque los módulos de transparencia usan `doc.*` y sus propios esquemas; las versiones, los
-   metadatos y el flujo de cinco estados quedan para F7.
+6. **Dependencia con F7**: en el plan 16, F9 a F13 dependen de F7 (CMS, `cms.*`), que no está construido. Una versión
+   anterior de este plan proponía avanzar sin F7; **José lo descartó el 2026-12-05 (D-25)**: el CMS se construye
+   primero. Las versiones, los metadatos y el flujo de siete estados llegan con F7.
 
 ## Qué ya existe
 
@@ -74,16 +79,17 @@ Se contrastó el plan con las fuentes antes de construir. Cambios frente a la pr
 | 13 | Alertas de publicación y tablero ITA interno | todas | `ita.*`, `act.registro_publicacion` | `/panel/alertas`, `/panel/ita/tablero` |
 | 14 | `/panel/mfa` | — | — | `/panel/mfa`: **al final, decide José** |
 
-## Orden propuesto y por qué
+## Orden (D-25)
 
-1. **Frente 0**, porque deja medible cada fila: cada documento publicado queda ligado a su ítem y
-   `ita.evaluacion` guarda el estado y la evidencia. Alimenta alertas y tablero.
+0. **F7 · CMS editorial completo** (`docs/sdd/specs/f7-cms-editorial.md`), por fases con aprobación de José entre
+   fase y fase. Incluye el panel y el sitio, y migra el contenido existente.
+1. **Frente 0 · modelo ITA** y vínculo documento ↔ ítem: deja medible cada fila de la matriz.
 2. **Frentes 2, 3 y 4**: son los que más filas aportan (59) y reutilizan los documentos.
 3. **Frente 10** (con el calendario tributario), después **8 y 9**, que son pequeños.
 4. **Frente 7** y **frente 6** (el más grande: 29 tablas, 50 filas).
 5. **Frente 11 y frente 1**, incluido el directorio.
 6. **Frente 12 y frente 13**, porque las alertas y el tablero necesitan los datos de los demás.
-7. **Frente 14**, cuando José lo decida.
+7. **Frente 14** (`/panel/mfa`), cuando José lo decida.
 
 ## Cómo se construye cada frente
 

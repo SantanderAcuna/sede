@@ -7751,7 +7751,7 @@ components:
         archivo:
           type: string
           format: binary
-          description: PDF, imagen, Office, OpenDocument, ZIP o RAR de hasta 20 MB. Obligatorio si no hay `url_externa`.
+          description: PDF, imagen, Office, OpenDocument, ZIP, RAR o datos abiertos (CSV, JSON, XML) de hasta 20 MB. Los datos abiertos se juzgan por su contenido y se descargan como adjunto. Obligatorio si no hay `url_externa`.
         url_externa: { type: [string, 'null'], format: uri, description: Obligatoria si no hay `archivo`. }
         publicar: { type: boolean, description: Verdadero publica el documento; falso lo deja en borrador. }
 

@@ -36,8 +36,12 @@ final class PanelDocumentoTransparenciaServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repositorio = Mockery::mock(DocumentoTransparenciaRepositoryInterface::class);
-        $this->archivos = Mockery::mock(FilesMediaServiceInterface::class);
+        /** @var MockInterface&DocumentoTransparenciaRepositoryInterface $repositorio */
+        $repositorio = Mockery::mock(DocumentoTransparenciaRepositoryInterface::class);
+        /** @var MockInterface&FilesMediaServiceInterface $archivos */
+        $archivos = Mockery::mock(FilesMediaServiceInterface::class);
+        $this->repositorio = $repositorio;
+        $this->archivos = $archivos;
         $this->servicio = new PanelDocumentoTransparenciaService($this->repositorio, $this->archivos);
     }
 

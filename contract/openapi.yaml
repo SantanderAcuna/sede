@@ -4221,6 +4221,314 @@ paths:
         - cookieSesion: []
 
   # ══════════════════════════════════════════════════════════════════════════════
+  # PANEL — CMS EDITORIAL (F7.2a): sitios, árbol de páginas y rutas
+  # ══════════════════════════════════════════════════════════════════════════════
+  /panel/cms/catalogos:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsCatalogos
+      summary: Catálogos del CMS
+      description: Requiere `paginas.ver`. Tipos de página e idiomas activos para los formularios.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCatalogos' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/sitios:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarSitios
+      summary: Sitios del CMS
+      description: Requiere `paginas.ver`. El sitio principal y los micrositios de las dependencias.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CmsSitio' } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/sitios/{sitio}/paginas:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarPaginas
+      summary: Páginas de un sitio
+      description: Requiere `paginas.ver`. Con su tipo, su padre y sus rutas, en su orden.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CmsPagina' } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearPagina
+      summary: Crear una página
+      description: 'Requiere `paginas.crear`. La base impone el árbol: sin ciclos, máximo 8 niveles, una sola portada y clave única por sitio.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsPaginaEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/paginas/{pagina}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsObtenerPagina
+      summary: Una página
+      description: Requiere `paginas.ver`. Con su tipo, su padre y sus rutas.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarPagina
+      summary: Editar o mover una página
+      description: 'Requiere `paginas.editar`. Solo cambian los campos que se envían; `padre_uuid: null` la mueve a la raíz.'
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsPaginaEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/paginas/{pagina}/rutas:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearRuta
+      summary: Agregar una ruta a la página
+      description: Requiere `paginas.editar`. La primera ruta de un idioma es siempre canónica.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRutaEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRuta' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/rutas/{ruta}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarRuta
+      summary: Editar una ruta
+      description: Requiere `paginas.editar`. Marcarla canónica deja de serlo a la anterior.
+      x-status: implemented
+      parameters:
+        - name: ruta
+          in: path
+          required: true
+          description: UUID de la ruta.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRutaEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRuta' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarRuta
+      summary: Eliminar una ruta
+      description: Requiere `paginas.editar`. No se elimina la ruta canónica.
+      x-status: implemented
+      parameters:
+        - name: ruta
+          in: path
+          required: true
+          description: UUID de la ruta.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  # ══════════════════════════════════════════════════════════════════════════════
   # PANEL — ALERTAS, ITA, AUDITORÍA
   # ══════════════════════════════════════════════════════════════════════════════
   /panel/alertas:
@@ -6543,6 +6851,89 @@ components:
         url: { type: [string, 'null'], format: uri }
 
     # ─── Documentos ────────────────────────────────────────────────────────
+    CmsCatalogos:
+      type: object
+      required: [tipos_pagina, idiomas]
+      properties:
+        tipos_pagina:
+          type: array
+          items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        idiomas:
+          type: array
+          items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+
+    CmsCatalogoItem:
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo: { type: string }
+        nombre: { type: string }
+
+    CmsSitio:
+      type: object
+      required: [uuid, type, nombre, es_micrositio, activo]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: sitio }
+        nombre: { type: string }
+        slug: { type: [string, 'null'] }
+        es_micrositio: { type: boolean }
+        dominio_principal: { type: [string, 'null'] }
+        url_base: { type: string }
+        activo: { type: boolean }
+
+    CmsRuta:
+      type: object
+      required: [uuid, type, idioma, slug, es_canonica, es_actual]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: ruta }
+        idioma: { type: string, description: 'Código del idioma, por ejemplo `es-CO`.' }
+        slug: { type: string }
+        es_canonica: { type: boolean }
+        es_actual: { type: boolean }
+
+    CmsPagina:
+      type: object
+      required: [uuid, type, clave, tipo, es_inicio, orden, activa, rutas]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: pagina }
+        clave: { type: string }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        padre_uuid: { type: [string, 'null'], format: uuid }
+        es_inicio: { type: boolean }
+        orden: { type: integer }
+        requiere_autenticacion: { type: boolean }
+        visible_mapa_sitio: { type: boolean }
+        activa: { type: boolean }
+        rutas:
+          type: array
+          items: { $ref: '#/components/schemas/CmsRuta' }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsPaginaEntrada:
+      type: object
+      description: En el alta `tipo` y `clave` son obligatorios; en la edición solo cambia lo que se envía.
+      properties:
+        tipo: { type: string, maxLength: 40, description: Código del tipo de página activo. }
+        clave: { type: string, maxLength: 120, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        padre_uuid: { type: [string, 'null'], format: uuid }
+        es_inicio: { type: boolean }
+        orden: { type: integer, minimum: 0, maximum: 32767 }
+        requiere_autenticacion: { type: boolean }
+        visible_mapa_sitio: { type: boolean }
+        activa: { type: boolean }
+
+    CmsRutaEntrada:
+      type: object
+      required: [idioma, slug]
+      properties:
+        idioma: { type: string, maxLength: 40 }
+        slug: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        es_canonica: { type: boolean }
+
     ArchivoDocumentoTransparencia:
       type: object
       required: [url, nombre, mime_type, tamano_bytes]

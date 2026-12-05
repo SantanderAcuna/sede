@@ -7,6 +7,10 @@ use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\BusquedaController;
+use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
+use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
+use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
+use App\Http\Controllers\Api\V1\Cms\CmsSitioController;
 use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
@@ -42,6 +46,7 @@ use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TramiteController;
 use App\Http\Controllers\Api\V1\TransparenciaController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
+use App\Http\Middleware\FijarActorDeAuditoria;
 use App\Http\Middleware\SesionDelPanelVigente;
 use App\Http\Middleware\SesionSoloSiYaExiste;
 use Illuminate\Support\Facades\Route;
@@ -369,6 +374,28 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('transparencia.documentos.update')->middleware('can:documentos.editar');
             Route::delete('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'destroy'])
                 ->name('transparencia.documentos.destroy')->middleware('can:documentos.eliminar');
+
+            // CMS editorial (F7): sitios, árbol de páginas y rutas. `FijarActorDeAuditoria` alimenta la bitácora inmutable.
+            Route::prefix('cms')->name('cms.')->middleware(FijarActorDeAuditoria::class)->group(function (): void {
+                Route::get('/catalogos', [CmsCatalogoController::class, 'index'])
+                    ->name('catalogos')->middleware('can:paginas.ver');
+                Route::get('/sitios', [CmsSitioController::class, 'index'])
+                    ->name('sitios.index')->middleware('can:paginas.ver');
+                Route::get('/sitios/{sitio:uuid}/paginas', [CmsPaginaController::class, 'index'])
+                    ->name('paginas.index')->middleware('can:paginas.ver');
+                Route::post('/sitios/{sitio:uuid}/paginas', [CmsPaginaController::class, 'store'])
+                    ->name('paginas.store')->middleware('can:paginas.crear');
+                Route::get('/paginas/{pagina:uuid}', [CmsPaginaController::class, 'show'])
+                    ->name('paginas.show')->middleware('can:paginas.ver');
+                Route::patch('/paginas/{pagina:uuid}', [CmsPaginaController::class, 'update'])
+                    ->name('paginas.update')->middleware('can:paginas.editar');
+                Route::post('/paginas/{pagina:uuid}/rutas', [CmsRutaPaginaController::class, 'store'])
+                    ->name('rutas.store')->middleware('can:paginas.editar');
+                Route::patch('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'update'])
+                    ->name('rutas.update')->middleware('can:paginas.editar');
+                Route::delete('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'destroy'])
+                    ->name('rutas.destroy')->middleware('can:paginas.editar');
+            });
             Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
                 ->name('escalas.index')->middleware('can:escalas.ver');
             Route::get('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'show'])

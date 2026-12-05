@@ -60,6 +60,12 @@ final class TextosDeAuditoria
         'creado' => 'Creó un registro del catálogo',
         'actualizado' => 'Cambió un registro del catálogo',
         'retirado' => 'Retiró un registro del catálogo',
+        // CMS: páginas y rutas
+        'pagina_creada' => 'Creó una página del sitio',
+        'pagina_actualizada' => 'Cambió o movió una página del sitio',
+        'ruta_creada' => 'Agregó una ruta a una página',
+        'ruta_actualizada' => 'Cambió una ruta de una página',
+        'ruta_eliminada' => 'Eliminó una ruta de una página',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',
@@ -84,6 +90,9 @@ final class TextosDeAuditoria
         'contactos' => 'Contactos',
         'sedes' => 'Sedes',
         'contenido' => 'Imágenes del contenido',
+        'documentos' => 'Documentos de transparencia',
+        'paginas' => 'Páginas del sitio (CMS)',
+        'rutas' => 'Rutas de página (CMS)',
         'session' => 'Sesión',
     ];
 

@@ -46,7 +46,7 @@ final class CmsPaginaController extends Controller
         /** @var array{tipo: string, clave: string, padre_uuid?: string|null} $campos */
         $campos = $peticion->validated();
         $pagina = $this->paginas->crear($sitio, $campos, $peticion->user()?->id);
-        Huella::deSesion('creado', 'paginas', $pagina->id, ['campos' => self::CAMPOS_AUDITADOS]);
+        Huella::deSesion('pagina_creada', 'paginas', $pagina->id, ['campos' => self::CAMPOS_AUDITADOS]);
 
         return ApiResponse::created(new PaginaResource($pagina), 'Página creada.');
     }
@@ -55,7 +55,7 @@ final class CmsPaginaController extends Controller
     {
         Gate::authorize('update', $pagina);
         $pagina = $this->paginas->actualizar($pagina, $peticion->validated(), $peticion->user()?->id);
-        Huella::deSesion('actualizado', 'paginas', $pagina->id, ['campos' => array_keys($peticion->validated())]);
+        Huella::deSesion('pagina_actualizada', 'paginas', $pagina->id, ['campos' => array_keys($peticion->validated())]);
 
         return ApiResponse::ok(new PaginaResource($pagina), 'Página actualizada.');
     }

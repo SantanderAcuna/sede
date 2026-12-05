@@ -8,6 +8,7 @@ use App\Models\Cms\Pagina;
 use App\Models\Cms\PaginaVersion;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Spatie\Permission\Models\Role;
@@ -280,7 +281,7 @@ final class VersionesDePaginaTest extends TestCase
         $cuando = now()->addDays(2)->startOfSecond();
         $this->actingAs($aprobador)->postJson($ruta, ['estado' => 'programado', 'programada_para' => $cuando->toIso8601String()])
             ->assertOk()->assertJsonPath('data.estado.codigo', 'programado');
-        $this->assertTrue($cuando->equalTo($version->refresh()->programada_para));
+        $this->assertSame($cuando->getTimestamp(), $version->refresh()->programada_para?->getTimestamp());
         $this->assertSame($aprobador->id, $version->aprobador_id);
     }
 
@@ -366,12 +367,14 @@ final class VersionesDePaginaTest extends TestCase
         $futura = $this->versionEn('programado', $otraPagina, 'Futura');
         $futura->update(['programada_para' => now()->addHour()]);
 
-        $this->artisan('cms:publicar-programadas')->expectsOutput('Versiones publicadas: 1.')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('cms:publicar-programadas'));
+        $this->assertStringContainsString('Versiones publicadas: 1.', Artisan::output());
 
         $this->assertSame('publicado', $this->estadoDe($vencida));
         $this->assertSame('retirado', $this->estadoDe($vigente));
         $this->assertSame('programado', $this->estadoDe($futura));
-        $this->artisan('cms:publicar-programadas')->expectsOutput('Versiones publicadas: 0.')->assertSuccessful();
+        $this->assertSame(0, Artisan::call('cms:publicar-programadas'));
+        $this->assertStringContainsString('Versiones publicadas: 0.', Artisan::output());
     }
 
     public function test_la_bitacora_guarda_quien_cambio_el_estado(): void

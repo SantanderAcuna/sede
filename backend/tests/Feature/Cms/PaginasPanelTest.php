@@ -27,7 +27,10 @@ final class PaginasPanelTest extends TestCase
         $this->prepararElCms();
     }
 
-    /** @return array<string, mixed> */
+    /**
+     * @param  array<string, mixed>  $cambios  Campos que sustituyen o añaden a los de una sección con esa clave.
+     * @return array<string, mixed>
+     */
     private function datos(string $clave = 'transparencia', array $cambios = []): array
     {
         return array_merge(['tipo' => 'seccion', 'clave' => $clave], $cambios);

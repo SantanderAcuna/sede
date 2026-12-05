@@ -28,7 +28,7 @@ final class CmsRutaPaginaController extends Controller
     {
         Gate::authorize('update', $pagina);
         $ruta = $this->rutas->crear($pagina, $peticion->entrada(), $peticion->user()?->id);
-        Huella::deSesion('creado', 'rutas', $ruta->id, ['campos' => ['slug', 'idioma']]);
+        Huella::deSesion('ruta_creada', 'rutas', $ruta->id, ['campos' => ['slug', 'idioma']]);
 
         return ApiResponse::created(new RutaPaginaResource($ruta), 'Ruta creada.');
     }
@@ -37,7 +37,7 @@ final class CmsRutaPaginaController extends Controller
     {
         Gate::authorize('update', $ruta->pagina);
         $ruta = $this->rutas->actualizar($ruta, $peticion->entrada(), $peticion->user()?->id);
-        Huella::deSesion('actualizado', 'rutas', $ruta->id, ['campos' => ['slug', 'es_canonica']]);
+        Huella::deSesion('ruta_actualizada', 'rutas', $ruta->id, ['campos' => ['slug', 'es_canonica']]);
 
         return ApiResponse::ok(new RutaPaginaResource($ruta), 'Ruta actualizada.');
     }
@@ -46,7 +46,7 @@ final class CmsRutaPaginaController extends Controller
     {
         Gate::authorize('update', $ruta->pagina);
         $this->rutas->eliminar($ruta);
-        Huella::deSesion('eliminado', 'rutas', $ruta->id, ['campos' => ['slug']]);
+        Huella::deSesion('ruta_eliminada', 'rutas', $ruta->id, ['campos' => ['slug']]);
 
         return ApiResponse::ok(null, 'Ruta eliminada.');
     }

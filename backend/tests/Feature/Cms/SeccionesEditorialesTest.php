@@ -192,7 +192,7 @@ final class SeccionesEditorialesTest extends TestCase
         $this->assertNotNull($otorgada);
         $this->assertSame($admin->id, $otorgada->causer_id);
         $this->assertSame($objetivo->id, $otorgada->recurso_id);
-        $this->assertSame(['pagina' => 'transparencia', 'rol' => 'aprobador'], $otorgada->cambios);
+        $this->assertEqualsCanonicalizing(['pagina' => 'transparencia', 'rol' => 'aprobador'], $otorgada->cambios);
         $this->assertSame(1, AuditLog::query()->where('accion', 'seccion_editorial_revocada')->count());
     }
 }

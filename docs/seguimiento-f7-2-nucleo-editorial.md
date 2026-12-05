@@ -90,7 +90,7 @@ Reglas de negocio:
 - Aprobar guarda al revisor; programar y publicar guardan al aprobador. Ninguna versión se borra.
 - El detalle trae `transiciones_disponibles`: los estados a los que quien consulta puede llevarla, para que el panel muestre solo esos botones.
 
-Pendiente de F7.2c: copiar los bloques de la versión anterior al abrir una versión nueva, porque aún no hay bloques.
+Al abrir una versión se pueden copiar los bloques de otra de la misma página (`copiar_de`), ver F7.2c.
 
 Verificación del corte:
 
@@ -99,6 +99,35 @@ Verificación del corte:
 | `VersionesDePaginaTest` | 50 de 50: los 12 pasos del flujo con su rol y con un rol que no corresponde, motivo, fecha, sustitución, herencia por sección, administrador, planificador y bitácora |
 | La prueba detecta el fallo | Con la comprobación del rol anulada fallan 14; restaurada, pasan |
 | Contrato, permisos y auditoría | 146 de 146 en las pruebas relacionadas; Redocly sin errores |
+
+### F7.2c · bloques tipados (hecho en local)
+
+| Pieza | Detalle |
+|---|---|
+| Modelos | `Bloque`, `TipoBloque` y `RegionBloque`; los diez subtipos se leen y escriben con el constructor de consultas |
+| Subtipos | Un `SubtipoDeBloque` por tipo (contrato + 10 implementaciones + separador) y `CatalogoDeSubtipos`; agregar un tipo no toca el servicio |
+| Capas | `BloqueRepository`, `ReferenciasDeBloqueRepository` (lista blanca de tablas), `ResolvedorDeReferencias` y `BloqueService`, con contratos; `AutorizadorEditorial` compartido con las versiones |
+| API | 6 rutas: catálogos del editor, bloques de una versión (listar y agregar), orden de una región, bloque (editar y eliminar) |
+| Copia | `copiar_de` al abrir una versión copia los bloques con su contenido y sus hijos |
+| Contrato | 6 operaciones y 4 esquemas; Redocly sin errores |
+
+Qué subtipo guarda cada tipo: `hero` e `imagen` usan el de medio; `separador` no tiene tabla; los otros nueve, el suyo.
+
+Reglas del corte:
+
+- Solo se cambian bloques de una versión en borrador (409 si no) y por quien es editor de la sección (403 si no). La base ya impedía tocar los de una versión publicada; ahora la API lo impide desde el borrador.
+- Accesibilidad: la imagen lleva texto alternativo o es decorativa; cada imagen de una galería lleva el suyo; el video lleva subtítulos o guion y no se reproduce solo; subtítulos declarados exigen su archivo.
+- Seguridad: el HTML de texto y de acordeón se sanea con la lista blanca del sitio; los destinos solo pueden ser http, https, mailto, tel o una ruta propia (nunca `javascript:` ni `data:`); un enlace a otra pestaña lleva `noopener noreferrer`; las clases y el ancla se limitan por patrón.
+- Referencias: medios, páginas, formularios y documentos se piden por uuid y deben existir (los tres primeros, en el mismo sitio); tipos y regiones, por código activo.
+- Orden: un bloque nuevo va al final de su región; una posición ocupada es 422; reordenar exige la lista completa de la región.
+
+Verificación del corte:
+
+| Comprobación | Resultado |
+|---|---|
+| `BloquesDePaginaTest` | 55 de 55: los doce tipos se guardan y se leen iguales, accesibilidad, destinos peligrosos, referencias, sitio ajeno, rol, los seis estados fuera del borrador, orden, baja, copia y bitácora |
+| Las pruebas detectan el fallo | Sin la regla de borrador fallan 6; la regla del texto alternativo la repite la base de datos, y la API traduce su rechazo al mismo 422 |
+| Un error real que encontraron | La versión cargaba la página sin `sitio_id`; al copiar bloques daba 500. Corregido en el repositorio |
 
 ## Decisión de José: D-35
 

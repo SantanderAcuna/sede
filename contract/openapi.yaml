@@ -4655,6 +4655,248 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/catalogos/bloques:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsCatalogosBloques
+      summary: Catálogos del editor de bloques
+      description: Requiere `paginas.ver`. Tipos de bloque, regiones, tipos de aviso y de enlace, categorías de noticia y tipos de página.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCatalogosBloques' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/bloques:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarBloques
+      summary: Bloques de una versión
+      description: Requiere `paginas.ver`. Por región y orden, con su contenido en la misma forma en que se guarda.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearBloque
+      summary: Agregar un bloque a la versión
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). Doce tipos; cada uno con su contenido y sus reglas de accesibilidad.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloqueEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/bloques/orden:
+    put:
+      tags: [Panel · CMS]
+      operationId: cmsOrdenarBloques
+      summary: Ordenar los bloques de una región
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). La lista debe traer exactamente los bloques de la región, cada uno una vez.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloquesOrden'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/bloques/{bloque}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarBloque
+      summary: Editar un bloque
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). El tipo no cambia; el contenido enviado sustituye al anterior.
+      x-status: implemented
+      parameters:
+        - name: bloque
+          in: path
+          required: true
+          description: UUID del bloque.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloqueEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarBloque
+      summary: Eliminar un bloque
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no).
+      x-status: implemented
+      parameters:
+        - name: bloque
+          in: path
+          required: true
+          description: UUID del bloque.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/cms/rutas/{ruta}:
     patch:
       tags: [Panel · CMS]
@@ -7165,6 +7407,7 @@ components:
       description: En el alta `idioma` y `titulo` son obligatorios; en la edición solo cambia lo que se envía y el idioma no se cambia.
       properties:
         idioma: { type: string, maxLength: 40 }
+        copiar_de: { type: [string, 'null'], format: uuid, description: Versión de la misma página de la que se copian los bloques al abrir esta. }
         titulo: { type: string, maxLength: 250 }
         resumen: { type: [string, 'null'], maxLength: 500 }
         seo_titulo: { type: [string, 'null'], maxLength: 200 }
@@ -7180,6 +7423,62 @@ components:
         estado: { type: string, maxLength: 40, description: Código del estado de destino. }
         motivo: { type: [string, 'null'], maxLength: 2000, description: 'Obligatorio al retirar, archivar o reabrir un retirado.' }
         programada_para: { type: [string, 'null'], format: date-time, description: Obligatoria y futura al pasar a programado. }
+
+    CmsCatalogosBloques:
+      type: object
+      properties:
+        tipos_bloque: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        regiones: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_aviso: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_enlace: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        categorias_noticia: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_pagina: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+
+    CmsBloque:
+      type: object
+      required: [uuid, type, tipo, region, orden, visible, contenido]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: bloque }
+        tipo:
+          type: string
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+        region: { type: string, description: 'Código de la región, por ejemplo principal.' }
+        orden: { type: integer, minimum: 0 }
+        visible: { type: boolean }
+        clase_css: { type: [string, 'null'] }
+        ancla: { type: [string, 'null'] }
+        contenido:
+          type: object
+          description: Contenido propio del tipo; vacío en el separador. Las referencias van por uuid o por código.
+          additionalProperties: true
+
+    CmsBloqueEntrada:
+      type: object
+      description: En el alta `tipo`, `region` y el `contenido` del tipo son obligatorios; en la edición solo cambia lo que se envía y el tipo no se envía.
+      properties:
+        tipo:
+          type: string
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+        region: { type: string, maxLength: 40 }
+        orden: { type: [integer, 'null'], minimum: 0, maximum: 5000, description: 'Posición en la región; vacío lo deja al final.' }
+        visible: { type: boolean }
+        clase_css: { type: [string, 'null'], maxLength: 200, pattern: '^[A-Za-z0-9 _-]+$' }
+        ancla: { type: [string, 'null'], maxLength: 80, pattern: '^[a-z0-9-]+$' }
+        contenido:
+          type: object
+          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo.'
+          additionalProperties: true
+
+    CmsBloquesOrden:
+      type: object
+      required: [region, bloques]
+      properties:
+        region: { type: string, maxLength: 40 }
+        bloques:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
 
     ArchivoDocumentoTransparencia:
       type: object

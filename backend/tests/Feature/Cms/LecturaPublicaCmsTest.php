@@ -224,6 +224,52 @@ final class LecturaPublicaCmsTest extends TestCase
         $this->assertSame('Foro ciudadano', $items[0]['titulo']);
     }
 
+    public function test_los_items_de_noticias_traen_la_imagen_principal_por_uuid_de_medio_y_sin_ella_no_traen_clave(): void
+    {
+        $medio = $this->medioPublico();
+        DB::update('UPDATE cms.medio SET alt_defecto = ? WHERE uuid = ?', ['Vista aérea de la obra', $medio]);
+
+        $conImagen = $this->paginaPublicada('obra-con-foto', 'noticia', 'Obra con foto');
+        DB::insert(
+            'INSERT INTO cms.noticia (pagina_id, categoria_noticia_id, fecha_noticia, imagen_principal_id) VALUES (?, (SELECT id FROM cms.categoria_noticia WHERE codigo = ?), now(), (SELECT id FROM cms.medio WHERE uuid = ?))',
+            [$conImagen->id, 'servicios', $medio],
+        );
+        $sinImagen = $this->paginaPublicada('obra-sin-foto', 'noticia', 'Obra sin foto');
+        DB::insert(
+            'INSERT INTO cms.noticia (pagina_id, categoria_noticia_id, fecha_noticia) VALUES (?, (SELECT id FROM cms.categoria_noticia WHERE codigo = ?), now())',
+            [$sinImagen->id, 'servicios'],
+        );
+        $this->publicar($this->pagina, [
+            ['tipo' => 'lista', 'region' => 'principal', 'contenido' => ['categoria_noticia' => 'servicios', 'orden' => 'titulo']],
+        ]);
+
+        $items = $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()->json('data.regiones.principal.0.contenido.items');
+
+        $this->assertSame(['Obra con foto', 'Obra sin foto'], array_column($items, 'titulo'));
+        $this->assertSame(['url' => "/api/v1/cms/medios/{$medio}/archivo", 'alt' => 'Vista aérea de la obra'], $items[0]['imagen']);
+        $this->assertArrayNotHasKey('imagen', $items[1]);
+        $this->assertStringNotContainsString('imagen_ruta', (string) json_encode($items));
+    }
+
+    public function test_la_imagen_de_una_noticia_con_medio_no_publico_no_se_entrega(): void
+    {
+        $medio = $this->medioPublico();
+        DB::update('UPDATE cms.medio SET es_publico = false WHERE uuid = ?', [$medio]);
+        $pagina = $this->paginaPublicada('obra-privada', 'noticia', 'Obra privada');
+        DB::insert(
+            'INSERT INTO cms.noticia (pagina_id, categoria_noticia_id, fecha_noticia, imagen_principal_id) VALUES (?, (SELECT id FROM cms.categoria_noticia WHERE codigo = ?), now(), (SELECT id FROM cms.medio WHERE uuid = ?))',
+            [$pagina->id, 'servicios', $medio],
+        );
+        $this->publicar($this->pagina, [
+            ['tipo' => 'lista', 'region' => 'principal', 'contenido' => ['categoria_noticia' => 'servicios']],
+        ]);
+
+        $items = $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()->json('data.regiones.principal.0.contenido.items');
+
+        $this->assertCount(1, $items);
+        $this->assertArrayNotHasKey('imagen', $items[0]);
+    }
+
     public function test_un_micrositio_se_lee_por_su_slug_y_sus_paginas_no_se_mezclan_con_las_del_principal(): void
     {
         $dependencia = Dependencia::create(['uuid' => (string) Str::uuid(), 'entidad_id' => $this->sitio->entidad_id, 'nombre' => 'Movilidad', 'nivel_jerarquia' => 1]);

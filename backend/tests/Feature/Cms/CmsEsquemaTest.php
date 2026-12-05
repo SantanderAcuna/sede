@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Cms;
 
+use App\Models\FileMedia;
 use App\Support\RolesBaseDeDatos;
 use Closure;
 use Illuminate\Database\QueryException;
@@ -243,19 +244,24 @@ final class CmsEsquemaTest extends TestCase
         $this->debeFallar('23001', fn () => DB::update("UPDATE cms.auditoria_cambio SET operacion = 'UPDATE'"), 'actualizar la bitácora');
     }
 
-    public function test_la_mediateca_exige_hash_valido_y_texto_alternativo(): void
+    public function test_la_mediateca_apunta_a_un_archivo_existente_y_exige_texto_alternativo(): void
     {
         $imagen = $this->idDe('tipo_medio', 'imagen');
 
-        $this->debeFallar('23514', fn () => DB::insert(
-            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, ruta, mime, bytes, hash_sha256) VALUES (?, ?, 'x', '/x.png', 'image/png', 10, 'zzz')",
+        $this->debeFallar('23503', fn () => DB::insert(
+            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, file_media_uuid) VALUES (?, ?, 'x', gen_random_uuid())",
             [$this->sitio, $imagen],
-        ), 'hash inválido');
+        ), 'ficha de un archivo que no existe en file_media');
 
+        $archivo = FileMedia::factory()->create(['mime_type' => 'image/png']);
         $medio = $this->insertar(
-            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, ruta, mime, bytes, ancho_px, alto_px, alt_defecto, hash_sha256) VALUES (?, ?, 'Logo', '/logo.png', 'image/png', 2048, 200, 80, 'Logo de la entidad', ?) RETURNING id",
-            [$this->sitio, $imagen, str_repeat('a', 64)],
+            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, file_media_uuid, ancho_px, alto_px, alt_defecto) VALUES (?, ?, 'Logo', ?, 200, 80, 'Logo de la entidad') RETURNING id",
+            [$this->sitio, $imagen, $archivo->uuid],
         );
+        $this->debeFallar('23505', fn () => DB::insert(
+            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, file_media_uuid) VALUES (?, ?, 'Repetido', ?)",
+            [$this->sitio, $imagen, $archivo->uuid],
+        ), 'dos fichas del mismo archivo en el mismo sitio');
         $bloque = $this->insertar(
             'INSERT INTO cms.bloque (pagina_version_id, tipo_bloque_id, region_id, orden) VALUES (?, ?, ?, 2) RETURNING id',
             [$this->version, $this->idDe('tipo_bloque', 'imagen'), $this->idDe('region', 'principal')],

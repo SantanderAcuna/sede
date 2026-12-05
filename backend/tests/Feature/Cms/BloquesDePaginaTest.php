@@ -8,6 +8,7 @@ use App\Models\Cms\Bloque;
 use App\Models\Cms\PaginaVersion;
 use App\Models\Cms\Sitio;
 use App\Models\Dependencia;
+use App\Models\FileMedia;
 use App\Models\TipoDocumentoPublicable;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -53,9 +54,11 @@ final class BloquesDePaginaTest extends TestCase
 
     private function crearMedio(Sitio $sitio): string
     {
+        $archivo = FileMedia::factory()->create(['mime_type' => 'image/png']);
+
         return (string) DB::selectOne(
-            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, ruta, mime, bytes) VALUES (?, (SELECT id FROM cms.tipo_medio WHERE codigo = 'imagen'), 'Foto', ?, 'image/png', 1000) RETURNING uuid",
-            [$sitio->id, 'fotos/'.uniqid('', true).'.png'],
+            "INSERT INTO cms.medio (sitio_id, tipo_medio_id, nombre, file_media_uuid) VALUES (?, (SELECT id FROM cms.tipo_medio WHERE codigo = 'imagen'), 'Foto', ?) RETURNING uuid",
+            [$sitio->id, $archivo->uuid],
         )->uuid;
     }
 

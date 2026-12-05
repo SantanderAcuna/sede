@@ -75,6 +75,9 @@ final class TextosDeAuditoria
         'bloques_ordenados' => 'Reordenó los bloques de una región de una versión de página',
         'seccion_editorial_otorgada' => 'Otorgó un rol editorial sobre una sección del sitio',
         'seccion_editorial_revocada' => 'Revocó un rol editorial sobre una sección del sitio',
+        'medio_creado' => 'Agregó un archivo a la mediateca del sitio',
+        'medio_actualizado' => 'Cambió la ficha de un archivo de la mediateca',
+        'medio_eliminado' => 'Eliminó un archivo de la mediateca',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',
@@ -104,6 +107,7 @@ final class TextosDeAuditoria
         'rutas' => 'Rutas de página (CMS)',
         'versiones' => 'Versiones de página (CMS)',
         'bloques' => 'Bloques de página (CMS)',
+        'medios' => 'Mediateca del sitio (CMS)',
         'session' => 'Sesión',
     ];
 

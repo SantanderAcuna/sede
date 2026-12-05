@@ -21,6 +21,9 @@ final class MedioSobreFileMediaMigracionTest extends TestCase
     use ConSitioDePrueba;
     use RefreshDatabase;
 
+    /** Solo esta migración: las que vengan después no deben deshacerse con ella. */
+    private const MIGRACION = 'database/migrations/2026_12_11_000001_cms_medio_sobre_file_media.php';
+
     /**
      * @return list<string>
      */
@@ -46,7 +49,7 @@ final class MedioSobreFileMediaMigracionTest extends TestCase
             [$this->sitio->id, $archivo->uuid],
         );
 
-        Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);
+        Artisan::call('migrate:rollback', ['--path' => self::MIGRACION, '--force' => true]);
         $this->assertContains('ruta', $this->columnasDeMedio());
         $this->assertNotContains('file_media_uuid', $this->columnasDeMedio());
         $bajada = (array) DB::selectOne("SELECT ruta, mime, bytes, hash_sha256, alt_defecto FROM cms.medio WHERE nombre = 'Foto'");

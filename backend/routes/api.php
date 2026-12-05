@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\BusquedaController;
+use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
 use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
@@ -400,6 +401,18 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('versiones.update')->middleware('can:paginas.editar');
                 Route::post('/versiones/{version:uuid}/transiciones', [CmsVersionPaginaController::class, 'transicionar'])
                     ->name('versiones.transicionar')->middleware('can:paginas.editar');
+                Route::get('/catalogos/bloques', [CmsBloqueController::class, 'catalogos'])
+                    ->name('catalogos.bloques')->middleware('can:paginas.ver');
+                Route::get('/versiones/{version:uuid}/bloques', [CmsBloqueController::class, 'index'])
+                    ->name('bloques.index')->middleware('can:paginas.ver');
+                Route::post('/versiones/{version:uuid}/bloques', [CmsBloqueController::class, 'store'])
+                    ->name('bloques.store')->middleware('can:paginas.editar');
+                Route::put('/versiones/{version:uuid}/bloques/orden', [CmsBloqueController::class, 'ordenar'])
+                    ->name('bloques.ordenar')->middleware('can:paginas.editar');
+                Route::patch('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'update'])
+                    ->name('bloques.update')->middleware('can:paginas.editar');
+                Route::delete('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'destroy'])
+                    ->name('bloques.destroy')->middleware('can:paginas.editar');
                 Route::post('/paginas/{pagina:uuid}/rutas', [CmsRutaPaginaController::class, 'store'])
                     ->name('rutas.store')->middleware('can:paginas.editar');
                 Route::patch('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'update'])

@@ -20,6 +20,9 @@ interface VersionPaginaRepositoryInterface
      */
     public function deLaPagina(Pagina $pagina): Collection;
 
+    /** La versión de esa página con ese uuid, o `null` si no es de ella. */
+    public function deLaPaginaPorUuid(Pagina $pagina, string $uuid): ?PaginaVersion;
+
     /** Devuelve la versión con su página, su idioma y su estado cargados. */
     public function conRelaciones(PaginaVersion $version): PaginaVersion;
 

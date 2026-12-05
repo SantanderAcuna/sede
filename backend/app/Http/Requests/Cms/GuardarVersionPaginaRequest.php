@@ -23,6 +23,7 @@ final class GuardarVersionPaginaRequest extends FormRequest
         $obligatorio = $alta ? 'required' : 'sometimes';
 
         return [
+            'copiar_de' => $alta ? ['sometimes', 'nullable', 'uuid'] : ['prohibited'],
             'idioma' => $alta ? ['required', 'string', 'max:40'] : ['prohibited'],
             'titulo' => [$obligatorio, 'string', 'max:250'],
             'resumen' => ['sometimes', 'nullable', 'string', 'max:500'],
@@ -37,6 +38,6 @@ final class GuardarVersionPaginaRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['idioma.prohibited' => 'El idioma de una versión no se cambia: abre otra versión en el idioma que necesites.'];
+        return ['copiar_de.prohibited' => 'Los bloques solo se copian al abrir la versión.', 'idioma.prohibited' => 'El idioma de una versión no se cambia: abre otra versión en el idioma que necesites.'];
     }
 }

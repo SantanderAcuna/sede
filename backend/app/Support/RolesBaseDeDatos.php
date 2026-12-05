@@ -31,6 +31,20 @@ final class RolesBaseDeDatos
 {
     private const ATRIBUTOS = 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS';
 
+    /**
+     * Esquema → vistas de publicación que el rol de lectura sí puede leer. Todo lo demás del esquema queda cerrado.
+     *
+     * @var array<string, list<string>>
+     */
+    private const VISTAS_PUBLICAS = [
+        'per' => ['v_servidor_publico', 'v_hoja_vida_publica'],
+        'doc' => ['v_documento_publico'],
+        'cms' => [
+            'v_pagina_publicada', 'v_mapa_sitio', 'v_menu_publicado', 'v_pie_publicado', 'v_entidad_publicada',
+            'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico',
+        ],
+    ];
+
     public static function aplicar(?string $conexion = null): void
     {
         $bd = DB::connection($conexion);
@@ -98,20 +112,10 @@ final class RolesBaseDeDatos
         END $$;
         SQL);
 
-        // F3: `per` contiene datos personales. El bucle anterior concede SELECT sobre todas
-        // las tablas de todos los esquemas; aquí se revierte y se dejan solo las vistas de
-        // lista blanca. Va en `aplicar()` porque el bucle corre en cada despliegue.
-        $bd->unprepared(<<<'SQL'
-        DO $$
-        BEGIN
-            IF to_regnamespace('per') IS NOT NULL THEN
-                REVOKE ALL ON ALL TABLES IN SCHEMA per FROM sede_lectura;
-                IF to_regclass('per.v_servidor_publico') IS NOT NULL THEN
-                    GRANT SELECT ON per.v_servidor_publico, per.v_hoja_vida_publica TO sede_lectura;
-                END IF;
-            END IF;
-        END $$;
-        SQL);
+        // El bucle anterior concede SELECT sobre todas las tablas de todos los esquemas; los
+        // esquemas con datos personales o borradores se cierran aquí. Va en `aplicar()` porque el
+        // bucle corre en cada despliegue y volvería a abrirlos.
+        self::cerrarEsquemasConVistasPublicas($bd);
 
         // La bitácora es de solo inserción (0D, D6). Va AQUÍ y no en una migración porque el
         // `GRANT … ON ALL TABLES` de arriba corre en cada despliegue y la volvería a abrir.
@@ -126,6 +130,41 @@ final class RolesBaseDeDatos
 
         self::restringirPqrsd($bd);
         self::fijarLimites($bd);
+    }
+
+    /**
+     * Cierra al rol de lectura los esquemas con datos personales o contenido en edición.
+     *
+     * - `per`: documento, PEP y demás datos personales (F3).
+     * - `doc`: documentos de transparencia, con borradores y retirados (F9).
+     * - `cms`: contenido editorial en cualquier estado; el sitio público lee solo las vistas de
+     *   publicación (ADR-005). `cms.v_sitios_publicados` es de uso interno y no se concede.
+     *
+     * El bucle de `aplicar()` concede SELECT sobre todas las tablas y también lo deja como privilegio por
+     * omisión de las tablas futuras; aquí se revierte ambas cosas y se vuelven a conceder solo las vistas
+     * que existen, así que corre en cada despliegue y también deja cerrada una tabla nueva del esquema.
+     */
+    private static function cerrarEsquemasConVistasPublicas(Connection $bd): void
+    {
+        foreach (self::VISTAS_PUBLICAS as $esquema => $vistas) {
+            $lista = implode(', ', array_map(static fn (string $vista): string => "'{$esquema}.{$vista}'", $vistas));
+            $bd->unprepared(<<<SQL
+            DO \$\$
+            DECLARE
+                vista text;
+            BEGIN
+                IF to_regnamespace('{$esquema}') IS NOT NULL THEN
+                    REVOKE ALL ON ALL TABLES IN SCHEMA {$esquema} FROM sede_lectura;
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA {$esquema} REVOKE SELECT ON TABLES FROM sede_lectura;
+                    FOREACH vista IN ARRAY ARRAY[{$lista}] LOOP
+                        IF to_regclass(vista) IS NOT NULL THEN
+                            EXECUTE format('GRANT SELECT ON %s TO sede_lectura', vista);
+                        END IF;
+                    END LOOP;
+                END IF;
+            END \$\$;
+            SQL);
+        }
     }
 
     /**

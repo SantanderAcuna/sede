@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsSitioController;
+use App\Http\Controllers\Api\V1\Cms\CmsVersionPaginaController;
 use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
@@ -389,6 +390,16 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('paginas.show')->middleware('can:paginas.ver');
                 Route::patch('/paginas/{pagina:uuid}', [CmsPaginaController::class, 'update'])
                     ->name('paginas.update')->middleware('can:paginas.editar');
+                Route::get('/paginas/{pagina:uuid}/versiones', [CmsVersionPaginaController::class, 'index'])
+                    ->name('versiones.index')->middleware('can:paginas.ver');
+                Route::post('/paginas/{pagina:uuid}/versiones', [CmsVersionPaginaController::class, 'store'])
+                    ->name('versiones.store')->middleware('can:paginas.editar');
+                Route::get('/versiones/{version:uuid}', [CmsVersionPaginaController::class, 'show'])
+                    ->name('versiones.show')->middleware('can:paginas.ver');
+                Route::patch('/versiones/{version:uuid}', [CmsVersionPaginaController::class, 'update'])
+                    ->name('versiones.update')->middleware('can:paginas.editar');
+                Route::post('/versiones/{version:uuid}/transiciones', [CmsVersionPaginaController::class, 'transicionar'])
+                    ->name('versiones.transicionar')->middleware('can:paginas.editar');
                 Route::post('/paginas/{pagina:uuid}/rutas', [CmsRutaPaginaController::class, 'store'])
                     ->name('rutas.store')->middleware('can:paginas.editar');
                 Route::patch('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'update'])

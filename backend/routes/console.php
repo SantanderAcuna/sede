@@ -79,3 +79,6 @@ Schedule::command('monitoreo:redis')->everyFifteenMinutes()->withoutOverlapping(
 // Vigilancia interna de nginx (DISP-01, ADR-0010): líneas [crit] y copias STALE servidas 5 minutos seguidos.
 // Cada minuto y sin `withoutOverlapping()`: solo lee dos archivos pequeños y termina enseguida.
 Schedule::command('monitoreo:nginx')->everyMinute();
+
+// Publicación programada del CMS: cada minuto pasa a publicado lo que ya llegó a su hora. Sin solaparse consigo misma.
+Schedule::command('cms:publicar-programadas')->everyMinute()->withoutOverlapping(5);

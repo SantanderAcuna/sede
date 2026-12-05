@@ -66,6 +66,9 @@ final class TextosDeAuditoria
         'ruta_creada' => 'Agregó una ruta a una página',
         'ruta_actualizada' => 'Cambió una ruta de una página',
         'ruta_eliminada' => 'Eliminó una ruta de una página',
+        'version_creada' => 'Abrió una versión de una página',
+        'version_actualizada' => 'Editó una versión en borrador de una página',
+        'version_transicion' => 'Cambió el estado editorial de una versión de página',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',
@@ -93,6 +96,7 @@ final class TextosDeAuditoria
         'documentos' => 'Documentos de transparencia',
         'paginas' => 'Páginas del sitio (CMS)',
         'rutas' => 'Rutas de página (CMS)',
+        'versiones' => 'Versiones de página (CMS)',
         'session' => 'Sesión',
     ];
 

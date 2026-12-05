@@ -10,6 +10,7 @@ use App\Http\Requests\ListarDocumentosTransparenciaRequest;
 use App\Http\Resources\DocumentoTransparenciaPublicoResource;
 use App\Support\Api\ApiResponse;
 use App\Support\Api\RespuestaDeImagen;
+use App\Support\Archivos\TiposDeArchivo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\HeaderUtils;
@@ -42,7 +43,7 @@ final class DocumentoTransparenciaPublicoController extends Controller
 
         $respuesta = RespuestaDeImagen::desde($archivo, 'public, max-age=300');
         $respuesta->headers->set('Content-Disposition', HeaderUtils::makeDisposition(
-            HeaderUtils::DISPOSITION_INLINE,
+            TiposDeArchivo::seMuestraEnLinea($archivo->mime_type) ? HeaderUtils::DISPOSITION_INLINE : HeaderUtils::DISPOSITION_ATTACHMENT,
             $archivo->original_filename,
             $this->nombreSinCaracteresEspeciales($archivo->original_filename),
         ));

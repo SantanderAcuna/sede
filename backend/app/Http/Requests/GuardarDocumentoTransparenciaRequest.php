@@ -6,6 +6,7 @@ namespace App\Http\Requests;
 
 use App\DTOs\Transparencia\EntradaDeDocumento;
 use App\Models\TipoDocumentoPublicable;
+use App\Rules\TipoDeArchivoPermitido;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -35,7 +36,7 @@ final class GuardarDocumentoTransparenciaRequest extends FormRequest
             'fecha_documento' => ['nullable', 'date'],
             'formato_abierto' => ['sometimes', 'boolean'],
             'url_externa' => [$esAlta ? 'required_without:archivo' : 'nullable', 'nullable', 'url:https,http', 'max:2048'],
-            'archivo' => ['nullable', 'file', 'max:20480', 'mimes:pdf,png,jpg,jpeg,gif,webp,doc,docx,odt,xls,xlsx,ppt,pptx,zip,rar'],
+            'archivo' => ['nullable', 'file', 'max:20480', new TipoDeArchivoPermitido],
             'publicar' => ['sometimes', 'boolean'],
         ];
     }
@@ -57,7 +58,6 @@ final class GuardarDocumentoTransparenciaRequest extends FormRequest
         return [
             'url_externa.required_without' => 'Indique un archivo o la dirección donde está publicado el documento.',
             'archivo.max' => 'El archivo supera el tamaño máximo permitido (20 MB).',
-            'archivo.mimes' => 'Tipo de archivo no permitido. Se aceptan PDF, imágenes, documentos de Office y OpenDocument, ZIP y RAR.',
         ];
     }
 }

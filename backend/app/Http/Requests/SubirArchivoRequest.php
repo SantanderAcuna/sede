@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Rules\TipoDeArchivoPermitido;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
@@ -15,7 +16,7 @@ use Illuminate\Foundation\Http\FormRequest;
  * archivo de 21 MB llega a esta validación y recibe un 422 con mensaje, en vez de
  * un 413 opaco del servidor (H-13).
  *
- * SVG queda fuera de la lista a propósito: puede llevar `<script>`.
+ * Los tipos aceptados salen de `TiposDeArchivo` y los juzga `TipoDeArchivoPermitido`; SVG queda fuera a propósito: puede llevar `<script>`.
  */
 final class SubirArchivoRequest extends FormRequest
 {
@@ -25,12 +26,12 @@ final class SubirArchivoRequest extends FormRequest
     }
 
     /**
-     * @return array<string, array<string>>
+     * @return array<string, list<mixed>>
      */
     public function rules(): array
     {
         return [
-            'archivo' => ['required', 'file', 'max:20480', 'mimes:pdf,png,jpg,jpeg,gif,webp,doc,docx,odt,xls,xlsx,ppt,pptx,zip,rar'],
+            'archivo' => ['required', 'file', 'max:20480', new TipoDeArchivoPermitido],
             'collection' => ['required', 'string', 'max:64'],
         ];
     }
@@ -43,7 +44,6 @@ final class SubirArchivoRequest extends FormRequest
         return [
             'archivo.max' => 'El archivo supera el tamaño máximo permitido (20 MB).',
             'archivo.uploaded' => 'El archivo no se pudo subir: supera el tamaño máximo permitido (20 MB).',
-            'archivo.mimes' => 'Tipo de archivo no permitido. Se aceptan PDF, imágenes (PNG, JPG, GIF, WebP), documentos de Office y OpenDocument (ODT), ZIP y RAR.',
         ];
     }
 }

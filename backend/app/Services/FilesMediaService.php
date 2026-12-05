@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Models\FileMedia;
+use App\Support\Archivos\TiposDeArchivo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -21,19 +22,6 @@ use InvalidArgumentException;
  */
 final class FilesMediaService implements FilesMediaServiceInterface
 {
-    /**
-     * Extensiones que se aceptan al guardar. Debe coincidir con `mimes:` de
-     * `SubirArchivoRequest`; lo que no esté aquí se guarda como `.bin`.
-     *
-     * SVG no está: es XML con scripts posibles y, servido desde el mismo origen,
-     * ejecuta código en la sesión de quien lo abre (H-13).
-     */
-    private const EXTENSIONES = [
-        'pdf', 'png', 'jpg', 'gif', 'webp',
-        'doc', 'docx', 'odt', 'xls', 'xlsx', 'ppt', 'pptx',
-        'zip', 'rar',
-    ];
-
     /**
      * {@inheritDoc}
      */
@@ -92,20 +80,11 @@ final class FilesMediaService implements FilesMediaServiceInterface
      * La extensión sale del CONTENIDO (`guessExtension()` mira los bytes), no del
      * nombre que manda el cliente: con `getClientOriginalExtension()` un PNG
      * válido llamado `x.php` se guardaba como `x.php`. Si el contenido no es de
-     * un tipo permitido, queda `.bin`, que ningún servidor ejecuta ni interpreta.
+     * un tipo permitido, queda `.bin`, que ningún servidor ejecuta ni interpreta. Los datos abiertos (CSV, JSON y XML) son
+     * la excepción, ver `TiposDeArchivo::extensionSegura()`.
      */
     private function generateFilename(UploadedFile $file): string
     {
-        $extension = strtolower((string) $file->guessExtension());
-
-        if ($extension === 'jpeg') {
-            $extension = 'jpg';
-        }
-
-        if (! in_array($extension, self::EXTENSIONES, true)) {
-            $extension = 'bin';
-        }
-
-        return Str::uuid()->toString().'.'.$extension;
+        return Str::uuid()->toString().'.'.(TiposDeArchivo::extensionSegura($file) ?? 'bin');
     }
 }

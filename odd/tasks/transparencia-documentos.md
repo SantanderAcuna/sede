@@ -23,11 +23,12 @@ Assumptions: the 15 document types come from `ref.tipos_documento_publicable` of
 | T2 | S3 | inline | done | `DocumentoPublico` (view model), public controller/resource/request, 3 routes; `DocumentosTransparenciaPublicosTest` 9/9 |
 | T3 | S4 | inline | done | module `documentos`, policy, request, `PanelDocumentoTransparenciaService`, panel controller, 5 routes; `PanelDocumentoTransparenciaTest` 9/9 |
 | T4 | S2, S3, S4 | inline | done | 6 pending operations now implemented, 2 new operations (`archivo`, panel `show`), 7 schemas; 5 `pending` left in the contract (was 11) |
-| T5 | S3, S4 | inline | pending | panel screen and site page |
-| T6 | all | inline | pending | Pint, PHPStan, full suite, CI |
+| T5 | S3, S4 | inline | done | panel: `api/documentos.ts`, list and form views, route, menu, permission map, `tipos_documento_publicable` in `/panel/catalogos/referencias`; `documentos-transparencia.test.ts` 15/15. Site: `[seccion].vue` lists the published documents of the block; `documentos-transparencia.test.ts` 8/8 |
+| T6 | all | inline | partial | local: Pint and PHPStan clean; backend 1406 tests, 1400 pass, 5 skipped, 1 known env failure (`CopiasDeSeguridadTest`, local `.env`); panel 872 pass, `vue-tsc` and eslint clean; site 1231 pass, typecheck clean. NOT done: CI, a live run on staging, a screen reader |
 
 ## Log
 
 - **L1** (2026-12-05) user: «Dominio transparencia»
 - **L2** (2026-12-05) user: «Sí, empieza»
 - **L3** (2026-12-05) user: «Sí, opción 1»
+- **L4** (2026-12-05) known limits: `FilesMediaService` stores `csv`/`json`/`xml` as `.bin` (not in its extension list), so «formato abierto» documents must be linked with `url_externa` for now; no scheduled publication; the 5-state flow, versions and metadata are F7.

@@ -80,5 +80,7 @@ Schedule::command('monitoreo:redis')->everyFifteenMinutes()->withoutOverlapping(
 // Cada minuto y sin `withoutOverlapping()`: solo lee dos archivos pequeños y termina enseguida.
 Schedule::command('monitoreo:nginx')->everyMinute();
 
-// Publicación programada del CMS: cada minuto pasa a publicado lo que ya llegó a su hora. Sin solaparse consigo misma.
-Schedule::command('cms:publicar-programadas')->everyMinute()->withoutOverlapping(5);
+// Publicación programada del CMS: cada minuto pasa a publicado lo que ya llegó a su hora. Sin `withoutOverlapping()`:
+// un candado no puede caducar antes de la corrida siguiente (AgendaCandadosTest) y la tarea es segura de repetir, porque
+// solo toca lo que sigue programado y es de una sola instancia (un solo programador).
+Schedule::command('cms:publicar-programadas')->everyMinute();

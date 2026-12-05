@@ -41,6 +41,34 @@ Service → Repository → Model, con contratos). La lectura pública del sitio 
 | F7.2c | Bloques tipados: alta, edición, orden, 10 subtipos con sus reglas de accesibilidad | Una prueba por subtipo; inmutabilidad (409) |
 | F7.2d | Roles editoriales, permisos por sección y visor de la auditoría; fijar `app.user_id`, `app.ip` y `app.user_agent` por petición | Prueba de que la bitácora guarda el usuario; prueba de alcance por sección |
 
+## Avance
+
+### F7.2a · sitios, páginas y rutas (hecho en local)
+
+| Pieza | Detalle |
+|---|---|
+| Modelos | `App\Models\Cms\{Sitio, Pagina, PaginaRuta, TipoPagina, Idioma}` |
+| Capas | `SitioRepository` y `SitioService`; `PaginaRepository` y `PaginaService`; `RutaPaginaRepository` y `RutaPaginaService`, cada uno con su contrato, y `EntradaDeRuta` como DTO |
+| Errores de la base | `TraductorDeErroresDeBase` convierte ciclo, 8 niveles, portada repetida, clave repetida, slug repetido y ruta canónica repetida en un 422 con su campo; lo que no reconoce se vuelve a lanzar |
+| Auditoría | `FijarActorDeAuditoria` fija `app.user_id`, `app.ip` y `app.user_agent` al empezar la petición y los limpia al terminar |
+| Permisos | Módulo `paginas` (ver, crear, editar) y `PaginaPolicy`; abren la pantalla (D-35) |
+| API | 9 rutas bajo `/panel/cms`: catálogos, sitios, páginas del sitio (listar y crear), página (ver y editar o mover) y rutas (crear, editar, eliminar) |
+| Contrato | 9 operaciones y 8 esquemas; Redocly sin errores |
+
+Reglas de negocio de las rutas: la primera ruta de un idioma es siempre canónica; marcar otra como canónica quita la anterior;
+la ruta canónica no se elimina.
+
+Verificación del corte:
+
+| Comprobación | Resultado |
+|---|---|
+| `PaginasPanelTest` (11) y `RutasDePaginaPanelTest` (7) | 18 de 18, junto con las 17 del esquema: 35 de 35 |
+| Las pruebas detectan el fallo | Sin `FijarActorDeAuditoria` y sin el traductor fallan 5 de 11; restaurados, pasan |
+| Contrato, permisos y límites | 163 de 163 en las pruebas relacionadas |
+| Pint, PHPStan y Redocly | Sin errores |
+
+Pendiente del corte: suite completa en contenedores, PR y CI.
+
 ## Decisión de José: D-35
 
 **Spatie para abrir la pantalla y rol editorial por sección.** Los permisos de Spatie (módulo × acción) abren las pantallas;

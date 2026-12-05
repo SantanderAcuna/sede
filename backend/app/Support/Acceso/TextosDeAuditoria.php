@@ -69,6 +69,10 @@ final class TextosDeAuditoria
         'version_creada' => 'Abrió una versión de una página',
         'version_actualizada' => 'Editó una versión en borrador de una página',
         'version_transicion' => 'Cambió el estado editorial de una versión de página',
+        'bloque_creado' => 'Agregó un bloque a una versión de página',
+        'bloque_actualizado' => 'Cambió un bloque de una versión de página',
+        'bloque_eliminado' => 'Eliminó un bloque de una versión de página',
+        'bloques_ordenados' => 'Reordenó los bloques de una región de una versión de página',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',
@@ -97,6 +101,7 @@ final class TextosDeAuditoria
         'paginas' => 'Páginas del sitio (CMS)',
         'rutas' => 'Rutas de página (CMS)',
         'versiones' => 'Versiones de página (CMS)',
+        'bloques' => 'Bloques de página (CMS)',
         'session' => 'Sesión',
     ];
 

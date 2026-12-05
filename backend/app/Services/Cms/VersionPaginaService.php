@@ -5,15 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Cms;
 
 use App\Contracts\Repositories\Cms\VersionPaginaRepositoryInterface;
+use App\Contracts\Services\Cms\BloqueServiceInterface;
 use App\Contracts\Services\Cms\VersionPaginaServiceInterface;
 use App\DTOs\Cms\EntradaDeTransicion;
 use App\Exceptions\Cms\VersionNoEditable;
 use App\Models\Cms\Pagina;
 use App\Models\Cms\PaginaVersion;
 use App\Models\User;
+use App\Support\Cms\AutorizadorEditorial;
 use App\Support\Cms\TraductorDeErroresDeBase;
 use Closure;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -29,11 +30,7 @@ use Throwable;
  */
 final class VersionPaginaService implements VersionPaginaServiceInterface
 {
-    private const ROL_ADMINISTRADOR = 'admin';
-
     private const ROL_EDITOR = 'editor';
-
-    private const ROLES_EDITORIALES = ['editor', 'revisor', 'aprobador', 'administrador_contenido'];
 
     private const ESTADO_BORRADOR = 'borrador';
 
@@ -59,7 +56,11 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
         'pagina_version_pagina_id_idioma_id_numero_version_key' => ['campo' => 'idioma', 'mensaje' => 'Otra persona abrió una versión al mismo tiempo; vuelve a intentarlo.'],
     ];
 
-    public function __construct(private readonly VersionPaginaRepositoryInterface $repositorio) {}
+    public function __construct(
+        private readonly VersionPaginaRepositoryInterface $repositorio,
+        private readonly AutorizadorEditorial $autorizador,
+        private readonly BloqueServiceInterface $bloques,
+    ) {}
 
     /**
      * {@inheritDoc}
@@ -79,13 +80,14 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
      */
     public function crear(Pagina $pagina, array $campos, User $usuario): PaginaVersion
     {
-        $this->exigirRol($usuario, $pagina, [self::ROL_EDITOR]);
+        $this->autorizador->exigir($usuario, $pagina, [self::ROL_EDITOR]);
 
         $idioma = $this->repositorio->idiomaActivoPorCodigo((string) $campos['idioma']);
         if ($idioma === null) {
             throw ValidationException::withMessages(['idioma' => ['El idioma no existe o no está activo.']]);
         }
 
+        $origen = $this->versionACopiar($pagina, $campos['copiar_de'] ?? null);
         $borrador = $this->repositorio->estadoPorCodigo(self::ESTADO_BORRADOR);
         $datos = array_intersect_key($campos, array_flip(self::CAMPOS_EDITABLES)) + [
             'pagina_id' => $pagina->id,
@@ -96,10 +98,14 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
             'updated_by' => $usuario->id,
         ];
 
-        return $this->guardar(function () use ($pagina, $idioma, $datos, $usuario): PaginaVersion {
+        return $this->guardar(function () use ($pagina, $idioma, $datos, $usuario, $origen): PaginaVersion {
             $datos['numero_version'] = $this->repositorio->siguienteNumero($pagina->id, $idioma->id);
+            $version = $this->repositorio->crear($datos);
+            if ($origen !== null) {
+                $this->bloques->copiar($origen, $version, $usuario->id);
+            }
 
-            return $this->conTransiciones($this->repositorio->crear($datos), $usuario);
+            return $this->conTransiciones($version, $usuario);
         });
     }
 
@@ -109,7 +115,7 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
     public function actualizar(PaginaVersion $version, array $campos, User $usuario): PaginaVersion
     {
         $version = $this->repositorio->conRelaciones($version);
-        $this->exigirRol($usuario, $version->pagina, [self::ROL_EDITOR]);
+        $this->autorizador->exigir($usuario, $version->pagina, [self::ROL_EDITOR]);
 
         if ($version->estado->codigo !== self::ESTADO_BORRADOR) {
             throw new VersionNoEditable($version->estado->codigo);
@@ -135,7 +141,7 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
             ]);
         }
 
-        $this->exigirRol($usuario, $version->pagina, array_column($reglas, 'rol'));
+        $this->autorizador->exigir($usuario, $version->pagina, array_column($reglas, 'rol'));
         $this->validarEntrada($entrada, $reglas[0]['requiere_motivo']);
 
         $resultado = $this->guardar(fn (): PaginaVersion => $this->aplicar($version, $entrada, $usuario->id));
@@ -148,7 +154,7 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
      */
     public function transicionesDisponibles(PaginaVersion $version, User $usuario): array
     {
-        $roles = $this->rolesDe($usuario, $version->pagina);
+        $roles = $this->autorizador->rolesDe($usuario, $version->pagina);
         $destinos = [];
         foreach ($this->repositorio->transicionesDesde($version->estado_id) as $paso) {
             if (in_array($paso['rol'], $roles, true)) {
@@ -195,6 +201,25 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
 
             return true;
         });
+    }
+
+    /**
+     * La versión de la que se copian los bloques al abrir una nueva, o `null` si se abre vacía.
+     *
+     * @throws ValidationException Si no es una versión de esta página.
+     */
+    private function versionACopiar(Pagina $pagina, mixed $uuid): ?PaginaVersion
+    {
+        if ($uuid === null) {
+            return null;
+        }
+
+        $origen = is_string($uuid) ? $this->repositorio->deLaPaginaPorUuid($pagina, $uuid) : null;
+        if ($origen === null) {
+            throw ValidationException::withMessages(['copiar_de' => ['La versión de origen no existe en esta página.']]);
+        }
+
+        return $origen;
     }
 
     private function aplicar(PaginaVersion $version, EntradaDeTransicion $entrada, ?int $usuarioId): PaginaVersion
@@ -252,30 +277,6 @@ final class VersionPaginaService implements VersionPaginaServiceInterface
         if ($entrada->destino === self::ESTADO_PROGRAMADO && ($entrada->programadaPara === null || $entrada->programadaPara->isPast())) {
             throw ValidationException::withMessages(['programada_para' => ['Indica una fecha y hora futuras para programar la publicación.']]);
         }
-    }
-
-    /**
-     * @param  list<string>  $aceptados  Roles editoriales que sirven para lo que se intenta.
-     *
-     * @throws AuthorizationException
-     */
-    private function exigirRol(User $usuario, Pagina $pagina, array $aceptados): void
-    {
-        if (array_intersect($aceptados, $this->rolesDe($usuario, $pagina)) === []) {
-            throw new AuthorizationException('No tienes el rol editorial que exige este paso en la sección de la página.');
-        }
-    }
-
-    /**
-     * @return list<string>
-     */
-    private function rolesDe(User $usuario, Pagina $pagina): array
-    {
-        if ($usuario->hasRole(self::ROL_ADMINISTRADOR)) {
-            return self::ROLES_EDITORIALES;
-        }
-
-        return $this->repositorio->rolesEditoriales($usuario->id, $pagina);
     }
 
     private function conTransiciones(PaginaVersion $version, User $usuario): PaginaVersion

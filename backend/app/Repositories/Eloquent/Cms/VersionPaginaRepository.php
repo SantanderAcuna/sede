@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 /** Implementación Eloquent de las versiones de página, el flujo de estados y los roles editoriales. */
 final class VersionPaginaRepository implements VersionPaginaRepositoryInterface
 {
-    private const RELACIONES = ['pagina:id,uuid', 'idioma', 'estado'];
+    private const RELACIONES = ['pagina:id,uuid,sitio_id', 'idioma', 'estado'];
 
     private const CODIGO_PROGRAMADO = 'programado';
 
@@ -28,6 +28,11 @@ final class VersionPaginaRepository implements VersionPaginaRepositoryInterface
             ->where('pagina_id', $pagina->id)
             ->orderByDesc('numero_version')->orderByDesc('id')
             ->get();
+    }
+
+    public function deLaPaginaPorUuid(Pagina $pagina, string $uuid): ?PaginaVersion
+    {
+        return PaginaVersion::query()->where('pagina_id', $pagina->id)->where('uuid', $uuid)->first();
     }
 
     public function conRelaciones(PaginaVersion $version): PaginaVersion

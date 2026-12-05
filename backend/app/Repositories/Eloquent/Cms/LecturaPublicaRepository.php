@@ -102,10 +102,11 @@ final class LecturaPublicaRepository implements LecturaPublicaRepositoryInterfac
     public function listado(int $sitioId, string $idioma, ?string $tipoPagina, ?string $categoriaNoticia, string $orden, int $limite): array
     {
         $consulta = DB::table('cms.v_pagina_publicada as p')
+            ->leftJoin('cms.v_noticias_publicadas as n', 'n.pagina_id', '=', 'p.pagina_id')
             ->where('p.sitio_id', $sitioId)->where('p.idioma', $idioma)->where('p.es_inicio', false);
 
         if ($categoriaNoticia !== null) {
-            $consulta->join('cms.v_noticias_publicadas as n', 'n.pagina_id', '=', 'p.pagina_id')->where('n.categoria', $categoriaNoticia);
+            $consulta->where('n.categoria', $categoriaNoticia);
         } elseif ($tipoPagina !== null) {
             $consulta->where('p.tipo_pagina', $tipoPagina);
         }
@@ -117,14 +118,14 @@ final class LecturaPublicaRepository implements LecturaPublicaRepositoryInterfac
             default => $consulta->orderByDesc('p.publicada_en'),
         };
 
-        return $this->lista($consulta->orderBy('p.pagina_id')->limit($limite)->get(['p.slug', 'p.titulo', 'p.resumen', 'p.publicada_en', 'p.tipo_pagina']));
+        return $this->lista($consulta->orderBy('p.pagina_id')->limit($limite)->get(['p.slug', 'p.titulo', 'p.resumen', 'p.publicada_en', 'p.tipo_pagina', 'n.imagen_medio_uuid', 'n.imagen_alt']));
     }
 
     public function archivoDeMedio(string $uuid): ?FileMedia
     {
-        $ruta = DB::table('cms.v_medio_publico')->where('uuid', $uuid)->value('clave_almacenamiento');
+        $archivo = DB::table('cms.v_medio_publico')->where('uuid', $uuid)->value('archivo_uuid');
 
-        return $ruta === null ? null : FileMedia::query()->where('path', (string) $ruta)->first();
+        return $archivo === null ? null : FileMedia::query()->find((string) $archivo);
     }
 
     /**

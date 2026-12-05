@@ -256,13 +256,20 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
             is_string($orden) ? $orden : self::ORDEN_DE_LISTA,
             is_int($limite) ? $limite : self::LIMITE_DE_LISTA,
         ) as $fila) {
-            $items[] = [
+            $item = [
                 'titulo' => (string) $fila->titulo,
                 'slug' => (string) $fila->slug,
                 'resumen' => $fila->resumen,
                 'tipo_pagina' => (string) $fila->tipo_pagina,
                 'publicada_en' => $this->fecha($fila->publicada_en),
             ];
+            if ($fila->imagen_medio_uuid !== null) {
+                $item['imagen'] = [
+                    'url' => sprintf(self::RUTA_DE_MEDIOS, (string) $fila->imagen_medio_uuid),
+                    'alt' => (string) ($fila->imagen_alt ?? ''),
+                ];
+            }
+            $items[] = $item;
         }
 
         return $items;

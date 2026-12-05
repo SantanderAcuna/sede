@@ -4458,6 +4458,203 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/paginas/{pagina}/versiones:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarVersiones
+      summary: Versiones de la página
+      description: Requiere `paginas.ver`. De la más reciente a la más antigua.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearVersion
+      summary: Abrir una versión en borrador
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsVersionEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerVersion
+      summary: Detalle de una versión
+      description: Requiere `paginas.ver`. Incluye los estados a los que quien consulta puede llevarla.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarVersion
+      summary: Editar una versión en borrador
+      description: Requiere `paginas.editar` y el rol editorial `editor`. Responde 409 si la versión ya salió del borrador.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsVersionEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y no se puede editar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/transiciones:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsTransicionarVersion
+      summary: Cambiar el estado editorial de una versión
+      description: Requiere `paginas.editar` y el rol editorial que exige ese paso en la sección (el rol `admin` los tiene todos). Al publicar, la versión publicada en ese idioma pasa a retirada.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsTransicionEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/cms/rutas/{ruta}:
     patch:
       tags: [Panel · CMS]
@@ -6933,6 +7130,56 @@ components:
         idioma: { type: string, maxLength: 40 }
         slug: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
         es_canonica: { type: boolean }
+
+    CmsVersion:
+      type: object
+      required: [uuid, type, pagina_uuid, idioma, estado, numero_version, titulo, seo_robots, es_publicada]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: version_pagina }
+        pagina_uuid: { type: string, format: uuid }
+        idioma: { type: string, description: 'Código del idioma, por ejemplo es-CO.' }
+        estado: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        numero_version: { type: integer, minimum: 1 }
+        titulo: { type: string }
+        resumen: { type: [string, 'null'] }
+        seo_titulo: { type: [string, 'null'] }
+        seo_descripcion: { type: [string, 'null'] }
+        seo_canonical: { type: [string, 'null'] }
+        seo_robots: { type: string, enum: ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] }
+        motivo_cambio: { type: [string, 'null'] }
+        programada_para: { type: [string, 'null'], format: date-time }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        es_publicada: { type: boolean }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        transiciones_disponibles:
+          type: array
+          description: Códigos de los estados a los que quien consulta puede llevar la versión.
+          items: { type: string }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsVersionEntrada:
+      type: object
+      description: En el alta `idioma` y `titulo` son obligatorios; en la edición solo cambia lo que se envía y el idioma no se cambia.
+      properties:
+        idioma: { type: string, maxLength: 40 }
+        titulo: { type: string, maxLength: 250 }
+        resumen: { type: [string, 'null'], maxLength: 500 }
+        seo_titulo: { type: [string, 'null'], maxLength: 200 }
+        seo_descripcion: { type: [string, 'null'], maxLength: 320 }
+        seo_canonical: { type: [string, 'null'], format: uri, maxLength: 500 }
+        seo_robots: { type: string, enum: ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] }
+        motivo_cambio: { type: [string, 'null'], maxLength: 2000 }
+
+    CmsTransicionEntrada:
+      type: object
+      required: [estado]
+      properties:
+        estado: { type: string, maxLength: 40, description: Código del estado de destino. }
+        motivo: { type: [string, 'null'], maxLength: 2000, description: 'Obligatorio al retirar, archivar o reabrir un retirado.' }
+        programada_para: { type: [string, 'null'], format: date-time, description: Obligatoria y futura al pasar a programado. }
 
     ArchivoDocumentoTransparencia:
       type: object

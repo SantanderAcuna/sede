@@ -6551,7 +6551,7 @@ components:
         nombre: { type: string, description: Nombre original del archivo. }
         mime_type: { type: string }
         tamano_bytes: { type: integer }
-        hash_sha256: { type: [string, 'null'], description: Huella SHA-256 del archivo, si ya se calculó. }
+        hash_sha256: { type: [string, 'null'], description: 'Huella SHA-256 del archivo, si ya se calculó.' }
 
     DocumentoTransparenciaItem:
       type: object

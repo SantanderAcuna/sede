@@ -1849,6 +1849,251 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
       security: []
 
+  /cms/{sitio}/paginas/{slug}:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoPagina
+      summary: Una página publicada con sus bloques
+      description: Solo contenido publicado y vigente; los bloques vienen agrupados por región y sin identificadores internos. Si el slug es una ruta anterior de la página responde 301 con `Location` hacia la canónica.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPaginaPublica' }
+        '301':
+          description: El slug es una ruta anterior; `Location` apunta a la canónica.
+          headers:
+            Location: { schema: { type: string } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/mapa:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoMapa
+      summary: Mapa del sitio
+      description: Las páginas publicadas como árbol.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMapaNodo' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/menus/{ubicacion}:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoMenu
+      summary: Menú del sitio
+      description: Árbol de ítems publicados y vigentes; un ítem de página solo sale si la página está publicada. Una ubicación sin menú devuelve la lista vacía.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: ubicacion
+          in: path
+          required: true
+          description: Dónde se muestra el menú (`principal`, `topbar`, `lateral`, `pie`…).
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMenuItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/pie:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoPie
+      summary: Pie de página
+      description: Datos de la entidad, columnas de enlaces, contactos y redes del pie habilitado.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: object, additionalProperties: true }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/avisos:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoAvisos
+      summary: Avisos vigentes
+      description: Avisos visibles dentro de su vigencia; `ubicacion` filtra por `cabecera`, `pie` o `modal`.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: ubicacion
+          in: query
+          required: false
+          schema: { type: string, enum: [cabecera, pie, modal] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsAviso' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/redirecciones:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoRedireccion
+      summary: Redirección activa de una ruta
+      description: 404 si no hay redirección activa para ese origen.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: origen
+          in: query
+          required: true
+          description: Ruta de origen, por ejemplo `/viejo`.
+          schema: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRedireccion' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/medios/{uuid}/archivo:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoArchivoDeMedio
+      summary: Archivo de un medio público
+      description: PDF e imágenes se muestran en línea; CSV, JSON, XML y el resto se entregan como adjunto. 404 si el medio no es público.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security: []
+
   /transparencia/buscar:
     get:
       tags: [Transparencia, Buscar]
@@ -7888,6 +8133,79 @@ components:
         licencia: { type: [string, 'null'], maxLength: 120 }
         idioma: { type: [string, 'null'], maxLength: 40 }
         es_publico: { type: boolean }
+
+    CmsPaginaPublica:
+      type: object
+      required: [slug, idioma, titulo, tipo_pagina, es_inicio, seo, regiones]
+      properties:
+        slug: { type: string }
+        idioma: { type: string }
+        titulo: { type: string }
+        resumen: { type: [string, 'null'] }
+        tipo_pagina: { type: string }
+        es_inicio: { type: boolean }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        seo:
+          type: object
+          properties:
+            titulo: { type: [string, 'null'] }
+            descripcion: { type: [string, 'null'] }
+            canonical: { type: [string, 'null'] }
+            robots: { type: string }
+        regiones:
+          type: object
+          description: Bloques por región (`hero`, `superior`, `principal`, `lateral`, `inferior`, `pie`), cada uno en su orden.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                tipo: { type: string }
+                orden: { type: integer }
+                ancla: { type: [string, 'null'] }
+                clase_css: { type: [string, 'null'] }
+                contenido: { type: object, additionalProperties: true }
+
+    CmsMapaNodo:
+      type: object
+      properties:
+        titulo: { type: string }
+        slug: { type: string }
+        tipo_pagina: { type: string }
+        nivel: { type: integer }
+        hijos:
+          type: array
+          items: { $ref: '#/components/schemas/CmsMapaNodo' }
+
+    CmsMenuItem:
+      type: object
+      properties:
+        etiqueta: { type: string }
+        url: { type: [string, 'null'], description: Dirección externa; vacía si el ítem es de una página. }
+        pagina_slug: { type: [string, 'null'] }
+        target: { type: string, enum: ['_self', '_blank'] }
+        rel: { type: [string, 'null'] }
+        icono: { type: [string, 'null'] }
+        hijos:
+          type: array
+          items: { $ref: '#/components/schemas/CmsMenuItem' }
+
+    CmsAviso:
+      type: object
+      properties:
+        tipo: { type: string }
+        mensaje: { type: string }
+        url_destino: { type: [string, 'null'] }
+        ubicacion: { type: string }
+        vigente_desde: { type: [string, 'null'], format: date-time }
+        vigente_hasta: { type: [string, 'null'], format: date-time }
+
+    CmsRedireccion:
+      type: object
+      properties:
+        origen: { type: string }
+        destino: { type: string }
+        tipo: { type: string, enum: ['301', '302', '410'] }
 
     ArchivoDocumentoTransparencia:
       type: object

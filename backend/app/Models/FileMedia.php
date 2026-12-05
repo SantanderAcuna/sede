@@ -124,7 +124,8 @@ final class FileMedia extends Model
                 ->where('imagen_uuid', $this->uuid)
                 ->orWhere('organigrama_uuid', $this->uuid)
                 ->orWhere('responsable_foto_uuid', $this->uuid))->exists()
-            || DB::table('per.persona')->where('foto_uuid', $this->uuid)->exists();
+            || DB::table('per.persona')->where('foto_uuid', $this->uuid)->exists()
+            || DB::table('doc.documento')->where('archivo_uuid', $this->uuid)->exists();
     }
 
     /**

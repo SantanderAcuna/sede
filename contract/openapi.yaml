@@ -1752,8 +1752,10 @@ paths:
       tags: [Transparencia]
       operationId: listarDocumentosTransparencia
       summary: Listado de documentos de transparencia
-      description: Documentos publicados de las 10 subsecciones de Ley 1712. RF-02-002, RF-02-028.
-      x-status: pending
+      description: |
+        Documentos publicados (con fecha de publicación y sin retiro) de las diez subsecciones de la Ley 1712.
+        Orden: fecha del documento descendente y, a igualdad, fecha de publicación descendente. RF-02-002, RF-02-028.
+      x-status: implemented
       x-criterios: [RF-02-002, RF-02-028]
       parameters:
         - $ref: '#/components/parameters/Pagina'
@@ -1761,36 +1763,36 @@ paths:
         - name: subseccion
           in: query
           required: false
-          description: Código de subsección
+          description: Código de la subsección (ver `/transparencia/subsecciones`).
           schema: { type: string }
-        - name: categoria
+        - name: tipo
           in: query
           required: false
-          schema: { type: string }
+          description: Código del tipo de documento (`informe`, `plan`, `manual`, `acta`, ...).
+          schema: { type: string, maxLength: 40 }
         - name: vigencia
           in: query
           required: false
-          description: Año de vigencia (2012-2100)
+          description: Año de la fecha del documento (2012-2100)
           schema: { type: integer, minimum: 2012, maximum: 2100 }
         - name: formato_abierto
           in: query
           required: false
           schema: { type: boolean }
-        - name: destacado
+        - name: q
           in: query
           required: false
-          schema: { type: boolean }
-        - name: sort
-          in: query
-          required: false
-          schema: { type: string, default: "-fecha_publicacion" }
+          description: Texto contenido en el título.
+          schema: { type: string, maxLength: 200 }
       responses:
         '200':
           description: Lista paginada de documentos
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DocumentoCollection'
+                $ref: '#/components/schemas/DocumentoTransparenciaCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
       security: []
 
   /transparencia/documentos/{slug}:
@@ -1798,18 +1800,13 @@ paths:
       tags: [Transparencia]
       operationId: obtenerDocumentoTransparencia
       summary: Detalle de un documento
-      description: Detalle con metadatos, archivo y versiones. RF-02-004, RF-02-024.
-      x-status: pending
+      description: Un documento publicado, con su tipo, su subsección y los datos de su archivo. RF-02-004, RF-02-024.
+      x-status: implemented
       x-criterios: [RF-02-004, RF-02-024]
       parameters:
         - name: slug
           in: path
           required: true
-          schema: { type: string }
-        - name: include
-          in: query
-          required: false
-          description: Relaciones a incluir (metadatos,archivo,versiones)
           schema: { type: string }
       responses:
         '200':
@@ -1823,7 +1820,31 @@ paths:
                     required: [data]
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaItem'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security: []
+
+  /transparencia/documentos/{slug}/archivo:
+    get:
+      tags: [Transparencia]
+      operationId: descargarArchivoDocumentoTransparencia
+      summary: Archivo de un documento
+      description: |
+        Transmite el archivo del documento con su tipo y su nombre original. Responde 404 si el documento no es
+        público o si apunta a una dirección externa en vez de a un archivo propio.
+      x-status: implemented
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
         '404':
           $ref: '#/components/responses/NoEncontrado'
       security: []
@@ -4006,30 +4027,34 @@ paths:
     get:
       tags: [Panel — Transparencia]
       operationId: listarDocumentosPanel
-      summary: Listado de documentos (incluye borradores)
-      description: CRUD completo para administradores. RF-02-021.
-      x-status: pending
+      summary: Listado de documentos (incluye borradores y retirados)
+      description: Requiere `documentos.ver`. RF-02-021.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
         - $ref: '#/components/parameters/Pagina'
         - $ref: '#/components/parameters/PorPagina'
-        - name: estado
+        - name: q
           in: query
           required: false
-          schema:
-            type: string
-            enum: [borrador, revision, publicado, despublicado, archivado]
-        - name: autor_id
+          description: Texto contenido en el título.
+          schema: { type: string }
+        - name: subseccion
           in: query
           required: false
-          schema: { type: integer }
+          description: Número de la subsección (1 a 10).
+          schema: { type: integer, minimum: 1, maximum: 10 }
       responses:
         '200':
-          description: Lista completa
+          description: Lista paginada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DocumentoCollection'
+                $ref: '#/components/schemas/DocumentoTransparenciaPanelCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
       security:
         - cookieSesion: []
 
@@ -4037,27 +4062,17 @@ paths:
       tags: [Panel — Transparencia]
       operationId: crearDocumento
       summary: Crear documento (multipart)
-      x-status: pending
+      description: |
+        Requiere `documentos.crear`. Lleva un archivo (`archivo`) o la dirección donde está publicado
+        (`url_externa`). Con `publicar` verdadero el documento queda público al crearse; sin él, en borrador.
+      x-status: implemented
       x-criterios: [RF-02-021]
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
-              type: object
-              required: [archivo, titulo, subseccion_id, tipo_documento_id]
-              properties:
-                archivo: { type: string, format: binary }
-                titulo: { type: string }
-                descripcion: { type: string }
-                subseccion_id: { type: integer }
-                categoria_id: { type: integer }
-                tipo_documento_id: { type: integer }
-                fecha_publicacion: { type: string, format: date }
-                periodicidad:
-                  type: string
-                  enum: [anual, semestral, trimestral, mensual, eventual]
-                destacado: { type: boolean }
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
       responses:
         '201':
           description: Documento creado
@@ -4069,43 +4084,73 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
 
-  /panel/transparencia/documentos/{id}:
+  /panel/transparencia/documentos/{documento}:
+    get:
+      tags: [Panel — Transparencia]
+      operationId: obtenerDocumentoPanel
+      summary: Un documento (panel)
+      description: Requiere `documentos.ver`.
+      x-status: implemented
+      parameters:
+        - name: documento
+          in: path
+          required: true
+          description: UUID del documento.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Documento
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+
     patch:
       tags: [Panel — Transparencia]
       operationId: actualizarDocumento
       summary: Actualizar documento
-      description: Actualiza documento, incluyendo reemplazo de archivo. RF-02-021.
-      x-status: pending
+      description: |
+        Requiere `documentos.editar`. El `slug` no cambia. Para reemplazar el archivo se envía multipart con
+        `POST` y el campo `_method=PATCH`, porque PHP no lee archivos en un `PATCH` directo.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
-        - name: id
+        - name: documento
           in: path
           required: true
-          schema: { type: integer }
-        - name: Idempotency-Key
-          in: header
-          required: false
-          schema: { type: string }
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
           application/json:
             schema:
-              type: object
-              properties:
-                titulo: { type: string }
-                descripcion: { type: string }
-                estado:
-                  type: string
-                  enum: [borrador, revision, publicado, despublicado, archivado]
-                fecha_publicacion: { type: string, format: date }
-                motivo_cambio: { type: string }
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
       responses:
         '200':
           description: Documento actualizado
@@ -4117,7 +4162,13 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
       security:
@@ -4126,17 +4177,46 @@ paths:
     delete:
       tags: [Panel — Transparencia]
       operationId: eliminarDocumento
-      summary: Soft-delete de documento
-      x-status: pending
+      summary: Retirar un documento
+      description: |
+        Requiere `documentos.eliminar`. El retiro es lógico: guarda la fecha y el motivo, y el documento deja de ser
+        público.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
-        - name: id
+        - name: documento
           in: path
           required: true
-          schema: { type: integer }
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, maxLength: 500 }
       responses:
-        '204':
-          description: Eliminado (soft delete)
+        '200':
+          description: Documento retirado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
 
@@ -6463,6 +6543,116 @@ components:
         url: { type: [string, 'null'], format: uri }
 
     # ─── Documentos ────────────────────────────────────────────────────────
+    ArchivoDocumentoTransparencia:
+      type: object
+      required: [url, nombre, mime_type, tamano_bytes]
+      properties:
+        url: { type: string, description: Ruta de descarga del archivo. }
+        nombre: { type: string, description: Nombre original del archivo. }
+        mime_type: { type: string }
+        tamano_bytes: { type: integer }
+        hash_sha256: { type: [string, 'null'], description: 'Huella SHA-256 del archivo, si ya se calculó.' }
+
+    DocumentoTransparenciaItem:
+      type: object
+      required: [uuid, type, slug, titulo, tipo, subseccion, formato_abierto, publicado_en]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: documento }
+        slug: { type: string }
+        titulo: { type: string }
+        descripcion: { type: [string, 'null'] }
+        tipo:
+          type: object
+          required: [codigo, nombre]
+          properties:
+            codigo: { type: string }
+            nombre: { type: string }
+        subseccion: { $ref: '#/components/schemas/SubseccionTransparenciaItem' }
+        fecha_documento: { type: [string, 'null'], format: date }
+        vigencia: { type: [integer, 'null'], description: Año de `fecha_documento`. }
+        formato_abierto: { type: boolean }
+        publicado_en: { type: string, format: date-time }
+        archivo:
+          oneOf:
+            - $ref: '#/components/schemas/ArchivoDocumentoTransparencia'
+            - type: 'null'
+        url_externa: { type: [string, 'null'], format: uri }
+
+    DocumentoTransparenciaCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DocumentoTransparenciaItem' }
+
+    DocumentoTransparenciaPanelItem:
+      type: object
+      required: [uuid, type, slug, titulo, tipo_id, subseccion, estado]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: documento }
+        slug: { type: string }
+        titulo: { type: string }
+        descripcion: { type: [string, 'null'] }
+        tipo_id: { type: integer }
+        tipo:
+          type: [object, 'null']
+          properties:
+            codigo: { type: string }
+            nombre: { type: string }
+        subseccion: { type: integer, minimum: 1, maximum: 10 }
+        subseccion_nombre: { type: string }
+        fecha_documento: { type: [string, 'null'], format: date }
+        formato_abierto: { type: boolean }
+        url_externa: { type: [string, 'null'], format: uri }
+        archivo:
+          type: [object, 'null']
+          properties:
+            uuid: { type: string, format: uuid }
+            nombre: { type: string }
+            mime_type: { type: string }
+            tamano_bytes: { type: integer }
+        estado:
+          type: string
+          enum: [borrador, publicado, retirado]
+          description: Derivado de las fechas de publicación y de retiro.
+        publicado_en: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time, readOnly: true }
+        updated_at: { type: string, format: date-time, readOnly: true }
+
+    DocumentoTransparenciaPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DocumentoTransparenciaPanelItem' }
+
+    DocumentoTransparenciaInput:
+      type: object
+      required: [titulo, tipo_id, subseccion]
+      properties:
+        titulo: { type: string, maxLength: 300 }
+        descripcion: { type: [string, 'null'], maxLength: 5000 }
+        tipo_id: { type: integer, description: Id de `ref.tipos_documento_publicable` activo. }
+        subseccion: { type: integer, minimum: 1, maximum: 10 }
+        fecha_documento: { type: [string, 'null'], format: date }
+        formato_abierto: { type: boolean }
+        archivo:
+          type: string
+          format: binary
+          description: PDF, imagen, Office, OpenDocument, ZIP o RAR de hasta 20 MB. Obligatorio si no hay `url_externa`.
+        url_externa: { type: [string, 'null'], format: uri, description: Obligatoria si no hay `archivo`. }
+        publicar: { type: boolean, description: Verdadero publica el documento; falso lo deja en borrador. }
+
     DocumentoItem:
       type: object
       required: [id, type, slug, titulo, estado]

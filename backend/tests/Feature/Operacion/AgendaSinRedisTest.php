@@ -78,8 +78,8 @@ final class AgendaSinRedisTest extends TestCase
 
     public function test_schedule_run_no_consulta_la_cache_por_omision(): void
     {
-        // 10:07 de Bogotá: solo toca `monitoreo:nginx`, que corre cada minuto (las diarias son de madrugada y
-        // la de Redis va cada 15 minutos). Sin el arreglo, `schedule:run` consulta la pausa en la caché y lanza
+        // 10:07 de Bogotá: solo tocan las dos tareas de cada minuto, `monitoreo:nginx` y `cms:publicar-programadas` (las
+        // diarias son de madrugada y la de Redis va cada 15 minutos). Sin el arreglo, `schedule:run` consulta la pausa en la caché y lanza
         // antes de ejecutarla. Corre de verdad, en un subproceso que hereda el entorno: se le da un directorio
         // de registros que no existe, para que termine enseguida sin leer registros reales ni tocar ningún
         // almacén, en cualquier máquina (VigilarNginxTest).
@@ -98,10 +98,16 @@ final class AgendaSinRedisTest extends TestCase
 
         $this->assertSame(0, $salida);
         // Corrió de verdad y terminó bien: ver su nombre en la salida no basta, también sale si falla.
-        $this->assertCount(1, $terminadas);
-        $comando = (string) array_key_first($terminadas);
-        $this->assertStringEndsWith('monitoreo:nginx', $comando);
-        $this->assertSame(0, $terminadas[$comando]);
+        $this->assertCount(2, $terminadas);
+        foreach (['monitoreo:nginx', 'cms:publicar-programadas'] as $esperado) {
+            $corridas = [];
+            foreach ($terminadas as $comando => $codigo) {
+                if (str_ends_with($comando, $esperado)) {
+                    $corridas[] = $codigo;
+                }
+            }
+            $this->assertSame([0], $corridas, "{$esperado} debía correr una vez y terminar bien.");
+        }
     }
 
     public function test_el_candado_de_cada_tarea_no_vive_en_la_cache_por_omision(): void

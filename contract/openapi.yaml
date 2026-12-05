@@ -5040,6 +5040,197 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/sitios/{sitio}/medios:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarMedios
+      summary: Medios de la mediateca de un sitio
+      description: Requiere `archivos.ver`. Paginado; `q` busca en el nombre y el texto alternativo y `tipo` filtra por tipo de medio.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - name: tipo
+          in: query
+          required: false
+          schema: { type: string }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 24 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsSubirMedio
+      summary: Subir un archivo a la mediateca
+      description: Requiere `archivos.crear`. El archivo se guarda con el servicio central de archivos (`file_media`) y se crea su ficha. El mismo archivo no se sube dos veces al mismo sitio (422).
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CmsMedioEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/medios/{medio}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerMedio
+      summary: Detalle de un medio y dónde se usa
+      description: Requiere `archivos.ver`. `usos` lista cada tabla y columna que lo referencia, con cuántas filas.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedioDetalle' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarMedio
+      summary: Editar la ficha de un medio
+      description: Requiere `archivos.crear`. El archivo no se reemplaza.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsMedioEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarMedio
+      summary: Eliminar un medio
+      description: Requiere `archivos.eliminar`. Si una página, un bloque, una noticia o el tema lo usan responde 409. Si ningún otro lugar del sistema usa el archivo, también se elimina.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El medio está en uso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+      security:
+        - cookieSesion: []
+
   /panel/cms/rutas/{ruta}:
     patch:
       tags: [Panel · CMS]
@@ -7644,6 +7835,59 @@ components:
       properties:
         pagina_uuid: { type: string, format: uuid, description: Página raíz de la sección. }
         rol: { type: string, maxLength: 40, description: 'Código del rol editorial: editor, revisor, aprobador o administrador_contenido.' }
+
+    CmsMedio:
+      type: object
+      required: [uuid, type, nombre, tipo, es_publico, archivo]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: medio }
+        nombre: { type: string }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        alt_defecto: { type: [string, 'null'], description: Texto alternativo que se propone al usar el medio en un bloque. }
+        credito: { type: [string, 'null'] }
+        licencia: { type: [string, 'null'] }
+        ancho_px: { type: [integer, 'null'] }
+        alto_px: { type: [integer, 'null'] }
+        idioma: { type: [string, 'null'] }
+        es_publico: { type: boolean }
+        archivo:
+          type: object
+          description: El archivo en `file_media`.
+          properties:
+            uuid: { type: string, format: uuid }
+            nombre_original: { type: string }
+            mime: { type: string }
+            bytes: { type: integer }
+            hash_sha256: { type: [string, 'null'] }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsMedioDetalle:
+      allOf:
+        - $ref: '#/components/schemas/CmsMedio'
+        - type: object
+          properties:
+            usos:
+              type: array
+              items:
+                type: object
+                properties:
+                  tabla: { type: string }
+                  columna: { type: string }
+                  cantidad: { type: integer }
+
+    CmsMedioEntrada:
+      type: object
+      description: En la subida `archivo` es obligatorio; en la edición solo cambia lo que se envía y el archivo no se envía.
+      properties:
+        archivo: { type: string, format: binary, description: 'Imagen, PDF, Office, OpenDocument, ZIP, RAR o datos abiertos (CSV, JSON, XML), de hasta 20 MB.' }
+        nombre: { type: [string, 'null'], maxLength: 250 }
+        alt_defecto: { type: [string, 'null'], maxLength: 1000 }
+        credito: { type: [string, 'null'], maxLength: 300 }
+        licencia: { type: [string, 'null'], maxLength: 120 }
+        idioma: { type: [string, 'null'], maxLength: 40 }
+        es_publico: { type: boolean }
 
     ArchivoDocumentoTransparencia:
       type: object

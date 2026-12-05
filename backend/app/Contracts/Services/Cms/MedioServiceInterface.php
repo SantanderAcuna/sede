@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Contracts\Services\Cms;
+
+use App\Exceptions\Cms\MedioEnUso;
+use App\Models\Cms\Medio;
+use App\Models\Cms\Sitio;
+use App\Models\User;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Pagination\LengthAwarePaginator;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Casos de uso de la mediateca del CMS.
+ *
+ * El archivo se guarda con `FilesMediaService`, que centraliza los archivos del sistema (validación, hash, disco y
+ * limpieza); la mediateca agrega la ficha editorial del archivo en un sitio. Un mismo archivo no se sube dos veces al mismo
+ * sitio: se reconoce por su hash.
+ */
+interface MedioServiceInterface
+{
+    /**
+     * @return LengthAwarePaginator<int, Medio>
+     */
+    public function listar(Sitio $sitio, ?string $texto, ?string $tipo, int $porPagina): LengthAwarePaginator;
+
+    public function detalle(Medio $medio): Medio;
+
+    /**
+     * Dónde se usa el medio, con cuántas filas en cada lugar.
+     *
+     * @return list<array{tabla: string, columna: string, cantidad: int}>
+     */
+    public function usos(Medio $medio): array;
+
+    /**
+     * Sube un archivo a la mediateca y crea su ficha.
+     *
+     * @param  array<string, mixed>  $campos  Ficha: `nombre`, `alt_defecto`, `credito`, `licencia`, `idioma` y `es_publico`; todos opcionales.
+     *
+     * @throws ValidationException Si el archivo ya está en la mediateca de ese sitio o el idioma no existe.
+     */
+    public function crear(Sitio $sitio, UploadedFile $archivo, array $campos, User $usuario): Medio;
+
+    /**
+     * Cambia la ficha; el archivo no se reemplaza.
+     *
+     * @param  array<string, mixed>  $campos  Solo lo que cambia.
+     *
+     * @throws ValidationException Si el idioma no existe.
+     */
+    public function actualizar(Medio $medio, array $campos, User $usuario): Medio;
+
+    /**
+     * Elimina la ficha y, si ningún otro lugar del sistema usa el archivo, también el archivo.
+     *
+     * @throws MedioEnUso Si una página, un bloque, una noticia o el tema del sitio lo usan.
+     */
+    public function eliminar(Medio $medio): void;
+}

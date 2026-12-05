@@ -67,7 +67,38 @@ Verificación del corte:
 | Contrato, permisos y límites | 163 de 163 en las pruebas relacionadas |
 | Pint, PHPStan y Redocly | Sin errores |
 
-Pendiente del corte: suite completa en contenedores, PR y CI.
+Cierre del corte: suite completa en contenedor equivalente al CI con 1464 pruebas en verde, Pint y PHPStan sin errores; PR #930.
+
+### F7.2b · versiones y flujo de siete estados (hecho en local)
+
+| Pieza | Detalle |
+|---|---|
+| Modelos | `PaginaVersion` y `EstadoContenido` |
+| Capas | `VersionPaginaRepository` y `VersionPaginaService`, cada uno con su contrato; `EntradaDeTransicion` como DTO; `VersionNoEditable` para el 409 |
+| Roles | El rol editorial sale de `cms.permiso_seccion` en la página o en cualquiera de sus ancestros (consulta recursiva); `admin` tiene los cuatro roles (D-35) |
+| API | 5 rutas: versiones de una página (listar y abrir), versión (ver y editar) y transiciones; abren con `paginas.ver` y `paginas.editar` |
+| Planificador | `cms:publicar-programadas`, cada minuto: pasa a publicado lo programado cuya hora llegó y retira la versión anterior |
+| Auditoría | Frases `version_creada`, `version_actualizada` y `version_transicion`; la bitácora de la base guarda al usuario |
+| Contrato | 5 operaciones y 3 esquemas (`CmsVersion`, `CmsVersionEntrada`, `CmsTransicionEntrada`) |
+
+Reglas de negocio:
+
+- Abrir y editar una versión exige el rol `editor` en la sección; solo se edita en borrador (409 si no) y el idioma no cambia.
+- Cada paso lo da quien tiene el rol que `cms.transicion_estado` exige para ese paso; sin él, 403. Un paso que el flujo no tiene, 422.
+- Retirar, archivar y reabrir un retirado exigen motivo (422). Programar exige una fecha futura (422).
+- Al publicar, la versión publicada en ese idioma pasa a retirada con el motivo «Sustituida por la versión N.»: queda una sola.
+- Aprobar guarda al revisor; programar y publicar guardan al aprobador. Ninguna versión se borra.
+- El detalle trae `transiciones_disponibles`: los estados a los que quien consulta puede llevarla, para que el panel muestre solo esos botones.
+
+Pendiente de F7.2c: copiar los bloques de la versión anterior al abrir una versión nueva, porque aún no hay bloques.
+
+Verificación del corte:
+
+| Comprobación | Resultado |
+|---|---|
+| `VersionesDePaginaTest` | 50 de 50: los 12 pasos del flujo con su rol y con un rol que no corresponde, motivo, fecha, sustitución, herencia por sección, administrador, planificador y bitácora |
+| La prueba detecta el fallo | Con la comprobación del rol anulada fallan 14; restaurada, pasan |
+| Contrato, permisos y auditoría | 146 de 146 en las pruebas relacionadas; Redocly sin errores |
 
 ## Decisión de José: D-35
 

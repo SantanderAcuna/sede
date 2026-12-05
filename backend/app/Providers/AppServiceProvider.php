@@ -8,6 +8,7 @@ use App\Contracts\Repositories\AuthRepositoryInterface;
 use App\Contracts\Repositories\BusquedaRepositoryInterface;
 use App\Contracts\Repositories\CatalogoAdminRepositoryInterface;
 use App\Contracts\Repositories\CatalogoPublicoRepositoryInterface;
+use App\Contracts\Repositories\DocumentoTransparenciaRepositoryInterface;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Repositories\MenuRepositoryInterface;
 use App\Contracts\Repositories\NoticiaRepositoryInterface;
@@ -20,11 +21,13 @@ use App\Contracts\Services\BannerServiceInterface;
 use App\Contracts\Services\BusquedaServiceInterface;
 use App\Contracts\Services\CatalogoAdminServiceInterface;
 use App\Contracts\Services\CatalogoPublicoServiceInterface;
+use App\Contracts\Services\DocumentoTransparenciaServiceInterface;
 use App\Contracts\Services\EntidadServiceInterface;
 use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Contracts\Services\IdentidadServiceInterface;
 use App\Contracts\Services\ImagenContenidoServiceInterface;
 use App\Contracts\Services\NoticiaServiceInterface;
+use App\Contracts\Services\PanelDocumentoTransparenciaServiceInterface;
 use App\Contracts\Services\PqrsdServiceInterface;
 use App\Contracts\Services\RolPanelServiceInterface;
 use App\Contracts\Services\TramitePanelServiceInterface;
@@ -66,6 +69,7 @@ use App\Repositories\Eloquent\AuthRepository;
 use App\Repositories\Eloquent\BusquedaRepository;
 use App\Repositories\Eloquent\CatalogoAdminRepository;
 use App\Repositories\Eloquent\CatalogoPublicoRepository;
+use App\Repositories\Eloquent\DocumentoTransparenciaRepository;
 use App\Repositories\Eloquent\EntidadRepository;
 use App\Repositories\Eloquent\MenuRepository;
 use App\Repositories\Eloquent\NoticiaRepository;
@@ -78,6 +82,7 @@ use App\Services\BannerService;
 use App\Services\BusquedaService;
 use App\Services\CatalogoAdminService;
 use App\Services\CatalogoPublicoService;
+use App\Services\DocumentoTransparenciaService;
 use App\Services\EntidadService;
 use App\Services\FilesMediaService;
 use App\Services\IdentidadService;
@@ -85,6 +90,7 @@ use App\Services\ImagenContenidoService;
 use App\Services\Monitoreo\LectorRedis;
 use App\Services\Monitoreo\LectorRedisReal;
 use App\Services\NoticiaService;
+use App\Services\PanelDocumentoTransparenciaService;
 use App\Services\PqrsdService;
 use App\Services\RolPanelService;
 use App\Services\TramitePanelService;
@@ -160,6 +166,11 @@ class AppServiceProvider extends ServiceProvider
         // Transparencia: subsecciones y búsqueda sobre el contenido indexado
         $this->app->bind(TransparenciaRepositoryInterface::class, TransparenciaRepository::class);
         $this->app->bind(TransparenciaServiceInterface::class, TransparenciaService::class);
+
+        // Documentos de transparencia: lectura pública y gestión desde el panel
+        $this->app->bind(DocumentoTransparenciaRepositoryInterface::class, DocumentoTransparenciaRepository::class);
+        $this->app->bind(DocumentoTransparenciaServiceInterface::class, DocumentoTransparenciaService::class);
+        $this->app->bind(PanelDocumentoTransparenciaServiceInterface::class, PanelDocumentoTransparenciaService::class);
 
         // FilesMedia: archivos subidos
         $this->app->bind(FilesMediaServiceInterface::class, FilesMediaService::class);

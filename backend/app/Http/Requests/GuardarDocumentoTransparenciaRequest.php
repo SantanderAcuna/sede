@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\DTOs\Transparencia\EntradaDeDocumento;
 use App\Models\TipoDocumentoPublicable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,17 @@ final class GuardarDocumentoTransparenciaRequest extends FormRequest
             'archivo' => ['nullable', 'file', 'max:20480', 'mimes:pdf,png,jpg,jpeg,gif,webp,doc,docx,odt,xls,xlsx,ppt,pptx,zip,rar'],
             'publicar' => ['sometimes', 'boolean'],
         ];
+    }
+
+    /** Lo validado, junto con el archivo, la decisión de publicar y quién actúa. */
+    public function entrada(): EntradaDeDocumento
+    {
+        return new EntradaDeDocumento(
+            campos: $this->safe()->except(['archivo', 'publicar']),
+            archivo: $this->file('archivo'),
+            publicar: $this->boolean('publicar'),
+            usuarioId: $this->user()?->id,
+        );
     }
 
     /** @return array<string, string> */

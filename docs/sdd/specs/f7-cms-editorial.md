@@ -39,6 +39,9 @@ editorial profesional, y que el sitio lo lea del CMS. Se construye en las tres c
 | RF-F7-15 | El panel se organiza por dominio (`/contenido`, `/transparencia`, `/entidad`, `/servicios`, `/administracion`) y las rutas actuales redirigen a las nuevas | D-27 |
 | RF-F7-16 | La migración del contenido existente no pierde datos: se verifica la equivalencia registro por registro antes de retirar las tablas de `public` | D-24 |
 | RF-F7-17 | Ninguna página o texto publicado queda fuera del CMS: las páginas hoy escritas en código pasan a ser páginas y bloques | D-29 |
+| RF-F7-18 | Los módulos propios (trámites, servidores, dependencias, documentos y la futura normativa) se publican con el mismo flujo de 7 estados, los mismos roles y la misma auditoría, y el CMS los coloca en páginas con bloques de lista, documento o formulario | D-32 |
+| RF-F7-19 | El revisor y el aprobador ven el borrador dentro del panel, con la misma estructura de bloques que usa el sitio | D-33 |
+| RF-F7-20 | Solo `es-CO` está activo; el modelo conserva las versiones por idioma sin selector de idioma en el panel ni en el sitio | D-34 |
 
 ## Mapa de rutas del panel (D-27)
 
@@ -77,7 +80,8 @@ Cada fase termina con su PR, el CI en verde, la revisión integral y la aprobaci
 | F7.6 | Panel de módulos: menús, pie, entidad, noticias, avisos, formularios, apariencia, redirecciones, micrositios, roles editoriales y auditoría | Pantallas con permisos, estados vacío, error y carga |
 | F7.7 | Migración del contenido existente con prueba de equivalencia; retiro de las tablas de `public` | Cuenta y contenido idénticos antes y después |
 | F7.8 | Páginas fijas del sitio a CMS; micrositios por dependencia | Ninguna página con contenido en código |
-| F7.9 | Verificación integral (QA-UI, accesibilidad, Clean Code, SOLID, Ley 1712, `gentle-sdd-verify`) y promoción a staging | Informe de los 13 entregables |
+| F7.9 | Flujo editorial en los módulos propios (D-32): trámites, servidores, dependencias, documentos de transparencia; sus bloques de lista y documento en las páginas | Cada módulo publica con borrador, revisión, aprobación y auditoría |
+| F7.10 | Verificación integral (QA-UI, accesibilidad, Clean Code, SOLID, Ley 1712, `gentle-sdd-verify`) y promoción a staging | Informe de los 13 entregables |
 
 Después de F7 viene el modelo ITA y, a continuación, los módulos de transparencia (`docs/plan-modulos-transparencia.md`);
 `/panel/mfa` queda para el final.
@@ -101,3 +105,5 @@ Después de F7 viene el modelo ITA y, a continuación, los módulos de transpare
 - Migrar noticias, carrusel, políticas y menús toca contenido ya en staging: F7.7 exige equivalencia comprobada y copia previa.
 - Mover páginas fijas al CMS (F7.8) cambia lo que ve la ciudadanía: cada página se compara contra la versión actual antes de retirar el código.
 - `FilesMediaService` guarda `csv`, `json` y `xml` como `.bin`: se resuelve en F7.3 porque la mediateca lo necesita.
+- La vista previa dentro del panel (D-33) puede diferir del sitio: hay dos renderizados de los mismos bloques.
+- Integrar el flujo editorial en los módulos propios (D-32) toca modelos ya en producción de trámites, servidores y documentos: F7.9 lleva copia previa y pruebas de equivalencia.

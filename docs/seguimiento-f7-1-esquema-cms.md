@@ -1,6 +1,6 @@
 # Seguimiento: F7.1 · esquema `cms` completo
 
-Fase 1 de 9 de F7 (`docs/sdd/specs/f7-cms-editorial.md`, decisiones D-24 a D-31). Rama `feat/cms-f7-1-esquema`.
+Fase 1 de 10 de F7 (`docs/sdd/specs/f7-cms-editorial.md`, decisiones D-24 a D-31). Rama `feat/cms-f7-1-esquema`.
 Estándar de revisión: `docs/sdd/criterios-de-revision-integral.md`. Al cerrar la fase se pide la aprobación de José
 antes de empezar F7.2 (P-013, P-096).
 

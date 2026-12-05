@@ -40,6 +40,7 @@ use App\Http\Controllers\Api\V1\PanelSedeController;
 use App\Http\Controllers\Api\V1\PanelServidorController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
+use App\Http\Controllers\Api\V1\PanelUsuarioSeccionController;
 use App\Http\Controllers\Api\V1\PoliticaController;
 use App\Http\Controllers\Api\V1\PqrsdController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
@@ -533,6 +534,14 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('panel.usuarios.show')->middleware('can:usuarios.ver');
             Route::patch('/usuarios/{uuid}', [PanelUsuarioController::class, 'update'])
                 ->name('panel.usuarios.update')->middleware('can:usuarios.editar');
+            Route::get('/usuarios/{uuid}/secciones-editoriales', [PanelUsuarioSeccionController::class, 'index'])
+                ->name('panel.usuarios.secciones.index')->middleware('can:usuarios.ver');
+            Route::post('/usuarios/{uuid}/secciones-editoriales', [PanelUsuarioSeccionController::class, 'store'])
+                ->name('panel.usuarios.secciones.store')->middleware('can:usuarios.editar');
+            Route::delete('/usuarios/{uuid}/secciones-editoriales/{permiso}', [PanelUsuarioSeccionController::class, 'destroy'])->whereNumber('permiso')
+                ->name('panel.usuarios.secciones.destroy')->middleware('can:usuarios.editar');
+            Route::get('/roles-editoriales', [PanelUsuarioSeccionController::class, 'roles'])
+                ->name('panel.roles-editoriales.index')->middleware('can:usuarios.ver');
             Route::get('/permisos', [PanelRolController::class, 'permisos'])
                 ->name('panel.permisos.index')->middleware('can:roles.ver');
             Route::get('/roles', [PanelRolController::class, 'index'])

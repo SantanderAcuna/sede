@@ -51,6 +51,7 @@ final class CatalogoPermisos
             'escalas' => ['Escalas salariales', ['ver', 'crear', 'editar', 'eliminar']],
             'hojasvida' => ['Hojas de vida de aspirantes', ['ver', 'crear', 'editar', 'eliminar']],
             'documentos' => ['Documentos de transparencia', ['ver', 'crear', 'editar', 'eliminar']],
+            'paginas' => ['Páginas del sitio (CMS)', ['ver', 'crear', 'editar']],
             'temas' => ['Temas de trámites', ['ver', 'crear', 'editar', 'eliminar']],
             'dependencias' => ['Dependencias', ['ver', 'crear', 'editar', 'eliminar']],
             'contactos' => ['Contactos de la entidad', ['ver', 'crear', 'editar', 'eliminar']],

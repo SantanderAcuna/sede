@@ -13,7 +13,7 @@ use App\Services\DocumentoTransparenciaService;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Mockery;
 use Mockery\MockInterface;
-use PHPUnit\Framework\TestCase;
+use Tests\TestCase;
 
 /**
  * La lectura pública decide qué es «no encontrado»; el repositorio se sustituye por un doble, así que
@@ -29,7 +29,9 @@ final class DocumentoTransparenciaServiceTest extends TestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->repositorio = Mockery::mock(DocumentoTransparenciaRepositoryInterface::class);
+        /** @var MockInterface&DocumentoTransparenciaRepositoryInterface $repositorio */
+        $repositorio = Mockery::mock(DocumentoTransparenciaRepositoryInterface::class);
+        $this->repositorio = $repositorio;
         $this->servicio = new DocumentoTransparenciaService($this->repositorio);
     }
 
@@ -85,7 +87,8 @@ final class DocumentoTransparenciaServiceTest extends TestCase
     public function test_listar_entrega_los_filtros_al_repositorio_sin_tocarlos(): void
     {
         $filtros = new FiltrosDeDocumentos(subseccion: 4, tipo: 'plan', vigencia: 2026, formatoAbierto: true, texto: 'anual');
-        $pagina = new LengthAwarePaginator([], 0, 25);
+        /** @var MockInterface&LengthAwarePaginator<int, DocumentoPublico> $pagina */
+        $pagina = Mockery::mock(LengthAwarePaginator::class);
         $this->repositorio->shouldReceive('paginarPublicados')->once()->with($filtros, 25)->andReturn($pagina);
 
         $this->assertSame($pagina, $this->servicio->listar($filtros, 25));

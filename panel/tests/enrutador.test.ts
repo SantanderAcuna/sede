@@ -15,40 +15,6 @@ import { useSesionStore } from '../src/stores/sesion'
 
 let pinia: Pinia
 
-// Permissions granted to the "full access" mock user.
-const ALL_PERMISSIONS = [
-  'panel-administrative',
-  'pqrsd.ver',
-  'tramites.ver',
-  'citas.ver',
-  'notificaciones.ver',
-  'sede.publicar',
-  'carpeta.ver',
-  'autenticacion.ver',
-  'cms.ver',
-  'portal.publicar',
-  'transparencia.ver',
-  'documental.ver',
-  'sigmi.ver',
-  'integraciones.ver',
-  'usuarios.ver',
-  'usuarios.crear',
-  'roles.ver',
-  'roles.crear',
-  'noticias.ver',
-  'noticias.crear',
-  'banners.ver',
-  'banners.crear',
-  'tramites.crear',
-  'auditoria.ver',
-  'reportes.ver',
-  'asignacion.ver',
-  'entidad.ver',
-  'politicas.ver',
-  'configuracion.ver',
-  'perfil.ver',
-]
-
 /**
  * Inicia sesión de prueba sin hacer llamadas HTTP.
  *

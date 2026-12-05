@@ -20,38 +20,6 @@ vi.stubGlobal('fetch', mockFetch)
 // Mock del módulo http — definido DENTRO del factory para evitar elevación.
 // ---------------------------------------------------------------------------
 vi.mock('../src/api/client', () => {
-  const mockUser = {
-    id: 1,
-    type: 'usuario' as const,
-    email: 'admin@santamarta.gov.co',
-    mfa_habilitado: false,
-    estado: 'activo',
-    roles: [
-      {
-        id: 1,
-        type: 'rol' as const,
-        nombre: 'super-admin',
-        permisos: ['*'],
-      },
-    ],
-  }
-
-  const mockPerfil = {
-    id: 1,
-    type: 'usuario' as const,
-    email: 'admin@santamarta.gov.co',
-    mfa_habilitado: false,
-    estado: 'activo',
-    roles: [
-      {
-        id: 1,
-        type: 'rol' as const,
-        nombre: 'super-admin',
-        permisos: ['*'],
-      },
-    ],
-  }
-
   return {
     http: {
       post: vi.fn(),

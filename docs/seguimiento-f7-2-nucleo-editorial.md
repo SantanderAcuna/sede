@@ -1,0 +1,49 @@
+# Seguimiento: F7.2 · núcleo editorial del CMS
+
+Fase 2 de 10 de F7 (`docs/sdd/specs/f7-cms-editorial.md`, decisiones D-24 a D-34). Rama `feat/cms-f7-2-nucleo`.
+Estándar: `docs/sdd/criterios-de-revision-integral.md`. Depende de F7.1 (esquema `cms`, fusionado en #929).
+
+## Qué es F7.2
+
+La lógica y la API del panel sobre el esquema `cms`: sitios, páginas y rutas; versiones y flujo de siete estados;
+bloques tipados; roles editoriales con permisos por sección; y la auditoría. Todo en capas (Controller → FormRequest →
+Service → Repository → Model, con contratos). La lectura pública del sitio es F7.4 y las pantallas del panel son F7.5 y F7.6.
+
+## Lo que la base ya hace y lo que debe hacer la aplicación (verificado en F7.1)
+
+| La base de datos ya impone | La aplicación debe imponer |
+|---|---|
+| Transición permitida entre estados (12 filas de `cms.transicion_estado`) y motivo obligatorio donde corresponde | **Quién** puede hacer cada transición: la tabla guarda el rol mínimo (`rol_editorial_id`) pero el disparador no lo comprueba |
+| Una sola versión publicada por página e idioma; versiones y bloques publicados inmutables | Crear la versión nueva copiando la publicada y llevarla por el flujo |
+| Árbol sin ciclos y de máximo 8 niveles, una sola portada, ruta única | Mover páginas con mensajes claros (422) y no con el error crudo de la base |
+| Bitácora inmutable (`cms.auditoria_cambio`) que lee `app.user_id`, `app.ip` y `app.user_agent` de la sesión de base de datos | **Fijar esos tres valores en cada petición del panel**; sin ellos la bitácora guarda `usuario_id` nulo |
+| Un bloque tiene exactamente un subtipo; reglas de accesibilidad (alt, subtítulos) | Traducir cada violación a un error de validación del campo |
+
+## Transiciones y rol que exige cada una (sembradas)
+
+| Transición | Rol mínimo | Nota |
+|---|---|---|
+| borrador → en revisión | editor | |
+| en revisión → borrador / aprobado | revisor | |
+| aprobado → publicado / programado | aprobador | publica |
+| programado → publicado | aprobador | publica |
+| programado → aprobado | aprobador | |
+| publicado → retirado | aprobador | motivo obligatorio |
+| retirado → aprobado | aprobador | motivo obligatorio |
+| borrador / publicado / retirado → archivado | administrador de contenido | motivo obligatorio |
+
+## Cortes (un PR por corte, CI en verde)
+
+| Corte | Contenido | Resultado verificable |
+|---|---|---|
+| F7.2a | Sitios, páginas (árbol), rutas por idioma: modelos, repositorios, servicios, API del panel | Pruebas HTTP y unitarias; contrato |
+| F7.2b | Versiones y flujo de 7 estados: crear versión, editar, transiciones con rol y motivo, publicación programada (orden del planificador) | Una prueba por transición y por rol; rechazo con 403 y 422 |
+| F7.2c | Bloques tipados: alta, edición, orden, 10 subtipos con sus reglas de accesibilidad | Una prueba por subtipo; inmutabilidad (409) |
+| F7.2d | Roles editoriales, permisos por sección y visor de la auditoría; fijar `app.user_id`, `app.ip` y `app.user_agent` por petición | Prueba de que la bitácora guarda el usuario; prueba de alcance por sección |
+
+## Decisión pendiente de José
+
+Cómo se asignan los roles editoriales (`editor`, `revisor`, `aprobador`, `administrador_contenido`). El paquete los guarda
+en `cms.rol_editorial` y los asigna por sección con `cms.permiso_seccion` (usuario, página raíz, rol); la decisión D-18 dice
+que se crean «en F7» como roles de Spatie, que es lo que ya usa el panel para abrir pantallas. Ver la pregunta en la
+conversación; se registra aquí como D-35 al responder.

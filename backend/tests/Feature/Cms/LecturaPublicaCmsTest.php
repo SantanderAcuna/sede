@@ -6,12 +6,15 @@ namespace Tests\Feature\Cms;
 
 use App\Models\Cms\Pagina;
 use App\Models\Cms\PaginaRuta;
+use App\Models\Cms\Sitio;
+use App\Models\Dependencia;
 use App\Models\FileMedia;
 use App\Models\TipoDocumentoPublicable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
@@ -169,6 +172,82 @@ final class LecturaPublicaCmsTest extends TestCase
             ->assertJsonPath('data.regiones.principal.1.contenido.clave', 'contacto')
             ->assertJsonPath('data.regiones.principal.1.contenido.campos.0.nombre', 'nombre')
             ->assertJsonPath('data.regiones.principal.1.contenido.campos.0.requerido', true);
+    }
+
+    /**
+     * Crea una página del tipo dado, con su ruta, y la publica por el flujo editorial.
+     */
+    private function paginaPublicada(string $clave, string $tipo, string $titulo): Pagina
+    {
+        $pagina = Pagina::create(['sitio_id' => $this->sitio->id, 'tipo_pagina_id' => $this->tipoId($tipo), 'clave' => $clave]);
+        PaginaRuta::create(['pagina_id' => $pagina->id, 'sitio_id' => $this->sitio->id, 'idioma_id' => $this->idiomaId('es-CO'), 'slug' => $clave, 'es_canonica' => true]);
+        $version = (string) $this->actingAs($this->admin)->postJson("/api/v1/panel/cms/paginas/{$pagina->uuid}/versiones", ['idioma' => 'es-CO', 'titulo' => $titulo])->json('data.uuid');
+        foreach (['en_revision', 'aprobado', 'publicado'] as $estado) {
+            $this->actingAs($this->admin)->postJson("/api/v1/panel/cms/versiones/{$version}/transiciones", ['estado' => $estado])->assertOk();
+        }
+
+        return $pagina;
+    }
+
+    public function test_un_bloque_de_lista_trae_sus_items_publicados_en_el_orden_y_con_el_limite_pedidos(): void
+    {
+        foreach (['alfa' => 'Alfa', 'beta' => 'Beta', 'gamma' => 'Gamma'] as $clave => $titulo) {
+            $this->paginaPublicada($clave, 'seccion', $titulo);
+        }
+        $this->crearPagina('sin-publicar');
+        $this->publicar($this->pagina, [
+            ['tipo' => 'lista', 'region' => 'principal', 'contenido' => ['titulo' => 'Secciones', 'tipo_pagina' => 'seccion', 'limite' => 2, 'orden' => 'titulo']],
+        ]);
+
+        $items = $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()->json('data.regiones.principal.0.contenido.items');
+
+        $this->assertSame(['Alfa', 'Beta'], array_column($items, 'titulo'));
+        $this->assertSame(['alfa', 'beta'], array_column($items, 'slug'));
+    }
+
+    public function test_una_lista_de_noticias_se_filtra_por_categoria(): void
+    {
+        foreach (['obra-nueva' => ['Obra nueva', 'servicios'], 'foro' => ['Foro ciudadano', 'participacion']] as $clave => [$titulo, $categoria]) {
+            $pagina = $this->paginaPublicada($clave, 'noticia', $titulo);
+            DB::insert(
+                'INSERT INTO cms.noticia (pagina_id, categoria_noticia_id, fecha_noticia) VALUES (?, (SELECT id FROM cms.categoria_noticia WHERE codigo = ?), now())',
+                [$pagina->id, $categoria],
+            );
+        }
+        $this->publicar($this->pagina, [
+            ['tipo' => 'lista', 'region' => 'principal', 'contenido' => ['categoria_noticia' => 'participacion']],
+        ]);
+
+        $items = $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()->json('data.regiones.principal.0.contenido.items');
+
+        $this->assertCount(1, $items);
+        $this->assertSame('Foro ciudadano', $items[0]['titulo']);
+    }
+
+    public function test_un_micrositio_se_lee_por_su_slug_y_sus_paginas_no_se_mezclan_con_las_del_principal(): void
+    {
+        $dependencia = Dependencia::create(['uuid' => (string) Str::uuid(), 'entidad_id' => $this->sitio->entidad_id, 'nombre' => 'Movilidad', 'nivel_jerarquia' => 1]);
+        $micrositio = Sitio::create([
+            'entidad_id' => $this->sitio->entidad_id,
+            'tipo_sitio_id' => (int) DB::table('cms.tipo_sitio')->where('codigo', 'micrositio')->value('id'),
+            'dependencia_id' => $dependencia->id,
+            'sitio_padre_id' => $this->sitio->id,
+            'slug' => 'movilidad',
+            'nombre' => 'Micrositio de Movilidad',
+            'dominio_principal' => 'movilidad.local',
+            'idioma_principal_id' => $this->idiomaId('es-CO'),
+            'url_base' => 'https://movilidad.local',
+        ]);
+        $pagina = Pagina::create(['sitio_id' => $micrositio->id, 'tipo_pagina_id' => $this->tipoId('seccion'), 'clave' => 'tramites']);
+        PaginaRuta::create(['pagina_id' => $pagina->id, 'sitio_id' => $micrositio->id, 'idioma_id' => $this->idiomaId('es-CO'), 'slug' => 'tramites', 'es_canonica' => true]);
+        $version = (string) $this->actingAs($this->admin)->postJson("/api/v1/panel/cms/paginas/{$pagina->uuid}/versiones", ['idioma' => 'es-CO', 'titulo' => 'Trámites de movilidad'])->json('data.uuid');
+        foreach (['en_revision', 'aprobado', 'publicado'] as $estado) {
+            $this->actingAs($this->admin)->postJson("/api/v1/panel/cms/versiones/{$version}/transiciones", ['estado' => $estado])->assertOk();
+        }
+
+        $this->getJson('/api/v1/cms/movilidad/paginas/tramites')->assertOk()->assertJsonPath('data.titulo', 'Trámites de movilidad');
+        $this->getJson(self::BASE.'/paginas/tramites')->assertNotFound();
+        $this->getJson('/api/v1/cms/movilidad/paginas/transparencia')->assertNotFound();
     }
 
     public function test_el_mapa_es_un_arbol_solo_con_lo_publicado(): void

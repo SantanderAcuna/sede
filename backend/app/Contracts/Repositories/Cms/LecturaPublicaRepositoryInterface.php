@@ -60,6 +60,16 @@ interface LecturaPublicaRepositoryInterface
     /** La redirección activa del sitio para esa ruta de origen, o `null`. */
     public function redireccion(int $sitioId, string $origen): ?stdClass;
 
+    /**
+     * Los ítems de un bloque de lista: noticias de una categoría o páginas de un tipo, publicadas, en el orden pedido.
+     *
+     * @param  string|null  $tipoPagina  Código del tipo de página; se ignora si hay categoría.
+     * @param  string|null  $categoriaNoticia  Código de la categoría; si viene, la lista es de noticias.
+     * @param  string  $orden  `publicada_en_desc`, `publicada_en_asc`, `orden` o `titulo`.
+     * @return list<stdClass>
+     */
+    public function listado(int $sitioId, string $idioma, ?string $tipoPagina, ?string $categoriaNoticia, string $orden, int $limite): array;
+
     /** El archivo del medio público con ese uuid (a través de `v_medio_publico`), o `null` si no existe o no es público. */
     public function archivoDeMedio(string $uuid): ?FileMedia;
 }

@@ -31,6 +31,15 @@ Verificación del corte:
 
 | Comprobación | Resultado |
 |---|---|
-| `LecturaPublicaCmsTest` | 13 pruebas con páginas publicadas por el flujo editorial real: bloques por región sin identificadores internos, lo no publicado, página inactiva y versión retirada, 301, aviso vencido, documento y formulario, mapa en árbol, menú, pie, avisos, redirecciones, archivo de medios e idioma |
+| `LecturaPublicaCmsTest` | 16 pruebas con páginas publicadas por el flujo editorial real: bloques por región sin identificadores internos, lo no publicado, página inactiva y versión retirada, 301, aviso vencido, documento y formulario, mapa en árbol, menú, pie, avisos, redirecciones, archivo de medios, idioma, ítems de las listas (por tipo y por categoría) y un micrositio |
 | `VistasDeLecturaPublicaMigracionTest` | Sube, baja y vuelve a subir; el rol de lectura lee las vistas nuevas y ninguna tabla |
 | Las pruebas detectan el fallo | Sin el filtro de avisos vencidos y sin el 301 falla una prueba en cada caso |
+
+## Revisión de F7.4a (hallazgos propios, corregidos antes de publicar)
+
+| ID | Tipo | Severidad | Ubicación | Hallazgo | Estado |
+|---|---|---|---|---|---|
+| H-1 | bug | alta | `LecturaPublicaService::contenidoDelBloque` | El bloque `lista` entregaba su configuración (tipo, categoría, límite, orden) pero no sus ítems, así que el sitio no podía pintarlo | Corregido: `itemsDeLista()` resuelve páginas por tipo y noticias por categoría; cubierto por dos pruebas |
+| H-2 | prueba | media | `LecturaPublicaCmsTest` | El camino de un micrositio (`/cms/{slug}/...`) no tenía prueba | Corregido: el micrositio se lee por su slug y no se mezcla con el principal |
+| H-3 | clean-code | baja | `LecturaPublicaRepository::archivoDeMedio` | Encuentra el archivo por su ruta (`path`) porque `v_medio_publico` no trae el uuid de `file_media`; la ruta es única por construcción (nombres con uuid) pero es un acoplamiento frágil | Propuesto: agregar el uuid del archivo a la vista en una migración posterior |
+| H-4 | requisito | media | Bloques de lista de noticias | Los ítems no traen imagen: `v_noticias_publicadas` expone la ruta interna de almacenamiento, que no debe salir por la API | Propuesto: la imagen vendrá por el uuid del medio al renderizar en F7.4b |

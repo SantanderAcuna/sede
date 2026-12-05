@@ -101,6 +101,7 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       pendiente('entidad-decisiones-publico', 'Decisiones que pueden afectar al público'),
       pendiente('entidad-entes-control', 'Entes y autoridades que la vigilan'),
       modulo('Hojas de vida', '/configuracion/hojas-vida', 'id-card-clip'),
+      modulo('Documentos de transparencia', '/transparencia/documentos', 'file-lines'),
       // Fuera del Excel: parámetros de la sede.
       modulo('Configuración', '/configuracion', 'gear'),
     ],

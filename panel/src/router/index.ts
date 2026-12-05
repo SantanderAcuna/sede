@@ -286,6 +286,25 @@ const rutas: RouteRecordRaw[] = [
         component: () => import('@/views/admin/hojas-vida/HojaVidaFormularioView.vue'),
         meta: { requiereSesion: true, titulo: 'Editar hoja de vida', permiso: permisoDe('hojasvida', 'editar') },
       },
+      // Documentos de transparencia (Ley 1712): los que el sitio publica en las diez subsecciones.
+      {
+        path: 'transparencia/documentos',
+        name: 'panel.documentos',
+        component: () => import('@/views/admin/documentos/DocumentosListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Documentos de transparencia', permiso: PERMISO_POR_RUTA['/transparencia/documentos'] },
+      },
+      {
+        path: 'transparencia/documentos/nuevo',
+        name: 'panel.documentos.nuevo',
+        component: () => import('@/views/admin/documentos/DocumentoFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Nuevo documento', permiso: permisoDe('documentos', 'crear') },
+      },
+      {
+        path: 'transparencia/documentos/:uuid([0-9a-fA-F-]{36})/editar',
+        name: 'panel.documentos.editar',
+        component: () => import('@/views/admin/documentos/DocumentoFormularioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar documento', permiso: permisoDe('documentos', 'editar') },
+      },
       // Las cinco políticas del sitio: texto, versión, vigencia, acto y documento oficial (T-20)
       {
         path: 'configuracion/politicas',

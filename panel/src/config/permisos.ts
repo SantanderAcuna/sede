@@ -69,6 +69,7 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/configuracion/servidores/funcionarios': 'servidores.ver',
   '/configuracion/escalas': 'escalas.ver',
   '/configuracion/hojas-vida': 'hojasvida.ver',
+  '/transparencia/documentos': 'documentos.ver',
   '/configuracion': 'configuracion.ver',
 
   // Mi cuenta

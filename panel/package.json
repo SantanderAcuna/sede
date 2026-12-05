@@ -11,7 +11,7 @@
     "test": "vitest",
     "test:cobertura": "vitest run --coverage",
     "type-check": "vue-tsc --noEmit",
-    "lint": "eslint . --max-warnings=15",
+    "lint": "eslint . --max-warnings=0",
     "lint:fix": "eslint . --fix"
   },
   "dependencies": {

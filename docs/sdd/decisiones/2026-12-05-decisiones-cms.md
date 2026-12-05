@@ -43,6 +43,12 @@ Respuestas de José a las tres preguntas sobre cómo queda el CMS.
 | **D-33** | ¿Cómo se revisa un borrador? | **Vista previa dentro del panel.** | Se dibuja una simulación en el panel, no un enlace al sitio. Riesgo declarado: puede diferir de lo que muestra el sitio y hay dos renderizados que mantener; se mitiga reutilizando la misma estructura de bloques y comparando contra staging en la verificación integral (F7.10). |
 | **D-34** | ¿Qué idiomas se activan? | **Solo `es-CO`, con la estructura lista.** | Las versiones por idioma ya existen en el modelo (`cms.idioma` trae `es-CO`, `es`, `en-US` y `pt-BR`); activar otro idioma después no exige migrar nada. El panel y el sitio no llevan selector de idioma en F7. |
 
+## Decisión al abrir F7.2 (2026-12-05)
+
+| ID | Pregunta | Decisión | Razón y efecto |
+|---|---|---|---|
+| **D-35** | ¿Cómo se asignan los roles editoriales? | **Spatie para abrir la pantalla y rol editorial por sección.** Los permisos de Spatie (módulo × acción) abren las pantallas del CMS; el rol editorial (`editor`, `revisor`, `aprobador`, `administrador_contenido`) se asigna por usuario y por página raíz en `cms.permiso_seccion`. El rol `admin` de Spatie actúa como administrador de contenido en todo el sitio. | Cumple RF-CMS-10 (permisos por sección) y D-18. La aplicación comprueba el rol mínimo de cada transición (`cms.transicion_estado.rol_editorial_id`), que la base no comprueba, buscando el rol del usuario en la sección de la página y en sus ancestros. |
+
 ## Relación con decisiones anteriores
 
 - **D-17** (menú en `public.menus` hasta F7 y `cms.menu` en F7): se activa; F7.7 hace la conversión.

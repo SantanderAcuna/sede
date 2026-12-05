@@ -41,9 +41,9 @@ Service → Repository → Model, con contratos). La lectura pública del sitio 
 | F7.2c | Bloques tipados: alta, edición, orden, 10 subtipos con sus reglas de accesibilidad | Una prueba por subtipo; inmutabilidad (409) |
 | F7.2d | Roles editoriales, permisos por sección y visor de la auditoría; fijar `app.user_id`, `app.ip` y `app.user_agent` por petición | Prueba de que la bitácora guarda el usuario; prueba de alcance por sección |
 
-## Decisión pendiente de José
+## Decisión de José: D-35
 
-Cómo se asignan los roles editoriales (`editor`, `revisor`, `aprobador`, `administrador_contenido`). El paquete los guarda
-en `cms.rol_editorial` y los asigna por sección con `cms.permiso_seccion` (usuario, página raíz, rol); la decisión D-18 dice
-que se crean «en F7» como roles de Spatie, que es lo que ya usa el panel para abrir pantallas. Ver la pregunta en la
-conversación; se registra aquí como D-35 al responder.
+**Spatie para abrir la pantalla y rol editorial por sección.** Los permisos de Spatie (módulo × acción) abren las pantallas;
+el rol editorial se asigna por usuario y página raíz en `cms.permiso_seccion`, y el rol `admin` de Spatie actúa como
+administrador de contenido en todo el sitio. Para una transición, la aplicación busca el rol del usuario en la sección de la
+página y en sus ancestros y lo compara con el rol mínimo de `cms.transicion_estado`.

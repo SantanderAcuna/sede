@@ -93,6 +93,8 @@ final class CmsEsquemaTest extends TestCase
      * Ejecuta la acción dentro de un punto de guardado y exige que la base la rechace con ese SQLSTATE.
      *
      * Sin el punto de guardado, el error abortaría la transacción de la prueba entera.
+     *
+     * @param  Closure(): mixed  $accion  Lo que se intenta contra la base.
      */
     private function debeFallar(string $sqlstate, Closure $accion, string $motivo = ''): void
     {

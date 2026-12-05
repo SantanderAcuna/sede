@@ -50,9 +50,10 @@ final class PrivilegiosDeLecturaTest extends TestCase
     /** @return list<string> Tablas base (no vistas) del esquema. */
     private function tablasDe(string $esquema): array
     {
-        $filas = DB::select('SELECT tablename FROM pg_tables WHERE schemaname = ?', [$esquema]);
+        /** @var list<string> $tablas */
+        $tablas = DB::table('pg_tables')->where('schemaname', $esquema)->pluck('tablename')->all();
 
-        return array_map(static fn (object $fila): string => $fila->tablename, $filas);
+        return $tablas;
     }
 
     public function test_el_rol_de_lectura_no_lee_ninguna_tabla_base_de_los_esquemas_cerrados(): void

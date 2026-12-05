@@ -26,6 +26,12 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
 
     private const TIPO_AVISO = 'aviso';
 
+    private const TIPO_LISTA = 'lista';
+
+    private const LIMITE_DE_LISTA = 6;
+
+    private const ORDEN_DE_LISTA = 'publicada_en_desc';
+
     public function __construct(private readonly LecturaPublicaRepositoryInterface $repositorio) {}
 
     /**
@@ -59,7 +65,7 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
                 'canonical' => $pagina->seo_canonical,
                 'robots' => (string) $pagina->seo_robots,
             ],
-            'regiones' => $this->regiones((int) $pagina->version_id),
+            'regiones' => $this->regiones((int) $pagina->version_id, $sitioId, $idioma),
         ];
     }
 
@@ -175,11 +181,11 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
      *
      * @return array<string, list<array<string, mixed>>>
      */
-    private function regiones(int $versionId): array
+    private function regiones(int $versionId, int $sitioId, string $idioma): array
     {
         $regiones = [];
         foreach ($this->repositorio->bloques($versionId) as $bloque) {
-            $contenido = $this->contenidoDelBloque((string) $bloque->tipo_bloque, $this->decodificar($bloque->contenido));
+            $contenido = $this->contenidoDelBloque((string) $bloque->tipo_bloque, $this->decodificar($bloque->contenido), $sitioId, $idioma);
             if ($contenido === null) {
                 continue;
             }
@@ -201,10 +207,13 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
      * @param  array<string, mixed>  $contenido
      * @return array<string, mixed>|null
      */
-    private function contenidoDelBloque(string $tipo, array $contenido): ?array
+    private function contenidoDelBloque(string $tipo, array $contenido, int $sitioId, string $idioma): ?array
     {
         if ($tipo === self::TIPO_AVISO && ! $this->esVigente($contenido['vigente_desde'] ?? null, $contenido['vigente_hasta'] ?? null)) {
             return null;
+        }
+        if ($tipo === self::TIPO_LISTA) {
+            $contenido['items'] = $this->itemsDeLista($contenido, $sitioId, $idioma);
         }
         if (isset($contenido['medio_uuid']) && is_string($contenido['medio_uuid'])) {
             $contenido['url'] = sprintf(self::RUTA_DE_MEDIOS, $contenido['medio_uuid']);
@@ -223,6 +232,40 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
         }
 
         return $contenido;
+    }
+
+    /**
+     * Los ítems de un bloque de lista: lo publicado que cumple su filtro, ya resuelto en el momento de leer la página.
+     *
+     * @param  array<string, mixed>  $contenido
+     * @return list<array<string, mixed>>
+     */
+    private function itemsDeLista(array $contenido, int $sitioId, string $idioma): array
+    {
+        $tipoPagina = $contenido['tipo_pagina'] ?? null;
+        $categoria = $contenido['categoria_noticia'] ?? null;
+        $limite = $contenido['limite'] ?? null;
+        $orden = $contenido['orden'] ?? null;
+
+        $items = [];
+        foreach ($this->repositorio->listado(
+            $sitioId,
+            $idioma,
+            is_string($tipoPagina) ? $tipoPagina : null,
+            is_string($categoria) ? $categoria : null,
+            is_string($orden) ? $orden : self::ORDEN_DE_LISTA,
+            is_int($limite) ? $limite : self::LIMITE_DE_LISTA,
+        ) as $fila) {
+            $items[] = [
+                'titulo' => (string) $fila->titulo,
+                'slug' => (string) $fila->slug,
+                'resumen' => $fila->resumen,
+                'tipo_pagina' => (string) $fila->tipo_pagina,
+                'publicada_en' => $this->fecha($fila->publicada_en),
+            ];
+        }
+
+        return $items;
     }
 
     private function esVigente(mixed $desde, mixed $hasta): bool

@@ -8,13 +8,16 @@
  * proveedor desconocido) se descarta o se ofrece como enlace, nunca se incrusta.
  *
  * Los bloques de texto y de acordeón llegan con su HTML ya saneado por la página (`conHtmlSaneado`).
- * El bloque `formulario` aún no se dibuja: no hay en la API una ruta pública para enviarlo.
+ * El bloque `formulario` solo se dibuja si cumple las reglas de `formularioSeguro` (acción propia, método POST); si
+ * no, no se dibuja nada. El CMS no guarda envíos: ver `FormularioCms`.
  */
 import { computed, reactive } from 'vue'
 
+import FormularioCms from '~/components/FormularioCms.vue'
 import AcordeonGovco from '~/components/govco/AcordeonGovco.vue'
 import { pesoLegible } from '~/utils/dependencia'
 import { claseDeAviso, embedDeVideo, rolDeAviso, texto, urlSegura, type BloqueCms } from '~/utils/cms'
+import { formularioSeguro } from '~/utils/formulario-cms'
 import { fechaLarga } from '~/utils/noticias'
 
 interface ItemLista {
@@ -48,6 +51,8 @@ const titulo = computed(() => texto(contenido.value.titulo))
 
 const esMedio = computed(() => tipo.value === 'imagen' || tipo.value === 'hero')
 const altDelMedio = computed(() => (contenido.value.es_decorativo === true ? '' : texto(contenido.value.alt) ?? ''))
+
+const formulario = computed(() => (tipo.value === 'formulario' ? formularioSeguro(contenido.value) : null))
 
 const embed = computed(() => embedDeVideo(contenido.value.url_externa))
 const enlaceDelVideo = computed(() => urlSegura(contenido.value.url_externa))
@@ -173,6 +178,8 @@ function fecha(iso: string | null): string {
     <a :href="url">{{ contenido.etiqueta }}</a>
     <span v-if="etiquetaDeDocumento"> ({{ etiquetaDeDocumento }})</span>
   </p>
+
+  <FormularioCms v-else-if="tipo === 'formulario' && formulario" :id="bloque.ancla ?? undefined" :class="bloque.clase_css" :formulario="formulario" />
 
   <hr v-else-if="tipo === 'separador'" :id="bloque.ancla ?? undefined" :class="bloque.clase_css">
 </template>

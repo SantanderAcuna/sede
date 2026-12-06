@@ -69,7 +69,25 @@ toca la disposición global, que el diseño aprobado protege. Los avisos del sit
 
 | ID | Tipo | Severidad | Hallazgo | Estado |
 |---|---|---|---|---|
-| H-5 | requisito | media | El bloque `formulario` llega por la API pero el sitio no lo dibuja: no existe una ruta pública para enviarlo | Propuesto: ruta de envío y render en un corte posterior |
+| H-5 | requisito | media | El bloque `formulario` llega por la API pero el sitio no lo dibuja | Corregido (opción A, decidida): el sitio dibuja el formulario y lo envía a su `accion`. Solo se dibuja si la `accion` es una ruta del propio sitio y el método es `POST`; si no, no se dibuja nada. Ver «Formularios del CMS» |
 | H-6 | requisito | baja | El mapa del sitio (`sitemap.xml`) no incluye las páginas del CMS | Corregido: `sitemap.xml` consume `/cms/principal/mapa` y anuncia cada página publicada como `/{slug}` (`entradasDePaginasCms`); una ruta ya presente gana, sin `lastmod` inventado y, si el CMS no responde, se omite sin error. Verificado con servidor de producción y API simulada (con y sin CMS) |
 | H-7 | requisito | baja | El sitemap anuncia toda página del CMS como `/{slug}`, también las de tipo `tramite`; `/funcionarios` existe como página fija y no está en `todasLasRutas()` | Pendiente: decidir en F7.9 cómo se anuncian las páginas de tipo `tramite` frente a `/tramites/{slug}` (evitar contenido duplicado) y registrar `/funcionarios` en la configuración de rutas |
 | H-8 | informativo | baja | `visible_mapa_sitio` ahora también excluye la página de `sitemap.xml` (la vista `v_mapa_sitio` lo exige); el mapa HTML usa `/identidad/sitemap` y no cambia | Anotado: el editor del panel (F7.6) debe decir que ese indicador gobierna también el mapa XML |
+
+## Formularios del CMS (H-5)
+
+**Decisión (opción A):** el CMS no guarda envíos. El sitio dibuja el bloque `formulario` y lo envía a la `accion` configurada; lo que ocurra con los datos lo define el destino (si apunta a PQRSD, aplica el tratamiento de PQRSD). No hay almacenamiento ni retención en el CMS. Guardar envíos (opción B) exigiría una tabla nueva, tratamiento de datos personales (Ley 1581), retención, bandeja en el panel y antispam: queda fuera de F7.4 y, si se quiere, es una decisión propia de F7.9.
+
+**Por qué hay reglas de seguridad:** `accion` es texto libre y ya sale por la API pública. Sin control, un editor (o una cuenta comprometida) podría enviar los datos del ciudadano a un tercero.
+
+| Regla | Dónde | Prueba |
+|---|---|---|
+| `accion` solo ruta propia (no otro dominio, `//host`, `/\host`, `javascript:`, espacios, más de 500 caracteres) | `accionSegura` | `formulario-cms.test.ts` FC-1 |
+| Solo `POST` (un `GET` deja los datos en la URL, el historial y el `Referer`) | `formularioSeguro` | FC-2 |
+| `patron_validacion` con tope de 200 caracteres; el roto o con cuantificadores anidados se ignora | `patronSeguro` | FC-3 |
+| Un campo de tipo o nombre inválido, o repetido, invalida el formulario entero | `formularioSeguro` | FC-4 |
+| Mensajes del editor (o por defecto) y requeridos nunca vacíos | `errorDeCampo` | FC-5 |
+
+**Accesibilidad y envío:** etiquetas asociadas, ayuda y error ligados con `aria-describedby`, resumen de errores con `role="alert"` al que se mueve el foco, éxito con `role="status"`. Con JavaScript se envía con `fetch` al mismo origen (`credentials: same-origin`) y se muestran los mensajes del editor; sin JavaScript queda el envío nativo a la misma `accion`.
+
+**Pendiente (F7.6):** el formulario del panel debe imponer las mismas reglas al guardar (`accion` propia y `POST`); hoy la defensa está solo en el sitio. Verificado con navegador real: errores, envío correcto, axe WCAG 2.1 A/AA sin violaciones y acción ajena sin formulario.

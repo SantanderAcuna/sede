@@ -624,9 +624,9 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('archivos.index')->middleware('can:archivos.ver');
             Route::post('/entidad/{modelUuid}/archivos', [ArchivoController::class, 'store'])
                 ->name('archivos.store')->middleware('can:archivos.crear');
-            Route::get('/archivos/{uuid}', [ArchivoController::class, 'show'])
+            Route::get('/archivos/{uuid}', [ArchivoController::class, 'show'])->whereUuid('uuid')
                 ->name('archivos.show')->middleware('can:archivos.ver');
-            Route::delete('/archivos/{uuid}', [ArchivoController::class, 'destroy'])
+            Route::delete('/archivos/{uuid}', [ArchivoController::class, 'destroy'])->whereUuid('uuid')
                 ->name('archivos.destroy')->middleware('can:archivos.eliminar');
         });
     });

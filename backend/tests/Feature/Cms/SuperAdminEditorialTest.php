@@ -32,7 +32,7 @@ final class SuperAdminEditorialTest extends TestCase
     private function superAdmin(): User
     {
         $usuario = User::factory()->create();
-        $usuario->assignRole(Role::findByName('super-admin', 'web'));
+        $usuario->assignRole(Role::findOrCreate('super-admin', 'web'));
 
         return $usuario;
     }

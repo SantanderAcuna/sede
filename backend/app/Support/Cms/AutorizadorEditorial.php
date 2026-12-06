@@ -13,12 +13,14 @@ use Illuminate\Auth\Access\AuthorizationException;
  * Decide qué roles editoriales tiene un usuario sobre una página.
  *
  * Los permisos de Spatie abren las pantallas; el rol editorial (editor, revisor, aprobador, administrador de contenido)
- * se asigna por sección en `cms.permiso_seccion` y alcanza a la página y a todas sus descendientes. El rol `admin`
- * de Spatie actúa como administrador de contenido y tiene los cuatro roles en todo el sitio (D-35).
+ * se asigna por sección en `cms.permiso_seccion` y alcanza a la página y a todas sus descendientes. Los roles `admin` y
+ * `super-admin` de Spatie actúan como administrador de contenido y tienen los cuatro roles en todo el sitio (D-35): sin
+ * el segundo, nadie podría otorgar el primer rol editorial, porque otorgarlo exige tener ya uno.
  */
 final class AutorizadorEditorial
 {
-    private const ROL_ADMINISTRADOR = 'admin';
+    /** Roles de Spatie que actúan como administrador de contenido en todo el sitio. */
+    private const ROLES_ADMINISTRADORES = ['admin', 'super-admin'];
 
     private const ROLES_EDITORIALES = ['editor', 'revisor', 'aprobador', 'administrador_contenido'];
 
@@ -29,7 +31,7 @@ final class AutorizadorEditorial
      */
     public function rolesDe(User $usuario, Pagina $pagina): array
     {
-        if ($usuario->hasRole(self::ROL_ADMINISTRADOR)) {
+        if ($usuario->hasAnyRole(self::ROLES_ADMINISTRADORES)) {
             return self::ROLES_EDITORIALES;
         }
 

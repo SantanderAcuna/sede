@@ -24,6 +24,7 @@ import {
   MAXIMO_URL,
   aFechaW3C,
   construirSitemapXml,
+  entradasDePaginasCms,
   entradasDeTramites,
   fechasDePoliticas,
   leerTramites,
@@ -213,5 +214,54 @@ describe('fechasDePoliticas (AC-1.8)', () => {
   it('tolera una respuesta sin forma de lista', () => {
     expect(fechasDePoliticas(null).size).toBe(0)
     expect(fechasDePoliticas({ data: 'x' }).size).toBe(0)
+  })
+})
+
+describe('entradasDePaginasCms (AC-1.9)', () => {
+  it('aplana el árbol de páginas publicadas en rutas de un solo segmento', () => {
+    const crudo = {
+      data: [
+        { titulo: 'A', slug: 'pagina-a', tipo_pagina: 'general', nivel: 0, hijos: [
+          { titulo: 'B', slug: 'pagina-b', tipo_pagina: 'general', nivel: 1, hijos: [
+            { titulo: 'C', slug: 'pagina-c', tipo_pagina: 'general', nivel: 2, hijos: [] },
+          ] },
+        ] },
+        { titulo: 'D', slug: 'pagina-d', tipo_pagina: 'general', nivel: 0, hijos: [] },
+      ],
+    }
+    expect(entradasDePaginasCms(crudo).map((entrada) => entrada.ruta)).toEqual([
+      '/pagina-a',
+      '/pagina-b',
+      '/pagina-c',
+      '/pagina-d',
+    ])
+  })
+
+  it('no inventa lastmod: el mapa del CMS no trae fecha de modificación', () => {
+    const [entrada] = entradasDePaginasCms({ data: [{ slug: 'x', hijos: [] }] })
+    expect(entrada?.modificado).toBeUndefined()
+    expect(entrada?.frecuencia).toBe('monthly')
+  })
+
+  it('descarta slugs fuera del patrón, nodos mal formados y repetidos', () => {
+    const crudo = {
+      data: [
+        { slug: 'valida', hijos: [] },
+        { slug: 'valida', hijos: [] },
+        { slug: 'Con Mayúsculas', hijos: [] },
+        { slug: '../escape', hijos: [] },
+        { slug: 7, hijos: [] },
+        null,
+        'texto',
+        { hijos: [{ slug: 'hija-de-nodo-sin-slug', hijos: [] }] },
+      ],
+    }
+    expect(entradasDePaginasCms(crudo).map((entrada) => entrada.ruta)).toEqual(['/valida', '/hija-de-nodo-sin-slug'])
+  })
+
+  it('tolera respuestas sin forma de lista', () => {
+    expect(entradasDePaginasCms(null)).toEqual([])
+    expect(entradasDePaginasCms({ data: 'x' })).toEqual([])
+    expect(entradasDePaginasCms({})).toEqual([])
   })
 })

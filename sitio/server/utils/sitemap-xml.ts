@@ -124,6 +124,36 @@ export function entradasDeTramites(paginas: readonly unknown[]): EntradaSitemap[
 }
 
 /**
+ * Una entrada por página publicada del CMS (H-6).
+ *
+ * `crudo` es la respuesta de `/cms/principal/mapa`: un árbol de páginas con `hijos`. Cada página se
+ * anuncia como `/{slug}`, la ruta que sirve `pages/[...ruta].vue`. El mapa del CMS no trae fecha de
+ * modificación, así que no se escribe `lastmod`. Se descartan los nodos mal formados, los slugs fuera
+ * del patrón y los repetidos; un nodo sin slug no impide leer a sus hijas.
+ */
+export function entradasDePaginasCms(crudo: unknown): EntradaSitemap[] {
+  const entradas: EntradaSitemap[] = []
+  const vistos = new Set<string>()
+
+  const recorrer = (nodos: unknown): void => {
+    if (!Array.isArray(nodos)) return
+    for (const nodo of nodos) {
+      if (typeof nodo !== 'object' || nodo === null) continue
+      const { slug, hijos } = nodo as Record<string, unknown>
+      if (typeof slug === 'string' && SLUG.test(slug) && !vistos.has(slug)) {
+        vistos.add(slug)
+        entradas.push({ ruta: `/${slug}`, frecuencia: 'monthly', prioridad: 0.5 })
+      }
+      recorrer(hijos)
+    }
+  }
+
+  recorrer(typeof crudo === 'object' && crudo !== null ? (crudo as Record<string, unknown>).data : undefined)
+
+  return entradas
+}
+
+/**
  * Lee todas las páginas del catálogo de trámites.
  *
  * `pedir(n)` devuelve la página `n` ya decodificada. La primera dice cuántas hay

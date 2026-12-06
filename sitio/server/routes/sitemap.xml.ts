@@ -20,6 +20,7 @@ import {
   leerTramites,
   tramitesConCache,
   cacheDelMapa,
+  entradasDePaginasCms,
   type EntradaSitemap,
 } from '../utils/sitemap-xml'
 
@@ -126,6 +127,21 @@ export default defineEventHandler(async (evento): Promise<string> => {
     }
   } catch {
     // Sin API de menú se mantiene el sitemap estático: no se anuncia nada inventado.
+  }
+
+  /*
+   * Páginas publicadas del CMS (H-6). Una ruta que ya está en el mapa (fija o del menú) gana: no se
+   * repite. Si el CMS no responde se omiten, igual que el menú: no se anuncia nada sin comprobar.
+   */
+  try {
+    const mapaCms = await api.leer<unknown>('/cms/principal/mapa', { query: { idioma: 'es-CO' }, timeout: 3000 })
+    for (const entrada of entradasDePaginasCms(mapaCms)) {
+      if (yaIncluidas.has(entrada.ruta)) continue
+      fijas.push(entrada)
+      yaIncluidas.add(entrada.ruta)
+    }
+  } catch {
+    // Sin CMS el mapa sale con lo demás.
   }
 
   // Las fichas de trámite se leen de la API. Si falla, el mapa sale con las rutas fijas.

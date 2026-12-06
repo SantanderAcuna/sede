@@ -44,7 +44,7 @@ la guardia (`if (destino.meta.permiso && …)`) deja de comprobarlo sin error ni
 
 | Prueba | Qué fija |
 |---|---|
-| RD-1 | 38 rutas anteriores llegan a la nueva, con nombre, parámetros, consulta y ancla |
+| RD-1 | 39 rutas anteriores llegan a la nueva, con nombre, parámetros, consulta y ancla |
 | RD-2 | toda pantalla con sesión tiene permiso (salvo `/sin-permiso`, por diseño) |
 | RD-3 | ninguna clave de `PERMISO_POR_RUTA` apunta a una ruta que no existe |
 | RD-4 | las rutas anteriores son solo redirecciones, no pantallas |

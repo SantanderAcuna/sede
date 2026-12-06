@@ -87,6 +87,9 @@ toca la disposición global, que el diseño aprobado protege. Los avisos del sit
 | `patron_validacion` con tope de 200 caracteres; el roto o con cuantificadores anidados se ignora | `patronSeguro` | FC-3 |
 | Un campo de tipo o nombre inválido, o repetido, invalida el formulario entero | `formularioSeguro` | FC-4 |
 | Mensajes del editor (o por defecto) y requeridos nunca vacíos | `errorDeCampo` | FC-5 |
+| «Enviado» solo si el destino respondió 2xx de JSON y sin redirección de por medio | `envioAceptado` | FC-6 |
+
+**Requisito del destino:** la `accion` debe ser un extremo que responda JSON y señale el rechazo con un estado distinto de 2xx. Una página HTML o una redirección cuentan como fallo, no como envío. Una casilla con `valor_defecto` `1`, `true`, `on` o `si` nace marcada. El patrón de validación inseguro es la única excepción a «fallar cerrado»: se descarta y el campo se dibuja sin esa validación del navegador.
 
 **Accesibilidad y envío:** etiquetas asociadas, ayuda y error ligados con `aria-describedby`, resumen de errores con `role="alert"` al que se mueve el foco, éxito con `role="status"`. Con JavaScript se envía con `fetch` al mismo origen (`credentials: same-origin`) y se muestran los mensajes del editor; sin JavaScript queda el envío nativo a la misma `accion`.
 

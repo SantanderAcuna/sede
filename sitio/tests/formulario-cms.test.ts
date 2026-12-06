@@ -12,7 +12,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { accionSegura, errorDeCampo, formularioSeguro, patronSeguro } from '../app/utils/formulario-cms'
+import { accionSegura, envioAceptado, errorDeCampo, estaMarcadaPorDefecto, formularioSeguro, patronSeguro } from '../app/utils/formulario-cms'
 
 const campo = (extra: Record<string, unknown> = {}) => ({
   nombre: 'correo',
@@ -155,5 +155,39 @@ describe('errorDeCampo (FC-5)', () => {
     const c = seguro({ tipo: 'casilla', nombre: 'acepto' })
     expect(errorDeCampo(c, '')).toBe('Este campo es obligatorio.')
     expect(errorDeCampo(c, 'on')).toBe('')
+  })
+})
+
+describe('envioAceptado (FC-6: «enviado» solo si el destino lo aceptó)', () => {
+  const respuesta = (extra: Record<string, unknown> = {}) => ({
+    ok: true,
+    redirected: false,
+    type: 'basic',
+    headers: new Headers({ 'content-type': 'application/json; charset=utf-8' }),
+    ...extra,
+  })
+
+  it('acepta un 2xx JSON sin redirección', () => {
+    expect(envioAceptado(respuesta())).toBe(true)
+  })
+
+  it.each([
+    ['un estado de error', { ok: false }],
+    ['una redirección seguida', { redirected: true }],
+    ['una redirección sin seguir', { type: 'opaqueredirect' }],
+    ['una página HTML', { headers: new Headers({ 'content-type': 'text/html' }) }],
+    ['una respuesta sin tipo', { headers: new Headers() }],
+  ])('rechaza %s', (_caso, extra) => {
+    expect(envioAceptado(respuesta(extra))).toBe(false)
+  })
+})
+
+describe('estaMarcadaPorDefecto (F-3)', () => {
+  it.each([['1'], ['true'], ['on'], ['si'], ['SI']])('%s marca la casilla', (valor) => {
+    expect(estaMarcadaPorDefecto(valor)).toBe(true)
+  })
+
+  it.each([[null], [''], ['0'], ['false'], ['no']])('%j la deja sin marcar', (valor) => {
+    expect(estaMarcadaPorDefecto(valor)).toBe(false)
   })
 })

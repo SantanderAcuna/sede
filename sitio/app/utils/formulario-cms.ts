@@ -3,7 +3,9 @@
  *
  * El CMS no guarda envíos: el sitio dibuja el formulario y lo envía a la `accion` que el editor configuró. Como esa
  * `accion` viaja por la API pública y es texto libre, aquí se decide qué formularios se pueden dibujar con
- * seguridad. Todo lo dudoso falla cerrado: un formulario que no cumple no se dibuja, nunca se dibuja a medias.
+ * seguridad. La estructura falla cerrada: un formulario con acción ajena, método distinto de POST o un campo inválido
+ * no se dibuja, nunca se dibuja a medias. La única excepción es el patrón de validación del editor: si no es seguro se
+ * descarta y el campo se dibuja sin esa validación del navegador (el destino debe validar igual).
  */
 import { texto } from '~/utils/cms'
 
@@ -160,4 +162,23 @@ export function errorDeCampo(campo: CampoSeguro, valor: string): string {
   if (campo.tipo === 'correo' && !CORREO.test(valor.trim())) return campo.mensajeError ?? MENSAJE_CORREO
   if (campo.patron !== null && !campo.patron.test(valor)) return mensaje(MENSAJE_FORMATO)
   return ''
+}
+
+/**
+ * ¿El destino aceptó el envío?
+ *
+ * Un 2xx no basta: una `accion` que apunte a una página del sitio responde 200 con HTML, y una redirección a un
+ * inicio de sesión también termina en 2xx. Solo cuenta como enviado un 2xx de JSON, sin redirección de por medio.
+ * El destino debe señalar el rechazo con un estado distinto de 2xx.
+ */
+export function envioAceptado(respuesta: Pick<Response, 'ok' | 'redirected' | 'type' | 'headers'>): boolean {
+  if (!respuesta.ok || respuesta.redirected || respuesta.type === 'opaqueredirect') return false
+  return (respuesta.headers.get('content-type') ?? '').toLowerCase().includes('json')
+}
+
+/** Valores de `valor_defecto` que dejan una casilla marcada de entrada. */
+const VALORES_MARCADOS = new Set(['1', 'true', 'on', 'si'])
+
+export function estaMarcadaPorDefecto(valor: string | null): boolean {
+  return valor !== null && VALORES_MARCADOS.has(valor.trim().toLowerCase())
 }

@@ -48,9 +48,9 @@ final class ConcederPaginasVerMigracionTest extends TestCase
 
         $this->correrLaMigracion();
 
-        $this->assertTrue($conCms->fresh()->hasPermissionTo('paginas.ver'));
-        $this->assertTrue($conCms->fresh()->hasPermissionTo('cms.ver'), 'No se quita lo que ya tenía.');
-        $this->assertFalse($sinCms->fresh()->hasPermissionTo('paginas.ver'));
+        $this->assertTrue(Role::findByName('redactor', 'web')->hasPermissionTo('paginas.ver'));
+        $this->assertTrue(Role::findByName('redactor', 'web')->hasPermissionTo('cms.ver'), 'No se quita lo que ya tenía.');
+        $this->assertFalse(Role::findByName('lector', 'web')->hasPermissionTo('paginas.ver'));
     }
 
     public function test_la_persona_con_cms_ver_directo_recibe_paginas_ver(): void
@@ -61,8 +61,8 @@ final class ConcederPaginasVerMigracionTest extends TestCase
 
         $this->correrLaMigracion();
 
-        $this->assertTrue($persona->fresh()->hasPermissionTo('paginas.ver'));
-        $this->assertFalse($otra->fresh()->hasPermissionTo('paginas.ver'));
+        $this->assertTrue(User::query()->findOrFail($persona->id)->hasPermissionTo('paginas.ver'));
+        $this->assertFalse(User::query()->findOrFail($otra->id)->hasPermissionTo('paginas.ver'));
     }
 
     public function test_repetirla_no_duplica_filas_ni_falla(): void

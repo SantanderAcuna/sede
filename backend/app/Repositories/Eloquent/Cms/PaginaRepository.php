@@ -16,12 +16,15 @@ final class PaginaRepository implements PaginaRepositoryInterface
 {
     private const RELACIONES = ['tipo', 'padre:id,uuid', 'rutas.idioma'];
 
+    /** Lo que además trae la lista: la versión más reciente con su estado, para ver el título y el estado sin abrir la página. */
+    private const RELACIONES_DE_LISTA = [...self::RELACIONES, 'versionActual.estado'];
+
     /**
      * {@inheritDoc}
      */
     public function deSitio(Sitio $sitio): Collection
     {
-        return Pagina::query()->with(self::RELACIONES)
+        return Pagina::query()->with(self::RELACIONES_DE_LISTA)
             ->where('sitio_id', $sitio->id)
             ->orderBy('orden')->orderBy('id')
             ->get();

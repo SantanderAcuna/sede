@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\V1\Cms;
+
+use App\Contracts\Services\Cms\MedioServiceInterface;
+use App\Exceptions\Cms\MedioEnUso;
+use App\Http\Controllers\Controller;
+use App\Http\Requests\Cms\GuardarMedioRequest;
+use App\Http\Resources\Cms\MedioResource;
+use App\Models\Cms\Medio;
+use App\Models\Cms\Sitio;
+use App\Models\User;
+use App\Support\Acceso\Huella;
+use App\Support\Api\ApiResponse;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Mediateca de un sitio: archivos con su ficha editorial.
+ *
+ * Los permisos son los de archivos (`archivos.ver`, `archivos.crear` y `archivos.eliminar`): la mediateca es parte de la
+ * gestión de archivos del sistema, no un módulo aparte.
+ *
+ * @tags Panel · CMS
+ */
+final class CmsMedioController extends Controller
+{
+    private const POR_PAGINA = 24;
+
+    public function __construct(private readonly MedioServiceInterface $medios) {}
+
+    public function index(Request $peticion, Sitio $sitio): JsonResponse
+    {
+        $porPagina = max(1, min(100, (int) $peticion->query('por_pagina', self::POR_PAGINA)));
+        $pagina = $this->medios->listar($sitio, $this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), $porPagina);
+
+        return ApiResponse::coleccion(MedioResource::collection($pagina), $pagina);
+    }
+
+    public function show(Medio $medio): JsonResponse
+    {
+        $detalle = $this->medios->detalle($medio);
+
+        return ApiResponse::ok((new MedioResource($detalle))->resolve() + ['usos' => $this->medios->usos($detalle)]);
+    }
+
+    public function store(GuardarMedioRequest $peticion, Sitio $sitio): JsonResponse
+    {
+        $medio = $this->medios->crear($sitio, $peticion->file('archivo') ?? abort(422), $peticion->safe()->except('archivo'), $this->usuario($peticion));
+        Huella::deSesion('medio_creado', 'medios', $medio->id, ['nombre' => $medio->nombre, 'tipo' => $medio->tipo->codigo]);
+
+        return ApiResponse::created(new MedioResource($medio), 'Medio agregado a la mediateca.');
+    }
+
+    public function update(GuardarMedioRequest $peticion, Medio $medio): JsonResponse
+    {
+        $actualizado = $this->medios->actualizar($medio, $peticion->validated(), $this->usuario($peticion));
+        Huella::deSesion('medio_actualizado', 'medios', $medio->id, ['campos' => array_keys($peticion->validated())]);
+
+        return ApiResponse::ok(new MedioResource($actualizado), 'Medio actualizado.');
+    }
+
+    public function destroy(Medio $medio): JsonResponse
+    {
+        try {
+            $this->medios->eliminar($medio);
+        } catch (MedioEnUso $error) {
+            return ApiResponse::conflict($error->getMessage());
+        }
+        Huella::deSesion('medio_eliminado', 'medios', $medio->id, ['nombre' => $medio->nombre]);
+
+        return ApiResponse::ok(null, 'Medio eliminado.');
+    }
+
+    private function texto(Request $peticion, string $clave): ?string
+    {
+        $valor = $peticion->query($clave);
+
+        return is_string($valor) && $valor !== '' ? $valor : null;
+    }
+
+    private function usuario(Request $peticion): User
+    {
+        /** @var User $usuario Las rutas exigen sesión. */
+        $usuario = $peticion->user();
+
+        return $usuario;
+    }
+}

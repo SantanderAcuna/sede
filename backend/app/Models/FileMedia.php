@@ -112,7 +112,7 @@ final class FileMedia extends Model
     }
 
     /**
-     * ¿Alguna noticia, banner, imagen de texto, documento de política, dependencia o servidor usa este archivo?
+     * ¿Alguna noticia, banner, imagen de texto, documento de política, dependencia, servidor, documento de transparencia o ficha de la mediateca del CMS usa este archivo?
      */
     public function enUso(): bool
     {
@@ -124,7 +124,9 @@ final class FileMedia extends Model
                 ->where('imagen_uuid', $this->uuid)
                 ->orWhere('organigrama_uuid', $this->uuid)
                 ->orWhere('responsable_foto_uuid', $this->uuid))->exists()
-            || DB::table('per.persona')->where('foto_uuid', $this->uuid)->exists();
+            || DB::table('per.persona')->where('foto_uuid', $this->uuid)->exists()
+            || DB::table('doc.documento')->where('archivo_uuid', $this->uuid)->exists()
+            || DB::table('cms.medio')->where('file_media_uuid', $this->uuid)->exists();
     }
 
     /**

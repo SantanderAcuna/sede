@@ -7,9 +7,18 @@ use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\BusquedaController;
+use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
+use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
+use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
+use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
+use App\Http\Controllers\Api\V1\Cms\CmsPublicoController;
+use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
+use App\Http\Controllers\Api\V1\Cms\CmsSitioController;
+use App\Http\Controllers\Api\V1\Cms\CmsVersionPaginaController;
 use App\Http\Controllers\Api\V1\ConsentimientoController;
 use App\Http\Controllers\Api\V1\ContactoPublicoController;
 use App\Http\Controllers\Api\V1\DependenciaPublicaController;
+use App\Http\Controllers\Api\V1\DocumentoTransparenciaPublicoController;
 use App\Http\Controllers\Api\V1\EntidadController;
 use App\Http\Controllers\Api\V1\FuncionarioPublicoController;
 use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
@@ -19,6 +28,7 @@ use App\Http\Controllers\Api\V1\NoticiaController;
 use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
+use App\Http\Controllers\Api\V1\PanelDocumentoTransparenciaController;
 use App\Http\Controllers\Api\V1\PanelEntidadController;
 use App\Http\Controllers\Api\V1\PanelEscalaSalarialController;
 use App\Http\Controllers\Api\V1\PanelHojaVidaController;
@@ -32,13 +42,16 @@ use App\Http\Controllers\Api\V1\PanelSedeController;
 use App\Http\Controllers\Api\V1\PanelServidorController;
 use App\Http\Controllers\Api\V1\PanelTramiteController;
 use App\Http\Controllers\Api\V1\PanelUsuarioController;
+use App\Http\Controllers\Api\V1\PanelUsuarioSeccionController;
 use App\Http\Controllers\Api\V1\PoliticaController;
 use App\Http\Controllers\Api\V1\PqrsdController;
 use App\Http\Controllers\Api\V1\SedePublicaController;
 use App\Http\Controllers\Api\V1\ServidorPublicoController;
 use App\Http\Controllers\Api\V1\SitemapController;
 use App\Http\Controllers\Api\V1\TramiteController;
+use App\Http\Controllers\Api\V1\TransparenciaController;
 use App\Http\Middleware\AuditarRechazosDelPanel;
+use App\Http\Middleware\FijarActorDeAuditoria;
 use App\Http\Middleware\SesionDelPanelVigente;
 use App\Http\Middleware\SesionSoloSiYaExiste;
 use Illuminate\Support\Facades\Route;
@@ -262,6 +275,64 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('busqueda.buscar')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
+
+        // Transparencia: las 10 subsecciones y la búsqueda sobre el contenido ya indexado.
+        Route::get('/transparencia/subsecciones', [TransparenciaController::class, 'subsecciones'])
+            ->name('transparencia.subsecciones')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/buscar', [TransparenciaController::class, 'buscar'])
+            ->name('transparencia.buscar')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:busqueda');
+
+        // CMS: lectura pública de lo publicado, por clave de sitio (`principal` o el slug de un micrositio).
+        Route::get('/cms/medios/{uuid}/archivo', [CmsPublicoController::class, 'archivoDeMedio'])
+            ->name('cms-publico.medio')
+            ->whereUuid('uuid')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
+        Route::get('/cms/{sitio}/paginas/{slug}', [CmsPublicoController::class, 'pagina'])
+            ->name('cms-publico.pagina')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/mapa', [CmsPublicoController::class, 'mapa'])
+            ->name('cms-publico.mapa')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/menus/{ubicacion}', [CmsPublicoController::class, 'menu'])
+            ->name('cms-publico.menu')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/pie', [CmsPublicoController::class, 'pie'])
+            ->name('cms-publico.pie')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/avisos', [CmsPublicoController::class, 'avisos'])
+            ->name('cms-publico.avisos')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+        Route::get('/cms/{sitio}/redirecciones', [CmsPublicoController::class, 'redireccion'])
+            ->name('cms-publico.redireccion')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        // Transparencia: documentos publicados de las diez subsecciones y la descarga de su archivo.
+        Route::get('/transparencia/documentos', [DocumentoTransparenciaPublicoController::class, 'index'])
+            ->name('transparencia.documentos.index')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/documentos/{slug}', [DocumentoTransparenciaPublicoController::class, 'show'])
+            ->name('transparencia.documentos.show')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
+        Route::get('/transparencia/documentos/{slug}/archivo', [DocumentoTransparenciaPublicoController::class, 'archivo'])
+            ->name('transparencia.documentos.archivo')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
     });
 
     // Panel — Auth (requiere autenticación Sanctum)
@@ -329,6 +400,70 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('hojas-vida.update')->middleware('can:hojasvida.editar');
             Route::delete('/hojas-vida/{hojaVida:uuid}', [PanelHojaVidaController::class, 'destroy'])
                 ->name('hojas-vida.destroy')->middleware('can:hojasvida.eliminar');
+            Route::get('/transparencia/documentos', [PanelDocumentoTransparenciaController::class, 'index'])
+                ->name('transparencia.documentos.index')->middleware('can:documentos.ver');
+            Route::get('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'show'])
+                ->name('transparencia.documentos.show')->middleware('can:documentos.ver');
+            Route::post('/transparencia/documentos', [PanelDocumentoTransparenciaController::class, 'store'])
+                ->name('transparencia.documentos.store')->middleware('can:documentos.crear');
+            Route::patch('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'update'])
+                ->name('transparencia.documentos.update')->middleware('can:documentos.editar');
+            Route::delete('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'destroy'])
+                ->name('transparencia.documentos.destroy')->middleware('can:documentos.eliminar');
+
+            // CMS editorial (F7): sitios, árbol de páginas y rutas. `FijarActorDeAuditoria` alimenta la bitácora inmutable.
+            Route::prefix('cms')->name('cms.')->middleware(FijarActorDeAuditoria::class)->group(function (): void {
+                Route::get('/catalogos', [CmsCatalogoController::class, 'index'])
+                    ->name('catalogos')->middleware('can:paginas.ver');
+                Route::get('/sitios', [CmsSitioController::class, 'index'])
+                    ->name('sitios.index')->middleware('can:paginas.ver');
+                Route::get('/sitios/{sitio:uuid}/paginas', [CmsPaginaController::class, 'index'])
+                    ->name('paginas.index')->middleware('can:paginas.ver');
+                Route::post('/sitios/{sitio:uuid}/paginas', [CmsPaginaController::class, 'store'])
+                    ->name('paginas.store')->middleware('can:paginas.crear');
+                Route::get('/paginas/{pagina:uuid}', [CmsPaginaController::class, 'show'])
+                    ->name('paginas.show')->middleware('can:paginas.ver');
+                Route::patch('/paginas/{pagina:uuid}', [CmsPaginaController::class, 'update'])
+                    ->name('paginas.update')->middleware('can:paginas.editar');
+                Route::get('/paginas/{pagina:uuid}/versiones', [CmsVersionPaginaController::class, 'index'])
+                    ->name('versiones.index')->middleware('can:paginas.ver');
+                Route::post('/paginas/{pagina:uuid}/versiones', [CmsVersionPaginaController::class, 'store'])
+                    ->name('versiones.store')->middleware('can:paginas.editar');
+                Route::get('/versiones/{version:uuid}', [CmsVersionPaginaController::class, 'show'])
+                    ->name('versiones.show')->middleware('can:paginas.ver');
+                Route::patch('/versiones/{version:uuid}', [CmsVersionPaginaController::class, 'update'])
+                    ->name('versiones.update')->middleware('can:paginas.editar');
+                Route::post('/versiones/{version:uuid}/transiciones', [CmsVersionPaginaController::class, 'transicionar'])
+                    ->name('versiones.transicionar')->middleware('can:paginas.editar');
+                Route::get('/catalogos/bloques', [CmsBloqueController::class, 'catalogos'])
+                    ->name('catalogos.bloques')->middleware('can:paginas.ver');
+                Route::get('/versiones/{version:uuid}/bloques', [CmsBloqueController::class, 'index'])
+                    ->name('bloques.index')->middleware('can:paginas.ver');
+                Route::post('/versiones/{version:uuid}/bloques', [CmsBloqueController::class, 'store'])
+                    ->name('bloques.store')->middleware('can:paginas.editar');
+                Route::put('/versiones/{version:uuid}/bloques/orden', [CmsBloqueController::class, 'ordenar'])
+                    ->name('bloques.ordenar')->middleware('can:paginas.editar');
+                Route::patch('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'update'])
+                    ->name('bloques.update')->middleware('can:paginas.editar');
+                Route::delete('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'destroy'])
+                    ->name('bloques.destroy')->middleware('can:paginas.editar');
+                Route::get('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'index'])
+                    ->name('medios.index')->middleware('can:archivos.ver');
+                Route::post('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'store'])
+                    ->name('medios.store')->middleware('can:archivos.crear');
+                Route::get('/medios/{medio:uuid}', [CmsMedioController::class, 'show'])
+                    ->name('medios.show')->middleware('can:archivos.ver');
+                Route::patch('/medios/{medio:uuid}', [CmsMedioController::class, 'update'])
+                    ->name('medios.update')->middleware('can:archivos.crear');
+                Route::delete('/medios/{medio:uuid}', [CmsMedioController::class, 'destroy'])
+                    ->name('medios.destroy')->middleware('can:archivos.eliminar');
+                Route::post('/paginas/{pagina:uuid}/rutas', [CmsRutaPaginaController::class, 'store'])
+                    ->name('rutas.store')->middleware('can:paginas.editar');
+                Route::patch('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'update'])
+                    ->name('rutas.update')->middleware('can:paginas.editar');
+                Route::delete('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'destroy'])
+                    ->name('rutas.destroy')->middleware('can:paginas.editar');
+            });
             Route::get('/escalas', [PanelEscalaSalarialController::class, 'index'])
                 ->name('escalas.index')->middleware('can:escalas.ver');
             Route::get('/escalas/{escala:id}', [PanelEscalaSalarialController::class, 'show'])
@@ -442,6 +577,14 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('panel.usuarios.show')->middleware('can:usuarios.ver');
             Route::patch('/usuarios/{uuid}', [PanelUsuarioController::class, 'update'])
                 ->name('panel.usuarios.update')->middleware('can:usuarios.editar');
+            Route::get('/usuarios/{uuid}/secciones-editoriales', [PanelUsuarioSeccionController::class, 'index'])
+                ->name('panel.usuarios.secciones.index')->middleware('can:usuarios.ver');
+            Route::post('/usuarios/{uuid}/secciones-editoriales', [PanelUsuarioSeccionController::class, 'store'])
+                ->name('panel.usuarios.secciones.store')->middleware('can:usuarios.editar');
+            Route::delete('/usuarios/{uuid}/secciones-editoriales/{permiso}', [PanelUsuarioSeccionController::class, 'destroy'])->whereNumber('permiso')
+                ->name('panel.usuarios.secciones.destroy')->middleware('can:usuarios.editar');
+            Route::get('/roles-editoriales', [PanelUsuarioSeccionController::class, 'roles'])
+                ->name('panel.roles-editoriales.index')->middleware('can:usuarios.ver');
             Route::get('/permisos', [PanelRolController::class, 'permisos'])
                 ->name('panel.permisos.index')->middleware('can:roles.ver');
             Route::get('/roles', [PanelRolController::class, 'index'])

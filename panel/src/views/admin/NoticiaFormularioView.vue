@@ -2,8 +2,8 @@
 /**
  * Crear o editar una noticia, en una vista propia (M01-6, RF-01-013).
  *
- * La misma vista sirve a las dos rutas: `contenidos/noticias/nueva` y
- * `contenidos/noticias/:uuid`. Se crea como borrador, se le sube una imagen **con su
+ * La misma vista sirve a las dos rutas: `contenido/noticias/nueva` y
+ * `contenido/noticias/:uuid`. Se crea como borrador, se le sube una imagen **con su
  * descripción** (texto alternativo, obligatorio) y se publica. El servidor no deja
  * publicar sin imagen ni sin esa descripción: aquí se avisa antes, junto al campo.
  */

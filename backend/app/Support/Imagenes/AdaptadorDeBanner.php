@@ -27,6 +27,9 @@ use Illuminate\Http\UploadedFile;
  */
 final class AdaptadorDeBanner
 {
+    /** Posición de la bandera de animación en el fragmento `VP8X` de un WebP (bit 1 del primer byte de banderas). */
+    private const BANDERA_ANIMACION = 0x02;
+
     /** Calidad con que se vuelve a comprimir JPEG y WebP. */
     private const CALIDAD = 88;
 
@@ -77,6 +80,10 @@ final class AdaptadorDeBanner
             throw new ImagenNoDecodificable;
         }
 
+        if ($datos[2] === IMAGETYPE_WEBP && self::esWebpAnimado($bytes)) {
+            throw new ImagenNoDecodificable;
+        }
+
         $origen = @imagecreatefromstring($bytes);
         if ($origen === false) {
             throw new ImagenNoDecodificable;
@@ -108,6 +115,25 @@ final class AdaptadorDeBanner
         );
 
         return self::comoArchivo($destino, $datos[2], $archivo->getClientOriginalName());
+    }
+
+    /**
+     * Dice si un WebP lleva animación, mirando su cabecera y no lo que GD sepa decodificar.
+     *
+     * Según la versión de libwebp con la que se compile GD, un WebP animado se rechaza o se lee solo su
+     * primer cuadro. Se rechaza siempre, para que el resultado no dependa de la imagen donde corre.
+     *
+     * @param  string  $bytes  Contenido completo del archivo, ya reconocido como WebP.
+     * @return bool `true` si el fragmento `VP8X` activa la bandera de animación; `false` si es un WebP fijo o
+     *              si no trae `VP8X` (los WebP fijos simples no lo llevan).
+     */
+    public static function esWebpAnimado(string $bytes): bool
+    {
+        if (strlen($bytes) < 21 || substr($bytes, 12, 4) !== 'VP8X') {
+            return false;
+        }
+
+        return (ord($bytes[20]) & self::BANDERA_ANIMACION) !== 0;
     }
 
     /**

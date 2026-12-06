@@ -201,7 +201,7 @@ describe('mensajes del servidor en español sencillo', () => {
 
 describe('permiso y rutas', () => {
   it('el módulo se abre con tramites.ver y crear uno pide tramites.crear', () => {
-    expect(PERMISO_POR_RUTA['/tramites']).toBe('tramites.ver')
+    expect(PERMISO_POR_RUTA['/servicios/tramites']).toBe('tramites.ver')
     expect(enrutador.getRoutes().find((r) => r.name === 'panel.tramites.nuevo')?.meta.permiso).toBe('tramites.crear')
   })
 
@@ -210,7 +210,7 @@ describe('permiso y rutas', () => {
     expect(nombres).toContain('tramites')
     expect(nombres).toContain('panel.tramites.nuevo')
     expect(nombres).toContain('panel.tramites.editar')
-    expect(enrutador.resolve('/tramites/cualquier-cosa').name).not.toBe('panel.tramites.editar')
+    expect(enrutador.resolve('/servicios/tramites/cualquier-cosa').name).not.toBe('panel.tramites.editar')
   })
 })
 

@@ -23,7 +23,7 @@ trait HasUuids
     protected static function bootHasUuids(): void
     {
         static::creating(function ($model): void {
-            if (empty($model->uuid)) {
+            if ($model->uuid === null || $model->uuid === '') {
                 $model->uuid = (string) Str::uuid();
             }
         });

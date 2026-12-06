@@ -15,40 +15,6 @@ import { useSesionStore } from '../src/stores/sesion'
 
 let pinia: Pinia
 
-// Permissions granted to the "full access" mock user.
-const ALL_PERMISSIONS = [
-  'panel-administrative',
-  'pqrsd.ver',
-  'tramites.ver',
-  'citas.ver',
-  'notificaciones.ver',
-  'sede.publicar',
-  'carpeta.ver',
-  'autenticacion.ver',
-  'cms.ver',
-  'portal.publicar',
-  'transparencia.ver',
-  'documental.ver',
-  'sigmi.ver',
-  'integraciones.ver',
-  'usuarios.ver',
-  'usuarios.crear',
-  'roles.ver',
-  'roles.crear',
-  'noticias.ver',
-  'noticias.crear',
-  'banners.ver',
-  'banners.crear',
-  'tramites.crear',
-  'auditoria.ver',
-  'reportes.ver',
-  'asignacion.ver',
-  'entidad.ver',
-  'politicas.ver',
-  'configuracion.ver',
-  'perfil.ver',
-]
-
 /**
  * Inicia sesión de prueba sin hacer llamadas HTTP.
  *
@@ -99,7 +65,7 @@ beforeEach(() => {
 
 describe('guardias de navegación (D-04, D-42)', () => {
   it('un invitado que pide un módulo acaba en la pantalla de acceso', async () => {
-    await enrutador.push('/pqrsd')
+    await enrutador.push('/servicios/pqrsd')
     await enrutador.isReady()
 
     // Sin sesión, la guardia devuelve a la entrada: el panel no se abre.
@@ -108,16 +74,16 @@ describe('guardias de navegación (D-04, D-42)', () => {
 
   it('con sesión y permiso, el módulo se abre', async () => {
     establecerSesion(Object.values(PERMISO_POR_RUTA))
-    await enrutador.push('/pqrsd')
+    await enrutador.push('/servicios/pqrsd')
     await enrutador.isReady()
 
-    expect(enrutador.currentRoute.value.path).toBe('/pqrsd')
+    expect(enrutador.currentRoute.value.path).toBe('/servicios/pqrsd')
     limpiarSesion()
   })
 
   it('con sesión pero sin el permiso del módulo, se avisa en vez de abrirlo', async () => {
     establecerSesion([]) // Sin permisos.
-    await enrutador.push('/tramites')
+    await enrutador.push('/servicios/tramites')
     await enrutador.isReady()
 
     expect(enrutador.currentRoute.value.name).toBe('sin-permiso')

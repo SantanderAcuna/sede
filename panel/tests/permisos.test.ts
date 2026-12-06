@@ -57,8 +57,9 @@ describe('el mapa de permisos y las rutas', () => {
     expect(rutas.find((ruta) => ruta.path === '/')?.meta.permiso).toBe('panel-administrative')
   })
 
-  it('hay treinta y ocho rutas con permiso declarado, incluida la portada y «roles»', () => {
-    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(38)
+  it('hay treinta y siete rutas con permiso declarado, incluida la portada y «roles»', () => {
+    // Treinta y nueve menos `/portal` y `/sede`, que pasan a `/contenido/paginas` (D-27); `/cms` cambia de clave y cuenta igual.
+    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(37)
     expect(modulos.filter((ruta) => ruta.path !== '/').length).toBeGreaterThanOrEqual(20)
   })
 })
@@ -89,9 +90,14 @@ describe('nomenclatura de los permisos', () => {
       porPermiso.set(permiso, [...(porPermiso.get(permiso) ?? []), ruta.path])
     }
 
+    // Dos permisos que lo comparten a propósito entre hermanas del dominio `/entidad` (D-27): los datos y las
+    // entidades adscritas son «Entidad»; el organigrama y las dependencias son «Dependencias».
+    const compartidosEntreHermanas = new Set(['entidad.ver', 'dependencias.ver'])
+
     for (const [permiso, rutas] of porPermiso) {
+      if (compartidosEntreHermanas.has(permiso)) continue
       const base = [...rutas].sort((a, b) => a.length - b.length)[0]!
-      // Las vistas de crear/editar de un módulo (`/contenidos/noticias/nueva`) usan el permiso del módulo.
+      // Las vistas de crear/editar de un módulo (`/contenido/noticias/nueva`) usan el permiso del módulo.
       for (const ruta of rutas) {
         expect(ruta === base || ruta.startsWith(`${base}/`), `${permiso}: ${ruta} no cuelga de ${base}`).toBe(true)
       }

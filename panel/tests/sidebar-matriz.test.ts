@@ -18,13 +18,13 @@ import enrutador from '../src/router/index'
 
 /** Los módulos reales que había antes de reorganizar: todos deben seguir en el menú. */
 const RUTAS_ESPERADAS = [
-  '/configuracion/entidad', '/configuracion/entidad/entes',
-  '/configuracion/catalogos/dependencias', '/configuracion/catalogos/dependencias/organigrama', '/configuracion/catalogos/contactos', '/configuracion/catalogos/sedes',
-  '/configuracion/servidores', '/configuracion/servidores/alcaldes', '/configuracion/servidores/secretarios', '/configuracion/servidores/directivos', '/configuracion/servidores/funcionarios', '/configuracion/escalas', '/configuracion/hojas-vida',
-  '/configuracion/politicas', '/tramites', '/citas', '/notificaciones', '/pqrsd',
-  '/contenidos/noticias', '/', '/usuarios', '/usuarios/roles', '/auditoria',
-  '/cms', '/contenido/menus', '/contenidos/carrusel', '/portal', '/transparencia',
-  '/reportes', '/asignacion', '/configuracion', '/sede', '/carpeta', '/autenticacion',
+  '/entidad/datos', '/entidad/entes',
+  '/entidad/dependencias', '/entidad/organigrama', '/entidad/contactos', '/entidad/sedes',
+  '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',
+  '/contenido/politicas', '/transparencia/documentos', '/servicios/tramites', '/servicios/citas', '/servicios/notificaciones', '/servicios/pqrsd',
+  '/contenido/noticias', '/', '/administracion/usuarios', '/administracion/roles', '/administracion/auditoria',
+  '/contenido/paginas', '/contenido/menus', '/contenido/carrusel', '/transparencia',
+  '/reportes', '/asignacion', '/configuracion', '/carpeta', '/autenticacion',
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const
 
@@ -41,19 +41,17 @@ const SECCIONES = [
 /** Dónde queda cada módulo que el Excel no nombra (la sección más afín; ajustable aquí y solo aquí). */
 const UBICACION_FUERA_DEL_EXCEL: Record<string, string> = {
   '/configuracion': 'Información de la entidad',
-  '/cms': 'Identidad visual y Portal Único del Estado',
+  '/contenido/paginas': 'Identidad visual y Portal Único del Estado',
   '/contenido/menus': 'Identidad visual y Portal Único del Estado',
-  '/portal': 'Identidad visual y Portal Único del Estado',
-  '/sede': 'Identidad visual y Portal Único del Estado',
   '/reportes': 'Planeación, presupuesto e informes',
   '/gestion-documental': 'Datos abiertos',
   '/sigmi': 'Reporte de información específica',
   '/integraciones': 'Reporte de información específica',
   '/asignacion': 'Atención y servicios a la ciudadanía',
   '/carpeta': 'Atención y servicios a la ciudadanía',
-  '/usuarios': 'Condiciones técnicas y de seguridad digital',
-  '/usuarios/roles': 'Condiciones técnicas y de seguridad digital',
-  '/auditoria': 'Condiciones técnicas y de seguridad digital',
+  '/administracion/usuarios': 'Condiciones técnicas y de seguridad digital',
+  '/administracion/roles': 'Condiciones técnicas y de seguridad digital',
+  '/administracion/auditoria': 'Condiciones técnicas y de seguridad digital',
   '/autenticacion': 'Condiciones técnicas y de seguridad digital',
   '/transparencia': 'Datos abiertos',
 }

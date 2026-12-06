@@ -15,7 +15,10 @@ import { defineComponent } from 'vue'
 // ---------------------------------------------------------------------------
 vi.mock('@/components/base/FaIcon.vue', () => ({
   default: defineComponent({
-    props: ['icon', 'class'],
+    props: {
+      icon: { type: String, default: '' },
+      class: { type: String, default: '' },
+    },
     setup(props) {
       return () => h('span', { class: props.class, 'aria-hidden': 'true' }, `[${props.icon}]`)
     },

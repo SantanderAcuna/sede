@@ -18,6 +18,7 @@ use App\Models\Persona;
 use App\Models\Sede;
 use App\Models\TipoContacto;
 use App\Models\TipoDocumentoIdentidad;
+use App\Models\TipoDocumentoPublicable;
 use App\Models\TipoVinculacion;
 use App\Support\Api\ApiResponse;
 use App\Support\Tramites\ContactoPublicable;
@@ -93,6 +94,8 @@ final class PanelReferenciasController extends Controller
                 ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
             'niveles_educativos' => NivelEducativo::query()
                 ->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
+            'tipos_documento_publicable' => TipoDocumentoPublicable::query()
+                ->where('esta_activo', true)->orderBy('orden')->get(['id', 'codigo', 'nombre'])->all(),
             'personas' => Persona::query()
                 ->whereNull('retirado_en')->orderBy('nombres_apellidos')
                 ->get(['id', 'uuid', 'nombres_apellidos'])->all(),

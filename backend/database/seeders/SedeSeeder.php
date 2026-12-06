@@ -76,7 +76,7 @@ final class SedeSeeder extends Seeder
     }
 
     /**
-     * Servidores, contrato y hoja de vida ficticios, solo en el despliegue a staging.
+     * Servidores, contrato, hoja de vida y descripción del organigrama ficticios, solo en el despliegue a staging.
      *
      * Va al final y no detiene el despliegue si falla: son datos de prueba, y una sede institucional
      * que no se levanta por ellos sería peor que verla sin ellos. Producción no entra aquí:
@@ -90,6 +90,9 @@ final class SedeSeeder extends Seeder
 
         try {
             $this->call(ServidoresDePruebaSeeder::class);
+            // La descripción textual del organigrama (1.2, H-04) también es un dato editorial: sin
+            // contenido, la ficha de la dependencia queda a medias. Solo se siembra si está vacía.
+            $this->call(OrganigramaDePruebaSeeder::class);
         } catch (RuntimeException $e) {
             $this->command?->warn('No se sembraron los datos de prueba de staging: '.$e->getMessage());
         }

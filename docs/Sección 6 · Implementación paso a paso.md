@@ -330,6 +330,8 @@ flowchart TD
 
 ## Seguimiento de avance (verificado el 2026-12-03)
 
+> **Esta sección es la fuente única de estado.** La tabla duplicada de §6.14 se retiró el 2026-12-04.
+>
 > Esta sección se añadió al final; **no modifica ninguna línea anterior** del plan. Marca cada paso con lo realmente comprobado en
 > `origin/develop` (`0dff039`) y en `https://staging.santamarta.gov.co`, con el navegador integrado, `curl` y `axe-core`.
 >
@@ -391,7 +393,7 @@ flowchart TD
 | 4.2 | 🟡 | Se ejecutó con la etiqueta `wcag22aa` sin violaciones; el tamaño de objetivo 24×24 px y la reautenticación no tienen informe propio. |
 | 4.3 | ❌ | No hay SAST (SonarQube, Semgrep, CodeQL) ni DAST (OWASP ZAP) en `.github/workflows/`. |
 | 4.4 | ❓ | Pentesting externo: no hay informe. |
-| 4.5 | ✅ | Pie de página verificado en staging (entidad, dirección, teléfonos, correos, términos, privacidad, datos personales, cookies, derechos de autor, accesibilidad). Falta el acta firmada. |
+| 4.5 | 🟡 | Pie de página verificado en staging (entidad, dirección, teléfonos, correos, términos, privacidad, datos personales, cookies, derechos de autor, accesibilidad). Falta el acta firmada. |
 | 4.6 | ❓ | La Sección 4 describe la política; no hay plan de respuesta a incidentes con roles asignados. |
 
 ### Fase 5 — Pruebas funcionales, accesibilidad y seguridad
@@ -436,9 +438,32 @@ flowchart TD
 
 | Estado | Cantidad |
 |---|---|
-| ✅ | 11 |
-| 🟡 | 16 |
+| ✅ | 10 |
+| 🟡 | 17 |
 | ❌ | 12 |
 | ❓ | 16 |
 
 Los conteos incluyen los pasos de las Fases 0 a 6, los ocho sprints y las trece historias del backlog (56 filas; 1 fuera de v1 sin estado).
+
+
+## 6.14 Conciliación de estados (2026-12-04)
+
+> **Fuente única:** el «Seguimiento de avance (verificado el 2026-12-03)» de arriba. La tabla
+> duplicada que estaba en esta sección se retiró para no mantener dos estados contradictorios.
+
+Correcciones aplicadas al seguimiento:
+
+| Paso | Estado | Motivo |
+|---|---|---|
+| 4.5 | 🟡 | El pie está verificado en staging; falta el acta firmada. |
+| 0.1, 1.4, 1.5, 4.2 | 🟡 | Alcance parcial: falta scoring MoSCoW, CCD, producción y objetivo 24×24/reautenticación. |
+| 1.6, 4.3, 5.1 | ❌ | El certificado no es EV; no hay SAST/DAST; el backend no mide cobertura. |
+| 2.2 | ✅ | Versión A del pie (1 sede); si se exige acta explícita A/B, bajar a 🟡. |
+
+**Corrección de evidencia:** la versión anterior de esta sección decía que no había axe por página;
+es incorrecto. El seguimiento registra axe en 5 páginas y 23 archivos de prueba, y la auditoría del
+2026-12-04 en 45 páginas del sitio y 23 rutas del panel.
+
+**Colisión de planes:** estas fases F0-F6 no coinciden con las fases SDD F1-F3 ni con el plan rector
+v3.5 (F0-F8). El proyecto real sigue el v3.5; este documento debe declarar esa correspondencia antes
+de usarse como fuente de verdad de ejecución.

@@ -51,6 +51,7 @@ class DatabaseSeeder extends Seeder
         if (app()->environment('local')) {
             $this->call(NoticiasDePruebaSeeder::class);
             $this->call(ServidoresDePruebaSeeder::class);
+            $this->call(OrganigramaDePruebaSeeder::class);
         }
     }
 }

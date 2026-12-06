@@ -34,6 +34,11 @@ final class FileMediaModelIdTest extends TestCase
     {
         parent::setUp();
 
+        // Las vistas públicas de la mediateca del CMS (F7.3b) leen `file_media.hash_sha256`, y estas pruebas deshacen una
+        // migración antigua que borra esa columna fuera de orden, con todas las posteriores aplicadas. En un retroceso real la
+        // migración del CMS se deshace primero; aquí se quitan las vistas dentro de la transacción de la prueba.
+        DB::unprepared('DROP VIEW IF EXISTS cms.v_medio_publico; DROP VIEW IF EXISTS cms.v_noticias_publicadas;');
+
         $this->volverAAntesDeUso();
         $this->ejecutarRetiro('down');
     }

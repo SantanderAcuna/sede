@@ -109,7 +109,7 @@ paths:
 
         Los campos que la entidad todavía no ha ratificado formalmente viajan en
         `datos_por_confirmar` en lugar de publicarse como si estuvieran confirmados.
-      x-status: pending
+      x-status: implemented
       x-criterios: [FUN-007, FUN-009, FUN-014, FUN-015, SEG-006, CAG-12]
       responses:
         '200':
@@ -1350,7 +1350,7 @@ paths:
       operationId: obtenerTopBar
       summary: Configuración del top bar GOV.CO
       description: Alimenta la barra superior institucional con el logo y enlace a GOV.CO. RF-01-001.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-01-001, RNF-ACES-01]
       responses:
         '200':
@@ -1386,7 +1386,7 @@ paths:
       operationId: obtenerFooter
       summary: Configuración del footer GOV.CO
       description: Alimenta el pie de página con los 8 datos institucionales, redes y las 5 políticas. RF-01-002, RF-01-018.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-01-002, RF-01-018, FUN-014]
       responses:
         '200':
@@ -1652,7 +1652,7 @@ paths:
       operationId: listarSubseccionesTransparencia
       summary: 10 subsecciones de Ley 1712
       description: Lista las 10 subsecciones obligatorias de transparencia. RF-02-001.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-02-001, RN-02]
       responses:
         '200':
@@ -1752,8 +1752,10 @@ paths:
       tags: [Transparencia]
       operationId: listarDocumentosTransparencia
       summary: Listado de documentos de transparencia
-      description: Documentos publicados de las 10 subsecciones de Ley 1712. RF-02-002, RF-02-028.
-      x-status: pending
+      description: |
+        Documentos publicados (con fecha de publicación y sin retiro) de las diez subsecciones de la Ley 1712.
+        Orden: fecha del documento descendente y, a igualdad, fecha de publicación descendente. RF-02-002, RF-02-028.
+      x-status: implemented
       x-criterios: [RF-02-002, RF-02-028]
       parameters:
         - $ref: '#/components/parameters/Pagina'
@@ -1761,36 +1763,36 @@ paths:
         - name: subseccion
           in: query
           required: false
-          description: Código de subsección
+          description: Código de la subsección (ver `/transparencia/subsecciones`).
           schema: { type: string }
-        - name: categoria
+        - name: tipo
           in: query
           required: false
-          schema: { type: string }
+          description: Código del tipo de documento (`informe`, `plan`, `manual`, `acta`, ...).
+          schema: { type: string, maxLength: 40 }
         - name: vigencia
           in: query
           required: false
-          description: Año de vigencia (2012-2100)
+          description: Año de la fecha del documento (2012-2100)
           schema: { type: integer, minimum: 2012, maximum: 2100 }
         - name: formato_abierto
           in: query
           required: false
           schema: { type: boolean }
-        - name: destacado
+        - name: q
           in: query
           required: false
-          schema: { type: boolean }
-        - name: sort
-          in: query
-          required: false
-          schema: { type: string, default: "-fecha_publicacion" }
+          description: Texto contenido en el título.
+          schema: { type: string, maxLength: 200 }
       responses:
         '200':
           description: Lista paginada de documentos
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DocumentoCollection'
+                $ref: '#/components/schemas/DocumentoTransparenciaCollection'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
       security: []
 
   /transparencia/documentos/{slug}:
@@ -1798,18 +1800,13 @@ paths:
       tags: [Transparencia]
       operationId: obtenerDocumentoTransparencia
       summary: Detalle de un documento
-      description: Detalle con metadatos, archivo y versiones. RF-02-004, RF-02-024.
-      x-status: pending
+      description: Un documento publicado, con su tipo, su subsección y los datos de su archivo. RF-02-004, RF-02-024.
+      x-status: implemented
       x-criterios: [RF-02-004, RF-02-024]
       parameters:
         - name: slug
           in: path
           required: true
-          schema: { type: string }
-        - name: include
-          in: query
-          required: false
-          description: Relaciones a incluir (metadatos,archivo,versiones)
           schema: { type: string }
       responses:
         '200':
@@ -1823,7 +1820,276 @@ paths:
                     required: [data]
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaItem'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security: []
+
+  /transparencia/documentos/{slug}/archivo:
+    get:
+      tags: [Transparencia]
+      operationId: descargarArchivoDocumentoTransparencia
+      summary: Archivo de un documento
+      description: |
+        Transmite el archivo del documento con su tipo y su nombre original. Responde 404 si el documento no es
+        público o si apunta a una dirección externa en vez de a un archivo propio.
+      x-status: implemented
+      parameters:
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security: []
+
+  /cms/{sitio}/paginas/{slug}:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoPagina
+      summary: Una página publicada con sus bloques
+      description: Solo contenido publicado y vigente; los bloques vienen agrupados por región y sin identificadores internos. Si el slug es una ruta anterior de la página responde 301 con `Location` hacia la canónica.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: slug
+          in: path
+          required: true
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPaginaPublica' }
+        '301':
+          description: El slug es una ruta anterior; `Location` apunta a la canónica.
+          headers:
+            Location: { schema: { type: string } }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/mapa:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoMapa
+      summary: Mapa del sitio
+      description: Las páginas publicadas como árbol.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMapaNodo' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/menus/{ubicacion}:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoMenu
+      summary: Menú del sitio
+      description: Árbol de ítems publicados y vigentes; un ítem de página solo sale si la página está publicada. Una ubicación sin menú devuelve la lista vacía.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: ubicacion
+          in: path
+          required: true
+          description: Dónde se muestra el menú (`principal`, `topbar`, `lateral`, `pie`…).
+          schema: { type: string }
+        - name: idioma
+          in: query
+          required: false
+          description: Código del idioma; por omisión `es-CO`.
+          schema: { type: string, default: es-CO }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMenuItem' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/pie:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoPie
+      summary: Pie de página
+      description: Datos de la entidad, columnas de enlaces, contactos y redes del pie habilitado.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: object, additionalProperties: true }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/avisos:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoAvisos
+      summary: Avisos vigentes
+      description: Avisos visibles dentro de su vigencia; `ubicacion` filtra por `cabecera`, `pie` o `modal`.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: ubicacion
+          in: query
+          required: false
+          schema: { type: string, enum: [cabecera, pie, modal] }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsAviso' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/{sitio}/redirecciones:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoRedireccion
+      summary: Redirección activa de una ruta
+      description: 404 si no hay redirección activa para ese origen.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: '`principal` o el slug de un micrositio.'
+          schema: { type: string }
+        - name: origen
+          in: query
+          required: true
+          description: Ruta de origen, por ejemplo `/viejo`.
+          schema: { type: string, maxLength: 1000 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRedireccion' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security: []
+
+  /cms/medios/{uuid}/archivo:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoArchivoDeMedio
+      summary: Archivo de un medio público
+      description: PDF e imágenes se muestran en línea; CSV, JSON, XML y el resto se entregan como adjunto. 404 si el medio no es público.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Contenido del archivo
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
         '404':
           $ref: '#/components/responses/NoEncontrado'
       security: []
@@ -1834,7 +2100,7 @@ paths:
       operationId: buscarTransparencia
       summary: Búsqueda full-text con tolerancia ortográfica
       description: Búsqueda en documentos de transparencia. RF-02-027.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-02-027, RNF-REND-01]
       parameters:
         - name: q
@@ -2201,7 +2467,7 @@ paths:
       operationId: login
       summary: Iniciar sesión
       description: Autenticación con Sanctum. Puede requerir MFA si está habilitado. RF-SEG-02.
-      x-status: pending
+      x-status: implemented
       x-criterios: [RF-SEG-02, RNF-SEG-02]
       requestBody:
         required: true
@@ -2320,7 +2586,7 @@ paths:
       tags: [Panel — Auth]
       operationId: logout
       summary: Cerrar sesión
-      x-status: pending
+      x-status: implemented
       responses:
         '204':
           description: Sesión cerrada
@@ -2333,7 +2599,7 @@ paths:
       operationId: perfil
       summary: Perfil del usuario autenticado
       description: Devuelve los datos del usuario autenticado actual.
-      x-status: pending
+      x-status: implemented
       responses:
         '200':
           description: Perfil del usuario
@@ -2830,6 +3096,149 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ApiEnvelope' }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/usuarios/{uuid}/secciones-editoriales:
+    get:
+      tags: [Panel — Usuarios]
+      operationId: listarSeccionesEditoriales
+      summary: Roles editoriales de un usuario por sección
+      description: Requiere `usuarios.ver`. Cada rol alcanza a la página raíz de la sección y a todas sus descendientes.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/SeccionEditorial' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel — Usuarios]
+      operationId: otorgarSeccionEditorial
+      summary: Otorgar un rol editorial sobre una sección
+      description: Requiere `usuarios.editar` y ser administrador de contenido de esa sección (el rol `admin` lo es en todo el sitio); abrir la pantalla no basta para otorgar roles.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SeccionEditorialEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/SeccionEditorial' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/usuarios/{uuid}/secciones-editoriales/{permiso}:
+    delete:
+      tags: [Panel — Usuarios]
+      operationId: revocarSeccionEditorial
+      summary: Revocar un rol editorial
+      description: Requiere `usuarios.editar` y ser administrador de contenido de la sección del permiso.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          description: UUID del usuario.
+          schema: { type: string, format: uuid }
+        - name: permiso
+          in: path
+          required: true
+          description: Identificador del permiso por sección.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/roles-editoriales:
+    get:
+      tags: [Panel — Usuarios]
+      operationId: listarRolesEditoriales
+      summary: Roles editoriales disponibles
+      description: Requiere `usuarios.ver`. Editor, revisor, aprobador y administrador de contenido.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '422':
@@ -4006,30 +4415,34 @@ paths:
     get:
       tags: [Panel — Transparencia]
       operationId: listarDocumentosPanel
-      summary: Listado de documentos (incluye borradores)
-      description: CRUD completo para administradores. RF-02-021.
-      x-status: pending
+      summary: Listado de documentos (incluye borradores y retirados)
+      description: Requiere `documentos.ver`. RF-02-021.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
         - $ref: '#/components/parameters/Pagina'
         - $ref: '#/components/parameters/PorPagina'
-        - name: estado
+        - name: q
           in: query
           required: false
-          schema:
-            type: string
-            enum: [borrador, revision, publicado, despublicado, archivado]
-        - name: autor_id
+          description: Texto contenido en el título.
+          schema: { type: string }
+        - name: subseccion
           in: query
           required: false
-          schema: { type: integer }
+          description: Número de la subsección (1 a 10).
+          schema: { type: integer, minimum: 1, maximum: 10 }
       responses:
         '200':
-          description: Lista completa
+          description: Lista paginada
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DocumentoCollection'
+                $ref: '#/components/schemas/DocumentoTransparenciaPanelCollection'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
       security:
         - cookieSesion: []
 
@@ -4037,27 +4450,17 @@ paths:
       tags: [Panel — Transparencia]
       operationId: crearDocumento
       summary: Crear documento (multipart)
-      x-status: pending
+      description: |
+        Requiere `documentos.crear`. Lleva un archivo (`archivo`) o la dirección donde está publicado
+        (`url_externa`). Con `publicar` verdadero el documento queda público al crearse; sin él, en borrador.
+      x-status: implemented
       x-criterios: [RF-02-021]
       requestBody:
         required: true
         content:
           multipart/form-data:
             schema:
-              type: object
-              required: [archivo, titulo, subseccion_id, tipo_documento_id]
-              properties:
-                archivo: { type: string, format: binary }
-                titulo: { type: string }
-                descripcion: { type: string }
-                subseccion_id: { type: integer }
-                categoria_id: { type: integer }
-                tipo_documento_id: { type: integer }
-                fecha_publicacion: { type: string, format: date }
-                periodicidad:
-                  type: string
-                  enum: [anual, semestral, trimestral, mensual, eventual]
-                destacado: { type: boolean }
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
       responses:
         '201':
           description: Documento creado
@@ -4069,43 +4472,73 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
 
-  /panel/transparencia/documentos/{id}:
+  /panel/transparencia/documentos/{documento}:
+    get:
+      tags: [Panel — Transparencia]
+      operationId: obtenerDocumentoPanel
+      summary: Un documento (panel)
+      description: Requiere `documentos.ver`.
+      x-status: implemented
+      parameters:
+        - name: documento
+          in: path
+          required: true
+          description: UUID del documento.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Documento
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+
     patch:
       tags: [Panel — Transparencia]
       operationId: actualizarDocumento
       summary: Actualizar documento
-      description: Actualiza documento, incluyendo reemplazo de archivo. RF-02-021.
-      x-status: pending
+      description: |
+        Requiere `documentos.editar`. El `slug` no cambia. Para reemplazar el archivo se envía multipart con
+        `POST` y el campo `_method=PATCH`, porque PHP no lee archivos en un `PATCH` directo.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
-        - name: id
+        - name: documento
           in: path
           required: true
-          schema: { type: integer }
-        - name: Idempotency-Key
-          in: header
-          required: false
-          schema: { type: string }
+          schema: { type: string, format: uuid }
       requestBody:
         required: true
         content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
           application/json:
             schema:
-              type: object
-              properties:
-                titulo: { type: string }
-                descripcion: { type: string }
-                estado:
-                  type: string
-                  enum: [borrador, revision, publicado, despublicado, archivado]
-                fecha_publicacion: { type: string, format: date }
-                motivo_cambio: { type: string }
+              $ref: '#/components/schemas/DocumentoTransparenciaInput'
       responses:
         '200':
           description: Documento actualizado
@@ -4117,7 +4550,13 @@ paths:
                   - type: object
                     properties:
                       data:
-                        $ref: '#/components/schemas/DocumentoItem'
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
         '422':
           $ref: '#/components/responses/ValidacionInvalida'
       security:
@@ -4126,17 +4565,984 @@ paths:
     delete:
       tags: [Panel — Transparencia]
       operationId: eliminarDocumento
-      summary: Soft-delete de documento
-      x-status: pending
+      summary: Retirar un documento
+      description: |
+        Requiere `documentos.eliminar`. El retiro es lógico: guarda la fecha y el motivo, y el documento deja de ser
+        público.
+      x-status: implemented
       x-criterios: [RF-02-021]
       parameters:
-        - name: id
+        - name: documento
           in: path
           required: true
-          schema: { type: integer }
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo]
+              properties:
+                motivo: { type: string, maxLength: 500 }
       responses:
-        '204':
-          description: Eliminado (soft delete)
+        '200':
+          description: Documento retirado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        $ref: '#/components/schemas/DocumentoTransparenciaPanelItem'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  # ══════════════════════════════════════════════════════════════════════════════
+  # PANEL — CMS EDITORIAL (F7.2a): sitios, árbol de páginas y rutas
+  # ══════════════════════════════════════════════════════════════════════════════
+  /panel/cms/catalogos:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsCatalogos
+      summary: Catálogos del CMS
+      description: Requiere `paginas.ver`. Tipos de página e idiomas activos para los formularios.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCatalogos' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/sitios:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarSitios
+      summary: Sitios del CMS
+      description: Requiere `paginas.ver`. El sitio principal y los micrositios de las dependencias.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CmsSitio' } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/sitios/{sitio}/paginas:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarPaginas
+      summary: Páginas de un sitio
+      description: Requiere `paginas.ver`. Con su tipo, su padre, sus rutas y la versión más reciente (título y estado), en su orden.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CmsPagina' } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearPagina
+      summary: Crear una página
+      description: 'Requiere `paginas.crear`. La base impone el árbol: sin ciclos, máximo 8 niveles, una sola portada y clave única por sitio.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsPaginaEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/paginas/{pagina}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsObtenerPagina
+      summary: Una página
+      description: Requiere `paginas.ver`. Con su tipo, su padre y sus rutas.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarPagina
+      summary: Editar o mover una página
+      description: 'Requiere `paginas.editar`. Solo cambian los campos que se envían; `padre_uuid: null` la mueve a la raíz.'
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsPaginaEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsPagina' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/paginas/{pagina}/rutas:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearRuta
+      summary: Agregar una ruta a la página
+      description: Requiere `paginas.editar`. La primera ruta de un idioma es siempre canónica.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRutaEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRuta' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/paginas/{pagina}/versiones:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarVersiones
+      summary: Versiones de la página
+      description: Requiere `paginas.ver`. De la más reciente a la más antigua.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearVersion
+      summary: Abrir una versión en borrador
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página.
+      x-status: implemented
+      parameters:
+        - name: pagina
+          in: path
+          required: true
+          description: UUID de la página.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsVersionEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerVersion
+      summary: Detalle de una versión
+      description: Requiere `paginas.ver`. Incluye los estados a los que quien consulta puede llevarla.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarVersion
+      summary: Editar una versión en borrador
+      description: Requiere `paginas.editar` y el rol editorial `editor`. Responde 409 si la versión ya salió del borrador.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsVersionEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y no se puede editar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/transiciones:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsTransicionarVersion
+      summary: Cambiar el estado editorial de una versión
+      description: Requiere `paginas.editar` y el rol editorial que exige ese paso en la sección (el rol `admin` los tiene todos). Al publicar, la versión publicada en ese idioma pasa a retirada.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsTransicionEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsVersion' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/catalogos/bloques:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsCatalogosBloques
+      summary: Catálogos del editor de bloques
+      description: Requiere `paginas.ver`. Tipos de bloque, regiones, tipos de aviso y de enlace, categorías de noticia y tipos de página.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCatalogosBloques' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/bloques:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarBloques
+      summary: Bloques de una versión
+      description: Requiere `paginas.ver`. Por región y orden, con su contenido en la misma forma en que se guarda.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearBloque
+      summary: Agregar un bloque a la versión
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). Doce tipos; cada uno con su contenido y sus reglas de accesibilidad.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloqueEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/versiones/{version}/bloques/orden:
+    put:
+      tags: [Panel · CMS]
+      operationId: cmsOrdenarBloques
+      summary: Ordenar los bloques de una región
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). La lista debe traer exactamente los bloques de la región, cada uno una vez.
+      x-status: implemented
+      parameters:
+        - name: version
+          in: path
+          required: true
+          description: UUID de la versión.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloquesOrden'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/bloques/{bloque}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarBloque
+      summary: Editar un bloque
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no). El tipo no cambia; el contenido enviado sustituye al anterior.
+      x-status: implemented
+      parameters:
+        - name: bloque
+          in: path
+          required: true
+          description: UUID del bloque.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsBloqueEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsBloque' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarBloque
+      summary: Eliminar un bloque
+      description: Requiere `paginas.editar` y el rol editorial `editor` en la sección de la página. Solo con la versión en borrador (409 si no).
+      x-status: implemented
+      parameters:
+        - name: bloque
+          in: path
+          required: true
+          description: UUID del bloque.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: La versión ya no está en borrador y sus bloques no se pueden cambiar.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/sitios/{sitio}/medios:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarMedios
+      summary: Medios de la mediateca de un sitio
+      description: Requiere `archivos.ver`. Paginado; `q` busca en el nombre y el texto alternativo y `tipo` filtra por tipo de medio.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          required: false
+          schema: { type: string }
+        - name: tipo
+          in: query
+          required: false
+          schema: { type: string }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 24 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsSubirMedio
+      summary: Subir un archivo a la mediateca
+      description: Requiere `archivos.crear`. El archivo se guarda con el servicio central de archivos (`file_media`) y se crea su ficha. El mismo archivo no se sube dos veces al mismo sitio (422).
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CmsMedioEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/medios/{medio}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerMedio
+      summary: Detalle de un medio y dónde se usa
+      description: Requiere `archivos.ver`. `usos` lista cada tabla y columna que lo referencia, con cuántas filas.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedioDetalle' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarMedio
+      summary: Editar la ficha de un medio
+      description: Requiere `archivos.crear`. El archivo no se reemplaza.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsMedioEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarMedio
+      summary: Eliminar un medio
+      description: Requiere `archivos.eliminar`. Si una página, un bloque, una noticia o el tema lo usan responde 409. Si ningún otro lugar del sistema usa el archivo, también se elimina.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El medio está en uso.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/rutas/{ruta}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarRuta
+      summary: Editar una ruta
+      description: Requiere `paginas.editar`. Marcarla canónica deja de serlo a la anterior.
+      x-status: implemented
+      parameters:
+        - name: ruta
+          in: path
+          required: true
+          description: UUID de la ruta.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRutaEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRuta' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarRuta
+      summary: Eliminar una ruta
+      description: Requiere `paginas.editar`. No se elimina la ruta canónica.
+      x-status: implemented
+      parameters:
+        - name: ruta
+          in: path
+          required: true
+          description: UUID de la ruta.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
 
@@ -6463,6 +7869,469 @@ components:
         url: { type: [string, 'null'], format: uri }
 
     # ─── Documentos ────────────────────────────────────────────────────────
+    CmsCatalogos:
+      type: object
+      required: [tipos_pagina, idiomas]
+      properties:
+        tipos_pagina:
+          type: array
+          items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        idiomas:
+          type: array
+          items: { $ref: '#/components/schemas/CmsCatalogoItem' }
+
+    CmsCatalogoItem:
+      type: object
+      required: [codigo, nombre]
+      properties:
+        codigo: { type: string }
+        nombre: { type: string }
+
+    CmsSitio:
+      type: object
+      required: [uuid, type, nombre, es_micrositio, activo]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: sitio }
+        nombre: { type: string }
+        slug: { type: [string, 'null'] }
+        es_micrositio: { type: boolean }
+        dominio_principal: { type: [string, 'null'] }
+        url_base: { type: string }
+        activo: { type: boolean }
+
+    CmsRuta:
+      type: object
+      required: [uuid, type, idioma, slug, es_canonica, es_actual]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: ruta }
+        idioma: { type: string, description: 'Código del idioma, por ejemplo `es-CO`.' }
+        slug: { type: string }
+        es_canonica: { type: boolean }
+        es_actual: { type: boolean }
+
+    CmsPagina:
+      type: object
+      required: [uuid, type, clave, tipo, es_inicio, orden, activa, rutas]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: pagina }
+        clave: { type: string }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        padre_uuid: { type: [string, 'null'], format: uuid }
+        es_inicio: { type: boolean }
+        orden: { type: integer }
+        requiere_autenticacion: { type: boolean }
+        visible_mapa_sitio: { type: boolean }
+        activa: { type: boolean }
+        rutas:
+          type: array
+          items: { $ref: '#/components/schemas/CmsRuta' }
+        version_actual:
+          description: Solo en la lista de páginas de un sitio. La versión más reciente en el idioma por omisión; `null` si la página aún no tiene ninguna.
+          oneOf:
+            - $ref: '#/components/schemas/CmsPaginaVersionResumen'
+            - type: 'null'
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsPaginaVersionResumen:
+      type: object
+      required: [uuid, numero_version, titulo, estado]
+      properties:
+        uuid: { type: string, format: uuid }
+        numero_version: { type: integer }
+        titulo: { type: string }
+        estado: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsPaginaEntrada:
+      type: object
+      description: En el alta `tipo` y `clave` son obligatorios; en la edición solo cambia lo que se envía.
+      properties:
+        tipo: { type: string, maxLength: 40, description: Código del tipo de página activo. }
+        clave: { type: string, maxLength: 120, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        padre_uuid: { type: [string, 'null'], format: uuid }
+        es_inicio: { type: boolean }
+        orden: { type: integer, minimum: 0, maximum: 32767 }
+        requiere_autenticacion: { type: boolean }
+        visible_mapa_sitio: { type: boolean }
+        activa: { type: boolean }
+
+    CmsRutaEntrada:
+      type: object
+      required: [idioma, slug]
+      properties:
+        idioma: { type: string, maxLength: 40 }
+        slug: { type: string, maxLength: 200, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$' }
+        es_canonica: { type: boolean }
+
+    CmsVersion:
+      type: object
+      required: [uuid, type, pagina_uuid, idioma, estado, numero_version, titulo, seo_robots, es_publicada]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: version_pagina }
+        pagina_uuid: { type: string, format: uuid }
+        idioma: { type: string, description: 'Código del idioma, por ejemplo es-CO.' }
+        estado: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        numero_version: { type: integer, minimum: 1 }
+        titulo: { type: string }
+        resumen: { type: [string, 'null'] }
+        seo_titulo: { type: [string, 'null'] }
+        seo_descripcion: { type: [string, 'null'] }
+        seo_canonical: { type: [string, 'null'] }
+        seo_robots: { type: string, enum: ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] }
+        motivo_cambio: { type: [string, 'null'] }
+        programada_para: { type: [string, 'null'], format: date-time }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        es_publicada: { type: boolean }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        transiciones_disponibles:
+          type: array
+          description: Códigos de los estados a los que quien consulta puede llevar la versión.
+          items: { type: string }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsVersionEntrada:
+      type: object
+      description: En el alta `idioma` y `titulo` son obligatorios; en la edición solo cambia lo que se envía y el idioma no se cambia.
+      properties:
+        idioma: { type: string, maxLength: 40 }
+        copiar_de: { type: [string, 'null'], format: uuid, description: Versión de la misma página de la que se copian los bloques al abrir esta. }
+        titulo: { type: string, maxLength: 250 }
+        resumen: { type: [string, 'null'], maxLength: 500 }
+        seo_titulo: { type: [string, 'null'], maxLength: 200 }
+        seo_descripcion: { type: [string, 'null'], maxLength: 320 }
+        seo_canonical: { type: [string, 'null'], format: uri, maxLength: 500 }
+        seo_robots: { type: string, enum: ['index,follow', 'noindex,follow', 'index,nofollow', 'noindex,nofollow'] }
+        motivo_cambio: { type: [string, 'null'], maxLength: 2000 }
+
+    CmsTransicionEntrada:
+      type: object
+      required: [estado]
+      properties:
+        estado: { type: string, maxLength: 40, description: Código del estado de destino. }
+        motivo: { type: [string, 'null'], maxLength: 2000, description: 'Obligatorio al retirar, archivar o reabrir un retirado.' }
+        programada_para: { type: [string, 'null'], format: date-time, description: Obligatoria y futura al pasar a programado. }
+
+    CmsCatalogosBloques:
+      type: object
+      properties:
+        tipos_bloque: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        regiones: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_aviso: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_enlace: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        categorias_noticia: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+        tipos_pagina: { type: array, items: { $ref: '#/components/schemas/CmsCatalogoItem' } }
+
+    CmsBloque:
+      type: object
+      required: [uuid, type, tipo, region, orden, visible, contenido]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: bloque }
+        tipo:
+          type: string
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+        region: { type: string, description: 'Código de la región, por ejemplo principal.' }
+        orden: { type: integer, minimum: 0 }
+        visible: { type: boolean }
+        clase_css: { type: [string, 'null'] }
+        ancla: { type: [string, 'null'] }
+        contenido:
+          type: object
+          description: Contenido propio del tipo; vacío en el separador. Las referencias van por uuid o por código.
+          additionalProperties: true
+
+    CmsBloqueEntrada:
+      type: object
+      description: En el alta `tipo`, `region` y el `contenido` del tipo son obligatorios; en la edición solo cambia lo que se envía y el tipo no se envía.
+      properties:
+        tipo:
+          type: string
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+        region: { type: string, maxLength: 40 }
+        orden: { type: [integer, 'null'], minimum: 0, maximum: 5000, description: 'Posición en la región; vacío lo deja al final.' }
+        visible: { type: boolean }
+        clase_css: { type: [string, 'null'], maxLength: 200, pattern: '^[A-Za-z0-9 _-]+$' }
+        ancla: { type: [string, 'null'], maxLength: 80, pattern: '^[a-z0-9-]+$' }
+        contenido:
+          type: object
+          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo.'
+          additionalProperties: true
+
+    CmsBloquesOrden:
+      type: object
+      required: [region, bloques]
+      properties:
+        region: { type: string, maxLength: 40 }
+        bloques:
+          type: array
+          maxItems: 500
+          items: { type: string, format: uuid }
+
+    SeccionEditorial:
+      type: object
+      required: [id, type, pagina, rol]
+      properties:
+        id: { type: integer }
+        type: { type: string, const: seccion_editorial }
+        pagina:
+          type: object
+          properties:
+            uuid: { type: string, format: uuid }
+            clave: { type: string }
+        rol: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        otorgado_en: { type: [string, 'null'], format: date-time }
+        otorgado_por: { type: [string, 'null'], description: Nombre de quien lo otorgó. }
+
+    SeccionEditorialEntrada:
+      type: object
+      required: [pagina_uuid, rol]
+      properties:
+        pagina_uuid: { type: string, format: uuid, description: Página raíz de la sección. }
+        rol: { type: string, maxLength: 40, description: 'Código del rol editorial: editor, revisor, aprobador o administrador_contenido.' }
+
+    CmsMedio:
+      type: object
+      required: [uuid, type, nombre, tipo, es_publico, archivo]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: medio }
+        nombre: { type: string }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        alt_defecto: { type: [string, 'null'], description: Texto alternativo que se propone al usar el medio en un bloque. }
+        credito: { type: [string, 'null'] }
+        licencia: { type: [string, 'null'] }
+        ancho_px: { type: [integer, 'null'] }
+        alto_px: { type: [integer, 'null'] }
+        idioma: { type: [string, 'null'] }
+        es_publico: { type: boolean }
+        archivo:
+          type: object
+          description: El archivo en `file_media`.
+          properties:
+            uuid: { type: string, format: uuid }
+            nombre_original: { type: string }
+            mime: { type: string }
+            bytes: { type: integer }
+            hash_sha256: { type: [string, 'null'] }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsMedioDetalle:
+      allOf:
+        - $ref: '#/components/schemas/CmsMedio'
+        - type: object
+          properties:
+            usos:
+              type: array
+              items:
+                type: object
+                properties:
+                  tabla: { type: string }
+                  columna: { type: string }
+                  cantidad: { type: integer }
+
+    CmsMedioEntrada:
+      type: object
+      description: En la subida `archivo` es obligatorio; en la edición solo cambia lo que se envía y el archivo no se envía.
+      properties:
+        archivo: { type: string, format: binary, description: 'Imagen, PDF, Office, OpenDocument, ZIP, RAR o datos abiertos (CSV, JSON, XML), de hasta 20 MB.' }
+        nombre: { type: [string, 'null'], maxLength: 250 }
+        alt_defecto: { type: [string, 'null'], maxLength: 1000 }
+        credito: { type: [string, 'null'], maxLength: 300 }
+        licencia: { type: [string, 'null'], maxLength: 120 }
+        idioma: { type: [string, 'null'], maxLength: 40 }
+        es_publico: { type: boolean }
+
+    CmsPaginaPublica:
+      type: object
+      required: [slug, idioma, titulo, tipo_pagina, es_inicio, seo, regiones]
+      properties:
+        slug: { type: string }
+        idioma: { type: string }
+        titulo: { type: string }
+        resumen: { type: [string, 'null'] }
+        tipo_pagina: { type: string }
+        es_inicio: { type: boolean }
+        publicada_en: { type: [string, 'null'], format: date-time }
+        seo:
+          type: object
+          properties:
+            titulo: { type: [string, 'null'] }
+            descripcion: { type: [string, 'null'] }
+            canonical: { type: [string, 'null'] }
+            robots: { type: string }
+        regiones:
+          type: object
+          description: Bloques por región (`hero`, `superior`, `principal`, `lateral`, `inferior`, `pie`), cada uno en su orden. Los bloques de lista traen sus `items` ya resueltos (páginas de un tipo o noticias de una categoría, con el límite y el orden pedidos). Cada ítem de una lista de noticias con imagen principal pública trae `imagen` (`url` del medio y `alt`); sin imagen, la clave no existe.
+          additionalProperties:
+            type: array
+            items:
+              type: object
+              properties:
+                tipo: { type: string }
+                orden: { type: integer }
+                ancla: { type: [string, 'null'] }
+                clase_css: { type: [string, 'null'] }
+                contenido: { type: object, additionalProperties: true }
+
+    CmsMapaNodo:
+      type: object
+      properties:
+        titulo: { type: string }
+        slug: { type: string }
+        tipo_pagina: { type: string }
+        nivel: { type: integer }
+        hijos:
+          type: array
+          items: { $ref: '#/components/schemas/CmsMapaNodo' }
+
+    CmsMenuItem:
+      type: object
+      properties:
+        etiqueta: { type: string }
+        url: { type: [string, 'null'], description: Dirección externa; vacía si el ítem es de una página. }
+        pagina_slug: { type: [string, 'null'] }
+        target: { type: string, enum: ['_self', '_blank'] }
+        rel: { type: [string, 'null'] }
+        icono: { type: [string, 'null'] }
+        hijos:
+          type: array
+          items: { $ref: '#/components/schemas/CmsMenuItem' }
+
+    CmsAviso:
+      type: object
+      properties:
+        tipo: { type: string }
+        mensaje: { type: string }
+        url_destino: { type: [string, 'null'] }
+        ubicacion: { type: string }
+        vigente_desde: { type: [string, 'null'], format: date-time }
+        vigente_hasta: { type: [string, 'null'], format: date-time }
+
+    CmsRedireccion:
+      type: object
+      properties:
+        origen: { type: string }
+        destino: { type: string }
+        tipo: { type: string, enum: ['301', '302', '410'] }
+
+    ArchivoDocumentoTransparencia:
+      type: object
+      required: [url, nombre, mime_type, tamano_bytes]
+      properties:
+        url: { type: string, description: Ruta de descarga del archivo. }
+        nombre: { type: string, description: Nombre original del archivo. }
+        mime_type: { type: string }
+        tamano_bytes: { type: integer }
+        hash_sha256: { type: [string, 'null'], description: 'Huella SHA-256 del archivo, si ya se calculó.' }
+
+    DocumentoTransparenciaItem:
+      type: object
+      required: [uuid, type, slug, titulo, tipo, subseccion, formato_abierto, publicado_en]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: documento }
+        slug: { type: string }
+        titulo: { type: string }
+        descripcion: { type: [string, 'null'] }
+        tipo:
+          type: object
+          required: [codigo, nombre]
+          properties:
+            codigo: { type: string }
+            nombre: { type: string }
+        subseccion: { $ref: '#/components/schemas/SubseccionTransparenciaItem' }
+        fecha_documento: { type: [string, 'null'], format: date }
+        vigencia: { type: [integer, 'null'], description: Año de `fecha_documento`. }
+        formato_abierto: { type: boolean }
+        publicado_en: { type: string, format: date-time }
+        archivo:
+          oneOf:
+            - $ref: '#/components/schemas/ArchivoDocumentoTransparencia'
+            - type: 'null'
+        url_externa: { type: [string, 'null'], format: uri }
+
+    DocumentoTransparenciaCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DocumentoTransparenciaItem' }
+
+    DocumentoTransparenciaPanelItem:
+      type: object
+      required: [uuid, type, slug, titulo, tipo_id, subseccion, estado]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: documento }
+        slug: { type: string }
+        titulo: { type: string }
+        descripcion: { type: [string, 'null'] }
+        tipo_id: { type: integer }
+        tipo:
+          type: [object, 'null']
+          properties:
+            codigo: { type: string }
+            nombre: { type: string }
+        subseccion: { type: integer, minimum: 1, maximum: 10 }
+        subseccion_nombre: { type: string }
+        fecha_documento: { type: [string, 'null'], format: date }
+        formato_abierto: { type: boolean }
+        url_externa: { type: [string, 'null'], format: uri }
+        archivo:
+          type: [object, 'null']
+          properties:
+            uuid: { type: string, format: uuid }
+            nombre: { type: string }
+            mime_type: { type: string }
+            tamano_bytes: { type: integer }
+        estado:
+          type: string
+          enum: [borrador, publicado, retirado]
+          description: Derivado de las fechas de publicación y de retiro.
+        publicado_en: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        created_at: { type: string, format: date-time, readOnly: true }
+        updated_at: { type: string, format: date-time, readOnly: true }
+
+    DocumentoTransparenciaPanelCollection:
+      allOf:
+        - $ref: '#/components/schemas/PaginatedEnvelope'
+        - type: object
+          required: [data]
+          properties:
+            data:
+              type: array
+              items: { $ref: '#/components/schemas/DocumentoTransparenciaPanelItem' }
+
+    DocumentoTransparenciaInput:
+      type: object
+      required: [titulo, tipo_id, subseccion]
+      properties:
+        titulo: { type: string, maxLength: 300 }
+        descripcion: { type: [string, 'null'], maxLength: 5000 }
+        tipo_id: { type: integer, description: Id de `ref.tipos_documento_publicable` activo. }
+        subseccion: { type: integer, minimum: 1, maximum: 10 }
+        fecha_documento: { type: [string, 'null'], format: date }
+        formato_abierto: { type: boolean }
+        archivo:
+          type: string
+          format: binary
+          description: PDF, imagen, Office, OpenDocument, ZIP, RAR o datos abiertos (CSV, JSON, XML) de hasta 20 MB. Los datos abiertos se juzgan por su contenido y se descargan como adjunto. Obligatorio si no hay `url_externa`.
+        url_externa: { type: [string, 'null'], format: uri, description: Obligatoria si no hay `archivo`. }
+        publicar: { type: boolean, description: Verdadero publica el documento; falso lo deja en borrador. }
+
     DocumentoItem:
       type: object
       required: [id, type, slug, titulo, estado]

@@ -155,7 +155,7 @@ describe('BloqueCms', () => {
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
-  it('separador es una línea; un tipo desconocido y el formulario (aún sin ruta pública) no pintan nada', () => {
+  it('separador es una línea; un tipo desconocido y un formulario sin campos no pintan nada', () => {
     montado = montar('separador', {})
     expect(montado.find('hr').exists()).toBe(true)
     montado.unmount()

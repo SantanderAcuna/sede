@@ -121,6 +121,30 @@ describe('PaginasListaView', () => {
     expect(m.listarPaginas).toHaveBeenLastCalledWith('sitio-2')
   })
 
+  it('si se cambia de sitio dos veces seguidas, gana la última elección y no la respuesta más lenta', async () => {
+    m.listarSitios.mockResolvedValue([
+      sitio(),
+      sitio({ uuid: 'sitio-2', nombre: 'Segundo', es_micrositio: true }),
+      sitio({ uuid: 'sitio-3', nombre: 'Tercero', es_micrositio: true }),
+    ])
+    m.listarPaginas.mockResolvedValueOnce([])
+    const vista = montar(PaginasListaView)
+    await flushPromises()
+
+    // El segundo sitio responde tarde; el tercero, enseguida.
+    let responderSegundo: (paginas: PaginaAdmin[]) => void = () => undefined
+    m.listarPaginas.mockImplementationOnce(() => new Promise<PaginaAdmin[]>((resolver) => { responderSegundo = resolver }))
+    m.listarPaginas.mockResolvedValueOnce([pagina('del-tercero')])
+    await vista.get('#paginas-sitio').setValue('sitio-2')
+    await vista.get('#paginas-sitio').setValue('sitio-3')
+    await flushPromises()
+    responderSegundo([pagina('del-segundo')])
+    await flushPromises()
+
+    expect(vista.text()).toContain('Título de del-tercero')
+    expect(vista.text()).not.toContain('Título de del-segundo')
+  })
+
   it('con un solo sitio no muestra el selector de sitio', async () => {
     m.listarSitios.mockResolvedValue([sitio()])
     m.listarPaginas.mockResolvedValue([pagina('a')])

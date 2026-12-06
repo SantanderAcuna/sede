@@ -46,15 +46,20 @@ function fecha(iso: string | null): string {
   return iso === null ? '—' : formatoDeFecha.format(new Date(iso))
 }
 
+/** Número de la última petición de páginas: una respuesta que llega tarde, de un sitio ya abandonado, se descarta. */
+let ultimaPeticion = 0
+
 async function cargarPaginas(): Promise<void> {
+  const peticion = ++ultimaPeticion
   cargando.value = true
   errorCarga.value = null
   try {
-    paginas.value = await apiCms.listarPaginas(sitioUuid.value)
+    const recibidas = await apiCms.listarPaginas(sitioUuid.value)
+    if (peticion === ultimaPeticion) paginas.value = recibidas
   } catch (e) {
-    errorCarga.value = e instanceof Error ? e.message : 'No se pudieron cargar las páginas.'
+    if (peticion === ultimaPeticion) errorCarga.value = e instanceof Error ? e.message : 'No se pudieron cargar las páginas.'
   } finally {
-    cargando.value = false
+    if (peticion === ultimaPeticion) cargando.value = false
   }
 }
 
@@ -146,7 +151,7 @@ const columnas: ColumnDef<DataTableFeatures, NodoDeArbol, unknown>[] = [
       </p>
     </header>
 
-    <div v-if="!cargando && errorCarga === null && sitios.length > 0" class="flex flex-col gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:flex-row sm:items-end">
+    <div v-if="errorCarga === null && sitios.length > 0" class="flex flex-col gap-3 rounded-xl bg-white p-4 ring-1 ring-slate-200 sm:flex-row sm:items-end">
       <div v-if="sitios.length > 1" class="sm:w-64">
         <label for="paginas-sitio" class="text-sm font-medium text-slate-700">Sitio</label>
         <select id="paginas-sitio" v-model="sitioUuid" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue" @change="cargarPaginas">

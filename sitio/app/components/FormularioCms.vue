@@ -8,7 +8,7 @@
  */
 import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 
-import { CONTROL_POR_TIPO, errorDeCampo, type CampoSeguro, type FormularioSeguro } from '~/utils/formulario-cms'
+import { CONTROL_POR_TIPO, envioAceptado, errorDeCampo, estaMarcadaPorDefecto, type CampoSeguro, type FormularioSeguro } from '~/utils/formulario-cms'
 
 const props = defineProps<{ formulario: FormularioSeguro }>()
 
@@ -22,7 +22,9 @@ const errores = reactive<Record<string, string>>({})
 const valores = reactive<Record<string, string>>(
   Object.fromEntries(props.formulario.campos.map((campo) => [campo.nombre, campo.valorDefecto ?? ''])),
 )
-const marcadas = reactive<Record<string, boolean>>({})
+const marcadas = reactive<Record<string, boolean>>(
+  Object.fromEntries(props.formulario.campos.map((campo) => [campo.nombre, estaMarcadaPorDefecto(campo.valorDefecto)])),
+)
 
 onMounted(() => {
   hidratado.value = true
@@ -64,9 +66,10 @@ async function alEnviar(evento: Event): Promise<void> {
       method: 'POST',
       body: datos,
       credentials: 'same-origin',
+      redirect: 'manual',
       headers: { Accept: 'application/json' },
     })
-    estado.value = respuesta.ok ? 'enviado' : 'fallido'
+    estado.value = envioAceptado(respuesta) ? 'enviado' : 'fallido'
   } catch {
     estado.value = 'fallido'
   }

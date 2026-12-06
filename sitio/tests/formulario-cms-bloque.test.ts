@@ -41,6 +41,13 @@ async function llenar(m: ReturnType<typeof montar>, valores: Record<string, stri
   }
 }
 
+const respuestaJson = () => ({
+  ok: true,
+  redirected: false,
+  type: 'basic',
+  headers: new Headers({ 'content-type': 'application/json' }),
+})
+
 let montado: ReturnType<typeof montar> | undefined
 const simulado = vi.fn()
 
@@ -80,6 +87,14 @@ describe('formulario del CMS: dibujo', () => {
   })
 })
 
+describe('formulario del CMS: casilla con valor por defecto (F-3)', () => {
+  it('una casilla con valor por defecto «1» nace marcada', () => {
+    const campos = [{ nombre: 'acepto', tipo: 'casilla', etiqueta: 'Acepto', ayuda: null, requerido: false, patron_validacion: null, mensaje_error: null, valor_defecto: '1', opciones: [] }]
+    montado = montar(contenido({ campos }))
+    expect((montado.find('#contacto-acepto').element as HTMLInputElement).checked).toBe(true)
+  })
+})
+
 describe('formulario del CMS: envío', () => {
   it('con campos inválidos no envía y anuncia los errores con el mensaje del editor', async () => {
     montado = montar(contenido())
@@ -98,7 +113,7 @@ describe('formulario del CMS: envío', () => {
   })
 
   it('con datos válidos envía POST a la acción propia y muestra el mensaje de éxito', async () => {
-    simulado.mockResolvedValue({ ok: true })
+    simulado.mockResolvedValue(respuestaJson())
     montado = montar(contenido())
     await llenar(montado, { nombre: 'Ana', correo: 'ana@ejemplo.test', acepto: true })
     await montado.find('form').trigger('submit')
@@ -109,6 +124,7 @@ describe('formulario del CMS: envío', () => {
     expect(destino).toBe('/api/v1/contacto')
     expect(opciones.method).toBe('POST')
     expect(opciones.credentials).toBe('same-origin')
+    expect(opciones.redirect).toBe('manual')
     const datos = opciones.body as FormData
     expect(datos.get('nombre')).toBe('Ana')
     expect(datos.get('correo')).toBe('ana@ejemplo.test')
@@ -117,7 +133,9 @@ describe('formulario del CMS: envío', () => {
   })
 
   it.each([
-    ['responde con error', () => simulado.mockResolvedValue({ ok: false })],
+    ['responde con error', () => simulado.mockResolvedValue({ ...respuestaJson(), ok: false })],
+    ['responde 200 con una página HTML', () => simulado.mockResolvedValue({ ...respuestaJson(), headers: new Headers({ 'content-type': 'text/html' }) })],
+    ['redirige a otra página', () => simulado.mockResolvedValue({ ...respuestaJson(), redirected: true })],
     ['no tiene red', () => simulado.mockRejectedValue(new Error('sin red'))],
   ])('si el servidor %s, muestra el mensaje de error y conserva lo escrito', async (_caso, preparar) => {
     preparar()

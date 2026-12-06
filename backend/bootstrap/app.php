@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\CabecerasDeSeguridad;
 use App\Support\Api\ApiResponse;
+use App\Support\Api\UuidMalFormado;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -145,8 +146,20 @@ return Application::configure(basePath: dirname(__DIR__))
                 return null;
             }
 
+            // Un identificador de la dirección que no es un uuid (`/paginas/undefined`) es un error de quien llama: 404, como
+            // cualquier recurso que no existe, y sin registrarlo como error del servidor.
+            if (UuidMalFormado::es($excepcion)) {
+                return ApiResponse::notFound('El recurso no fue encontrado.');
+            }
+
             return in_array($excepcion->errorInfo[0] ?? null, ['57014', '55P03'], true)
                 ? ApiResponse::serviceUnavailable()
                 : null;
         });
+
+        $exceptions->dontReportWhen(
+            fn (\Throwable $excepcion): bool => $excepcion instanceof QueryException
+                && request()->is('api/*')
+                && UuidMalFormado::es($excepcion),
+        );
     })->create();

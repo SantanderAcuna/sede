@@ -4666,7 +4666,7 @@ paths:
       tags: [Panel · CMS]
       operationId: cmsListarPaginas
       summary: Páginas de un sitio
-      description: Requiere `paginas.ver`. Con su tipo, su padre y sus rutas, en su orden.
+      description: Requiere `paginas.ver`. Con su tipo, su padre, sus rutas y la versión más reciente (título y estado), en su orden.
       x-status: implemented
       parameters:
         - name: sitio
@@ -7928,7 +7928,22 @@ components:
         rutas:
           type: array
           items: { $ref: '#/components/schemas/CmsRuta' }
+        version_actual:
+          description: Solo en la lista de páginas de un sitio. La versión más reciente en el idioma por omisión; `null` si la página aún no tiene ninguna.
+          oneOf:
+            - $ref: '#/components/schemas/CmsPaginaVersionResumen'
+            - type: 'null'
         created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsPaginaVersionResumen:
+      type: object
+      required: [uuid, numero_version, titulo, estado]
+      properties:
+        uuid: { type: string, format: uuid }
+        numero_version: { type: integer }
+        titulo: { type: string }
+        estado: { $ref: '#/components/schemas/CmsCatalogoItem' }
         updated_at: { type: [string, 'null'], format: date-time }
 
     CmsPaginaEntrada:

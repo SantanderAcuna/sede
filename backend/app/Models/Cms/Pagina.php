@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -28,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property bool $requiere_autenticacion
  * @property bool $visible_mapa_sitio
  * @property bool $activa
+ * @property-read PaginaVersion|null $versionActual Versión más reciente en el idioma por omisión; solo si se cargó la relación.
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read Sitio $sitio
@@ -78,5 +80,23 @@ final class Pagina extends Model
     public function rutas(): HasMany
     {
         return $this->hasMany(PaginaRuta::class, 'pagina_id');
+    }
+
+    /**
+     * La versión más reciente de la página en el idioma por omisión: la que la lista del panel muestra.
+     *
+     * Se resuelve con una subconsulta, de modo que cargarla para muchas páginas cuesta una consulta y no una por página.
+     *
+     * @return HasOne<PaginaVersion, $this>
+     */
+    public function versionActual(): HasOne
+    {
+        return $this->hasOne(PaginaVersion::class, 'pagina_id')->ofMany(
+            ['numero_version' => 'max'],
+            fn ($consulta) => $consulta->where(
+                'idioma_id',
+                Idioma::query()->select('id')->where('codigo', Idioma::CODIGO_POR_OMISION),
+            ),
+        );
     }
 }

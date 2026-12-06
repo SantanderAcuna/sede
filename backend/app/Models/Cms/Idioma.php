@@ -18,6 +18,9 @@ use Illuminate\Database\Eloquent\Model;
 #[Fillable(['codigo', 'nombre', 'descripcion', 'orden', 'esta_activo', 'fuente_legal'])]
 final class Idioma extends Model
 {
+    /** Idioma de las versiones que muestra el panel por omisión: el único activo en F7 (D-34). */
+    public const CODIGO_POR_OMISION = 'es-CO';
+
     protected $table = 'cms.idioma';
 
     public $timestamps = false;

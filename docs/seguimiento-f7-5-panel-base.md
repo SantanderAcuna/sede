@@ -91,3 +91,13 @@ anterior termina en `/sin-permiso`.
 **Pendiente en F7.5c:** abrir una página para ver y editar sus versiones y bloques. La lista no tiene acciones todavía a propósito: no hay a dónde llevar.
 
 **Comportamientos que conviene conocer:** la búsqueda aplana el árbol (un resultado conserva el aviso «Subpágina, nivel N» para el lector de pantalla pero se muestra sin su padre). El selector de sitio queda visible mientras carga, para no perder el foco, y una respuesta tardía de un sitio ya abandonado se descarta (prueba con dos cambios seguidos).
+
+## Correcciones tras la prueba en staging
+
+| ID | Tipo | Hallazgo | Corrección |
+|---|---|---|---|
+| P-2 | bug | Con un identificador mal formado (`/paginas/undefined`) unas 58 rutas de la API respondían 500 (CMS, servidores, hojas de vida, documentos, usuarios, noticias, banners, trámites, archivos). PostgreSQL rechaza el texto como `uuid` y la consulta fallaba | Un solo manejador (`UuidMalFormado` en `bootstrap/app.php`): SQLSTATE 22P02 de tipo uuid se responde 404 y no se registra como error. Las rutas de `archivos` (que atrapaban todo y devolvían su propio 500) llevan `whereUuid`. Cualquier otro error de base sigue su camino. La prueba `UuidInvalidoTest` recorre todas las rutas con uuid, no una lista fija |
+| P-3 | permisos | `/cms` pasó a `/contenido/paginas` (`paginas.ver`); un rol o persona con `cms.ver` y sin `paginas.ver` perdía la pantalla | Migración `2026_12_12_000001` suma `paginas.ver` a quien tenía `cms.ver` (roles y permisos directos); solo suma, es idempotente y no se deshace. En staging solo existen `admin` y `super-admin`, así que no cambia nada allí |
+
+**Transparencia / ITA:** `/admin/transparencia` es el marcador del módulo ITA. Es una fase propia que viene después de F7; no se cubre aquí.
+

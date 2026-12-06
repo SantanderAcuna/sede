@@ -441,7 +441,7 @@ const migas = computed(() =>
         type="button"
         class="hidden lg:flex h-10 border-t border-slate-200 text-xs text-slate-500 hover:bg-slate-50 items-center justify-center gap-2"
         :aria-expanded="!interfaz.plegado"
-        aria-label="Plegar o desplegar el menú"
+        :aria-label="menuExpandido ? 'Colapsar el menú' : 'Expandir el menú'"
         @click="alternarMenu()"
       >
         <svg

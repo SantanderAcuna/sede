@@ -63,7 +63,7 @@ describe('AdminLayout — el sidebar dibujado', () => {
   })
 
   it('una sección con un solo módulo se ve como su enlace, sin cabecera propia', () => {
-    const destino = enrutador.resolve('/tramites').href
+    const destino = enrutador.resolve('/servicios/tramites').href
     const tramites = nav.findAll('a').filter((a) => a.attributes('href') === destino)
     expect(tramites).toHaveLength(1)
     expect(nav.findAll('button').some((b) => b.text() === 'Trámites')).toBe(false)

@@ -365,9 +365,9 @@ describe('menú y rutas', () => {
   it('«Estructura orgánica» es un módulo (ya no «pendiente») con su ruta y su permiso', () => {
     const item = items.find((i) => i.label === 'Estructura orgánica - organigrama')
 
-    expect(item?.ruta).toBe('/configuracion/catalogos/dependencias/organigrama')
+    expect(item?.ruta).toBe('/entidad/organigrama')
     expect(item?.enConstruccion).toBeUndefined()
-    expect(PERMISO_POR_RUTA['/configuracion/catalogos/dependencias/organigrama']).toBe('dependencias.ver')
+    expect(PERMISO_POR_RUTA['/entidad/organigrama']).toBe('dependencias.ver')
     expect(enrutadorReal.getRoutes().find((r) => r.name === 'panel.organigrama')?.meta.permiso).toBe('dependencias.ver')
   })
 
@@ -383,10 +383,10 @@ describe('menú y rutas', () => {
   ])('la ruta de %s abre la lista del perfil %s con el permiso de ver servidores', (ruta, perfil) => {
     const registrada = enrutadorReal.getRoutes().find((r) => r.name === `panel.servidores.${ruta}`)
 
-    expect(registrada?.path).toBe(`/configuracion/servidores/${ruta}`)
+    expect(registrada?.path).toBe(`/entidad/servidores/${ruta}`)
     expect(registrada?.meta.permiso).toBe('servidores.ver')
-    expect(PERMISO_POR_RUTA[`/configuracion/servidores/${ruta}`]).toBe('servidores.ver')
-    expect(items.find((i) => i.ruta === `/configuracion/servidores/${ruta}`)).toBeDefined()
+    expect(PERMISO_POR_RUTA[`/entidad/servidores/${ruta}`]).toBe('servidores.ver')
+    expect(items.find((i) => i.ruta === `/entidad/servidores/${ruta}`)).toBeDefined()
     const props = registrada?.props.default
     expect(typeof props === 'function' ? props(registrada as never) : props).toEqual({ perfil })
   })

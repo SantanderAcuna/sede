@@ -24,10 +24,10 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/': 'panel-administrative',
 
   // Atención al ciudadano
-  '/pqrsd': 'pqrsd.ver',
-  '/tramites': 'tramites.ver',
-  '/citas': 'citas.ver',
-  '/notificaciones': 'notificaciones.ver',
+  '/servicios/pqrsd': 'pqrsd.ver',
+  '/servicios/tramites': 'tramites.ver',
+  '/servicios/citas': 'citas.ver',
+  '/servicios/notificaciones': 'notificaciones.ver',
 
   // Servicios al ciudadano
   '/sede': 'sede.publicar',
@@ -41,8 +41,8 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/transparencia': 'transparencia.ver',
 
   // Contenidos del sitio
-  '/contenidos/noticias': 'noticias.ver',
-  '/contenidos/carrusel': 'banners.ver',
+  '/contenido/noticias': 'noticias.ver',
+  '/contenido/carrusel': 'banners.ver',
 
   // Gestión documental e integraciones
   '/gestion-documental': 'documental.ver',
@@ -50,25 +50,25 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/integraciones': 'integraciones.ver',
 
   // Administración
-  '/usuarios': 'usuarios.ver',
-  '/usuarios/roles': 'roles.ver',
-  '/auditoria': 'auditoria.ver',
+  '/administracion/usuarios': 'usuarios.ver',
+  '/administracion/roles': 'roles.ver',
+  '/administracion/auditoria': 'auditoria.ver',
   '/reportes': 'reportes.ver',
   '/asignacion': 'asignacion.ver',
-  '/configuracion/entidad': 'entidad.ver',
-  '/configuracion/entidad/entes': 'entidad.ver',
-  '/configuracion/catalogos/dependencias': 'dependencias.ver',
-  '/configuracion/catalogos/dependencias/organigrama': 'dependencias.ver',
-  '/configuracion/catalogos/contactos': 'contactos.ver',
-  '/configuracion/catalogos/sedes': 'sedes.ver',
-  '/configuracion/politicas': 'politicas.ver',
-  '/configuracion/servidores': 'servidores.ver',
-  '/configuracion/servidores/alcaldes': 'servidores.ver',
-  '/configuracion/servidores/secretarios': 'servidores.ver',
-  '/configuracion/servidores/directivos': 'servidores.ver',
-  '/configuracion/servidores/funcionarios': 'servidores.ver',
-  '/configuracion/escalas': 'escalas.ver',
-  '/configuracion/hojas-vida': 'hojasvida.ver',
+  '/entidad/datos': 'entidad.ver',
+  '/entidad/entes': 'entidad.ver',
+  '/entidad/dependencias': 'dependencias.ver',
+  '/entidad/organigrama': 'dependencias.ver',
+  '/entidad/contactos': 'contactos.ver',
+  '/entidad/sedes': 'sedes.ver',
+  '/contenido/politicas': 'politicas.ver',
+  '/entidad/servidores': 'servidores.ver',
+  '/entidad/servidores/alcaldes': 'servidores.ver',
+  '/entidad/servidores/secretarios': 'servidores.ver',
+  '/entidad/servidores/directivos': 'servidores.ver',
+  '/entidad/servidores/funcionarios': 'servidores.ver',
+  '/entidad/escalas': 'escalas.ver',
+  '/entidad/hojas-vida': 'hojasvida.ver',
   '/transparencia/documentos': 'documentos.ver',
   '/configuracion': 'configuracion.ver',
 

@@ -158,7 +158,7 @@ return Application::configure(basePath: dirname(__DIR__))
         });
 
         $exceptions->dontReportWhen(
-            fn (\Throwable $excepcion): bool => $excepcion instanceof QueryException
+            fn (Throwable $excepcion): bool => $excepcion instanceof QueryException
                 && request()->is('api/*')
                 && UuidMalFormado::es($excepcion),
         );

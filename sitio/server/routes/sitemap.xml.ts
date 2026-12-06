@@ -19,6 +19,7 @@ import {
   fechasDePoliticas,
   leerTramites,
   tramitesConCache,
+  agregarSinRepetir,
   cacheDelMapa,
   entradasDePaginasCms,
   type EntradaSitemap,
@@ -135,11 +136,7 @@ export default defineEventHandler(async (evento): Promise<string> => {
    */
   try {
     const mapaCms = await api.leer<unknown>('/cms/principal/mapa', { query: { idioma: 'es-CO' }, timeout: 3000 })
-    for (const entrada of entradasDePaginasCms(mapaCms)) {
-      if (yaIncluidas.has(entrada.ruta)) continue
-      fijas.push(entrada)
-      yaIncluidas.add(entrada.ruta)
-    }
+    agregarSinRepetir(fijas, yaIncluidas, entradasDePaginasCms(mapaCms))
   } catch {
     // Sin CMS el mapa sale con lo demás.
   }

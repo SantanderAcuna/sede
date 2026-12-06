@@ -70,10 +70,8 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       modulo('Políticas del sitio', '/contenido/politicas', 'file-contract'),
       pendiente('identidad-menu-destacado', 'Menú destacado'),
       // Fuera del Excel: gestionan el sitio público.
-      modulo('CMS', '/cms', 'pen-to-square'),
+      modulo('Páginas', '/contenido/paginas', 'pen-to-square'),
       modulo('Menús', '/contenido/menus', 'bars-staggered'),
-      modulo('Portal Ciudadano', '/portal', 'display'),
-      modulo('Sede Electrónica', '/sede', 'globe'),
     ],
   },
   {

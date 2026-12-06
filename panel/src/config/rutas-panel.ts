@@ -38,6 +38,10 @@ export const REDIRECCIONES_DE_RUTAS: readonly RedireccionDeRuta[] = [
   { desde: 'usuarios/roles', hasta: 'administracion/roles' },
   { desde: 'usuarios', hasta: 'administracion/usuarios' },
   { desde: 'auditoria', hasta: 'administracion/auditoria' },
+  // Los marcadores del portal anterior pasan al CMS (D-27).
+  { desde: 'cms', hasta: 'contenido/paginas', exacta: true },
+  { desde: 'portal', hasta: 'contenido/paginas', exacta: true },
+  { desde: 'sede', hasta: 'contenido/paginas', exacta: true },
 ]
 
 /**

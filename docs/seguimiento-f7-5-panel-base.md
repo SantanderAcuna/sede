@@ -75,7 +75,7 @@ anterior termina en `/sin-permiso`.
 | Panel | `api/cms.ts`, `PaginasListaView` (árbol con nivel, estado, dirección pública, búsqueda y selector de sitio si hay varios), `ResumenDePaginasCms` en el escritorio (solo con `paginas.ver`), ruta `/contenido/paginas` |
 | Rutas | `/cms`, `/portal` y `/sede` redirigen a `/contenido/paginas` (D-27); sus marcadores «En construcción» y sus entradas del menú (`CMS`, `Portal Ciudadano`, `Sede Electrónica`) se retiran y queda una: `Páginas` |
 
-**Consecuencia a conocer:** el menú pierde dos entradas que eran marcadores sin función (`Portal Ciudadano`, `Sede Electrónica`) y el permiso `cms.ver` de la ruta anterior no existía en el catálogo del backend (nadie podía abrir `/cms`). Los permisos `portal.publicar` y `sede.publicar` siguen en el catálogo del backend; no se tocan.
+**Consecuencia a conocer:** el menú pierde dos entradas que eran marcadores sin función (`Portal Ciudadano`, `Sede Electrónica`). El permiso de la ruta anterior `/cms` era `cms.ver`, que **sí existe** en el catálogo del backend; ahora la ruta usa `paginas.ver`, el mismo que exige la API de páginas. **Antes de desplegar:** un rol que tenía `cms.ver` y no `paginas.ver` pierde la pantalla, porque `PermissionSeeder` solo concede al rol `admin` los permisos recién creados (`paginas.ver` existe desde F7.2). Hay que revisar los roles existentes y concederles `paginas.ver` donde corresponda. `portal.publicar` y `sede.publicar` siguen en el catálogo; no se tocan.
 
 **Honestidad del escritorio:** el resumen cuenta solo lo que devuelve la API (total, activas y por estado). Si no se puede leer, lo dice; no hay cifras estimadas. Los indicadores de PQRSD, trámites y ITA del escritorio siguen declarándose «Sin datos».
 
@@ -89,3 +89,5 @@ anterior termina en `/sin-permiso`.
 **Verificación:** ver el informe de cierre del corte (backend en contenedor: Pint, PHPStan y suite completa; panel: pruebas, lint y build; navegador real: redirecciones, tabla, permisos, error y axe).
 
 **Pendiente en F7.5c:** abrir una página para ver y editar sus versiones y bloques. La lista no tiene acciones todavía a propósito: no hay a dónde llevar.
+
+**Comportamientos que conviene conocer:** la búsqueda aplana el árbol (un resultado conserva el aviso «Subpágina, nivel N» para el lector de pantalla pero se muestra sin su padre). El selector de sitio queda visible mientras carga, para no perder el foco, y una respuesta tardía de un sitio ya abandonado se descarta (prueba con dos cambios seguidos).

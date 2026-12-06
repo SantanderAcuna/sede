@@ -90,9 +90,9 @@ beforeEach(() => {
 
 describe('permisos y rutas', () => {
   it('cada módulo se abre con su permiso «ver»', () => {
-    expect(PERMISO_POR_RUTA['/configuracion/servidores']).toBe('servidores.ver')
-    expect(PERMISO_POR_RUTA['/configuracion/escalas']).toBe('escalas.ver')
-    expect(PERMISO_POR_RUTA['/configuracion/hojas-vida']).toBe('hojasvida.ver')
+    expect(PERMISO_POR_RUTA['/entidad/servidores']).toBe('servidores.ver')
+    expect(PERMISO_POR_RUTA['/entidad/escalas']).toBe('escalas.ver')
+    expect(PERMISO_POR_RUTA['/entidad/hojas-vida']).toBe('hojasvida.ver')
   })
   it('crear y editar piden su permiso propio', () => {
     const esperado: Record<string, string> = {

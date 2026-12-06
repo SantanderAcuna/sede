@@ -79,7 +79,7 @@ beforeEach(() => {
 
 describe('permiso y rutas', () => {
   it('el módulo se abre con banners.ver', () => {
-    expect(PERMISO_POR_RUTA['/contenidos/carrusel']).toBe('banners.ver')
+    expect(PERMISO_POR_RUTA['/contenido/carrusel']).toBe('banners.ver')
   })
   it('las tres rutas existen: lista y edición piden «ver», y la de nueva pide «crear»', () => {
     const esperado = { 'panel.banners': 'banners.ver', 'panel.banners.nuevo': 'banners.crear', 'panel.banners.editar': 'banners.ver' }

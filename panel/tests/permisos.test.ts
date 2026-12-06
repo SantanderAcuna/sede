@@ -89,9 +89,14 @@ describe('nomenclatura de los permisos', () => {
       porPermiso.set(permiso, [...(porPermiso.get(permiso) ?? []), ruta.path])
     }
 
+    // Dos permisos que lo comparten a propósito entre hermanas del dominio `/entidad` (D-27): los datos y las
+    // entidades adscritas son «Entidad»; el organigrama y las dependencias son «Dependencias».
+    const compartidosEntreHermanas = new Set(['entidad.ver', 'dependencias.ver'])
+
     for (const [permiso, rutas] of porPermiso) {
+      if (compartidosEntreHermanas.has(permiso)) continue
       const base = [...rutas].sort((a, b) => a.length - b.length)[0]!
-      // Las vistas de crear/editar de un módulo (`/contenidos/noticias/nueva`) usan el permiso del módulo.
+      // Las vistas de crear/editar de un módulo (`/contenido/noticias/nueva`) usan el permiso del módulo.
       for (const ruta of rutas) {
         expect(ruta === base || ruta.startsWith(`${base}/`), `${permiso}: ${ruta} no cuelga de ${base}`).toBe(true)
       }

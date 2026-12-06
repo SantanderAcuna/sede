@@ -12,12 +12,13 @@
  * al escribir una dirección ve una página que parece correcta. `fatal: true` renderiza la página de error con su
  * estado en vez de continuar.
  *
- * Una dirección anterior de una página (que el CMS conserva para no romper enlaces) llega con los datos de la
- * canónica: se redirige con 301 a ella. Si la API no contesta responde 503: el fallo no se disfraza de «no existe».
+ * Una dirección anterior de una página (que el CMS conserva para no romper enlaces) la responde la API con 301. En el
+ * servidor el transporte no la sigue y entrega su cuerpo (`slug_canonico`); en el navegador sí la sigue y llegan los
+ * datos de la canónica. En ambos casos se redirige con 301 a ella. Si la API no contesta responde 503: el fallo no se disfraza de «no existe».
  */
 import BloqueCms from '~/components/BloqueCms.vue'
 import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion'
-import { bloquesDeRegion, conHtmlSaneado, type PaginaCms } from '~/utils/cms'
+import { bloquesDeRegion, conHtmlSaneado, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
 
 /** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
@@ -28,6 +29,9 @@ const api = useClienteApi()
 const segmentos = [useRoute().params.ruta ?? []].flat()
 const slug = segmentos.length === 1 ? String(segmentos[0]) : ''
 
+/** El slug al que la API redirigió una dirección anterior; en el servidor el transporte entrega el cuerpo de la redirección. */
+let slugRedirigido: string | null = null
+
 const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, async () => {
   if (!SLUG_VALIDO.test(slug)) return null
   const respuesta = await api.leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, {
@@ -35,9 +39,15 @@ const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, asyn
     timeout: 3000,
   })
   if (respuesta === null) return null
+  slugRedirigido = slugCanonicoDeRespuesta(respuesta)
+  if (slugRedirigido !== null) return null
   const { sanitizarHtmlDeNoticia } = await import('~/utils/sanitizar-html')
   return conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
 })
+
+if (slugRedirigido !== null) {
+  await navigateTo(`/${slugRedirigido}`, { redirectCode: 301 })
+}
 
 const pagina = computed(() => data.value ?? null)
 

@@ -16,6 +16,12 @@
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import KpiCard from '@/components/base/KpiCard.vue'
 import BaseBadge from '@/components/base/BaseBadge.vue'
+import ResumenDePaginasCms from '@/views/admin/contenido/ResumenDePaginasCms.vue'
+import { permisoDe } from '@/config/permisos'
+import { useSesionStore } from '@/stores/sesion'
+
+/** El resumen del CMS solo se ofrece a quien puede ver las páginas. */
+const puedeVerPaginas = useSesionStore().tienePermiso(permisoDe('paginas', 'ver'))
 
 const hoy = new Date().toLocaleDateString('es-CO', { dateStyle: 'long' })
 
@@ -38,6 +44,8 @@ const indicadores = [
       <h1 class="text-2xl font-bold text-slate-900">Dashboard</h1>
       <p class="text-sm text-slate-500">Tablero interno del sistema · {{ hoy }}</p>
     </header>
+
+    <ResumenDePaginasCms v-if="puedeVerPaginas" />
 
     <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4" aria-label="Indicadores">
       <!--

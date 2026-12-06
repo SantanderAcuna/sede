@@ -7,7 +7,7 @@ su verificación y su aprobación (D-26).
 | Corte | Alcance | Estado |
 |---|---|---|
 | F7.5a1 | Mapa real de rutas, renombrado, redirecciones que conservan parámetros, permisos por ruta; sin tocar el menú | Hecho en local |
-| F7.5b | Escritorio y lista de páginas en `/contenido/paginas` (redirige `/cms`, `/portal`, `/sede`) | Pendiente |
+| F7.5b | Lista de páginas en `/contenido/paginas` con título y estado de la versión más reciente, resumen en el escritorio y redirección de `/cms`, `/portal`, `/sede` | Hecho en local |
 | F7.5c | Editor de bloques de una página | Pendiente |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
@@ -62,4 +62,30 @@ anterior termina en `/sin-permiso`.
 
 | ID | Tipo | Severidad | Hallazgo | Estado |
 |---|---|---|---|---|
-| P-1 | accesibilidad | baja | axe (WCAG 2.5.3 etiqueta en el nombre): el botón de plegar el menú lateral tiene `aria-label="Plegar o desplegar el menú"` y un texto visible distinto. Preexistente: `AdminLayout.vue` no cambió en este corte | Pendiente: se corrige en F7.5a2, cuando se toque el menú |
+| P-1 | accesibilidad | baja | axe (WCAG 2.5.3 etiqueta en el nombre): el botón de plegar el menú lateral tenía `aria-label="Plegar o desplegar el menú"` y un texto visible distinto («Colapsar») | Corregido en F7.5b: el nombre accesible es «Colapsar el menú» (contiene el texto visible) o «Expandir el menú» plegado; prueba `boton-plegar-menu.test.ts` |
+
+## F7.5b · Lista de páginas y escritorio
+
+**Decisión (opción B):** la lista de páginas trae, además de la clave, el tipo, las rutas y si está activa, **el título y el estado de la versión más reciente** de cada página. Esos datos viven en las versiones; se piden con una sola consulta adicional (`Pagina::versionActual()`, una relación `ofMany` por `numero_version` máximo en `es-CO`) y no con una por página. El detalle de una página no cambia.
+
+| Capa | Cambio |
+|---|---|
+| Backend | `PaginaResource` añade `version_actual` (`uuid`, `numero_version`, `titulo`, `estado`, `updated_at`) solo cuando la relación está cargada, es decir, en la lista; `null` si la página no tiene versiones. `Idioma::CODIGO_POR_OMISION` |
+| Contrato | `CmsPagina.version_actual` y el esquema `CmsPaginaVersionResumen`; Redocly sin errores |
+| Panel | `api/cms.ts`, `PaginasListaView` (árbol con nivel, estado, dirección pública, búsqueda y selector de sitio si hay varios), `ResumenDePaginasCms` en el escritorio (solo con `paginas.ver`), ruta `/contenido/paginas` |
+| Rutas | `/cms`, `/portal` y `/sede` redirigen a `/contenido/paginas` (D-27); sus marcadores «En construcción» y sus entradas del menú (`CMS`, `Portal Ciudadano`, `Sede Electrónica`) se retiran y queda una: `Páginas` |
+
+**Consecuencia a conocer:** el menú pierde dos entradas que eran marcadores sin función (`Portal Ciudadano`, `Sede Electrónica`) y el permiso `cms.ver` de la ruta anterior no existía en el catálogo del backend (nadie podía abrir `/cms`). Los permisos `portal.publicar` y `sede.publicar` siguen en el catálogo del backend; no se tocan.
+
+**Honestidad del escritorio:** el resumen cuenta solo lo que devuelve la API (total, activas y por estado). Si no se puede leer, lo dice; no hay cifras estimadas. Los indicadores de PQRSD, trámites y ITA del escritorio siguen declarándose «Sin datos».
+
+| Prueba | Qué fija |
+|---|---|
+| `ListaDePaginasConVersionTest` (backend) | versión más reciente por página, `null` sin versiones, sin una consulta por página (se mide con 1 y con 5 páginas), el detalle no cambia |
+| PG-1 a PG-5 (`paginas-logica.test.ts`) | árbol en orden de lectura (padre ausente = raíz, ciclo sin colgar), estados, resumen con ceros, dirección pública |
+| `paginas-vista.test.ts` | árbol, inactiva, sitio sin páginas ≠ sin sitio ≠ error con reintento, selector de sitio, búsqueda, resumen y error del escritorio |
+| RD-1/RD-4 | `/cms`, `/portal`, `/sede` redirigen a `panel.paginas` |
+
+**Verificación:** ver el informe de cierre del corte (backend en contenedor: Pint, PHPStan y suite completa; panel: pruebas, lint y build; navegador real: redirecciones, tabla, permisos, error y axe).
+
+**Pendiente en F7.5c:** abrir una página para ver y editar sus versiones y bloques. La lista no tiene acciones todavía a propósito: no hay a dónde llevar.

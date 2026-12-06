@@ -23,8 +23,8 @@ const RUTAS_ESPERADAS = [
   '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',
   '/contenido/politicas', '/transparencia/documentos', '/servicios/tramites', '/servicios/citas', '/servicios/notificaciones', '/servicios/pqrsd',
   '/contenido/noticias', '/', '/administracion/usuarios', '/administracion/roles', '/administracion/auditoria',
-  '/cms', '/contenido/menus', '/contenido/carrusel', '/portal', '/transparencia',
-  '/reportes', '/asignacion', '/configuracion', '/sede', '/carpeta', '/autenticacion',
+  '/contenido/paginas', '/contenido/menus', '/contenido/carrusel', '/transparencia',
+  '/reportes', '/asignacion', '/configuracion', '/carpeta', '/autenticacion',
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const
 
@@ -41,10 +41,8 @@ const SECCIONES = [
 /** Dónde queda cada módulo que el Excel no nombra (la sección más afín; ajustable aquí y solo aquí). */
 const UBICACION_FUERA_DEL_EXCEL: Record<string, string> = {
   '/configuracion': 'Información de la entidad',
-  '/cms': 'Identidad visual y Portal Único del Estado',
+  '/contenido/paginas': 'Identidad visual y Portal Único del Estado',
   '/contenido/menus': 'Identidad visual y Portal Único del Estado',
-  '/portal': 'Identidad visual y Portal Único del Estado',
-  '/sede': 'Identidad visual y Portal Único del Estado',
   '/reportes': 'Planeación, presupuesto e informes',
   '/gestion-documental': 'Datos abiertos',
   '/sigmi': 'Reporte de información específica',

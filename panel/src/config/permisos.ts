@@ -30,14 +30,12 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/servicios/notificaciones': 'notificaciones.ver',
 
   // Servicios al ciudadano
-  '/sede': 'sede.publicar',
   '/carpeta': 'carpeta.ver',
   '/autenticacion': 'autenticacion.ver',
 
   // Contenidos
-  '/cms': 'cms.ver',
+  '/contenido/paginas': 'paginas.ver',
   '/contenido/menus': 'menus.ver',
-  '/portal': 'portal.publicar',
   '/transparencia': 'transparencia.ver',
 
   // Contenidos del sitio

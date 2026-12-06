@@ -10,6 +10,7 @@
  *          comprobarlo (la guardia solo comprueba `meta.permiso` si existe).
  *  - RD-3  Ninguna clave de `PERMISO_POR_RUTA` queda huérfana, apuntando a una ruta que ya no existe.
  *  - RD-4  Las rutas anteriores no quedan registradas como pantallas: solo como redirecciones.
+ *  - RD-6  Los marcadores `/cms`, `/portal` y `/sede` llevan a la lista de páginas del CMS.
  *  - RD-5  Cada ítem del menú lateral apunta a una ruta que existe y no a una redirección.
  */
 import { createPinia, setActivePinia } from 'pinia'
@@ -63,6 +64,9 @@ const CASOS: Array<[string, string, string]> = [
   ['/usuarios/roles/nuevo', '/administracion/roles/nuevo', 'panel.roles.nuevo'],
   ['/usuarios/roles/4', '/administracion/roles/4', 'panel.roles.editar'],
   ['/auditoria', '/administracion/auditoria', 'auditoria'],
+  ['/cms', '/contenido/paginas', 'panel.paginas'],
+  ['/portal', '/contenido/paginas', 'panel.paginas'],
+  ['/sede', '/contenido/paginas', 'panel.paginas'],
 ]
 
 /** Cada permiso de «ver» del mapa con sus acciones de crear, editar, eliminar y publicar: las pantallas de alta y edición piden las suyas. */
@@ -130,7 +134,7 @@ describe('el mapa de permisos no tiene claves huérfanas (RD-3)', () => {
 })
 
 describe('las rutas anteriores son solo redirecciones (RD-4)', () => {
-  const ANTERIORES = ['/configuracion/entidad', '/configuracion/catalogos/sedes', '/configuracion/servidores', '/contenidos/noticias', '/tramites', '/usuarios', '/usuarios/roles', '/auditoria', '/pqrsd']
+  const ANTERIORES = ['/configuracion/entidad', '/configuracion/catalogos/sedes', '/configuracion/servidores', '/contenidos/noticias', '/tramites', '/usuarios', '/usuarios/roles', '/auditoria', '/pqrsd', '/cms', '/portal', '/sede']
   it.each(ANTERIORES)('%s no es una pantalla', (anterior) => {
     const registros = RUTAS.filter((ruta) => ruta.path === anterior || ruta.path.startsWith(`${anterior}/`))
     expect(registros.length).toBeGreaterThan(0)

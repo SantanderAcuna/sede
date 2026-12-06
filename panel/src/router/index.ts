@@ -54,11 +54,8 @@ const MODULOS: Array<{ ruta: string; nombre: string; titulo: string; subtitulo: 
   { ruta: 'servicios/pqrsd', nombre: 'pqrsd', titulo: 'PQRSD', subtitulo: 'Peticiones, quejas, reclamos, sugerencias y denuncias' },
   { ruta: 'servicios/citas', nombre: 'citas', titulo: 'Citas y turnos', subtitulo: 'Agenda de atención presencial' },
   { ruta: 'servicios/notificaciones', nombre: 'notificaciones', titulo: 'Notificaciones electrónicas', subtitulo: 'Envío y constancia de notificaciones' },
-  { ruta: 'sede', nombre: 'sede', titulo: 'Sede Electrónica', subtitulo: 'Publicación del sitio público' },
   { ruta: 'carpeta', nombre: 'carpeta', titulo: 'Carpeta Ciudadana', subtitulo: 'Expediente del ciudadano' },
   { ruta: 'autenticacion', nombre: 'autenticacion', titulo: 'Autenticación Digital', subtitulo: 'Mecanismos de identidad electrónica' },
-  { ruta: 'cms', nombre: 'cms', titulo: 'CMS', subtitulo: 'Gestión de contenidos del portal' },
-  { ruta: 'portal', nombre: 'portal', titulo: 'Portal Ciudadano', subtitulo: 'Vista previa del portal publicado' },
   { ruta: 'transparencia', nombre: 'transparencia', titulo: 'Transparencia / ITA', subtitulo: 'Índice de transparencia y acceso a la información' },
   { ruta: 'gestion-documental', nombre: 'gestion-documental', titulo: 'Gestión Documental', subtitulo: 'Ciclo de vida del documento electrónico' },
   { ruta: 'sigmi', nombre: 'sigmi', titulo: 'Interoperabilidad SIGMI', subtitulo: 'Intercambio con el sistema distrital' },
@@ -185,6 +182,12 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Editar sede', permiso: permisoDe('sedes', 'editar') },
       },
       // Menú del sitio (Fase 2): lista y formulario propios.
+      {
+        path: 'contenido/paginas',
+        name: 'panel.paginas',
+        component: () => import('@/views/admin/contenido/PaginasListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Páginas', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
+      },
       {
         path: 'contenido/menus',
         name: 'panel.menus',

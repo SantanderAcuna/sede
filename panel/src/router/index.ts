@@ -189,6 +189,12 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Páginas', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
       },
       {
+        path: 'contenido/paginas/:uuid([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})',
+        name: 'panel.paginas.editar',
+        component: () => import('@/views/admin/contenido/PaginaEditorView.vue'),
+        meta: { requiereSesion: true, titulo: 'Editar página', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
+      },
+      {
         path: 'contenido/menus',
         name: 'panel.menus',
         component: () => import('@/views/admin/contenido/MenusListaView.vue'),

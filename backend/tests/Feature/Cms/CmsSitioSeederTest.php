@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Cms;
 
+use App\Models\Cms\Idioma;
 use App\Models\Cms\Sitio;
 use App\Models\Entidad;
 use Database\Seeders\SedeSeeder;
@@ -34,7 +35,7 @@ final class CmsSitioSeederTest extends TestCase
         $this->assertSame($entidad->id, $sitio->entidad_id);
         $this->assertNull($sitio->dependencia_id, 'El sitio principal no es un micrositio.');
         $this->assertSame('principal', DB::table('cms.tipo_sitio')->where('id', $sitio->tipo_sitio_id)->value('codigo'));
-        $this->assertSame('es-CO', $sitio->idiomaPrincipal->codigo);
+        $this->assertSame('es-CO', Idioma::query()->findOrFail($sitio->idioma_principal_id)->codigo);
         $this->assertTrue($sitio->activo);
         $this->assertNotSame('', $sitio->nombre);
         $this->assertSame((string) $entidad->dominio, $sitio->url_base);

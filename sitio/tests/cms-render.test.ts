@@ -6,6 +6,7 @@ import {
   conHtmlSaneado,
   embedDeVideo,
   rolDeAviso,
+  slugCanonicoDeRespuesta,
   texto,
   urlSegura,
   type PaginaCms,
@@ -54,10 +55,15 @@ describe('avisos', () => {
   it('el urgente es alerta; el mantenimiento, advertencia; el resto, informativo', () => {
     expect(claseDeAviso('urgente')).toBe('alert alert-danger')
     expect(claseDeAviso('mantenimiento')).toBe('alert alert-warning')
-    expect(claseDeAviso('informativo')).toBe('alert alert-info')
+    expect(claseDeAviso('informacion')).toBe('alert alert-info')
     expect(claseDeAviso(undefined)).toBe('alert alert-info')
     expect(rolDeAviso('urgente')).toBe('alert')
-    expect(rolDeAviso('informativo')).toBe('status')
+    expect(rolDeAviso('informacion')).toBe('status')
+  })
+
+  it('la advertencia, que el catálogo del CMS define, se dibuja como advertencia', () => {
+    expect(claseDeAviso('advertencia')).toBe('alert alert-warning')
+    expect(rolDeAviso('advertencia')).toBe('status')
   })
 })
 
@@ -99,5 +105,30 @@ describe('conHtmlSaneado', () => {
     expect((limpia.regiones.principal?.[1]?.contenido.items as Array<{ html: string }>)[0]?.html).toBe('<p>a</p>')
     expect(limpia.regiones.principal?.[2]?.contenido).toEqual({})
     expect(original.regiones.principal?.[0]?.contenido.html).toContain('<script>')
+  })
+})
+
+describe('slugCanonicoDeRespuesta', () => {
+  it('reconoce el cuerpo de una redirección: trae el slug canónico y ninguna región', () => {
+    expect(slugCanonicoDeRespuesta({ data: { slug_canonico: 'nueva-ruta' } })).toBe('nueva-ruta')
+  })
+
+  it('una página real, con sus regiones, no es una redirección', () => {
+    expect(slugCanonicoDeRespuesta({ data: { slug: 'x', slug_canonico: 'otra', regiones: {} } })).toBeNull()
+    expect(slugCanonicoDeRespuesta({ data: { slug: 'x', regiones: { principal: [] } } })).toBeNull()
+  })
+
+  it.each([
+    ['con caracteres peligrosos', '../etc/passwd'],
+    ['con mayúsculas', 'Con Mayusculas'],
+    ['con una barra', 'a/b'],
+    ['vacío', ''],
+    ['que no es texto', 42],
+  ])('no redirige a un slug %s', (_caso, slug) => {
+    expect(slugCanonicoDeRespuesta({ data: { slug_canonico: slug } })).toBeNull()
+  })
+
+  it.each([[{}], [{ data: null }], [{ data: 'x' }], [{ data: {} }]])('tolera la respuesta %j', (respuesta) => {
+    expect(slugCanonicoDeRespuesta(respuesta)).toBeNull()
   })
 })

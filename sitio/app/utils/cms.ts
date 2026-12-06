@@ -85,10 +85,14 @@ export function embedDeVideo(valor: unknown): string | null {
   return null
 }
 
-/** Clase de Bootstrap para un tipo de aviso; un tipo desconocido se dibuja como informativo. */
+/**
+ * Clase de Bootstrap para un tipo de aviso; un tipo desconocido se dibuja como informativo.
+ *
+ * Los códigos son los de `cms.tipo_aviso`: `informacion`, `advertencia`, `urgente` y `mantenimiento`.
+ */
 export function claseDeAviso(tipo: unknown): string {
   if (tipo === 'urgente') return 'alert alert-danger'
-  if (tipo === 'mantenimiento') return 'alert alert-warning'
+  if (tipo === 'advertencia' || tipo === 'mantenimiento') return 'alert alert-warning'
   return 'alert alert-info'
 }
 
@@ -127,4 +131,24 @@ function contenidoSaneado(bloque: BloqueCms, sanear: (html: string) => string): 
     return { ...contenido, items }
   }
   return contenido
+}
+
+/** Patrón del slug de una página del CMS: el mismo que valida la página y el backend. */
+const SLUG_DE_PAGINA = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
+
+/**
+ * El slug canónico al que la API redirige una página cuya dirección cambió, o `null` si la respuesta es una página.
+ *
+ * La API contesta 301 con `Location` y un cuerpo `{ data: { slug_canonico } }`. En el navegador el transporte sigue la
+ * redirección y llegan los datos de la canónica; en el servidor del sitio no la sigue y `ofetch` solo lanza error en
+ * 4xx y 5xx, así que el cuerpo de la redirección llega como si fuera la página. Se reconoce porque trae
+ * `slug_canonico` y no trae `regiones`. Un slug con forma inválida no se acepta: nunca se redirige hacia él.
+ *
+ * @param respuesta El cuerpo `{ data }` de `GET /cms/{sitio}/paginas/{slug}`.
+ */
+export function slugCanonicoDeRespuesta(respuesta: { data?: unknown }): string | null {
+  const datos = respuesta.data as { slug_canonico?: unknown; regiones?: unknown } | null | undefined
+  if (typeof datos !== 'object' || datos === null || datos.regiones !== undefined) return null
+  const slug = datos.slug_canonico
+  return typeof slug === 'string' && SLUG_DE_PAGINA.test(slug) ? slug : null
 }

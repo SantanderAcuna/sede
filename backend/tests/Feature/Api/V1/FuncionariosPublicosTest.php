@@ -87,6 +87,13 @@ final class FuncionariosPublicosTest extends TestCase
     }
 
     /**
+     * Número de documento del técnico del escenario. Es largo a propósito: la prueba comprueba que el listado público no lo
+     * publica, y el JSON lleva UUID aleatorios; uno corto como «111» aparecía por casualidad dentro de un UUID y la prueba
+     * fallaba de vez en cuando.
+     */
+    private const DOCUMENTO_DEL_TECNICO = '1098765432';
+
+    /**
      * Una lista con el Alcalde, un secretario, un directivo y un servidor de cada tipo de cargo.
      *
      * @return array{despacho: Dependencia, gobierno: Dependencia, contratacion: Dependencia, tecnico: Persona}
@@ -97,7 +104,7 @@ final class FuncionariosPublicosTest extends TestCase
         $despacho = $this->dependencia($entidad, 'Despacho del Alcalde', 'Carlos Pinedo', 'Alcalde Distrital');
         $gobierno = $this->dependencia($entidad, 'Secretaría de Gobierno', 'Luz Duarte', 'Secretario');
         $contratacion = $this->dependencia($entidad, 'Dirección de Contratación', 'Liliana Caicedo', 'Directora de Contratación');
-        $tecnico = $this->servidor($gobierno, 'Joaquín Charris', 'Técnico Operativo', '111');
+        $tecnico = $this->servidor($gobierno, 'Joaquín Charris', 'Técnico Operativo', self::DOCUMENTO_DEL_TECNICO);
         foreach ([$despacho, $gobierno, $contratacion] as $dependencia) {
             app(ResponsableDeDependencia::class)->asegurar($dependencia);
         }
@@ -159,7 +166,7 @@ final class FuncionariosPublicosTest extends TestCase
 
         $texto = (string) json_encode($this->getJson('/api/v1/funcionarios')->json(), JSON_UNESCAPED_UNICODE);
 
-        $this->assertStringNotContainsString('111', $texto);
+        $this->assertStringNotContainsString(self::DOCUMENTO_DEL_TECNICO, $texto);
         $this->assertStringNotContainsString('documento', $texto);
         $this->assertStringNotContainsString('correo', $texto);
     }

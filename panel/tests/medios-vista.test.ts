@@ -9,6 +9,7 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../src/api/medios', () => ({
   listarMedios: vi.fn(),
   obtenerMedio: vi.fn(),
@@ -21,7 +22,8 @@ import * as apiCms from '../src/api/cms'
 import * as api from '../src/api/medios'
 import type { MedioAdmin } from '../src/api/medios'
 import MediosListaView from '../src/views/admin/contenido/MediosListaView.vue'
-import { reiniciarAvisos, useAvisos } from '../src/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '../src/plugins/avisos'
 import { conSesion } from './ayudas/sesion'
 
 const m = vi.mocked(api)
@@ -52,7 +54,8 @@ beforeEach(() => {
   Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   cms.listarSitios.mockReset()
   conSesion(['archivos.ver', 'archivos.crear', 'archivos.editar', 'archivos.eliminar'])
-  reiniciarAvisos()
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
 })
 
 afterEach(() => {
@@ -191,7 +194,7 @@ describe('ficha', () => {
     await flushPromises()
     expect(m.actualizarMedio).toHaveBeenCalledWith('uno', expect.objectContaining({ nombre: 'Nombre nuevo', es_publico: true }))
     expect(ficha.text()).toContain('Ficha guardada.')
-    expect(useAvisos().avisos.value).toEqual([expect.objectContaining({ tipo: 'exito', texto: 'Ficha guardada.' })])
+    expect(toast.success).toHaveBeenCalledWith('Ficha guardada.')
   })
 
   it('al guardar el botón vuelve a estar disponible y recupera el foco que perdió al deshabilitarse', async () => {
@@ -220,7 +223,7 @@ describe('ficha', () => {
     await flushPromises()
     await vista.get('section[aria-labelledby="medio-ficha"] form').trigger('submit')
     await flushPromises()
-    expect(useAvisos().avisos.value.map((a) => a.tipo)).toEqual(['error'])
+    expect(toast.error).toHaveBeenCalledWith('No se pudo guardar la ficha.', OPCIONES_DE_ERROR)
   })
 
   it('eliminar pide confirmación y, si el medio está en uso, muestra el mensaje del servidor', async () => {

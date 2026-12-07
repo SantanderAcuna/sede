@@ -74,6 +74,7 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       modulo('Menús', '/contenido/menus', 'bars-staggered'),
       modulo('Avisos', '/contenido/avisos', 'bullhorn'),
       modulo('Redirecciones', '/contenido/redirecciones', 'right-left'),
+      modulo('Formularios', '/contenido/formularios', 'file-lines'),
     ],
   },
   {

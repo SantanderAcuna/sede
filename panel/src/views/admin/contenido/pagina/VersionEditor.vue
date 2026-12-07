@@ -134,7 +134,7 @@ async function confirmarPaso(): Promise<void> {
       Esta versión no está en borrador, así que no se edita. Para cambiar su contenido cree una versión nueva copiando esta.
     </p>
 
-    <form class="space-y-4" @submit.prevent="guardar">
+    <form class="space-y-4" novalidate @submit.prevent="guardar">
       <fieldset :disabled="!puedeEditar || !esBorrador(version) || guardando" class="space-y-4">
         <legend class="sr-only">Contenido de la versión</legend>
         <FormField v-model="formulario.titulo" label="Título" required :error="errores.titulo" />

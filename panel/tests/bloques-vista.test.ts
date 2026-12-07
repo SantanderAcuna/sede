@@ -144,6 +144,13 @@ describe('alta (BL-4)', () => {
     expect(vista.get('form[aria-label="Agregar un bloque"] button[type="submit"]').attributes('disabled')).toBeDefined()
   })
 
+  it('el formulario desactiva la validación del navegador: los mensajes son los del formulario', async () => {
+    vistaActual = montar()
+    const vista = await listo()
+    await comenzar(vista, 'aviso')
+    expect(vista.get('form[aria-label^="Nuevo bloque"]').attributes('novalidate')).toBeDefined()
+  })
+
   it('un aviso con campos vacíos no llama al servidor y señala cada campo', async () => {
     vistaActual = montar()
     const vista = await listo()

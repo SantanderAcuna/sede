@@ -93,7 +93,8 @@ const CLASE_SELECT = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3
 </script>
 
 <template>
-  <form class="space-y-4 rounded-xl border border-gov-blue/30 bg-slate-50 p-4" :aria-label="titulo" @submit.prevent="enviar">
+  <!-- `novalidate`: la validación es la de este formulario, con mensajes junto a cada campo; la del navegador bloquearía el envío antes -->
+  <form class="space-y-4 rounded-xl border border-gov-blue/30 bg-slate-50 p-4" novalidate :aria-label="titulo" @submit.prevent="enviar">
     <h3 class="text-sm font-semibold text-slate-900">{{ titulo }}</h3>
 
     <div class="sm:w-64">

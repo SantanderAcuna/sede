@@ -75,6 +75,9 @@ final class TextosDeAuditoria
         'bloques_ordenados' => 'Reordenó los bloques de una región de una versión de página',
         'seccion_editorial_otorgada' => 'Otorgó un rol editorial sobre una sección del sitio',
         'seccion_editorial_revocada' => 'Revocó un rol editorial sobre una sección del sitio',
+        'redireccion_creada' => 'Creó una redirección del sitio',
+        'redireccion_actualizada' => 'Cambió una redirección del sitio',
+        'redireccion_eliminada' => 'Eliminó una redirección del sitio',
         'aviso_creado' => 'Creó un aviso del sitio',
         'aviso_actualizado' => 'Cambió un aviso del sitio',
         'aviso_retirado' => 'Retiró un aviso del sitio',
@@ -113,6 +116,7 @@ final class TextosDeAuditoria
         'bloques' => 'Bloques de página (CMS)',
         'medios' => 'Mediateca del sitio (CMS)',
         'avisos' => 'Avisos del sitio (CMS)',
+        'redirecciones' => 'Redirecciones del sitio (CMS)',
         'session' => 'Sesión',
     ];
 

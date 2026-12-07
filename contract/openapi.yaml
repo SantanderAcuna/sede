@@ -5516,6 +5516,199 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/sitios/{sitio}/redirecciones:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarRedirecciones
+      summary: Redirecciones de un sitio
+      description: 'Requiere `redirecciones.ver`. Paginado, ordenado por origen.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          required: false
+          description: Busca en el origen y en el destino.
+          schema: { type: string }
+        - name: tipo
+          in: query
+          required: false
+          schema: { type: string, enum: ['301', '302', '410'] }
+        - name: activa
+          in: query
+          required: false
+          description: '1 solo las activas, 0 solo las apagadas; otro valor trae todas.'
+          schema: { type: string, enum: ['0', '1'] }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsRedireccionPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearRedireccion
+      summary: Crear una redirección
+      description: 'Requiere `redirecciones.crear`. El origen no se repite en el sitio, una 410 no lleva destino y no se aceptan destinos iguales al origen ni que formen un ciclo (422).'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRedireccionEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRedireccionPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/redirecciones/{redireccion}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerRedireccion
+      summary: Una redirección
+      description: 'Requiere `redirecciones.ver`.'
+      x-status: implemented
+      parameters:
+        - name: redireccion
+          in: path
+          required: true
+          description: UUID de la redirección.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRedireccionPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarRedireccion
+      summary: Editar una redirección
+      description: 'Requiere `redirecciones.editar`. Solo cambia lo que llega; se comprueba el resultado completo.'
+      x-status: implemented
+      parameters:
+        - name: redireccion
+          in: path
+          required: true
+          description: UUID de la redirección.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsRedireccionEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsRedireccionPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsEliminarRedireccion
+      summary: Eliminar una redirección
+      description: 'Requiere `redirecciones.eliminar`. Se elimina de verdad; para dejar de aplicarla sin perderla se apaga con `es_activa`.'
+      x-status: implemented
+      parameters:
+        - name: redireccion
+          in: path
+          required: true
+          description: UUID de la redirección.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+
   /panel/cms/sitios/{sitio}/medios:
     get:
       tags: [Panel · CMS]
@@ -8365,6 +8558,28 @@ components:
       required: [motivo]
       properties:
         motivo: { type: string, maxLength: 500 }
+
+    CmsRedireccionPanel:
+      type: object
+      required: [uuid, type, tipo, origen, destino, es_activa]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: redireccion }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        origen: { type: string, description: 'Ruta del propio sitio que empieza por una sola «/».' }
+        destino: { type: string, description: 'Ruta del sitio o dirección completa; vacío en una 410.' }
+        es_activa: { type: boolean }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsRedireccionEntrada:
+      type: object
+      description: En el alta `tipo` y `origen` son obligatorios y `destino` también salvo en una 410; al editar solo viaja lo que cambia.
+      properties:
+        tipo: { type: string, enum: ['301', '302', '410'] }
+        origen: { type: string, maxLength: 1000 }
+        destino: { type: [string, 'null'], maxLength: 1000 }
+        es_activa: { type: boolean }
 
     CmsMedio:
       type: object

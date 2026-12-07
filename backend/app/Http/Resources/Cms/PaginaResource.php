@@ -18,6 +18,7 @@ final class PaginaResource extends JsonResource
             'uuid' => $this->uuid,
             'type' => 'pagina',
             'clave' => $this->clave,
+            'sitio_uuid' => $this->sitio->uuid,
             'tipo' => ['codigo' => $this->tipo->codigo, 'nombre' => $this->tipo->nombre],
             'padre_uuid' => $this->padre?->uuid,
             'es_inicio' => $this->es_inicio,

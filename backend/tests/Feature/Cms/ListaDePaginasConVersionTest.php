@@ -76,6 +76,18 @@ final class ListaDePaginasConVersionTest extends TestCase
         $this->assertSame($conUna, $contar(), 'Cinco páginas no deben costar más consultas que una.');
     }
 
+    public function test_la_lista_el_detalle_y_el_alta_traen_el_uuid_del_sitio(): void
+    {
+        $editor = $this->editorDePaginas();
+
+        $this->actingAs($editor)->getJson($this->rutaPaginas())
+            ->assertOk()->assertJsonPath('data.0.sitio_uuid', $this->sitio->uuid);
+        $this->actingAs($editor)->getJson("/api/v1/panel/cms/paginas/{$this->pagina->uuid}")
+            ->assertOk()->assertJsonPath('data.sitio_uuid', $this->sitio->uuid);
+        $this->actingAs($editor)->postJson($this->rutaPaginas(), ['tipo' => 'seccion', 'clave' => 'nueva-seccion'])
+            ->assertCreated()->assertJsonPath('data.sitio_uuid', $this->sitio->uuid);
+    }
+
     public function test_el_detalle_de_una_pagina_no_cambia(): void
     {
         $this->versionEn('borrador');

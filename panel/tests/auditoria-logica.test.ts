@@ -3,7 +3,7 @@
  * (`contenido`) sino lo que ve en pantalla («texto»), y un campo que no se conoce pasa tal cual.
  */
 import { describe, expect, it } from 'vitest'
-import { detalleDe, esRechazo, nombreDeCampo } from '../src/views/admin/auditoria-logica'
+import { MODULOS_FILTRABLES, detalleDe, esRechazo, nombreDeCampo } from '../src/views/admin/auditoria-logica'
 
 describe('nombreDeCampo', () => {
   it('traduce los campos conocidos y deja pasar los demás', () => {
@@ -64,3 +64,14 @@ describe('detalleDe', () => {
     expect(detalleDe({})).toBe('')
   })
 })
+
+describe('MODULOS_FILTRABLES', () => {
+  it('ofrece los módulos del CMS que escriben en la auditoría, sin repetir ninguno', () => {
+    const valores = MODULOS_FILTRABLES.map((modulo) => modulo.valor)
+    for (const recurso of ['paginas', 'versiones', 'bloques', 'rutas', 'medios']) {
+      expect(valores).toContain(recurso)
+    }
+    expect(new Set(valores).size).toBe(valores.length)
+  })
+})
+

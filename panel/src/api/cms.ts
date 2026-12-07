@@ -33,6 +33,8 @@ export interface VersionResumen {
 export interface PaginaAdmin {
   uuid: string
   type: 'pagina'
+  /** El sitio al que pertenece; con él se piden sus medios y sus demás páginas. */
+  sitio_uuid: string
   clave: string
   tipo: CatalogoItem
   padre_uuid: string | null
@@ -94,12 +96,36 @@ export interface VersionDetalle {
   updated_at: string | null
 }
 
-/** Un bloque de una versión, en lo mínimo para listarlo; `tipo` y `region` son los códigos del catálogo. */
-export interface BloqueResumen {
+/** Un bloque de una versión tal como lo entrega el panel; `tipo` y `region` son los códigos del catálogo. */
+export interface BloqueDetalle {
   uuid: string
   tipo: string
   region: string
   orden: number
+  visible: boolean
+  clase_css: string | null
+  ancla: string | null
+  contenido: Record<string, unknown>
+}
+
+export interface CatalogosDeBloques {
+  tipos_bloque: CatalogoItem[]
+  regiones: CatalogoItem[]
+  tipos_aviso: CatalogoItem[]
+  tipos_enlace: CatalogoItem[]
+  categorias_noticia: CatalogoItem[]
+  tipos_pagina: CatalogoItem[]
+}
+
+/** Lo que se envía al crear o editar un bloque; el contenido depende del tipo. */
+export interface CuerpoDeBloqueEnvio {
+  tipo?: string
+  region?: string
+  orden?: number
+  visible?: boolean
+  clase_css?: string | null
+  ancla?: string | null
+  contenido?: Record<string, unknown>
 }
 
 export interface CuerpoDePagina {
@@ -173,9 +199,33 @@ export async function transicionarVersion(uuid: string, cuerpo: CuerpoDeTransici
   return desenvolver(respuesta.data)
 }
 
-export async function listarBloques(versionUuid: string): Promise<BloqueResumen[]> {
-  const respuesta = await http.get<ApiEnvelope<BloqueResumen[]>>(`/panel/cms/versiones/${versionUuid}/bloques`)
+export async function listarBloques(versionUuid: string): Promise<BloqueDetalle[]> {
+  const respuesta = await http.get<ApiEnvelope<BloqueDetalle[]>>(`/panel/cms/versiones/${versionUuid}/bloques`)
   return desenvolver(respuesta.data)
+}
+
+export async function obtenerCatalogosDeBloques(): Promise<CatalogosDeBloques> {
+  const respuesta = await http.get<ApiEnvelope<CatalogosDeBloques>>('/panel/cms/catalogos/bloques')
+  return desenvolver(respuesta.data)
+}
+
+export async function crearBloque(versionUuid: string, cuerpo: CuerpoDeBloqueEnvio): Promise<BloqueDetalle> {
+  const respuesta = await http.post<ApiEnvelope<BloqueDetalle>>(`/panel/cms/versiones/${versionUuid}/bloques`, cuerpo)
+  return desenvolver(respuesta.data)
+}
+
+export async function actualizarBloque(uuid: string, cuerpo: CuerpoDeBloqueEnvio): Promise<BloqueDetalle> {
+  const respuesta = await http.patch<ApiEnvelope<BloqueDetalle>>(`/panel/cms/bloques/${uuid}`, cuerpo)
+  return desenvolver(respuesta.data)
+}
+
+export async function eliminarBloque(uuid: string): Promise<void> {
+  await http.delete(`/panel/cms/bloques/${uuid}`)
+}
+
+/** Fija el orden de los bloques de una región: `uuids` lista todos los de la región en el orden deseado. */
+export async function ordenarBloques(versionUuid: string, region: string, uuids: string[]): Promise<void> {
+  await http.put(`/panel/cms/versiones/${versionUuid}/bloques/orden`, { region, bloques: uuids })
 }
 
 export async function crearRuta(paginaUuid: string, cuerpo: CuerpoDeRuta): Promise<RutaAdmin> {

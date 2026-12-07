@@ -13,11 +13,12 @@ import { mensajeDeError } from '@/api/client'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
-import BloquesResumen from './pagina/BloquesResumen.vue'
+import BloquesEditor from './pagina/BloquesEditor.vue'
 import PaginaDatos from './pagina/PaginaDatos.vue'
 import PaginaRutas from './pagina/PaginaRutas.vue'
 import PaginaVersiones from './pagina/PaginaVersiones.vue'
 import VersionEditor from './pagina/VersionEditor.vue'
+import { esBorrador } from './pagina-editor-logica'
 import { direccionPublica } from './paginas-logica'
 
 const ruta = useRoute()
@@ -125,7 +126,7 @@ onMounted(cargar)
       <p v-else-if="errorDeVersion" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ errorDeVersion }}</p>
       <template v-else-if="detalle">
         <VersionEditor :version="detalle" :puede-editar="puedeEditar" @cambio="alCambiarVersion" />
-        <BloquesResumen :version-uuid="detalle.uuid" />
+        <BloquesEditor :version-uuid="detalle.uuid" :sitio-uuid="pagina.sitio_uuid" :editable="puedeEditar && esBorrador(detalle)" />
       </template>
     </template>
   </div>

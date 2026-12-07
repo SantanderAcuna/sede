@@ -23,7 +23,7 @@ const RUTAS_ESPERADAS = [
   '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',
   '/contenido/politicas', '/transparencia/documentos', '/servicios/tramites', '/servicios/citas', '/servicios/notificaciones', '/servicios/pqrsd',
   '/contenido/noticias', '/', '/administracion/usuarios', '/administracion/roles', '/administracion/auditoria',
-  '/contenido/paginas', '/contenido/menus', '/contenido/carrusel', '/transparencia',
+  '/contenido/paginas', '/contenido/medios', '/contenido/menus', '/contenido/carrusel', '/transparencia',
   '/reportes', '/asignacion', '/configuracion', '/carpeta', '/autenticacion',
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const

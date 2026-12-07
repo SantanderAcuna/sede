@@ -17,6 +17,8 @@
   --color-gov-red: var(--color-gov-red);
   --color-state-green: var(--color-state-green);
   --color-state-yellow: var(--color-state-yellow);
+  --color-state-red: var(--color-state-red);
+  --color-state-red-bg: var(--color-state-red-bg);
   --color-surface: var(--color-surface);
   --color-surface-alt: var(--color-surface-alt);
   --color-bg: var(--color-bg);

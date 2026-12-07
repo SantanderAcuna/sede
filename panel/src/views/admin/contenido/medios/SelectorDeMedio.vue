@@ -110,21 +110,21 @@ function quitar(): void {
 
 <template>
   <div class="space-y-2">
-    <p class="text-sm font-medium text-slate-700">{{ label }}</p>
+    <p class="text-sm font-medium text-text">{{ label }}</p>
 
     <p v-if="!puedeVer" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
       No tiene permiso para ver la mediateca, así que no puede elegir un archivo. Pida el permiso «archivos.ver».
     </p>
 
     <template v-else>
-      <div v-if="actual" class="flex items-center gap-3 rounded-lg bg-white p-3 ring-1 ring-slate-200">
-        <img v-if="urlDeVistaPrevia(actual)" :src="urlDeVistaPrevia(actual) ?? undefined" :alt="actual.alt_defecto ?? ''" class="h-12 w-12 rounded object-contain ring-1 ring-slate-200">
+      <div v-if="actual" class="flex items-center gap-3 rounded-lg bg-surface p-3 ring-1 ring-border">
+        <img v-if="urlDeVistaPrevia(actual)" :src="urlDeVistaPrevia(actual) ?? undefined" :alt="actual.alt_defecto ?? ''" class="h-12 w-12 rounded object-contain ring-1 ring-border">
         <div class="min-w-0">
-          <p class="truncate text-sm font-medium text-slate-900">{{ actual.nombre }}</p>
-          <p class="text-xs text-slate-600">{{ etiquetaDeTipoDeMedio(actual.tipo.codigo) }} · {{ actual.archivo.nombre_original }}</p>
+          <p class="truncate text-sm font-medium text-text">{{ actual.nombre }}</p>
+          <p class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(actual.tipo.codigo) }} · {{ actual.archivo.nombre_original }}</p>
         </div>
       </div>
-      <p v-else-if="modelValue === ''" class="text-sm text-slate-600">Ningún archivo elegido.</p>
+      <p v-else-if="modelValue === ''" class="text-sm text-text-muted">Ningún archivo elegido.</p>
       <p v-if="errorDelActual" class="text-sm text-red-700" role="alert">{{ errorDelActual }}</p>
 
       <div class="flex flex-wrap gap-2">
@@ -139,22 +139,22 @@ function quitar(): void {
       <form class="mb-4 flex gap-2" role="search" aria-label="Buscar en la mediateca" @submit.prevent="buscar">
         <div class="flex-1">
           <label for="selector-buscar" class="sr-only">Buscar por nombre o texto alternativo</label>
-          <input id="selector-buscar" v-model="busqueda" type="search" autocomplete="off" placeholder="Nombre o texto alternativo" class="h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+          <input id="selector-buscar" v-model="busqueda" type="search" autocomplete="off" placeholder="Nombre o texto alternativo" class="h-10 w-full rounded-lg border border-border-strong px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
         </div>
         <BaseButton type="submit" variant="outline">Buscar</BaseButton>
       </form>
 
-      <p v-if="cargando" class="text-sm text-slate-600" role="status">Cargando…</p>
-      <p v-else-if="errorDelDialogo" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ errorDelDialogo }}</p>
-      <p v-else-if="medios.length === 0" class="text-sm text-slate-600">Ningún archivo coincide. Súbalo primero en la mediateca.</p>
-      <ul v-else class="divide-y divide-slate-200 rounded-lg ring-1 ring-slate-200">
+      <p v-if="cargando" class="text-sm text-text-muted" role="status">Cargando…</p>
+      <p v-else-if="errorDelDialogo" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800" role="alert">{{ errorDelDialogo }}</p>
+      <p v-else-if="medios.length === 0" class="text-sm text-text-muted">Ningún archivo coincide. Súbalo primero en la mediateca.</p>
+      <ul v-else class="divide-y divide-slate-200 rounded-lg ring-1 ring-border">
         <li v-for="medio in medios" :key="medio.uuid">
           <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue" :aria-label="`Elegir ${medio.nombre}`" @click="elegir(medio)">
-            <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" alt="" class="h-10 w-10 rounded object-contain ring-1 ring-slate-200">
-            <span v-else class="inline-grid h-10 w-10 place-items-center rounded bg-slate-100 text-xs text-slate-600" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
+            <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" alt="" class="h-10 w-10 rounded object-contain ring-1 ring-border">
+            <span v-else class="inline-grid h-10 w-10 place-items-center rounded bg-slate-100 text-xs text-text-muted" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
             <span class="min-w-0">
-              <span class="block truncate text-sm font-medium text-slate-900">{{ medio.nombre }}</span>
-              <span class="block text-xs text-slate-600">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.nombre_original }}</span>
+              <span class="block truncate text-sm font-medium text-text">{{ medio.nombre }}</span>
+              <span class="block text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.nombre_original }}</span>
             </span>
           </button>
         </li>
@@ -162,7 +162,7 @@ function quitar(): void {
 
       <nav v-if="ultimaPagina > 1" class="mt-4 flex items-center justify-between" aria-label="Paginación del selector">
         <BaseButton variant="outline" size="sm" :disabled="pagina <= 1" @click="irA(pagina - 1)">Anterior</BaseButton>
-        <span class="text-sm text-slate-700">Página {{ pagina }} de {{ ultimaPagina }}</span>
+        <span class="text-sm text-text">Página {{ pagina }} de {{ ultimaPagina }}</span>
         <BaseButton variant="outline" size="sm" :disabled="pagina >= ultimaPagina" @click="irA(pagina + 1)">Siguiente</BaseButton>
       </nav>
     </BaseModal>

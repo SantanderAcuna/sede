@@ -71,8 +71,18 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       pendiente('identidad-menu-destacado', 'Menú destacado'),
       // Fuera del Excel: gestionan el sitio público.
       modulo('Páginas', '/contenido/paginas', 'pen-to-square'),
-      modulo('Mediateca', '/contenido/medios', 'folder-open'),
       modulo('Menús', '/contenido/menus', 'bars-staggered'),
+    ],
+  },
+  {
+    // Fuera de la matriz, como Páginas y Menús: gestiona los archivos del sitio. Cada vista es la misma pantalla con el tipo ya filtrado.
+    id: 'mediateca',
+    label: 'Mediateca',
+    items: [
+      modulo('Todos los archivos', '/contenido/medios', 'folder-open'),
+      modulo('Imágenes', '/contenido/medios/imagenes', 'image'),
+      modulo('Videos', '/contenido/medios/videos', 'film'),
+      modulo('Documentos', '/contenido/medios/documentos', 'file-lines'),
     ],
   },
   {

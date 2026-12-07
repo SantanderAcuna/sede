@@ -104,15 +104,15 @@ final class FormularioService implements FormularioServiceInterface
         $tipo = $this->tipoDe((string) ($datos['tipo'] ?? $campo->tipo->codigo));
         $nombre = (string) ($datos['nombre'] ?? $campo->nombre);
         $opciones = array_key_exists('opciones', $datos) ? $this->opcionesDe($datos) : null;
+        // Si el campo deja de ser una selección sin que lleguen opciones, las que tenía sobran y se quitan.
+        if ($opciones === null && $tipo->codigo !== self::TIPO_SELECCION && $campo->opciones->isNotEmpty()) {
+            $opciones = [];
+        }
         $opcionesFinales = $opciones ?? $this->opcionesActuales($campo);
         $patron = array_key_exists('patron_validacion', $datos) ? $datos['patron_validacion'] : $campo->patron_validacion;
         $this->validarCampo($formulario, $campo->id, $nombre, $tipo->codigo, $opcionesFinales, $patron);
 
         $cambios = array_intersect_key($datos, array_flip(self::CAMPOS_DEL_CAMPO)) + ['tipo_campo_id' => $tipo->id];
-        // Si el campo deja de ser una selección, sus opciones sobran.
-        if ($tipo->codigo !== self::TIPO_SELECCION && $opciones === null && $campo->opciones->isNotEmpty()) {
-            $opciones = [];
-        }
 
         return $this->repositorio->actualizarCampo($campo, $cambios, $opciones);
     }

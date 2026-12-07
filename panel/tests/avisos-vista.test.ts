@@ -9,10 +9,16 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/avisos', () => ({
-  listarAvisos: vi.fn(), crearAviso: vi.fn(), actualizarAviso: vi.fn(), retirarAviso: vi.fn(), reactivarAviso: vi.fn(),
+  listarAvisos: vi.fn(),
+  crearAviso: vi.fn(),
+  actualizarAviso: vi.fn(),
+  retirarAviso: vi.fn(),
+  reactivarAviso: vi.fn(),
 }))
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn(), obtenerCatalogosDeBloques: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+import { toast } from 'vue3-toastify'
 import * as avisosApi from '../src/api/avisos'
 import type { AvisoAdmin } from '../src/api/avisos'
 import * as cms from '../src/api/cms'
@@ -23,9 +29,22 @@ const a = vi.mocked(avisosApi)
 const c = vi.mocked(cms)
 
 const aviso = (uuid: string, extra: Partial<AvisoAdmin> = {}): AvisoAdmin => ({
-  uuid, type: 'aviso', tipo: { codigo: 'informacion', nombre: 'Información' }, mensaje: `Mensaje ${uuid}`, url_destino: null, ubicacion: 'cabecera',
-  vigente_desde: null, vigente_hasta: null, es_visible: true, estado: 'vigente', fecha_publicacion: null, retirado_en: null, motivo_retiro: null,
-  created_at: null, updated_at: null, ...extra,
+  uuid,
+  type: 'aviso',
+  tipo: { codigo: 'informacion', nombre: 'Información' },
+  mensaje: `Mensaje ${uuid}`,
+  url_destino: null,
+  ubicacion: 'cabecera',
+  vigente_desde: null,
+  vigente_hasta: null,
+  es_visible: true,
+  estado: 'vigente',
+  fecha_publicacion: null,
+  retirado_en: null,
+  motivo_retiro: null,
+  created_at: null,
+  updated_at: null,
+  ...extra,
 })
 const pagina = (datos: AvisoAdmin[], ultima = 1) => ({ data: datos, meta: { current_page: 1, from: 1, last_page: ultima, path: '/x', per_page: 15, to: datos.length, total: datos.length } })
 const error422 = (errors: Record<string, string[]>) => new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
@@ -44,9 +63,16 @@ const boton = (vista: ReturnType<typeof montar>, texto: string) => vista.findAll
 beforeEach(() => {
   Object.values(a).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   Object.values(c).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
   conSesion(['avisos.ver', 'avisos.crear', 'avisos.editar', 'avisos.publicar'])
   c.listarSitios.mockResolvedValue([{ uuid: 'sitio-1', es_micrositio: false }] as never)
-  c.obtenerCatalogosDeBloques.mockResolvedValue({ tipos_aviso: [{ codigo: 'informacion', nombre: 'Información' }, { codigo: 'urgente', nombre: 'Urgente' }] } as never)
+  c.obtenerCatalogosDeBloques.mockResolvedValue({
+    tipos_aviso: [
+      { codigo: 'informacion', nombre: 'Información' },
+      { codigo: 'urgente', nombre: 'Urgente' },
+    ],
+  } as never)
   a.listarAvisos.mockResolvedValue(pagina([aviso('a1'), aviso('a2', { estado: 'retirado', motivo_retiro: 'Ya no aplica' })]))
 })
 afterEach(() => {
@@ -106,6 +132,7 @@ describe('alta y edición', () => {
     const vista = await listo()
     await boton(vista, 'Nuevo aviso').trigger('click')
     await vista.get('form[aria-label="Nuevo aviso"]').trigger('submit')
+    await flushPromises()
     expect(a.crearAviso).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Elija el tipo de aviso.')
     expect(vista.text()).toContain('Escriba el mensaje del aviso.')
@@ -121,9 +148,15 @@ describe('alta y edición', () => {
     await vista.get('form[aria-label="Nuevo aviso"]').trigger('submit')
     await flushPromises()
     expect(a.crearAviso).toHaveBeenCalledWith('sitio-1', {
-      tipo: 'urgente', mensaje: 'Cierre por obras', url_destino: null, ubicacion: 'cabecera', vigente_desde: null, vigente_hasta: null, es_visible: true,
+      tipo: 'urgente',
+      mensaje: 'Cierre por obras',
+      url_destino: null,
+      ubicacion: 'cabecera',
+      vigente_desde: null,
+      vigente_hasta: null,
+      es_visible: true,
     })
-    expect(vista.text()).toContain('Aviso creado.')
+    expect(toast.success).toHaveBeenCalledWith('Aviso creado.')
     expect(vista.find('form[aria-label="Nuevo aviso"]').exists()).toBe(false)
     expect(a.listarAvisos).toHaveBeenCalledTimes(2)
   })
@@ -151,7 +184,7 @@ describe('alta y edición', () => {
     await vista.get('form[aria-label="Editar aviso"]').trigger('submit')
     await flushPromises()
     expect(a.actualizarAviso).toHaveBeenCalledWith('a1', expect.objectContaining({ mensaje: 'Mensaje nuevo', tipo: 'informacion' }))
-    expect(vista.text()).toContain('Aviso guardado.')
+    expect(toast.success).toHaveBeenCalledWith('Aviso guardado.')
   })
 
   it('un aviso retirado no ofrece «Editar»', async () => {
@@ -185,10 +218,12 @@ describe('retirar y reactivar', () => {
     campo.value = ' Se publicó por error '
     campo.dispatchEvent(new Event('input'))
     await flushPromises()
-    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Sí, retirar'))!.click()
+    Array.from(document.body.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Sí, retirar'))!
+      .click()
     await flushPromises()
     expect(a.retirarAviso).toHaveBeenCalledWith('a1', 'Se publicó por error')
-    expect(vista.text()).toContain('Aviso retirado.')
+    expect(toast.success).toHaveBeenCalledWith('Aviso retirado.')
   })
 
   it('reactiva un aviso retirado', async () => {
@@ -198,7 +233,7 @@ describe('retirar y reactivar', () => {
     await vista.get('button[aria-label="Reactivar el aviso: Mensaje a2"]').trigger('click')
     await flushPromises()
     expect(a.reactivarAviso).toHaveBeenCalledWith('a2')
-    expect(vista.text()).toContain('Aviso reactivado.')
+    expect(toast.success).toHaveBeenCalledWith('Aviso reactivado.')
   })
 })
 

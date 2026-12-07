@@ -1,0 +1,247 @@
+/**
+ * F7.5c2 · Lógica pura del editor de bloques de una versión (tipos sin medios).
+ *
+ * El servidor valida y es quien decide; el panel pasa entre lo que entrega la API y lo que edita cada formulario,
+ * comprueba lo que se puede comprobar antes de enviar y arma el cuerpo de cada tipo.
+ *
+ *  - BL-1  Solo los tipos sin medios se editan en este corte; los demás se listan.
+ *  - BL-2  Cada tipo nace con su contenido inicial.
+ *  - BL-3  Del contenido de la API al formulario y de vuelta, sin nulos en los campos y sin vacíos en el envío.
+ *  - BL-4  Cada tipo se valida con las reglas del servidor antes de enviar.
+ *  - BL-5  Los campos comunes (clase CSS, ancla) se validan.
+ *  - BL-6  Los errores del servidor se leen por campo, sin el prefijo `contenido.`.
+ *  - BL-7  Subir y bajar un bloque dentro de su región; los extremos no se mueven.
+ *  - BL-8  Los bloques se agrupan por región en el orden de lectura.
+ *  - BL-9  Cada bloque se resume en una línea para la lista.
+ */
+import { AxiosError, type AxiosResponse } from 'axios'
+import { describe, expect, it } from 'vitest'
+
+import {
+  agruparPorRegion,
+  contenidoDeFormulario,
+  contenidoInicial,
+  cuerpoDeBloque,
+  erroresDeBloque,
+  esEditable,
+  moverEnRegion,
+  resumenDeBloque,
+  validarComunes,
+  validarContenido,
+  type BloqueDetalle,
+} from '../src/views/admin/contenido/pagina/bloques-logica'
+
+const bloque = (extra: Partial<BloqueDetalle> = {}): BloqueDetalle => ({
+  uuid: 'b1', tipo: 'texto_rico', region: 'principal', orden: 1, visible: true, clase_css: null, ancla: null, contenido: {}, ...extra,
+})
+
+describe('esEditable (BL-1)', () => {
+  it.each(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador'])('%s se edita', (tipo) => {
+    expect(esEditable(tipo)).toBe(true)
+  })
+
+  it.each(['imagen', 'hero', 'galeria', 'video', 'documento', 'formulario', 'inventado'])('%s todavía no', (tipo) => {
+    expect(esEditable(tipo)).toBe(false)
+  })
+})
+
+describe('contenidoInicial (BL-2)', () => {
+  it('cada tipo nace con lo mínimo para empezar a escribir', () => {
+    expect(contenidoInicial('texto_rico')).toEqual({ html: '' })
+    expect(contenidoInicial('aviso')).toMatchObject({ tipo_aviso: '', mensaje: '' })
+    expect(contenidoInicial('enlace')).toMatchObject({ tipo_enlace: '', etiqueta: '', target: '_self' })
+    expect(contenidoInicial('acordeon')).toMatchObject({ permite_multiples_abiertos: true, items: [{ titulo: '', contenido_html: '', abierto_por_defecto: false }] })
+    expect(contenidoInicial('lista')).toMatchObject({ limite: '5', orden: 'publicada_en_desc' })
+    expect(contenidoInicial('separador')).toEqual({})
+  })
+
+  it('el acordeón nuevo no comparte la lista de preguntas con otro', () => {
+    const a = contenidoInicial('acordeon') as { items: unknown[] }
+    const b = contenidoInicial('acordeon') as { items: unknown[] }
+    expect(a.items).not.toBe(b.items)
+  })
+})
+
+describe('contenido: de la API al formulario y de vuelta (BL-3)', () => {
+  it('el aviso pasa sin nulos y la vigencia a fecha local', () => {
+    const formulario = contenidoDeFormulario('aviso', {
+      tipo_aviso: 'urgente', mensaje: 'Cierre', vigente_desde: null, vigente_hasta: '2027-03-04T09:30:00-05:00', url_destino: null,
+    })
+    expect(formulario).toMatchObject({ tipo_aviso: 'urgente', mensaje: 'Cierre', vigente_desde: '', url_destino: '' })
+    expect(String(formulario.vigente_hasta)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  })
+
+  it('el cuerpo del aviso no envía lo vacío y manda la vigencia en ISO', () => {
+    const cuerpo = cuerpoDeBloque('aviso', 'superior', {
+      tipo_aviso: 'informacion', mensaje: '  Texto  ', vigente_desde: '', vigente_hasta: '2027-03-04T09:30', url_destino: '',
+    }, { visible: true, clase_css: '', ancla: '' }, null)
+    expect(cuerpo).toEqual({
+      tipo: 'aviso', region: 'superior', visible: true, clase_css: null, ancla: null,
+      contenido: { tipo_aviso: 'informacion', mensaje: 'Texto', vigente_desde: null, vigente_hasta: new Date(2027, 2, 4, 9, 30).toISOString(), url_destino: null },
+    })
+  })
+
+  it('el enlace envía null en lo que se dejó vacío', () => {
+    const cuerpo = cuerpoDeBloque('enlace', 'principal', {
+      tipo_enlace: 'boton', etiqueta: 'Ir', url: '', pagina_destino_uuid: '', target: '_blank', descripcion: '',
+    }, { visible: true, clase_css: '', ancla: '' }, null)
+    expect(cuerpo.contenido).toEqual({ tipo_enlace: 'boton', etiqueta: 'Ir', url: null, pagina_destino_uuid: null, target: '_blank', descripcion: null })
+  })
+
+  it('la lista envía el límite como número', () => {
+    const cuerpo = cuerpoDeBloque('lista', 'principal', {
+      titulo: '', tipo_pagina: '', categoria_noticia: 'prensa', limite: '8', orden: 'titulo', pagina_ver_mas_uuid: '',
+    }, { visible: true, clase_css: '', ancla: '' }, null)
+    expect(cuerpo.contenido).toEqual({ titulo: null, tipo_pagina: null, categoria_noticia: 'prensa', limite: 8, orden: 'titulo', pagina_ver_mas_uuid: null })
+  })
+
+  it('el acordeón conserva sus preguntas y recorta los títulos', () => {
+    const cuerpo = cuerpoDeBloque('acordeon', 'principal', {
+      titulo: '', permite_multiples_abiertos: false,
+      items: [{ titulo: ' Primera ', contenido_html: '<p>Uno</p>', abierto_por_defecto: true }],
+    }, { visible: true, clase_css: '', ancla: '' }, null)
+    expect(cuerpo.contenido).toEqual({ titulo: null, permite_multiples_abiertos: false, items: [{ titulo: 'Primera', contenido_html: '<p>Uno</p>', abierto_por_defecto: true }] })
+  })
+
+  it('el separador no lleva contenido', () => {
+    const cuerpo = cuerpoDeBloque('separador', 'principal', {}, { visible: true, clase_css: '', ancla: '' }, null)
+    expect(cuerpo.contenido).toBeUndefined()
+  })
+
+  it('al crear va el tipo y el orden; al editar, ni tipo ni región si no cambian', () => {
+    const nuevo = cuerpoDeBloque('separador', 'inferior', {}, { visible: true, clase_css: 'a b', ancla: 'seccion-1' }, 4)
+    expect(nuevo).toMatchObject({ tipo: 'separador', region: 'inferior', orden: 4, clase_css: 'a b', ancla: 'seccion-1' })
+  })
+})
+
+describe('validarContenido (BL-4)', () => {
+  it('el texto exige contenido', () => {
+    expect(validarContenido('texto_rico', { html: '' })).toHaveProperty('html')
+    expect(validarContenido('texto_rico', { html: '<p></p>' })).toHaveProperty('html')
+    expect(validarContenido('texto_rico', { html: '<p>Hola</p>' })).toEqual({})
+  })
+
+  it('el aviso exige tipo y mensaje, y una vigencia coherente', () => {
+    expect(Object.keys(validarContenido('aviso', { tipo_aviso: '', mensaje: '', vigente_desde: '', vigente_hasta: '', url_destino: '' })).sort()).toEqual(['mensaje', 'tipo_aviso'])
+    expect(validarContenido('aviso', {
+      tipo_aviso: 'informacion', mensaje: 'x', vigente_desde: '2027-03-05T09:00', vigente_hasta: '2027-03-04T09:00', url_destino: '',
+    })).toHaveProperty('vigente_hasta')
+  })
+
+  it('el enlace exige tipo, etiqueta y un destino (dirección o página)', () => {
+    const vacio = { tipo_enlace: '', etiqueta: '', url: '', pagina_destino_uuid: '', target: '_self', descripcion: '' }
+    expect(Object.keys(validarContenido('enlace', vacio)).sort()).toEqual(['destino', 'etiqueta', 'tipo_enlace'])
+    expect(validarContenido('enlace', { ...vacio, tipo_enlace: 'boton', etiqueta: 'Ir', url: '/tramites' })).toEqual({})
+    expect(validarContenido('enlace', { ...vacio, tipo_enlace: 'boton', etiqueta: 'Ir', pagina_destino_uuid: 'u1' })).toEqual({})
+  })
+
+  it('el acordeón exige al menos una pregunta con título y respuesta', () => {
+    expect(validarContenido('acordeon', { titulo: '', permite_multiples_abiertos: true, items: [] })).toHaveProperty('items')
+    const errores = validarContenido('acordeon', {
+      titulo: '', permite_multiples_abiertos: true,
+      items: [{ titulo: '', contenido_html: '', abierto_por_defecto: false }, { titulo: 'Ok', contenido_html: '<p>x</p>', abierto_por_defecto: false }],
+    })
+    expect(Object.keys(errores).sort()).toEqual(['items.0.contenido_html', 'items.0.titulo'])
+  })
+
+  it('la lista exige un límite entre 1 y 50', () => {
+    const base = { titulo: '', tipo_pagina: '', categoria_noticia: '', orden: 'titulo', pagina_ver_mas_uuid: '' }
+    expect(validarContenido('lista', { ...base, limite: '0' })).toHaveProperty('limite')
+    expect(validarContenido('lista', { ...base, limite: '51' })).toHaveProperty('limite')
+    expect(validarContenido('lista', { ...base, limite: 'abc' })).toHaveProperty('limite')
+    expect(validarContenido('lista', { ...base, limite: '10' })).toEqual({})
+  })
+
+  it('el separador no tiene nada que validar', () => {
+    expect(validarContenido('separador', {})).toEqual({})
+  })
+})
+
+describe('validarComunes (BL-5)', () => {
+  it('acepta lo vacío y lo válido', () => {
+    expect(validarComunes({ clase_css: '', ancla: '' })).toEqual({})
+    expect(validarComunes({ clase_css: 'mb-4 destacado_1', ancla: 'seccion-1' })).toEqual({})
+  })
+
+  it.each([
+    [{ clase_css: 'con ñ', ancla: '' }, 'clase_css'],
+    [{ clase_css: '<script>', ancla: '' }, 'clase_css'],
+    [{ clase_css: '', ancla: 'Con Mayusculas' }, 'ancla'],
+    [{ clase_css: '', ancla: 'con espacio' }, 'ancla'],
+    [{ clase_css: '', ancla: 'a'.repeat(81) }, 'ancla'],
+  ])('rechaza %j', (comunes, campo) => {
+    expect(validarComunes(comunes)).toHaveProperty(campo)
+  })
+})
+
+describe('erroresDeBloque (BL-6)', () => {
+  const error422 = (errors: Record<string, string[]>) =>
+    new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
+
+  it('quita el prefijo contenido. y conserva el resto', () => {
+    expect(erroresDeBloque(error422({
+      'contenido.mensaje': ['Obligatorio.'], 'contenido.items.0.titulo': ['Falta.'], ancla: ['Inválida.'], region: ['No existe.'],
+    }))).toEqual({ mensaje: 'Obligatorio.', 'items.0.titulo': 'Falta.', ancla: 'Inválida.', region: 'No existe.' })
+  })
+
+  it('un error que no es de validación no da errores por campo', () => {
+    expect(erroresDeBloque(new Error('red'))).toEqual({})
+  })
+})
+
+describe('moverEnRegion (BL-7)', () => {
+  const lista = ['a', 'b', 'c']
+
+  it('sube y baja intercambiando con el vecino', () => {
+    expect(moverEnRegion(lista, 'b', 'subir')).toEqual(['b', 'a', 'c'])
+    expect(moverEnRegion(lista, 'b', 'bajar')).toEqual(['a', 'c', 'b'])
+  })
+
+  it('los extremos no se mueven hacia afuera', () => {
+    expect(moverEnRegion(lista, 'a', 'subir')).toBeNull()
+    expect(moverEnRegion(lista, 'c', 'bajar')).toBeNull()
+  })
+
+  it('un bloque que no está en la lista no se mueve, y la lista original no cambia', () => {
+    expect(moverEnRegion(lista, 'z', 'subir')).toBeNull()
+    expect(lista).toEqual(['a', 'b', 'c'])
+  })
+})
+
+describe('agruparPorRegion (BL-8)', () => {
+  it('agrupa en el orden de lectura y ordena cada región por su orden', () => {
+    const grupos = agruparPorRegion([
+      bloque({ uuid: 'p2', region: 'principal', orden: 2 }),
+      bloque({ uuid: 's1', region: 'superior', orden: 1 }),
+      bloque({ uuid: 'p1', region: 'principal', orden: 1 }),
+    ])
+    expect(grupos.map((g) => [g.region, g.bloques.map((b) => b.uuid)])).toEqual([
+      ['superior', ['s1']],
+      ['principal', ['p1', 'p2']],
+    ])
+  })
+
+  it('una lista vacía no da grupos', () => {
+    expect(agruparPorRegion([])).toEqual([])
+  })
+})
+
+describe('resumenDeBloque (BL-9)', () => {
+  it('resume cada tipo en una línea', () => {
+    expect(resumenDeBloque(bloque({ tipo: 'texto_rico', contenido: { html: '<h2>Título</h2><p>Un <strong>texto</strong> largo</p>' } }))).toBe('Título Un texto largo')
+    expect(resumenDeBloque(bloque({ tipo: 'aviso', contenido: { mensaje: 'Cierre por obras' } }))).toBe('Cierre por obras')
+    expect(resumenDeBloque(bloque({ tipo: 'enlace', contenido: { etiqueta: 'Ir a trámites' } }))).toBe('Ir a trámites')
+    expect(resumenDeBloque(bloque({ tipo: 'acordeon', contenido: { titulo: '', items: [{}, {}] } }))).toBe('2 preguntas')
+    expect(resumenDeBloque(bloque({ tipo: 'acordeon', contenido: { titulo: 'Preguntas', items: [{}] } }))).toBe('Preguntas')
+    expect(resumenDeBloque(bloque({ tipo: 'separador' }))).toBe('Línea separadora')
+  })
+
+  it('un texto largo se recorta y uno vacío lo dice', () => {
+    expect(resumenDeBloque(bloque({ tipo: 'texto_rico', contenido: { html: `<p>${'a'.repeat(200)}</p>` } })).length).toBeLessThanOrEqual(81)
+    expect(resumenDeBloque(bloque({ tipo: 'texto_rico', contenido: { html: '' } }))).toBe('Sin contenido')
+  })
+
+  it('un tipo que todavía no se edita se muestra por su nombre', () => {
+    expect(resumenDeBloque(bloque({ tipo: 'imagen' }))).toBe('Imagen')
+  })
+})

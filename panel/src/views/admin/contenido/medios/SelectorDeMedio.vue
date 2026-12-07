@@ -15,15 +15,18 @@ import BaseModal from '@/components/base/BaseModal.vue'
 import { useSesionStore } from '@/stores/sesion'
 import { etiquetaDeTipoDeMedio, urlDeVistaPrevia } from '../medios-logica'
 
-const props = withDefaults(defineProps<{
-  sitioUuid: string
-  /** El uuid del medio elegido, o cadena vacía si no hay ninguno. */
-  modelValue: string
-  label: string
-  /** Si se indica, solo se ofrecen medios de estos tipos (el filtro del servidor admite uno solo). */
-  tipos?: string[]
-  error?: string
-}>(), { tipos: () => [], error: undefined })
+const props = withDefaults(
+  defineProps<{
+    sitioUuid: string
+    /** El uuid del medio elegido, o cadena vacía si no hay ninguno. */
+    modelValue: string
+    label: string
+    /** Si se indica, solo se ofrecen medios de estos tipos (el filtro del servidor admite uno solo). */
+    tipos?: string[]
+    error?: string
+  }>(),
+  { tipos: () => [], error: undefined },
+)
 
 const emit = defineEmits<{ 'update:modelValue': [uuid: string]; elegido: [medio: MedioAdmin | null] }>()
 
@@ -118,7 +121,7 @@ function quitar(): void {
 
     <template v-else>
       <div v-if="actual" class="flex items-center gap-3 rounded-lg bg-surface p-3 ring-1 ring-border">
-        <img v-if="urlDeVistaPrevia(actual)" :src="urlDeVistaPrevia(actual) ?? undefined" :alt="actual.alt_defecto ?? ''" class="h-12 w-12 rounded object-contain ring-1 ring-border">
+        <img v-if="urlDeVistaPrevia(actual)" :src="urlDeVistaPrevia(actual) ?? undefined" :alt="actual.alt_defecto ?? ''" class="h-12 w-12 rounded object-contain ring-1 ring-border" />
         <div class="min-w-0">
           <p class="truncate text-sm font-medium text-text">{{ actual.nombre }}</p>
           <p class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(actual.tipo.codigo) }} · {{ actual.archivo.nombre_original }}</p>
@@ -139,7 +142,14 @@ function quitar(): void {
       <form class="mb-4 flex gap-2" role="search" aria-label="Buscar en la mediateca" @submit.prevent="buscar">
         <div class="flex-1">
           <label for="selector-buscar" class="sr-only">Buscar por nombre o texto alternativo</label>
-          <input id="selector-buscar" v-model="busqueda" type="search" autocomplete="off" placeholder="Nombre o texto alternativo" class="h-10 w-full rounded-lg border border-border-strong px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
+          <input
+            id="selector-buscar"
+            v-model="busqueda"
+            type="search"
+            autocomplete="off"
+            placeholder="Nombre o texto alternativo"
+            class="h-10 w-full rounded-lg border border-border-strong px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue"
+          />
         </div>
         <BaseButton type="submit" variant="outline">Buscar</BaseButton>
       </form>
@@ -149,9 +159,16 @@ function quitar(): void {
       <p v-else-if="medios.length === 0" class="text-sm text-text-muted">Ningún archivo coincide. Súbalo primero en la mediateca.</p>
       <ul v-else class="divide-y divide-slate-200 rounded-lg ring-1 ring-border">
         <li v-for="medio in medios" :key="medio.uuid">
-          <button type="button" class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue" :aria-label="`Elegir ${medio.nombre}`" @click="elegir(medio)">
-            <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" alt="" class="h-10 w-10 rounded object-contain ring-1 ring-border">
-            <span v-else class="inline-grid h-10 w-10 place-items-center rounded bg-slate-100 text-xs text-text-muted" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
+          <button
+            type="button"
+            class="flex w-full items-center gap-3 px-4 py-3 text-left hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue"
+            :aria-label="`Elegir ${medio.nombre}`"
+            @click="elegir(medio)"
+          >
+            <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" alt="" class="h-10 w-10 rounded object-contain ring-1 ring-border" />
+            <span v-else class="inline-grid h-10 w-10 place-items-center rounded bg-slate-100 text-xs text-text-muted" aria-hidden="true">{{
+              etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3)
+            }}</span>
             <span class="min-w-0">
               <span class="block truncate text-sm font-medium text-text">{{ medio.nombre }}</span>
               <span class="block text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.nombre_original }}</span>

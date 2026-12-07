@@ -67,7 +67,11 @@ describe('fichaDeElemento', () => {
   it('junta lo propio del archivo con lo común del lote', () => {
     const elemento = { ...elementoDeCola(1, archivo('a.png'), EXTENSIONES_DE_IMAGEN), nombre: 'Escudo', alt_defecto: 'El escudo' }
     expect(fichaDeElemento(elemento, { credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false })).toEqual({
-      nombre: 'Escudo', alt_defecto: 'El escudo', credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false,
+      nombre: 'Escudo',
+      alt_defecto: 'El escudo',
+      credito: 'Alcaldía',
+      licencia: 'CC-BY',
+      es_publico: false,
     })
   })
 })

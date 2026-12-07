@@ -30,10 +30,21 @@ const m = vi.mocked(api)
 const cms = vi.mocked(apiCms)
 
 const medio = (uuid: string, extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
-  uuid, type: 'medio', nombre: `Medio ${uuid}`, tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: 'Descripción', credito: null,
-  licencia: null, ancho_px: 100, alto_px: 80, idioma: null, es_publico: true,
+  uuid,
+  type: 'medio',
+  nombre: `Medio ${uuid}`,
+  tipo: { codigo: 'imagen', nombre: 'Imagen' },
+  alt_defecto: 'Descripción',
+  credito: null,
+  licencia: null,
+  ancho_px: 100,
+  alto_px: 80,
+  idioma: null,
+  es_publico: true,
   archivo: { uuid: `a-${uuid}`, nombre_original: `${uuid}.png`, mime: 'image/png', bytes: 2048, hash_sha256: null },
-  created_at: '2026-12-01T10:00:00-05:00', updated_at: null, ...extra,
+  created_at: '2026-12-01T10:00:00-05:00',
+  updated_at: null,
+  ...extra,
 })
 
 const pagina = (datos: MedioAdmin[], extra: { current?: number; last?: number; total?: number } = {}) => ({
@@ -119,7 +130,10 @@ describe('lista', () => {
     m.listarMedios.mockResolvedValue(pagina([medio('uno')], { current: 1, last: 3, total: 30 }))
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    await vista.findAll('nav button').find((b) => b.text() === 'Siguiente')!.trigger('click')
+    await vista
+      .findAll('nav button')
+      .find((b) => b.text() === 'Siguiente')!
+      .trigger('click')
     await flushPromises()
     expect(document.activeElement).toBe(vista.get('#medios-lista').element)
   })
@@ -233,7 +247,10 @@ describe('ficha', () => {
     await flushPromises()
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
-    await vista.findAll('section[aria-labelledby="medio-ficha"] button').find((b) => b.text() === 'Eliminar el medio')!.trigger('click')
+    await vista
+      .findAll('section[aria-labelledby="medio-ficha"] button')
+      .find((b) => b.text() === 'Eliminar el medio')!
+      .trigger('click')
     expect(document.body.textContent).toContain('¿Eliminar este medio?')
     expect(m.eliminarMedio).not.toHaveBeenCalled()
 
@@ -249,7 +266,10 @@ describe('ficha', () => {
     await flushPromises()
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
-    await vista.findAll('button').find((b) => b.text() === 'Cerrar la ficha')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Cerrar la ficha')!
+      .trigger('click')
     expect(vista.find('section[aria-labelledby="medio-ficha"]').exists()).toBe(false)
   })
 })

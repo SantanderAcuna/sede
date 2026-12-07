@@ -98,6 +98,23 @@ describe('lista', () => {
     expect(vista.find('input[type="file"]').exists()).toBe(false)
   })
 
+  it('una búsqueda demasiado larga se explica junto al campo y no se envía', async () => {
+    const vista = montar()
+    await flushPromises()
+    m.listarMedios.mockClear()
+    await vista.get('#medios-buscar').setValue('a'.repeat(251))
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    expect(vista.get('form[role="search"] [role="alert"]').text()).toBe('La búsqueda no puede pasar de 250 caracteres.')
+    expect(vista.get('#medios-buscar').attributes('aria-invalid')).toBe('true')
+    expect(m.listarMedios).not.toHaveBeenCalled()
+
+    await vista.get('#medios-buscar').setValue('escudo')
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', pagina: 1, porPagina: 10 })
+  })
+
   it('la paginación se ve siempre, aunque haya una sola página, con el total', async () => {
     const vista = montar()
     await flushPromises()
@@ -226,6 +243,29 @@ describe('ficha', () => {
     expect(guardar.attributes('disabled')).toBeUndefined()
     expect(guardar.attributes('aria-busy')).toBeUndefined()
     expect(document.activeElement).toBe(guardar.element)
+  })
+
+  it('un nombre demasiado largo se explica en el campo y no se guarda hasta corregirlo', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    m.actualizarMedio.mockResolvedValue(medio('uno'))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    const ficha = vista.get('section[aria-labelledby="medio-ficha"]')
+    const nombre = ficha.get('input[type="text"]')
+
+    await nombre.setValue('n'.repeat(251))
+    await ficha.get('form').trigger('submit')
+    await flushPromises()
+    expect(ficha.text()).toContain('El nombre no puede pasar de 250 caracteres.')
+    expect(nombre.attributes('aria-invalid')).toBe('true')
+    expect(m.actualizarMedio).not.toHaveBeenCalled()
+
+    await nombre.setValue('Nombre corto')
+    await ficha.get('form').trigger('submit')
+    await flushPromises()
+    expect(m.actualizarMedio).toHaveBeenCalledWith('uno', expect.objectContaining({ nombre: 'Nombre corto' }))
   })
 
   it('si guardar falla lo dice en la ficha y con un aviso de error', async () => {

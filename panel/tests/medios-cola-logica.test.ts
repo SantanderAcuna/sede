@@ -28,9 +28,10 @@ describe('extensiones por vista', () => {
 })
 
 describe('elementoDeCola', () => {
-  it('un archivo válido entra pendiente, con el nombre propuesto desde el archivo', () => {
+  it('un archivo válido entra pendiente; su nombre propuesto sale del archivo', () => {
     const elemento = elementoDeCola(1, archivo('Escudo oficial.png'), EXTENSIONES_DE_IMAGEN)
-    expect(elemento).toMatchObject({ id: 1, nombre: 'Escudo oficial', alt_defecto: '', estado: 'pendiente', progreso: 0, mensaje: '' })
+    expect(elemento).toMatchObject({ id: 1, estado: 'pendiente', progreso: 0, mensaje: '' })
+    expect(nombreSugerido(elemento.archivo)).toBe('Escudo oficial')
   })
 
   it('uno de otro tipo entra rechazado, con su motivo, y no se enviará', () => {
@@ -64,14 +65,22 @@ describe('porEnviar y resumenDeCola', () => {
 })
 
 describe('fichaDeElemento', () => {
-  it('junta lo propio del archivo con lo común del lote', () => {
-    const elemento = { ...elementoDeCola(1, archivo('a.png'), EXTENSIONES_DE_IMAGEN), nombre: 'Escudo', alt_defecto: 'El escudo' }
-    expect(fichaDeElemento(elemento, { credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false })).toEqual({
-      nombre: 'Escudo',
-      alt_defecto: 'El escudo',
-      credito: 'Alcaldía',
-      licencia: 'CC-BY',
-      es_publico: false,
-    })
+  const lote = {
+    credito: 'Alcaldía',
+    licencia: 'CC-BY',
+    es_publico: false,
+    archivos: [
+      { id: 7, nombre: 'Escudo', alt_defecto: 'El escudo' },
+      { id: 9, nombre: 'Plaza', alt_defecto: '' },
+    ],
+  }
+
+  it('junta lo propio del archivo (por su id) con lo común del lote', () => {
+    expect(fichaDeElemento(lote, 9)).toEqual({ nombre: 'Plaza', alt_defecto: '', credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false })
+    expect(fichaDeElemento(lote, 7).alt_defecto).toBe('El escudo')
+  })
+
+  it('un id que no está en el formulario da nombre y texto alternativo vacíos, sin romper', () => {
+    expect(fichaDeElemento(lote, 99)).toMatchObject({ nombre: '', alt_defecto: '', credito: 'Alcaldía' })
   })
 })

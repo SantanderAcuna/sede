@@ -68,7 +68,7 @@ describe('lista', () => {
     const vista = montar()
     await flushPromises()
     expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 12 })
-    const filas = vista.findAll('tbody tr')
+    const filas = vista.findAll('ul[aria-label="Archivos de la mediateca"] > li')
     expect(filas).toHaveLength(2)
     expect(filas[0]!.text()).toContain('Medio uno')
     expect(filas[0]!.text()).toContain('2 KB')
@@ -76,6 +76,39 @@ describe('lista', () => {
     expect(filas[0]!.find('img').attributes('src')).toBe('/api/v1/cms/medios/uno/archivo')
     expect(filas[1]!.find('img').exists()).toBe(false)
     expect(filas[1]!.text()).toContain('Privado')
+  })
+
+  it('en una vista por tipo la lista nace filtrada, sin selector de tipo, y al cambiar de vista vuelve a pedir', async () => {
+    cms.listarSitios.mockResolvedValue([{ uuid: 'sitio-1', type: 'sitio', nombre: 'Sede', slug: 'principal', es_micrositio: false, dominio_principal: null, url_base: null, activo: true }])
+    m.listarMedios.mockResolvedValue(pagina([medio('uno')]))
+    vistaActual = mount(MediosListaView, { props: { tipoFijo: 'imagen', titulo: 'Imágenes' }, attachTo: document.body })
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: 'imagen', pagina: 1, porPagina: 12 })
+    expect(vistaActual.get('h1').text()).toBe('Mediateca: Imágenes')
+    expect(vistaActual.find('#medios-tipo').exists()).toBe(false)
+
+    await vistaActual.setProps({ tipoFijo: 'video', titulo: 'Videos' })
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: 'video', pagina: 1, porPagina: 12 })
+    expect(vistaActual.get('h1').text()).toBe('Mediateca: Videos')
+  })
+
+  it('en la vista «Todos» el selector de tipo sigue y el título es Mediateca', async () => {
+    const vista = montar()
+    await flushPromises()
+    expect(vista.get('h1').text()).toBe('Mediateca')
+    expect(vista.find('#medios-tipo').exists()).toBe(true)
+  })
+
+  it('al paginar el foco pasa al título de la lista', async () => {
+    const vista = montar()
+    await flushPromises()
+    m.listarMedios.mockResolvedValue(pagina([medio('uno')], { current: 1, last: 3, total: 30 }))
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    await vista.findAll('nav button').find((b) => b.text() === 'Siguiente')!.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(vista.get('#medios-lista').element)
   })
 
   it('buscar y filtrar piden al servidor desde la primera página', async () => {
@@ -138,6 +171,21 @@ describe('subida (MD-1, MD-4, MD-5)', () => {
     await entrada.trigger('change')
     return archivo
   }
+
+  it('soltar un archivo sobre la zona lo elige igual que el campo, y un tipo no permitido se rechaza con aviso', async () => {
+    const vista = montar()
+    await flushPromises()
+    const zona = vista.get('#medio-archivo').element.parentElement!
+    const valido = new File([new Uint8Array(1024)], 'escudo.png', { type: 'image/png' })
+    zona.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [valido] } }))
+    await flushPromises()
+    expect(vista.text()).toContain('escudo.png · 1 KB')
+
+    const invalido = new File([new Uint8Array(10)], 'virus.exe', { type: 'application/octet-stream' })
+    zona.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [invalido] } }))
+    await flushPromises()
+    expect(vista.get('#medio-archivo-error').attributes('role')).toBe('alert')
+  })
 
   it('un tipo no permitido no se envía y lo dice', async () => {
     const vista = montar()
@@ -207,7 +255,7 @@ describe('ficha', () => {
     m.obtenerMedio.mockResolvedValue(conUsos('uno', [{ tabla: 'bloque_medio', columna: 'medio_id', cantidad: 2 }]))
     m.actualizarMedio.mockResolvedValue(medio('uno'))
     await flushPromises()
-    await vista.findAll('tbody button')[0]!.trigger('click')
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).toContain('Se usa en 2 lugares.')
 
@@ -224,7 +272,7 @@ describe('ficha', () => {
     m.obtenerMedio.mockResolvedValue(conUsos('uno'))
     m.eliminarMedio.mockRejectedValue(new AxiosError('x', '409', undefined, undefined, { status: 409, data: { message: 'El medio se usa en 1 lugar(es) y no se puede eliminar.' } } as AxiosResponse))
     await flushPromises()
-    await vista.findAll('tbody button')[0]!.trigger('click')
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     await vista.findAll('section[aria-labelledby="medio-ficha"] button').find((b) => b.text() === 'Eliminar el medio')!.trigger('click')
     expect(document.body.textContent).toContain('¿Eliminar este medio?')
@@ -240,7 +288,7 @@ describe('ficha', () => {
     const vista = montar()
     m.obtenerMedio.mockResolvedValue(conUsos('uno'))
     await flushPromises()
-    await vista.findAll('tbody button')[0]!.trigger('click')
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     await vista.findAll('button').find((b) => b.text() === 'Cerrar la ficha')!.trigger('click')
     expect(vista.find('section[aria-labelledby="medio-ficha"]').exists()).toBe(false)
@@ -255,7 +303,7 @@ describe('permisos', () => {
     await flushPromises()
     expect(vista.find('section[aria-labelledby="medios-subir"]').exists()).toBe(false)
 
-    await vista.findAll('tbody button')[0]!.trigger('click')
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     const texto = vista.get('section[aria-labelledby="medio-ficha"]').text()
     expect(texto).not.toContain('Guardar la ficha')

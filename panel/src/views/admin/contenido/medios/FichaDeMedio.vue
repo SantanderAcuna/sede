@@ -87,17 +87,17 @@ async function eliminar(): Promise<void> {
 <template>
   <section aria-labelledby="medio-ficha" class="space-y-4 rounded-xl border border-gov-blue/30 bg-slate-50 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
-      <h2 id="medio-ficha" ref="titulo" tabindex="-1" class="text-base font-semibold text-slate-900 focus:outline-none">Ficha del medio</h2>
+      <h2 id="medio-ficha" ref="titulo" tabindex="-1" class="text-base font-semibold text-text focus:outline-none">Ficha del medio</h2>
       <BaseButton variant="outline" size="sm" @click="emit('cerrar')">Cerrar la ficha</BaseButton>
     </div>
 
-    <p v-if="cargando" class="text-sm text-slate-600" role="status">Cargando la ficha…</p>
-    <p v-else-if="error" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
+    <p v-if="cargando" class="text-sm text-text-muted" role="status">Cargando la ficha…</p>
+    <p v-else-if="error" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800" role="alert">{{ error }}</p>
 
     <template v-else-if="medio">
       <div class="flex flex-wrap gap-4">
-        <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" class="h-28 w-28 rounded-lg object-contain ring-1 ring-slate-200">
-        <dl class="grid gap-x-6 gap-y-1 text-sm text-slate-700">
+        <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" class="h-28 w-28 rounded-lg object-contain ring-1 ring-border">
+        <dl class="grid gap-x-6 gap-y-1 text-sm text-text">
           <div><dt class="inline font-medium">Archivo: </dt><dd class="inline">{{ medio.archivo.nombre_original }}</dd></div>
           <div><dt class="inline font-medium">Tipo: </dt><dd class="inline">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.mime }} · {{ bytesLegibles(medio.archivo.bytes) }}</dd></div>
           <div v-if="medio.ancho_px && medio.alto_px"><dt class="inline font-medium">Medidas: </dt><dd class="inline">{{ medio.ancho_px }} × {{ medio.alto_px }} px</dd></div>
@@ -116,19 +116,19 @@ async function eliminar(): Promise<void> {
             <FormField v-model="formulario.credito" label="Crédito" :error="errores.credito" />
             <FormField v-model="formulario.licencia" label="Licencia" :error="errores.licencia" />
           </div>
-          <label class="flex items-center gap-2 text-sm text-slate-800">
-            <input v-model="formulario.es_publico" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring-gov-blue">
+          <label class="flex items-center gap-2 text-sm text-text">
+            <input v-model="formulario.es_publico" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue">
             Público: el sitio puede mostrarlo a la ciudadanía
           </label>
         </fieldset>
 
-        <p v-if="errorAlGuardar" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ errorAlGuardar }}</p>
+        <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800" role="alert">{{ errorAlGuardar }}</p>
         <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
         <div class="flex flex-wrap gap-2">
           <BaseButton v-if="puedeEditar" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
           <BaseButton v-if="puedeEliminar" variant="outline" @click="confirmando = true">Eliminar el medio</BaseButton>
         </div>
-        <p v-if="!puedeEditar" class="text-sm text-slate-600">Solo lectura: no tiene permiso para editar la mediateca.</p>
+        <p v-if="!puedeEditar" class="text-sm text-text-muted">Solo lectura: no tiene permiso para editar la mediateca.</p>
       </form>
 
       <ConfirmModal v-model="confirmando" title="¿Eliminar este medio?" confirmar="Sí, eliminar" :cargando="eliminando" :error="errorAlEliminar" @confirmar="eliminar">

@@ -2,7 +2,8 @@
 /**
  * El formulario de un bloque, para crearlo o editarlo, con el contenido propio de su tipo (F7.5c2).
  *
- * Cubre los tipos sin medios: texto enriquecido, aviso, enlace, acordeón, lista y separador. Valida con las reglas del
+ * Cubre texto enriquecido, aviso, enlace, acordeón, lista y separador, y los tipos con medios o documentos (imagen,
+ * portada, galería, video y documento, F7.5c3). Valida con las reglas del
  * servidor antes de enviar; los errores que devuelve el servidor llegan por `errores` y salen junto a su campo.
  */
 import { computed, reactive, ref } from 'vue'
@@ -10,11 +11,19 @@ import type { CatalogosDeBloques, PaginaAdmin } from '@/api/cms'
 import BaseButton from '@/components/base/BaseButton.vue'
 import EditorTexto from '@/components/base/EditorTexto.vue'
 import FormField from '@/components/base/FormField.vue'
+import ContenidoDocumento from './contenido/ContenidoDocumento.vue'
+import ContenidoGaleria from './contenido/ContenidoGaleria.vue'
+import ContenidoImagen from './contenido/ContenidoImagen.vue'
+import ContenidoVideo from './contenido/ContenidoVideo.vue'
 import { etiquetaDeRegion, etiquetaDeTipoDeBloque } from '../pagina-editor-logica'
 import {
   ORDENES_DE_LISTA,
   ORDEN_DE_REGIONES,
   type CamposComunes,
+  type ContenidoDeDocumento,
+  type ContenidoDeGaleria,
+  type ContenidoDeImagen,
+  type ContenidoDeVideo,
   type ContenidoDeFormulario,
   type ItemDeAcordeon,
   validarComunes,
@@ -29,6 +38,8 @@ export interface ValoresDeBloque {
 
 const props = defineProps<{
   tipo: string
+  /** El sitio de la página, para elegir medios de su mediateca. */
+  sitioUuid: string
   modo: 'crear' | 'editar'
   inicial: ValoresDeBloque
   catalogos: CatalogosDeBloques | null
@@ -53,12 +64,24 @@ const items = ref<ItemDeAcordeon[]>(
 )
 const variasAbiertas = ref(props.inicial.contenido.permite_multiples_abiertos !== false)
 
+// Los tipos con medios guardan su contenido tipado; cada subformulario trabaja sobre su copia y avisa de los cambios.
+const inicial = props.inicial.contenido
+const imagen = ref(inicial as unknown as ContenidoDeImagen)
+const galeria = ref(inicial as unknown as ContenidoDeGaleria)
+const video = ref(inicial as unknown as ContenidoDeVideo)
+const documento = ref(inicial as unknown as ContenidoDeDocumento)
+
+const erroresVisibles = computed<Record<string, string>>(() => ({ ...props.errores, ...erroresLocales.value }))
 const errorDe = (campo: string): string | undefined => erroresLocales.value[campo] ?? props.errores[campo]
 const paginasElegibles = computed(() => props.paginas.map((pagina) => ({ uuid: pagina.uuid, nombre: pagina.version_actual?.titulo ?? pagina.clave })))
 const titulo = computed(() => `${props.modo === 'crear' ? 'Nuevo bloque' : 'Editar bloque'}: ${etiquetaDeTipoDeBloque(props.tipo)}`)
 
 /** El contenido completo tal como lo esperan la validación y el cuerpo de envío. */
 function contenidoActual(): ContenidoDeFormulario {
+  if (props.tipo === 'imagen' || props.tipo === 'hero') return { ...imagen.value }
+  if (props.tipo === 'galeria') return { ...galeria.value, items: galeria.value.items.map((item) => ({ ...item })) }
+  if (props.tipo === 'video') return { ...video.value }
+  if (props.tipo === 'documento') return { ...documento.value }
   return props.tipo === 'acordeon'
     ? { ...textos, permite_multiples_abiertos: variasAbiertas.value, items: items.value.map((item) => ({ ...item })) }
     : { ...textos }
@@ -107,6 +130,12 @@ const CLASE_SELECT = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3
 
     <!-- Texto enriquecido -->
     <EditorTexto v-if="tipo === 'texto_rico'" v-model="textos.html" label="Texto" required :error="errorDe('html')" hint="Use los botones de arriba para dar formato: títulos, negrita, listas y enlaces." />
+
+    <!-- Tipos con medios o documentos -->
+    <ContenidoImagen v-else-if="tipo === 'imagen' || tipo === 'hero'" v-model="imagen" :sitio-uuid="sitioUuid" :errores="erroresVisibles" />
+    <ContenidoGaleria v-else-if="tipo === 'galeria'" v-model="galeria" :sitio-uuid="sitioUuid" :errores="erroresVisibles" />
+    <ContenidoVideo v-else-if="tipo === 'video'" v-model="video" :sitio-uuid="sitioUuid" :errores="erroresVisibles" />
+    <ContenidoDocumento v-else-if="tipo === 'documento'" v-model="documento" :errores="erroresVisibles" />
 
     <!-- Aviso -->
     <template v-else-if="tipo === 'aviso'">

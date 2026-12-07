@@ -36,6 +36,10 @@ onMounted(cargarSitio)
 const extensiones = computed(() => (props.tipo === 'imagen' ? EXTENSIONES_DE_IMAGEN : EXTENSIONES_DE_DOCUMENTO))
 const accept = computed(() => extensiones.value.map((extension) => `.${extension}`).join(','))
 const esImagen = computed(() => props.tipo === 'imagen')
+/** La ayuda del texto alternativo: en una imagen lo lee el lector de pantalla en su lugar; en un documento describe de qué trata. */
+const ayudaDelTextoAlternativo = computed(() =>
+  esImagen.value ? 'Lo que lee un lector de pantalla en lugar de la imagen.' : 'Describa de qué trata el documento para quien no puede verlo. Es opcional.',
+)
 
 const cola = ref<ElementoDeCola[]>([])
 const valoresIniciales: LoteDeFormulario = { credito: '', licencia: '', es_publico: true, archivos: [] }
@@ -304,14 +308,14 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
                   />
                 </template>
               </form.Field>
-              <form.Field v-if="esImagen" :key="`alt-${elemento.id}-${indice}`" :name="`archivos[${indice}].alt_defecto`">
+              <form.Field :key="`alt-${elemento.id}-${indice}`" :name="`archivos[${indice}].alt_defecto`">
                 <template #default="{ field }">
                   <FormField
                     :model-value="field.state.value"
                     type="textarea"
                     :rows="2"
                     label="Texto alternativo"
-                    hint="Lo que lee un lector de pantalla en lugar de la imagen."
+                    :hint="ayudaDelTextoAlternativo"
                     :error="mensajeDeCampo(field.state.meta.errors)"
                     :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
                     @update:model-value="(valor) => field.handleChange(valor ?? '')"

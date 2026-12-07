@@ -56,9 +56,11 @@ x-comun-app: &comun-app
   security_opt:
     - no-new-privileges:true
   cap_drop: [ALL]
+  # `/app/bootstrap/cache` NO se monta: sus manifiestos (`packages.php`, `services.php`) los
+  # genera la imagen al construirse y deben ser los de ESA versión. Un volumen con nombre ahí
+  # conservaba los de la versión que lo creó (deploy/pruebas/guarda-bootstrap-cache.sh).
   volumes:
     - almacenamiento-app:/app/storage
-    - cache-app:/app/bootstrap/cache
 
 services:
 
@@ -86,6 +88,11 @@ services:
       # modificarlos ni ver la clave de la autoridad.
       - ${SEDE_CERTS_DIR:-./docker/nginx/certs}:/etc/nginx/certs:ro,z
       - certbot-webroot:/var/www/certbot:ro
+      # Caché de imágenes y documentos de políticas (T9.7): volumen con nombre, porque el contenedor es
+      # de solo lectura y el tmpfs son 64 MB. Tope: 1 GiB + 512 MiB (nginx.conf).
+      - cache-sede:/var/cache/sede
+      # Registros de señales (`crit.log`, `stale.log`) que el `scheduler` lee con `monitoreo:nginx` (ADR-0010).
+      - registros-nginx:/var/log/sede
     read_only: true
     tmpfs:
       - /var/cache/nginx:size=64m
@@ -98,6 +105,29 @@ services:
     # La memoria de un servidor web es pequeña: no acumula estado.
     mem_limit: 256m
     pids_limit: 256
+
+  # ---------------------------------------------------------------------------
+  # Barrido de la caché de nginx (T9.7, ADR-0010): borra lo que lleva más de 24 h sin renovarse.
+  # Misma imagen y mismo volumen que nginx, el usuario de nginx (101) y nada más: sin red, sin
+  # capacidades, solo lectura. Hereda el HEALTHCHECK de la imagen de nginx (https://127.0.0.1/health)
+  # y sin red quedaría `unhealthy`, por eso se desactiva.
+  # ---------------------------------------------------------------------------
+  cache-barrido:
+    image: ${REGISTRY:-sede}/${APP_NAME:-sede}-nginx:${APP_VERSION:-dev}
+    entrypoint: ["/usr/local/bin/barrido-cache.sh"]
+    restart: unless-stopped
+    user: "101:101"
+    network_mode: none
+    read_only: true
+    volumes:
+      - cache-sede:/var/cache/sede
+    healthcheck:
+      disable: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    mem_limit: 32m
+    pids_limit: 8
 
   # ---------------------------------------------------------------------------
   # Aplicación: PHP-FPM. No publica nada; nginx le habla por la red interna.
@@ -167,12 +197,13 @@ services:
     # Además de lo común, monta las copias de seguridad: ESTE es el proceso que
     # ejecuta `backup:run` cada noche (backend/routes/console.php). `volumes` en un
     # servicio que hereda por `<<` REEMPLAZA la lista, no la amplía; por eso se
-    # repiten los dos montajes de siempre. Los demás servicios NO montan `/copias`:
+    # repite el montaje de siempre. Los demás servicios NO montan `/copias`:
     # lo que no necesita escribir las copias no debe poder alcanzarlas.
     volumes:
       - almacenamiento-app:/app/storage
-      - cache-app:/app/bootstrap/cache
       - copias:/copias
+      # Los registros de señales de nginx, en SOLO LECTURA: `monitoreo:nginx` los lee y no puede tocarlos.
+      - registros-nginx:/var/log/sede-nginx:ro
     # La sonda se DESACTIVA, y no es un descuido: sin declararla, este servicio
     # hereda la de la IMAGEN, que habla FastCGI contra PHP-FPM —un proceso que
     # aquí no existe—, así que quedaba permanentemente «enfermo».
@@ -193,18 +224,31 @@ services:
       context: .
       dockerfile: docker/sitio/Dockerfile
     restart: unless-stopped
-    env_file:
-    # El archivo se deja OPCIONAL a propósito. Los valores también pueden llegar
-    # por el entorno del proceso, que es como los inyecta la canalización. Exigir
-    # el archivo obligaba a que existiera .env aunque no hiciera falta, y por eso
-    # `docker compose config` fallaba en la canalización. Los secretos críticos
-    # siguen exigidos uno a uno con ":?" en cada servicio: un despliegue sin
-    # valores sigue fallando, y con un mensaje que dice cuál falta.
-      - path: .env
-        required: false
+    # El sitio NO carga el `.env`. Antes lo cargaba entero y el contenedor que renderiza y
+    # reenvía contenido de terceros recibía la clave de la aplicación, la del dueño de la base,
+    # la frase de las copias y `REDIS_PASSWORD`. Con acceso a Redis (T9.5) eso anulaba el usuario
+    # ACL: bastaba leer `REDIS_PASSWORD` del propio entorno para entrar como `default`. Ahora
+    # recibe SÓLO lo que usa; `deploy/pruebas/guarda-cache-sitio.sh` falla si aparece algo más.
+    #
+    # Nuxt sólo acepta en ejecución las variables con prefijo `NUXT_` (ruta del ajuste en
+    # mayúsculas). La dirección de Redis no es configurable por entorno a propósito: es la de la
+    # red `cache-sitio`, que declara este mismo archivo.
+    environment:
+      NUXT_API_INTERNA: ${NUXT_API_INTERNA:-http://nginx:8080}
+      NUXT_PUBLIC_API_URL: ${NUXT_PUBLIC_API_URL:-/api/v1}
+      # Las copias sólo se guardan para el dominio de la sede (H34). `public.dominio` se hornea al
+      # CONSTRUIR la imagen; este valor lo corrige al ARRANCAR con el del despliegue (la plantilla
+      # lo entrega como `SEDE_DOMINIO`).
+      NUXT_PUBLIC_DOMINIO: ${SEDE_DOMINIO:-localhost}
+      NUXT_REDIS_HOST: redis
+      NUXT_REDIS_PORT: "6379"
+      NUXT_REDIS_USUARIO: sitio
+      NUXT_REDIS_PASSWORD: ${REDIS_SITIO_PASSWORD:?La contraseña del usuario ACL «sitio» de Redis es obligatoria}
     depends_on:
       app: { condition: service_healthy }
-    networks: [backend]
+    # Sin `depends_on: redis`: el respaldo falla ABIERTO (ADR-0018). Si Redis no estuviera sano,
+    # el sitio tiene que arrancar igual, sin copia, y no quedar caído por la caché.
+    networks: [backend, cache-sitio]
     read_only: true
     tmpfs:
       - /tmp:size=64m,mode=1777
@@ -325,14 +369,36 @@ services:
   redis:
     image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
     restart: unless-stopped
-    networks: [data]
-    # La política de expulsión NO es `allkeys-lru`: expulsaría sesiones y
-    # trabajos en cola, que no se pueden reconstruir. Con `volatile-lru` sólo se
-    # expulsa lo que tiene tiempo de vida declarado, es decir, la caché.
+    networks: [data, cache-sitio]
+    # La política de expulsión NO es `allkeys-lru`: expulsaría también las claves SIN tiempo de
+    # vida, como las listas de las colas, que no se pueden reconstruir. Con `volatile-lru` sólo se
+    # expulsa lo que tiene tiempo de vida, y eso NO es sólo la caché: las sesiones de Laravel se
+    # guardan con él (`SESSION_LIFETIME`, 120 min: `CacheBasedSessionHandler::write` usa
+    # `put(…, minutos * 60)`) y las copias del respaldo del sitio también (`EX`). Bajo presión de
+    # memoria, Redis puede expulsar una sesión (el usuario vuelve a iniciar sesión) antes que una
+    # cola. Las claves del sitio (`sitio:*`) comparten esta memoria. Medido en T9.6 con el catálogo de
+    # staging (123 trámites): lo que las páginas pueden guardar son 342 claves y 2,3 MiB (0,5 % de
+    # `maxmemory`); lo máximo que admite la lista blanca, 1.946 claves y 28,1 MiB (6,3 %). Crece con
+    # el tamaño del catálogo: ver «Medición (T9.6)» en docs/adr/0009-….md.
     command:
       - redis-server
       - --requirepass
       - ${REDIS_PASSWORD:?La contraseña de la caché es obligatoria}
+      # Usuario del respaldo del sitio (T9.5, ADR-0009): sólo lee, escribe y borra claves
+      # `sitio:*`, y hace PING. Sin `+@all`, `-@all` deja fuera `FLUSHALL`, `KEYS`, `CONFIG`,
+      # `EVAL`... y `~sitio:*` lo deja sin ver las sesiones ni las colas de la aplicación.
+      # Su contraseña es OTRA: la principal no sale del servidor ni llega al sitio.
+      - --user
+      - sitio
+      - "on"
+      - ">${REDIS_SITIO_PASSWORD:?La contraseña del usuario ACL «sitio» de Redis es obligatoria}"
+      - "~sitio:*"
+      - "-@all"
+      - "+get"
+      - "+set"
+      - "+del"
+      - "+ping"
+      - "+auth"
       - --appendonly
       - "yes"
       - --appendfsync
@@ -391,7 +457,6 @@ services:
       PGOPTIONS: "-c statement_timeout=120000 -c lock_timeout=5000 -c idle_in_transaction_session_timeout=60000"
     volumes:
       - almacenamiento-app:/app/storage
-      - cache-app:/app/bootstrap/cache
       - copias:/copias
     restart: "no"
 
@@ -480,6 +545,11 @@ networks:
   data:
     name: ${APP_NAME:-sede}-data
     internal: true
+  # Sólo el sitio y Redis (T9.5). Aparte de `data` para que el sitio, el servicio más expuesto,
+  # no llegue a PostgreSQL; interna para que nada entre ni salga de la pila por ella.
+  cache-sitio:
+    name: ${APP_NAME:-sede}-cache-sitio
+    internal: true
 
 volumes:
   # Estilo de bloque, no de flujo: el `:` de `${APP_NAME:-sede}` se lee como
@@ -490,8 +560,13 @@ volumes:
     name: ${APP_NAME:-sede}-datos-redis
   almacenamiento-app:
     name: ${APP_NAME:-sede}-almacenamiento-app
-  cache-app:
-    name: ${APP_NAME:-sede}-cache-app
+  # Caché de imágenes y documentos de políticas de nginx (T9.7). Se puede borrar entera sin perder
+  # nada: se rellena sola con la siguiente petición.
+  cache-sede:
+    name: ${APP_NAME:-sede}-cache-sede
+  # Registros de señales de nginx para `monitoreo:nginx` (ADR-0010). Se vacían cada vez que nginx arranca.
+  registros-nginx:
+    name: ${APP_NAME:-sede}-registros-nginx
   # Copias de seguridad de la base. Volumen PROPIO, separado del almacenamiento de
   # la aplicación. Sigue estando en el mismo servidor: protege de errores lógicos y
   # borrados, no de perder la máquina (docs/copias-de-seguridad.md).

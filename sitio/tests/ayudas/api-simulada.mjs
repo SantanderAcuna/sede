@@ -40,6 +40,19 @@ const sobre = (data, extra = {}) => ({ success: true, message: null, data, error
 const pie = () => sobre({ redes: [] })
 
 /**
+ * `GET /identidad/menu` y `GET /identidad/sitemap` (F2, menú administrable). Vacíos,
+ * con la forma de lista del contrato (`MenuItem[]`, `SitemapItem[]`).
+ *
+ * Vacío es deliberado y no inventa un solo ítem: la cabecera usa entonces su menú
+ * estático (`menuDesdeApi` devuelve null con una lista vacía) y el mapa del sitio
+ * las páginas propias, que es lo mismo que veía la puerta cuando la ruta daba 404.
+ * La puerta mide estructura, no el menú que apruebe la Entidad. Lo que se
+ * comprueba aquí es que el sitio no pida nada que el simulador desconozca.
+ */
+const menu = () => sobre([])
+const mapaDelSitio = () => sobre([])
+
+/**
  * `GET /tramites`. Catálogo vacío pero con la forma paginada del contrato
  * (`PageMeta`): es el estado en que el entorno de pruebas se ha medido, y el que
  * ejercita el estado «sin resultados» sin inventar un solo trámite.
@@ -267,9 +280,110 @@ const sugerenciasDeBusqueda = (consulta) => {
   )
 }
 
+
+/**
+ * `GET /entidad`, `/dependencias`, `/sedes` y `/contactos` (Fase 1).
+ *
+ * El sitio lee de aquí la cabecera, la página de atención, la declaración de accesibilidad
+ * y el selector del formulario de petición. Son datos de prueba y lo dicen: la puerta mide
+ * estructura, no contenido institucional.
+ */
+const contacto = (codigo, valor, canal) => ({
+  id: 1,
+  uuid: '00000000-0000-4000-8000-000000000001',
+  tipo: { id: 1, codigo, nombre: codigo === 'correo' ? 'Correo electrónico' : 'Teléfono' },
+  valor,
+  prefijo_pais: null,
+  canal,
+  sede_id: 1,
+  dependencia_id: null,
+})
+
+const sede = () => ({
+  id: 1,
+  uuid: '00000000-0000-4000-8000-000000000002',
+  nombre: 'Sede de prueba',
+  direccion: 'Calle de prueba 1',
+  departamento: 'Departamento de prueba',
+  municipio: 'Municipio de prueba',
+  telefono: null,
+  correo: null,
+  es_principal: true,
+  horarios: [{ dia_semana: 1, hora_inicio: '08:00', hora_fin: '12:00' }],
+})
+
+const entidad = () => sobre({
+  id: 1,
+  uuid: '00000000-0000-4000-8000-000000000003',
+  type: 'entidad',
+  nombre: 'Entidad de prueba',
+  sigla: 'EP',
+  nit: '000.000.000-0',
+  direccion: 'Calle de prueba 1',
+  municipio: 'Municipio de prueba',
+  departamento: 'Departamento de prueba',
+  pais: 'Colombia',
+  telefono: '(+00) 000 000 0000',
+  linea_atencion: '(+00) 000 000 0001',
+  linea_gratuita: '000 000 0000',
+  linea_anticorrupcion: '(+00) 000 000 0002',
+  correo_atencion: 'atencion@ejemplo.test',
+  correo_notificaciones_judiciales: 'notificaciones@ejemplo.test',
+  horario: 'Lunes a viernes de 8:00 a 12:00',
+  codigo_postal: '000000',
+  dominio: 'https://ejemplo.test',
+  logo: '/logo-entidad.png',
+  mision: 'Misión de prueba.',
+  vision: 'Visión de prueba.',
+  redes: [],
+  politicas: [],
+  datos_por_confirmar: [],
+  contactos: [
+    contacto('telefono', '(+00) 000 000 0000', 'conmutador'),
+    contacto('correo', 'atencion@ejemplo.test', 'atencion'),
+  ],
+  sedes: [sede()],
+  dependencias: [],
+})
+
+const dependencias = () => sobre([
+  {
+    id: 1,
+    uuid: '00000000-0000-4000-8000-000000000004',
+    nombre: 'Dependencia de prueba',
+    codigo: null,
+    nivel_jerarquia: 1,
+    padre_id: null,
+    correo: null,
+    extension: null,
+  },
+])
+
+const sedes = () => sobre([sede()])
+
+const contactos = () => sobre([
+  contacto('telefono', '(+00) 000 000 0000', 'conmutador'),
+  contacto('correo', 'atencion@ejemplo.test', 'atencion'),
+])
+
+/**
+ * `GET /cms/principal/paginas/{slug}` (F7.4b). La ruta comodín del sitio pregunta al CMS por CUALQUIER dirección
+ * desconocida antes de responder 404; el simulador no tiene páginas del CMS publicadas, así que contesta lo que
+ * contesta la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
+ */
+const PREFIJO_PAGINA_CMS = '/api/v1/cms/principal/paginas/'
+const paginaDelCms = () =>
+  new Respuesta(404, { success: false, message: 'Recurso no encontrado.', data: null, errors: null })
+
 /** Ruta → manejador. La clave es la ruta exacta, sin la consulta. */
 const RUTAS = new Map([
+  ['/api/v1/entidad', entidad],
+  ['/api/v1/dependencias', dependencias],
+  ['/api/v1/sedes', sedes],
+  ['/api/v1/contactos', contactos],
   ['/api/v1/identidad/footer', pie],
+  ['/api/v1/identidad/menu', menu],
+  ['/api/v1/identidad/sitemap', mapaDelSitio],
   ['/api/v1/buscar', resultadosDeBusqueda],
   ['/api/v1/busqueda/sugerencias', sugerenciasDeBusqueda],
   ['/api/v1/tramites', tramites],
@@ -307,7 +421,7 @@ export async function iniciarApiSimulada() {
       return
     }
 
-    const manejador = RUTAS.get(destino.pathname)
+    const manejador = destino.pathname.startsWith(PREFIJO_PAGINA_CMS) ? paginaDelCms : RUTAS.get(destino.pathname)
     if (manejador === undefined) {
       desconocidas.add(clave)
       respuesta.writeHead(404, cabeceras)

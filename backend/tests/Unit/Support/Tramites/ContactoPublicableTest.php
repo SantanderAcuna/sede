@@ -92,4 +92,14 @@ final class ContactoPublicableTest extends TestCase
         $this->assertNull($resultado['latitud']);
         $this->assertNull($resultado['longitud']);
     }
+
+    public function test_detecta_un_movil_aunque_venga_acompanado(): void
+    {
+        foreach (['316 249 5492, 313 456 7852', '316 249 5492 ext 1', '316 249 5492 - 605 430 3090', '0057 316 249 5492', '+57 3162495492'] as $texto) {
+            $this->assertFalse(ContactoPublicable::esInstitucional($texto), $texto);
+        }
+        foreach (['605 420 9600', '(+57) 605 420 9600', '605 430 3090, 605 420 9600', '018000 955 532', '4209600 ext. 1260'] as $texto) {
+            $this->assertTrue(ContactoPublicable::esInstitucional($texto), $texto);
+        }
+    }
 }

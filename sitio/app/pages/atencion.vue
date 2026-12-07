@@ -34,29 +34,62 @@ interface Correo {
   direccion: string
 }
 
-const sede = {
-  nombre: 'Sede principal',
-  direccion: 'Calle 14 n.º 2-49, Palacio Municipal. Santa Marta, Magdalena, Colombia',
-  codigoPostal: '470004',
-  horario: 'Lunes a viernes, de 8:00 a. m. a 12:00 m. y de 2:00 p. m. a 6:00 p. m.',
+interface ContactoApi {
+  tipo?: { codigo?: string | null } | null
+  valor: string
+  canal?: string | null
 }
 
-const telefonos: Telefono[] = [
-  { etiqueta: 'Teléfono conmutador', numero: '(+57) 605 420 9600' },
-  { etiqueta: 'Línea gratuita nacional', numero: '018000 955 532' },
-  { etiqueta: 'Línea anticorrupción', numero: '(+57) 605 4351719' },
-]
+const ETIQUETAS: Record<string, string> = {
+  conmutador: 'Teléfono conmutador',
+  linea_gratuita: 'Línea gratuita nacional',
+  anticorrupcion: 'Línea anticorrupción',
+  atencion: 'Correo de atención al ciudadano',
+  notificaciones_judiciales: 'Correo de notificaciones judiciales',
+}
 
-const correos: Correo[] = [
-  {
-    etiqueta: 'Correo de atención al ciudadano',
-    direccion: 'atencionalciudadano@santamarta.gov.co',
-  },
-  {
-    etiqueta: 'Correo de notificaciones judiciales',
-    direccion: 'notificacionesalcaldiadistrital@santamarta.gov.co',
-  },
-]
+const DIAS: Record<number, string> = {
+  1: 'Lunes', 2: 'Martes', 3: 'Miércoles', 4: 'Jueves', 5: 'Viernes', 6: 'Sábado', 7: 'Domingo',
+}
+
+const api = useClienteApi()
+const { data: entidadPublica } = await useAsyncData('entidad-atencion', () =>
+  api.leer<{ data?: {
+    sedes?: Array<{
+      nombre?: string | null
+      direccion: string
+      codigo_postal?: string | null
+      horarios?: Array<{ dia_semana: number; hora_inicio: string; hora_fin: string }>
+    }>
+    contactos?: ContactoApi[]
+  } }>('/entidad'),
+)
+
+const sede = computed(() => {
+  const principal = entidadPublica.value?.data?.sedes?.[0]
+  const horarios = principal?.horarios ?? []
+
+  return {
+    nombre: principal?.nombre ?? 'Sede principal',
+    direccion: principal?.direccion ?? '',
+    codigoPostal: principal?.codigo_postal ?? '',
+    horario: horarios
+      .map((h) => `${DIAS[h.dia_semana] ?? h.dia_semana} ${h.hora_inicio}–${h.hora_fin}`)
+      .join(' · '),
+  }
+})
+
+const telefonos = computed<Telefono[]>(() =>
+  (entidadPublica.value?.data?.contactos ?? [])
+    .filter((c) => c.tipo?.codigo === 'telefono')
+    .map((c) => ({ etiqueta: ETIQUETAS[c.canal ?? ''] ?? 'Teléfono', numero: c.valor })),
+)
+
+const correos = computed<Correo[]>(() =>
+  (entidadPublica.value?.data?.contactos ?? [])
+    .filter((c) => c.tipo?.codigo === 'correo')
+    .map((c) => ({ etiqueta: ETIQUETAS[c.canal ?? ''] ?? 'Correo electrónico', direccion: c.valor })),
+)
 
 /** Los servicios en línea que la Sede ya anuncia, cada uno con su estado real. */
 const serviciosEnLinea = [
@@ -93,6 +126,11 @@ useHead({ title: 'Canales de atención y sedes · Sede Electrónica' })
         </p>
       </div>
     </div>
+
+    <p>
+      Consulte también el <NuxtLink to="/dependencias">directorio de dependencias</NuxtLink>
+      y la <NuxtLink to="/sedes">lista completa de sedes</NuxtLink>.
+    </p>
 
     <h2 class="h3 mt-5">Sede principal</h2>
 

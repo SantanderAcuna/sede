@@ -34,6 +34,7 @@ final class FooterResource extends JsonResource
             'departamento' => $this->departamento,
             'horario' => $this->horario,
             'commutador' => $this->telefono,
+            'linea_gratuita' => $this->linea_gratuita,
             'linea_anticorrupcion' => $this->linea_anticorrupcion,
             'correo_institucional' => $this->correo_atencion,
             'correo_notificaciones' => $this->correo_notificaciones_judiciales,

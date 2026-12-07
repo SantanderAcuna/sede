@@ -18,8 +18,23 @@ describe('AdminLayout — el menú lateral tiene su propio scroll', () => {
   })
 
   it('la lista de módulos se desplaza por dentro y puede encogerse (min-h-0)', () => {
-    const nav = fuente.match(/<nav class="([^"]*)">\s*<!--\s*Sin nada/)?.[1] ?? ''
+    const nav = fuente.match(/<nav[^>]*class="([^"]*)"[^>]*>\s*<!--\s*Sin nada/)?.[1] ?? ''
     expect(nav).toContain('overflow-y-auto')
     expect(nav).toContain('min-h-0')
+  })
+})
+
+describe('AdminLayout — barra de scroll propia y adaptativa', () => {
+  it('mantiene una barra visible y se recalcula cuando cambia el contenido', () => {
+    expect(fuente).toContain('barraVisible')
+    expect(fuente).toContain('MutationObserver')
+    expect(fuente).toContain('ResizeObserver')
+    expect(fuente).toContain('programarBarra')
+  })
+
+  it('deja un pulgar táctil de al menos 44px y un área de agarre mayor que la pista', () => {
+    expect(fuente).toContain('Math.max(44')
+    expect(fuente).toContain('w-5')
+    expect(fuente).toContain('touch-none')
   })
 })

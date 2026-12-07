@@ -50,6 +50,8 @@ class DatabaseSeeder extends Seeder
         // El despliegue no pasa por aquí (nombra `SedeSeeder`) y staging se siembra a mano.
         if (app()->environment('local')) {
             $this->call(NoticiasDePruebaSeeder::class);
+            $this->call(ServidoresDePruebaSeeder::class);
+            $this->call(OrganigramaDePruebaSeeder::class);
         }
     }
 }

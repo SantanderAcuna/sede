@@ -105,6 +105,17 @@ ESPERA="${SEDE_ESPERA_SEGUNDOS:-180}"
 [ -d "$ESTADO" ] || { rojo "Falta $ESTADO. Lo crea deploy/publicar-entorno.sh."; exit 1; }
 [ -w "$ESTADO" ] || { rojo "$ESTADO no se puede escribir."; exit 1; }
 
+# UN despliegue por entorno a la vez. Dos simultáneos se pisan al migrar y al recrear los
+# contenedores. El flujo de GitHub ya los encola (grupo de concurrencia), pero no ve uno
+# lanzado a mano en este servidor. El cerrojo lo toma el proceso y se libera solo al salir,
+# también si muere. Se falla enseguida en vez de esperar: un segundo despliegue simultáneo
+# es una anomalía que alguien tiene que mirar, no algo que encolar a ciegas.
+exec 9> "$ESTADO/.cerrojo"
+if ! flock -n 9; then
+  rojo "Ya hay un despliegue en curso en $ENTORNO (cerrojo $ESTADO/.cerrojo). No se toca nada."
+  exit 1
+fi
+
 # ---------------------------------------------------------------------------
 # DE DÓNDE SALE EL ENTORNO (ADR-0019)
 #
@@ -161,7 +172,7 @@ SECRETOS="/etc/sede/$ENTORNO.secretos.env"
 # guarda de la canalización lo comprueba. Obligatorio = tiene que estar y no puede
 # estar vacío; reconocido = puede faltar, y entonces se renderiza vacío (así declara la
 # plantilla una integración apagada).
-SECRETOS_OBLIGATORIOS="APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD BACKUP_PASSPHRASE"
+SECRETOS_OBLIGATORIOS="APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD REDIS_SITIO_PASSWORD BACKUP_PASSPHRASE"
 SECRETOS_RECONOCIDOS="SUPER_ADMIN_EMAIL SUPER_ADMIN_NAME SUPER_ADMIN_PASSWORD
 S3_ACCESS_KEY S3_SECRET_KEY MAIL_USERNAME MAIL_PASSWORD IDENTIDAD_CLIENTE_ID
 IDENTIDAD_CLIENTE_SECRETO SEDE_PAGOS_SECRETO SEDE_CORREO_CERTIFICADO_SECRETO
@@ -423,8 +434,9 @@ preparar_entorno() {
 # En `--volver` no se renderiza: se despliega lo que ya hay, que es justamente la
 # situación en la que se recurre a este modo.
 if [ "$VOLVER" != "--volver" ]; then
-  preparar_entorno
-  CODIGO_ENTORNO=$?
+  # Dentro de un `if`: con `set -e`, una llamada suelta que devuelve 2 terminaba el guion en
+  # esa misma línea y el `case 2)` de abajo no se alcanzaba nunca.
+  if preparar_entorno; then CODIGO_ENTORNO=0; else CODIGO_ENTORNO=$?; fi
   case "$CODIGO_ENTORNO" in
     0) ;;
     2)
@@ -485,6 +497,72 @@ volver_atras() {
   $COMPOSE up -d --force-recreate nginx
 }
 
+# --- Limpieza de imágenes -----------------------------------------------------
+#
+# Cada despliegue trae tres imágenes nuevas (app, nginx, sitio) y nada las retiraba: el
+# 2026-11-26 había 194 versiones de cada una (137 GB, 134,7 GB recuperables) en un disco
+# de 154 GB con 21 GB libres. Un disco lleno tumba la sede, la base de datos y los
+# despliegues a la vez.
+#
+# Criterio, por ETIQUETA y no por edad. `docker image prune -a --filter until=…` borra
+# TODA imagen sin contenedor y vieja, incluida la versión anterior de un entorno que se
+# despliega poco (la vuelta atrás ya no tendría a dónde volver sin red) y las imágenes de
+# terceros (postgres, redis) si un día están paradas. Aquí:
+#   · solo se miran los tres repositorios del proyecto y solo etiquetas que son una
+#     confirmación (hexadecimal);
+#   · se CONSERVAN la versión y la versión anterior de CADA entorno de este servidor
+#     (`/var/lib/sede/*/version` y `version.anterior`), más la que se acaba de desplegar;
+#   · el resto se borra con `docker rmi` SIN `-f`: si algo la usa, Docker se niega y no
+#     pasa nada;
+#   · las imágenes colgantes se limpian con `image prune -f`, sin `-a`.
+#
+# Solo corre cuando la sede ya respondió: en un despliegue fallido no se borra nada, que
+# es justo cuando hace falta lo que haya. Y NUNCA convierte un despliegue bueno en uno
+# fallido: todo error aquí es un AVISO. Tiene un tope de tiempo; lo que no alcance queda
+# para el siguiente despliegue.
+aviso() { printf '\033[33m%s\033[0m\n' "$*" >&2; }
+
+limpiar_imagenes() {
+  local limite="${SEDE_LIMPIEZA_SEGUNDOS:-240}" inicio="$SECONDS"
+  local conservar=" " f etiqueta ref borradas=0 fallidas=0 pendientes=0
+
+  for f in /var/lib/sede/*/version /var/lib/sede/*/version.anterior; do
+    [ -f "$f" ] || continue
+    etiqueta="$(tr -d '[:space:]' < "$f" 2> /dev/null)" || continue
+    case "$etiqueta" in '' | *[!0-9a-f]*) continue ;; esac
+    conservar+="$etiqueta "
+  done
+  # Aunque un archivo de estado no se pudiera leer, estas dos nunca se tocan.
+  conservar+="$VERSION "
+  [ -n "$ANTERIOR" ] && conservar+="$ANTERIOR "
+
+  while IFS= read -r ref; do
+    case "$ref" in
+      "$REGISTRO_CONFIABLE/$NOMBRE_APP-app:"* | "$REGISTRO_CONFIABLE/$NOMBRE_APP-nginx:"* | "$REGISTRO_CONFIABLE/$NOMBRE_APP-sitio:"*) ;;
+      *) continue ;;
+    esac
+    etiqueta="${ref##*:}"
+    case "$etiqueta" in '' | *[!0-9a-f]*) continue ;; esac
+    case "$conservar" in *" $etiqueta "*) continue ;; esac
+    if [ $((SECONDS - inicio)) -ge "$limite" ]; then
+      pendientes=$((pendientes + 1))
+      continue
+    fi
+    if docker rmi "$ref" > /dev/null 2>&1; then
+      borradas=$((borradas + 1))
+    else
+      fallidas=$((fallidas + 1))
+    fi
+  done < <(docker images --format '{{.Repository}}:{{.Tag}}' 2> /dev/null)
+
+  docker image prune -f > /dev/null 2>&1 || aviso "  AVISO: no se pudieron limpiar las imágenes colgantes."
+
+  verde "  imágenes: $borradas borradas, versiones en uso o anterior conservadas"
+  [ "$fallidas" -eq 0 ] || aviso "  AVISO: Docker no pudo borrar $fallidas imágenes (en uso u otro motivo). No afecta al despliegue."
+  [ "$pendientes" -eq 0 ] || aviso "  AVISO: se agotó el tope de ${limite}s y quedan $pendientes imágenes para el próximo despliegue."
+  return 0
+}
+
 # --- Despliegue ---------------------------------------------------------------
 echo "Desplegando $VERSION en $ENTORNO"
 
@@ -532,6 +610,16 @@ if ! $COMPOSE run --rm app php artisan db:seed --class=SedeSeeder --force; then
 fi
 verde "  datos institucionales sembrados"
 
+# Catálogos territoriales DANE (33 departamentos, 1.122 municipios). La migración
+# crea las tablas, pero no las siembra: sin esta carga los selectores de
+# departamento y ciudad del panel quedan vacíos. El comando es idempotente.
+if ! $COMPOSE run --rm app php artisan divipola:importar; then
+  rojo "Falló la importación DIVIPOLA. Los selectores territoriales quedarían vacíos."
+  volver_atras || true
+  exit 1
+fi
+verde "  catálogos territoriales DIVIPOLA cargados"
+
 # Huella (SHA-256) de los archivos que ya existían (Fase 0B, T8). La migración deja la columna
 # vacía a propósito: una migración no lee discos. El comando es idempotente (solo toca filas sin
 # huella) y **no es motivo para volver atrás**: la huella es evidencia de integridad, no algo de
@@ -563,6 +651,7 @@ for _ in $(seq 1 "$ESPERADO"); do
     verde "  la sede responde"
     echo
     $COMPOSE ps --format 'table {{.Service}}\t{{.Status}}' | sed 's/^/  /'
+    limpiar_imagenes || true
     exit 0
   fi
   # Si el punto de entrada está en bucle de reinicio, esperar los 180 segundos no

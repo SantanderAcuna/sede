@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Contracts\Services\EntidadServiceInterface;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\ActualizarEntidadRequest;
+use App\Http\Requests\RetirarCatalogoRequest;
 use App\Models\Entidad;
 use App\Support\Acceso\Huella;
 use App\Support\Api\ApiResponse;
@@ -77,7 +78,7 @@ final class EntidadController extends Controller
             $datos = $request->validated();
             $entidadResource = DB::transaction(function () use ($datos) {
                 $resultado = $this->entidadService->actualizar($datos);
-                Huella::deSesion('entidad_actualizada', 'entidad', Entidad::query()->value('id'), ['campos' => array_keys($datos)]);
+                Huella::deSesion('entidad_actualizada', 'entidad', Entidad::query()->raiz()->value('id'), ['campos' => array_keys($datos)]);
 
                 return $resultado;
             });
@@ -94,6 +95,27 @@ final class EntidadController extends Controller
                 'Error interno al actualizar la entidad.',
                 500
             );
+        }
+    }
+
+    /**
+     * Retira lógicamente la entidad: deja de considerarse activa, sin borrar la fila.
+     *
+     * @operationId retirarEntidad
+     */
+    public function retirar(RetirarCatalogoRequest $request): JsonResponse
+    {
+        Gate::authorize('update', Entidad::query()->raiz()->firstOrFail());
+
+        try {
+            return ApiResponse::objeto(
+                $this->entidadService->retirar($request->validated('motivo_retiro')),
+                'Entidad retirada.',
+            );
+        } catch (\Throwable $e) {
+            Log::error('Error al retirar la entidad', ['exception' => $e]);
+
+            return ApiResponse::error('No se pudo retirar la entidad.', 500);
         }
     }
 }

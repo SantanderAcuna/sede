@@ -24,9 +24,14 @@
 #
 # El `.env` y el `compose.yaml` los RENDERIZA AHORA `desplegar.sh` en el servidor, en
 # cada despliegue, desde la plantilla y los valores que viajan dentro de la imagen de
-# la versión. Aquí se siguen publicando como ARRANQUE —para que la primera vez haya
-# algo coherente y para poder volver a una versión anterior a este mecanismo—, pero ya
-# NO hay que acordarse de publicar el entorno al cambiar una variable: un cambio en
+# la versión. Aquí se publican como ARRANQUE —para que la primera vez haya algo
+# coherente y para poder volver a una versión anterior a este mecanismo—, y SÓLO si el
+# entorno todavía no tiene una versión desplegada (`/var/lib/sede/<entorno>/version`).
+# Con una versión en marcha se CONSERVAN los que corren: `desplegar.sh` copia a
+# `.anterior` justo lo que encuentra, así que un arranque publicado desde otra rama y un
+# despliegue posterior fallido dejaban el código de una versión con la configuración de
+# otra. Para reescribirlos a propósito: `FORZAR_ARRANQUE=1 ./publicar-entorno.sh <entorno>`.
+# Ya NO hay que acordarse de publicar el entorno al cambiar una variable: un cambio en
 # `deploy/plantilla.env` o en `deploy/valores-<entorno>.env` viaja con el siguiente
 # despliegue.
 #
@@ -77,11 +82,17 @@ DB_PASSWORD="$(valor "DB_PASSWORD_$SUFIJO")"
 DB_APP_PASSWORD="$(valor "DB_APP_PASSWORD_$SUFIJO")"
 DB_LECTURA_PASSWORD="$(valor "DB_LECTURA_PASSWORD_$SUFIJO")"
 REDIS_PASSWORD="$(valor "REDIS_PASSWORD_$SUFIJO")"
+REDIS_SITIO_PASSWORD="$(valor "REDIS_SITIO_PASSWORD_$SUFIJO")"
 BACKUP_PASSPHRASE="$(valor "BACKUP_PASSPHRASE_$SUFIJO")"
 S3_ACCESS_KEY="$(valor "S3_ACCESS_KEY_$SUFIJO")"
 S3_SECRET_KEY="$(valor "S3_SECRET_KEY_$SUFIJO")"
 
 SERVIDOR_IP="$(valor SERVIDOR_IP)"
+
+# Opcional: token de GitHub de los avisos internos de Redis (no se versiona; el repositorio es público). El
+# repositorio de esos avisos no es secreto y sale de `valores-<entorno>.env`, el mismo que usa el despliegue.
+MONITOREO_GITHUB_TOKEN="$(valor MONITOREO_GITHUB_TOKEN)"
+MONITOREO_GITHUB_REPOSITORIO="$(grep -m1 '^MONITOREO_GITHUB_REPOSITORIO=' "$RAIZ/deploy/valores-$ENTORNO.env" | cut -d= -f2-)"
 
 # El super-admin que siembra el despliegue. La clave vive en el registro, que no
 # se versiona: publicarla en el repositorio —que es público— dejaría la cuenta de
@@ -117,10 +128,10 @@ paso "1. Renderizado del entorno ($ENTORNO)"
 # Las integraciones sin credenciales se declaran APAGADAS con `mock`, que es la
 # convención de la propia plantilla: ofrecer un botón que no lleva a ninguna parte
 # es peor que decir que no está.
-export APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD BACKUP_PASSPHRASE
+export APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD REDIS_SITIO_PASSWORD BACKUP_PASSPHRASE
 export S3_ACCESS_KEY S3_SECRET_KEY
 export DOMINIO ENTORNO
-export SUPER_ADMIN_EMAIL SUPER_ADMIN_NAME SUPER_ADMIN_PASSWORD
+export SUPER_ADMIN_EMAIL SUPER_ADMIN_NAME SUPER_ADMIN_PASSWORD MONITOREO_GITHUB_TOKEN MONITOREO_GITHUB_REPOSITORIO
 
 export DB_DATABASE="sede"
 export DB_USERNAME="sede"
@@ -164,7 +175,8 @@ verde "  sin marcadores pendientes"
 # al usarlo. Se comprueban uno a uno, por su nombre.
 for pareja in "APP_KEY:$APP_KEY" "DB_PASSWORD:$DB_PASSWORD" \
               "DB_APP_PASSWORD:$DB_APP_PASSWORD" "DB_LECTURA_PASSWORD:$DB_LECTURA_PASSWORD" \
-              "REDIS_PASSWORD:$REDIS_PASSWORD" "BACKUP_PASSPHRASE:$BACKUP_PASSPHRASE"; do
+              "REDIS_PASSWORD:$REDIS_PASSWORD" "REDIS_SITIO_PASSWORD:$REDIS_SITIO_PASSWORD" \
+              "BACKUP_PASSPHRASE:$BACKUP_PASSPHRASE"; do
   nombre="${pareja%%:*}"; contenido="${pareja#*:}"
   if [ -z "$contenido" ]; then rojo "  Falta $nombre en el registro."; exit 1; fi
 done
@@ -175,7 +187,7 @@ verde "  los secretos obligatorios están presentes"
 comprobar_pila() {
   local carpeta="$1"
   ( cd "$carpeta" && \
-    APP_KEY="$APP_KEY" DB_PASSWORD="$DB_PASSWORD" DB_APP_PASSWORD="$DB_APP_PASSWORD" DB_LECTURA_PASSWORD="$DB_LECTURA_PASSWORD" REDIS_PASSWORD="$REDIS_PASSWORD" \
+    APP_KEY="$APP_KEY" DB_PASSWORD="$DB_PASSWORD" DB_APP_PASSWORD="$DB_APP_PASSWORD" DB_LECTURA_PASSWORD="$DB_LECTURA_PASSWORD" REDIS_PASSWORD="$REDIS_PASSWORD" REDIS_SITIO_PASSWORD="$REDIS_SITIO_PASSWORD" \
     BACKUP_PASSPHRASE="$BACKUP_PASSPHRASE" S3_ACCESS_KEY="$S3_ACCESS_KEY" \
     S3_SECRET_KEY="$S3_SECRET_KEY" docker compose -f compose.yaml config --quiet )
 }
@@ -206,12 +218,25 @@ PWSEC=$(printf %s '@@PW@@' | base64 -d)
 printf '%s\n' "$PWSEC" | sudo -S -k -p '' bash -c '
   set -eu
   DESTINO="@@DESTINO@@"
+  ESTADO="/var/lib/sede/@@ENTORNO@@"
+  FORZAR="@@FORZAR@@"
   install -d -m 750 "$DESTINO"
   rm -rf /tmp/sede-entorno && install -d -m 700 /tmp/sede-entorno
   printf %s "@@ENV@@" | base64 -d > /tmp/sede-entorno/entorno.tar.gz
-    tar -xzf /tmp/sede-entorno/entorno.tar.gz -C "$DESTINO"
+  tar -xzf /tmp/sede-entorno/entorno.tar.gz -C /tmp/sede-entorno
   install -d -m 750 "$DESTINO/certs"
-  mv "$DESTINO/sede.env" "$DESTINO/.env"
+
+  # ARRANQUE SÓLO SI NO HAY NADA EN MARCHA. Con una versión desplegada, `desplegar.sh`
+  # renderiza el entorno de cada versión y copia a `.anterior` el que encuentra: pisarlo
+  # aquí con el de OTRA rama dejaría, tras un despliegue fallido, el código de una versión
+  # con la configuración de otra. `FORZAR_ARRANQUE=1` lo reescribe a propósito.
+  if [ -s "$ESTADO/version" ] && [ -z "$FORZAR" ]; then
+    echo "    ya hay una versión desplegada ($(cat "$ESTADO/version")): se CONSERVAN .env y compose.yaml"
+  else
+    mv -f /tmp/sede-entorno/sede.env "$DESTINO/.env"
+    mv -f /tmp/sede-entorno/compose.yaml "$DESTINO/compose.yaml"
+    echo "    arranque instalado: .env y compose.yaml"
+  fi
 
   # PERTENENCIA Y PERMISOS: la llave de despliegue entra como la cuenta de
   # despliegue y `desplegar.sh` corre con `sudo` (esa cuenta ya no pertenece al
@@ -221,14 +246,16 @@ printf '%s\n' "$PWSEC" | sudo -S -k -p '' bash -c '
   # migración a `sudo` el guion corría como esa cuenta y este reparto era además
   # lo que le permitía leer el `.env`; hoy sigue siendo lo correcto.
   chown root:deploy "$DESTINO" && chmod 750 "$DESTINO"
-  chown root:deploy "$DESTINO/.env" && chmod 640 "$DESTINO/.env"
-  chown root:deploy "$DESTINO/compose.yaml" && chmod 644 "$DESTINO/compose.yaml"
-  chown -R root:deploy "$DESTINO/docker" && chmod -R a+rX "$DESTINO/docker"
+  if [ -f "$DESTINO/.env" ]; then chown root:deploy "$DESTINO/.env" && chmod 640 "$DESTINO/.env"; fi
+  if [ -f "$DESTINO/compose.yaml" ]; then chown root:deploy "$DESTINO/compose.yaml" && chmod 644 "$DESTINO/compose.yaml"; fi
+  # `docker/` ya no viaja en el paquete: en un servidor limpio no existe y un `chown -R` sin
+  # comprobarlo abortaba aquí, con `set -eu`, antes de dejar el entorno publicado.
+  if [ -d "$DESTINO/docker" ]; then chown -R root:deploy "$DESTINO/docker" && chmod -R a+rX "$DESTINO/docker"; fi
 
   # El ESTADO lo escribe la cuenta de despliegue, así que vive en /var/lib y le
   # pertenece. Separarlo de la configuración es lo que permite que esa cuenta
   # pueda anotar qué versión corre sin poder reescribir el entorno que ejecuta.
-  install -d -m 750 -o deploy -g deploy "/var/lib/sede/@@ENTORNO@@"
+  install -d -m 750 -o deploy -g deploy "$ESTADO"
   rm -rf /tmp/sede-entorno
   echo "    publicado en $DESTINO"
   ls -la "$DESTINO" | sed "s/^/      /"
@@ -240,6 +267,7 @@ GUION=${GUION//@@PW@@/$B64_PW}
 GUION=${GUION//@@DESTINO@@/$DESTINO}
 GUION=${GUION//@@ENTORNO@@/$ENTORNO}
 GUION=${GUION//@@ENV@@/$B64_ENV}
+GUION=${GUION//@@FORZAR@@/${FORZAR_ARRANQUE:-}}
 
 printf '%s\n' "$GUION" | timeout 180 ssh -F /dev/null -i "$HOME/.ssh/id_ed25519" \
   -o BatchMode=yes -o StrictHostKeyChecking=no -o ConnectTimeout=25 \
@@ -271,11 +299,14 @@ trap 'rm -f "$RENDERIZADO" "$SECRETOS_TMP"; rm -rf "$PAQUETE"' EXIT
   echo "# no está en GitHub y no entra en ninguna imagen. No editar a mano."
   # `${!nombre}` es expansión indirecta de bash: el valor se lee sin pasar por `eval`.
   # Con `eval`, un secreto con acentos graves o `$(...)` se ejecutaría aquí.
-  for nombre in APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD BACKUP_PASSPHRASE; do
+  for nombre in APP_KEY DB_PASSWORD DB_APP_PASSWORD DB_LECTURA_PASSWORD REDIS_PASSWORD REDIS_SITIO_PASSWORD BACKUP_PASSPHRASE; do
     printf '%s=%s\n' "$nombre" "${!nombre}"
   done
+  # MONITOREO_GITHUB_TOKEN viaja aquí y PISA el valor vacío de `valores-<entorno>.env` (el archivo de secretos se carga
+  # después). No está en `secretos-requeridos.txt` a propósito, como antes el destinatario de correo al que sustituye:
+  # así un `desplegar.sh` instalado antes de este cambio sigue sirviendo.
   for nombre in SUPER_ADMIN_EMAIL SUPER_ADMIN_NAME SUPER_ADMIN_PASSWORD \
-                S3_ACCESS_KEY S3_SECRET_KEY; do
+                S3_ACCESS_KEY S3_SECRET_KEY MONITOREO_GITHUB_TOKEN; do
     [ -n "${!nombre}" ] && printf '%s=%s\n' "$nombre" "${!nombre}"
   done
   # Este `true` NO es decorativo. Con `set -e`, si el ÚLTIMO secreto opcional está

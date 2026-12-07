@@ -57,6 +57,7 @@ import { computed } from 'vue'
 import { REDES_RESPALDO, type RedSocial } from '~/config/redes-sociales'
 import type { PoliticaPropia } from '~/config/politicas-contenido'
 import { POLITICAS } from '~/config/sitemap'
+import type { DatoContacto, SedePie } from '~/utils/pie'
 
 /**
  * La vía del pie a los ajustes de accesibilidad.
@@ -83,34 +84,6 @@ const { abrirPanel } = useAccesibilidad()
  */
 const { abrirBanner } = useConsentimientoCookies()
 
-/** Un dato de contacto del bloque de la sede. */
-interface DatoContacto {
-  /** Etiqueta visible, con el nombre que le da la Resolución 1519 de 2020. */
-  etiqueta: string
-  /**
-   * Valor. Si es `null` el dato no se publica: es preferible omitir un canal a
-   * publicar uno falso, o a dejar «xxx xxx» como hace el ejemplo del Kit.
-   */
-  valor: string | null
-  /** Cuando el valor es un correo, aquí va la dirección y el dato se vuelve enlace. */
-  correo?: string
-}
-
-/** Una sede. La variante A admite de una a tres; hoy hay una. */
-interface Sede {
-  /** Rótulo del bloque, p. ej. «Sede principal». */
-  nombre: string
-  /** Dirección con departamento y municipio, como exige el Anexo 2 §2.2.1.2. */
-  direccion: string
-  codigoPostal: string | null
-  /** Horario. Dos frases (días y franja) por la forma en que el Kit los muestra. */
-  horario: [string, string] | null
-  /** Teléfonos de la sede, en el orden en que deben aparecer. */
-  telefonos: DatoContacto[]
-  /** Correos de la sede. */
-  correos: DatoContacto[]
-}
-
 /** Un enlace de los bloques inferiores del pie. */
 interface EnlacePie {
   /** Texto visible. */
@@ -131,7 +104,7 @@ interface Props {
   /** Nombre del bloque de contacto: la sede principal. */
   nombreSede?: string
   /** Las sedes. Sólo se publica el contacto de la primera. */
-  sedes?: Sede[]
+  sedes?: SedePie[]
   /** Las redes; el layout las trae de la API. Si no llegan, se usa el respaldo. */
   redesSociales?: RedSocial[]
   /**
@@ -244,7 +217,7 @@ const enlacesPendientes = computed(() =>
 )
 
 /** La sede de la que se publica el contacto: la primera, y la única en la A. */
-const sedePrincipal = computed<Sede | undefined>(() => props.sedes[0])
+const sedePrincipal = computed<SedePie | undefined>(() => props.sedes[0])
 
 /**
  * Aplana el contacto de la sede principal en la forma que espera la plantilla. Se

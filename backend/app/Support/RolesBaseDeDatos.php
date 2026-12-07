@@ -31,6 +31,21 @@ final class RolesBaseDeDatos
 {
     private const ATRIBUTOS = 'LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS';
 
+    /**
+     * Esquema → vistas de publicación que el rol de lectura sí puede leer. Todo lo demás del esquema queda cerrado.
+     *
+     * @var array<string, list<string>>
+     */
+    private const VISTAS_PUBLICAS = [
+        'per' => ['v_servidor_publico', 'v_hoja_vida_publica'],
+        'doc' => ['v_documento_publico'],
+        'cms' => [
+            'v_pagina_publicada', 'v_mapa_sitio', 'v_menu_publicado', 'v_pie_publicado', 'v_entidad_publicada',
+            'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico',
+            'v_ruta_publica', 'v_avisos_vigentes', 'v_redirecciones_activas',
+        ],
+    ];
+
     public static function aplicar(?string $conexion = null): void
     {
         $bd = DB::connection($conexion);
@@ -72,6 +87,37 @@ final class RolesBaseDeDatos
         ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT ON SEQUENCES TO sede_lectura;
         SQL);
 
+        // Esquemas de la arquitectura D-10 (`ent`, `ref`, y los que lleguen): los roles de la
+        // aplicación necesitan USAGE y DML. Se descubre el catálogo, así que un esquema nuevo
+        // queda cubierto en el siguiente despliegue sin tocar este código.
+        $bd->unprepared(<<<'SQL'
+        DO $$
+        DECLARE
+            esquema text;
+        BEGIN
+            FOR esquema IN
+                SELECT nspname FROM pg_namespace
+                WHERE nspname NOT IN ('public', 'pg_catalog', 'information_schema')
+                  AND nspname NOT LIKE 'pg\_%'
+            LOOP
+                EXECUTE format('GRANT USAGE ON SCHEMA %I TO sede_app, sede_lectura', esquema);
+                EXECUTE format('GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA %I TO sede_app', esquema);
+                EXECUTE format('GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA %I TO sede_app', esquema);
+                EXECUTE format('GRANT SELECT ON ALL TABLES IN SCHEMA %I TO sede_lectura', esquema);
+                EXECUTE format('GRANT SELECT ON ALL SEQUENCES IN SCHEMA %I TO sede_lectura', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO sede_app', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT USAGE, SELECT ON SEQUENCES TO sede_app', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON TABLES TO sede_lectura', esquema);
+                EXECUTE format('ALTER DEFAULT PRIVILEGES IN SCHEMA %I GRANT SELECT ON SEQUENCES TO sede_lectura', esquema);
+            END LOOP;
+        END $$;
+        SQL);
+
+        // El bucle anterior concede SELECT sobre todas las tablas de todos los esquemas; los
+        // esquemas con datos personales o borradores se cierran aquí. Va en `aplicar()` porque el
+        // bucle corre en cada despliegue y volvería a abrirlos.
+        self::cerrarEsquemasConVistasPublicas($bd);
+
         // La bitácora es de solo inserción (0D, D6). Va AQUÍ y no en una migración porque el
         // `GRANT … ON ALL TABLES` de arriba corre en cada despliegue y la volvería a abrir.
         $bd->unprepared(<<<'SQL'
@@ -83,7 +129,77 @@ final class RolesBaseDeDatos
         END $$;
         SQL);
 
+        self::restringirPqrsd($bd);
         self::fijarLimites($bd);
+    }
+
+    /**
+     * Cierra al rol de lectura los esquemas con datos personales o contenido en edición.
+     *
+     * - `per`: documento, PEP y demás datos personales (F3).
+     * - `doc`: documentos de transparencia, con borradores y retirados (F9).
+     * - `cms`: contenido editorial en cualquier estado; el sitio público lee solo las vistas de
+     *   publicación (ADR-005). `cms.v_sitios_publicados` es de uso interno y no se concede.
+     *
+     * El bucle de `aplicar()` concede SELECT sobre todas las tablas y también lo deja como privilegio por
+     * omisión de las tablas futuras; aquí se revierte ambas cosas y se vuelven a conceder solo las vistas
+     * que existen, así que corre en cada despliegue y también deja cerrada una tabla nueva del esquema.
+     */
+    private static function cerrarEsquemasConVistasPublicas(Connection $bd): void
+    {
+        foreach (self::VISTAS_PUBLICAS as $esquema => $vistas) {
+            $lista = implode(', ', array_map(static fn (string $vista): string => "'{$esquema}.{$vista}'", $vistas));
+            $bd->unprepared(<<<SQL
+            DO \$\$
+            DECLARE
+                vista text;
+            BEGIN
+                IF to_regnamespace('{$esquema}') IS NOT NULL THEN
+                    REVOKE ALL ON ALL TABLES IN SCHEMA {$esquema} FROM sede_lectura;
+                    ALTER DEFAULT PRIVILEGES IN SCHEMA {$esquema} REVOKE SELECT ON TABLES FROM sede_lectura;
+                    FOREACH vista IN ARRAY ARRAY[{$lista}] LOOP
+                        IF to_regclass(vista) IS NOT NULL THEN
+                            EXECUTE format('GRANT SELECT ON %s TO sede_lectura', vista);
+                        END IF;
+                    END LOOP;
+                END IF;
+            END \$\$;
+            SQL);
+        }
+    }
+
+    /**
+     * Privilegios de las solicitudes ciudadanas (PQRSD), más estrechos que los del resto de esquemas.
+     *
+     * Las solicitudes se conservan por ley y llevan datos personales (Ley 1581/2012): la aplicación
+     * no borra ni vacía tablas, y el rol de reportes ve el estado de cada solicitud, nunca a la
+     * persona. Las columnas que `sede_lectura` puede leer van en lista blanca: una columna nueva no
+     * queda expuesta por omisión. Va aquí, y no solo en la migración, porque el `GRANT … ON ALL
+     * TABLES` de `aplicar()` corre en cada despliegue y la volvería a abrir.
+     *
+     * @param  Connection  $bd  Conexión del dueño del esquema; si `pqrsd` aún no existe, no hace nada.
+     */
+    public static function restringirPqrsd(Connection $bd): void
+    {
+        $bd->unprepared(<<<'SQL'
+        DO $$
+        BEGIN
+            IF to_regclass('pqrsd.solicitud') IS NULL
+               OR NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'sede_lectura') THEN
+                RETURN;
+            END IF;
+            REVOKE DELETE, TRUNCATE ON ALL TABLES IN SCHEMA pqrsd FROM sede_app;
+            ALTER DEFAULT PRIVILEGES IN SCHEMA pqrsd REVOKE DELETE, TRUNCATE ON TABLES FROM sede_app;
+
+            REVOKE SELECT ON pqrsd.solicitud, pqrsd.anexo FROM sede_lectura;
+            GRANT SELECT (id, uuid, radicado_anio, radicado_consecutivo, tipo, estado, es_anonima,
+                          tipo_persona, canal_respuesta, dependencia_id, anexos_count,
+                          aceptacion_condiciones_en, created_at, updated_at)
+                ON pqrsd.solicitud TO sede_lectura;
+            GRANT SELECT (id, solicitud_id, mime, tamano_bytes, created_at, updated_at)
+                ON pqrsd.anexo TO sede_lectura;
+        END $$;
+        SQL);
     }
 
     /**

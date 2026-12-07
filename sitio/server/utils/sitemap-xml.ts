@@ -20,6 +20,12 @@ const MAXIMO_PAGINAS_API = 50
 /** Un slug de trámite válido: el mismo patrón que usan las rutas de la sede. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 
+/**
+ * Tipos de página del CMS que no se anuncian: la portada ya es `/` y la página de error no debe
+ * indexarse. Sus páginas hijas sí se recorren.
+ */
+const TIPOS_SIN_ANUNCIAR: ReadonlySet<string> = new Set(['inicio', 'error'])
+
 /** Una URL del mapa, antes de escribirse como XML. */
 export interface EntradaSitemap {
   /** Ruta absoluta de la sede, sin dominio (`/tramites/licencia`). */
@@ -121,6 +127,53 @@ export function entradasDeTramites(paginas: readonly unknown[]): EntradaSitemap[
   }
 
   return entradas
+}
+
+/**
+ * Una entrada por página publicada del CMS (H-6).
+ *
+ * `crudo` es la respuesta de `/cms/principal/mapa`: un árbol de páginas con `hijos`. Cada página se
+ * anuncia como `/{slug}`, la ruta que sirve `pages/[...ruta].vue`. El mapa del CMS no trae fecha de
+ * modificación, así que no se escribe `lastmod`. Se descartan los nodos mal formados, los slugs fuera
+ * del patrón y los repetidos; un nodo sin slug no impide leer a sus hijas.
+ */
+export function entradasDePaginasCms(crudo: unknown): EntradaSitemap[] {
+  const entradas: EntradaSitemap[] = []
+  const vistos = new Set<string>()
+
+  const recorrer = (nodos: unknown): void => {
+    if (!Array.isArray(nodos)) return
+    for (const nodo of nodos) {
+      if (typeof nodo !== 'object' || nodo === null) continue
+      const { slug, hijos, tipo_pagina: tipo } = nodo as Record<string, unknown>
+      const seAnuncia = typeof tipo !== 'string' || !TIPOS_SIN_ANUNCIAR.has(tipo)
+      if (seAnuncia && typeof slug === 'string' && SLUG.test(slug) && !vistos.has(slug)) {
+        vistos.add(slug)
+        entradas.push({ ruta: `/${slug}`, frecuencia: 'monthly', prioridad: 0.5 })
+      }
+      recorrer(hijos)
+    }
+  }
+
+  recorrer(typeof crudo === 'object' && crudo !== null ? (crudo as Record<string, unknown>).data : undefined)
+
+  return entradas
+}
+
+/**
+ * Suma `nuevas` a `destino` sin repetir una ruta que ya esté en `incluidas`; las agregadas quedan
+ * registradas en `incluidas`. Una ruta ya anunciada (fija o del menú) gana sobre la del CMS.
+ */
+export function agregarSinRepetir(
+  destino: EntradaSitemap[],
+  incluidas: Set<string>,
+  nuevas: readonly EntradaSitemap[],
+): void {
+  for (const entrada of nuevas) {
+    if (incluidas.has(entrada.ruta)) continue
+    destino.push(entrada)
+    incluidas.add(entrada.ruta)
+  }
 }
 
 /**

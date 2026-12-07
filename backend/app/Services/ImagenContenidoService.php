@@ -6,6 +6,7 @@ namespace App\Services;
 
 use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Contracts\Services\ImagenContenidoServiceInterface;
+use App\Exceptions\ImagenNoDecodificable;
 use App\Models\FileMedia;
 use App\Models\Noticia;
 use App\Models\User;
@@ -13,6 +14,7 @@ use App\Support\Imagenes\RecodificadorDeImagen;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
 
 final class ImagenContenidoService implements ImagenContenidoServiceInterface
 {
@@ -23,7 +25,11 @@ final class ImagenContenidoService implements ImagenContenidoServiceInterface
 
     public function subir(User $autor, UploadedFile $imagen): FileMedia
     {
-        $limpia = $this->recodificador->recodificar($imagen);
+        try {
+            $limpia = $this->recodificador->recodificar($imagen);
+        } catch (ImagenNoDecodificable $excepcion) {
+            throw ValidationException::withMessages(['imagen' => [$excepcion->getMessage()]]);
+        }
 
         try {
             $reutilizado = $this->reutilizar(hash('sha256', $limpia->getContent()));

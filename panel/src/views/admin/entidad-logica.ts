@@ -10,6 +10,8 @@ import type { EntidadInput, EntidadItem, EntidadPolitica, EntidadRed } from '@/t
 /** Campos de texto del formulario y su largo máximo (el del servidor). */
 export const CAMPOS_TEXTO = {
   nombre: 200,
+  mision: 5000,
+  vision: 5000,
   sigla: 20,
   nit: 30,
   direccion: 240,
@@ -52,6 +54,8 @@ const CLAVES = Object.keys(CAMPOS_TEXTO) as CampoTexto[]
 
 const ETIQUETAS: Record<CampoTexto, string> = {
   nombre: 'El nombre de la entidad',
+  mision: 'La misión de la entidad',
+  vision: 'La visión de la entidad',
   sigla: 'La sigla',
   nit: 'El NIT',
   direccion: 'La dirección',

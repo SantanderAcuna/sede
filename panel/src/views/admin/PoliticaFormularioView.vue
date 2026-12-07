@@ -42,7 +42,7 @@ const { puedeCrear, puedeEditar, puedePublicar, puedeEliminar } = usePermisosDeM
 const ruta = useRoute()
 const enrutador = useRouter()
 
-/** `/configuracion/politicas/nueva`: no hay política que cargar. */
+/** `/contenido/politicas/nueva`: no hay política que cargar. */
 const esNueva = computed(() => ruta.name === 'panel.politicas.nueva')
 /** Solo puede consultar: tiene «ver» pero no «editar» (o, al crear, no tiene «crear»). */
 const soloLectura = computed(() => (esNueva.value ? !puedeCrear.value : !puedeEditar.value))

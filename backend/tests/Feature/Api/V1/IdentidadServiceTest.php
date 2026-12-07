@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Api\V1;
 
+use App\Models\Entidad;
 use Database\Seeders\EntidadSeeder;
 use Database\Seeders\MenuSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -47,6 +48,16 @@ final class IdentidadServiceTest extends TestCase
                 'success',
                 'data' => ['id', 'type', 'nombre_autoridad', 'nit'],
             ]);
+    }
+
+    /**
+     * El pie del sitio se dibuja con estos datos: la línea gratuita también sale de la BD.
+     */
+    public function test_el_footer_incluye_la_linea_gratuita_de_la_entidad(): void
+    {
+        $this->getJson('/api/v1/identidad/footer')
+            ->assertOk()
+            ->assertJsonPath('data.linea_gratuita', Entidad::query()->raiz()->value('linea_gratuita'));
     }
 
     public function test_obtener_menu_sin_rol_devuelve_menu_publico(): void

@@ -128,3 +128,21 @@ sede/
 - **Vertical Slice:** Cada funcionalidad se completa antes de pasar a la siguiente
 - **Contract-First:** OpenAPI es fuente de verdad antes de implementar
 - **Checkpoints:** 25 puntos de auditoría al final de cada slice
+
+
+---
+
+## Cambios SDD (ciclo de vida)
+
+| Cambio | Estado | Ubicación |
+|---|---|---|
+| `f1-entidad-dependencias` | **archivado** 2026-12-01 | `docs/sdd/archive/2026-12-01-f1-entidad-dependencias/` |
+| `f2-roles-permisos-menus` | **archivado** 2026-12-01 | `docs/sdd/archive/2026-12-01-f2-roles-permisos-menus/` |
+| `f3-usuarios-servidores` | **archivado** 2026-12-02 | `docs/sdd/archive/2026-12-02-f3-usuarios-servidores/` |
+| Especificación canónica F1 | vigente | `docs/sdd/specs/f1-entidad-dependencias.md` |
+| Especificación canónica F2 | vigente | `docs/sdd/specs/f2-roles-permisos-menus.md` |
+| Especificación canónica F3 | vigente | `docs/sdd/specs/f3-usuarios-servidores.md` |
+
+Los cambios nuevos se crean en `docs/sdd/changes/<nombre>/` y, al cerrarse, se archivan con
+prefijo de fecha en `docs/sdd/archive/`, sincronizando antes su delta de especificación en
+`docs/sdd/specs/`.

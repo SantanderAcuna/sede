@@ -72,16 +72,17 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       // Fuera del Excel: gestionan el sitio público.
       modulo('Páginas', '/contenido/paginas', 'pen-to-square'),
       modulo('Menús', '/contenido/menus', 'bars-staggered'),
+      modulo('Avisos', '/contenido/avisos', 'bullhorn'),
     ],
   },
   {
-    // Fuera de la matriz, como Páginas y Menús: gestiona los archivos del sitio. Cada vista es la misma pantalla con el tipo ya filtrado.
+    // Fuera de la matriz, como Páginas y Menús: gestiona los archivos del sitio. «Todos los archivos» lista, edita y elimina;
+    // «Imágenes» y «Documentos» solo suben varios archivos de su tipo. Video y audio esperan a que el servidor los acepte.
     id: 'mediateca',
     label: 'Mediateca',
     items: [
       modulo('Todos los archivos', '/contenido/medios', 'folder-open'),
       modulo('Imágenes', '/contenido/medios/imagenes', 'image'),
-      modulo('Videos', '/contenido/medios/videos', 'film'),
       modulo('Documentos', '/contenido/medios/documentos', 'file-lines'),
     ],
   },

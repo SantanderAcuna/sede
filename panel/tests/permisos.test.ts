@@ -58,7 +58,7 @@ describe('el mapa de permisos y las rutas', () => {
   })
 
   it('hay cuarenta y una rutas con permiso declarado, incluida la portada y «roles»', () => {
-    // Treinta y nueve menos `/portal` y `/sede`, que pasan a `/contenido/paginas` (D-27); `/cms` cambia de clave y cuenta igual; `/contenido/medios` suma una (F7.5d) y sus tres vistas por tipo suman tres más.
+    // Treinta y nueve menos `/portal` y `/sede`, que pasan a `/contenido/paginas` (D-27); `/cms` cambia de clave y cuenta igual; `/contenido/medios` suma una (F7.5d) y sus dos vistas de subida suman dos más; `/contenido/avisos` suma una (F7.6b).
     expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(41)
     expect(modulos.filter((ruta) => ruta.path !== '/').length).toBeGreaterThanOrEqual(20)
   })

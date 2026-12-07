@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\BannerController;
 use App\Http\Controllers\Api\V1\BusquedaController;
+use App\Http\Controllers\Api\V1\Cms\CmsAvisoController;
 use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
 use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
@@ -447,6 +448,18 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('bloques.update')->middleware('can:paginas.editar');
                 Route::delete('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'destroy'])
                     ->name('bloques.destroy')->middleware('can:paginas.editar');
+                Route::get('/sitios/{sitio:uuid}/avisos', [CmsAvisoController::class, 'index'])
+                    ->name('avisos.index')->middleware('can:avisos.ver');
+                Route::post('/sitios/{sitio:uuid}/avisos', [CmsAvisoController::class, 'store'])
+                    ->name('avisos.store')->middleware('can:avisos.crear');
+                Route::get('/avisos/{aviso:uuid}', [CmsAvisoController::class, 'show'])
+                    ->name('avisos.show')->middleware('can:avisos.ver');
+                Route::patch('/avisos/{aviso:uuid}', [CmsAvisoController::class, 'update'])
+                    ->name('avisos.update')->middleware('can:avisos.editar');
+                Route::post('/avisos/{aviso:uuid}/retirar', [CmsAvisoController::class, 'retirar'])
+                    ->name('avisos.retirar')->middleware('can:avisos.publicar');
+                Route::post('/avisos/{aviso:uuid}/reactivar', [CmsAvisoController::class, 'reactivar'])
+                    ->name('avisos.reactivar')->middleware('can:avisos.publicar');
                 Route::get('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'index'])
                     ->name('medios.index')->middleware('can:archivos.ver');
                 Route::post('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'store'])

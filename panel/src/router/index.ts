@@ -66,10 +66,9 @@ const MODULOS: Array<{ ruta: string; nombre: string; titulo: string; subtitulo: 
   { ruta: 'configuracion', nombre: 'configuracion', titulo: 'Configuración', subtitulo: 'Parámetros de la sede' },
 ]
 
-/** Vistas de la Mediateca por tipo: la misma pantalla de la lista con el tipo ya filtrado (`tipoFijo`). */
-const VISTAS_DE_MEDIATECA: Array<{ ruta: string; nombre: string; titulo: string; tipo: string }> = [
+/** Vistas de subida de la Mediateca: la misma pantalla de subida múltiple, con el tipo de archivo que acepta cada una. */
+const VISTAS_DE_SUBIDA: Array<{ ruta: string; nombre: string; titulo: string; tipo: 'imagen' | 'documento' }> = [
   { ruta: '/contenido/medios/imagenes', nombre: 'panel.medios.imagenes', titulo: 'Imágenes', tipo: 'imagen' },
-  { ruta: '/contenido/medios/videos', nombre: 'panel.medios.videos', titulo: 'Videos', tipo: 'video' },
   { ruta: '/contenido/medios/documentos', nombre: 'panel.medios.documentos', titulo: 'Documentos', tipo: 'documento' },
 ]
 
@@ -202,16 +201,22 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Editar página', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
       },
       {
+        path: 'contenido/avisos',
+        name: 'panel.avisos',
+        component: () => import('@/views/admin/contenido/AvisosListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Avisos del sitio', permiso: PERMISO_POR_RUTA['/contenido/avisos'] },
+      },
+      {
         path: 'contenido/medios',
         name: 'panel.medios',
         component: () => import('@/views/admin/contenido/MediosListaView.vue'),
         meta: { requiereSesion: true, titulo: 'Mediateca', permiso: PERMISO_POR_RUTA['/contenido/medios'] },
       },
-      ...VISTAS_DE_MEDIATECA.map(({ ruta, nombre, titulo, tipo }) => ({
+      ...VISTAS_DE_SUBIDA.map(({ ruta, nombre, titulo, tipo }) => ({
         path: ruta.slice(1),
         name: nombre,
-        component: () => import('@/views/admin/contenido/MediosListaView.vue'),
-        props: { tipoFijo: tipo, titulo },
+        component: () => import('@/views/admin/contenido/MediosSubidaView.vue'),
+        props: { tipo, titulo },
         meta: { requiereSesion: true, titulo: `Mediateca: ${titulo}`, permiso: PERMISO_POR_RUTA[ruta] },
       })),
       {

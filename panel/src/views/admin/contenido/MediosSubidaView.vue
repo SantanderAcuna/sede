@@ -6,12 +6,14 @@
  * con su nombre (y, en las imágenes, su texto alternativo), y se envían de uno en uno mostrando el avance y el resultado de
  * cada uno. Lo que el servidor rechaza queda en la cola con su motivo, para reintentarlo o quitarlo.
  */
-import { computed, onMounted, ref } from 'vue'
+import { isAxiosError } from 'axios'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
 import { subirMedio } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
+import { useAvisos } from '@/composables/useAvisos'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import { erroresDeValidacion } from './pagina-editor-logica'
 import { elementoDeCola, fichaDeElemento, frasePorResumen, porEnviar, resumenDeCola, type ElementoDeCola } from './medios-cola-logica'
@@ -25,6 +27,7 @@ import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
 const props = defineProps<{ tipo: 'imagen' | 'documento'; titulo: string }>()
 
 const { puedeCrear } = usePermisosDeModulo('archivos')
+const avisos = useAvisos()
 const { sitioUuid, cargando, error, cargarSitio } = useSitioDeMediateca()
 onMounted(cargarSitio)
 
@@ -36,10 +39,23 @@ const cola = ref<ElementoDeCola[]>([])
 const comun = ref({ credito: '', licencia: '', es_publico: true })
 const subiendo = ref(false)
 const arrastrando = ref(false)
+const entrada = ref<HTMLInputElement | null>(null)
+/** Cuántos archivos lleva el envío en curso y cuántos ya terminaron; sirve para decir «archivo 2 de 5». */
+const lote = ref({ total: 0, hechos: 0 })
+/** Cómo terminó el último envío; se queda a la vista hasta que la persona sube más o quita los subidos. */
+const resultado = ref<{ subidos: number; errores: number } | null>(null)
 let siguienteId = 1
 
 const resumen = computed(() => resumenDeCola(cola.value))
-const hayPorEnviar = computed(() => porEnviar(cola.value).length > 0)
+const cuantosPorEnviar = computed(() => porEnviar(cola.value).length)
+const hayPorEnviar = computed(() => cuantosPorEnviar.value > 0)
+const enCurso = computed(() => cola.value.find((elemento) => elemento.estado === 'subiendo') ?? null)
+const soloFaltanLosFallidos = computed(() => resumen.value.errores > 0 && resumen.value.pendientes === 0)
+const textoDelBoton = computed(() => {
+  if (subiendo.value) return 'Subiendo…'
+  if (soloFaltanLosFallidos.value) return 'Reintentar los que fallaron'
+  return `Subir ${cuantosPorEnviar.value} ${cuantosPorEnviar.value === 1 ? 'archivo' : 'archivos'}`
+})
 
 function agregar(archivos: FileList | File[] | null | undefined): void {
   for (const archivo of Array.from(archivos ?? [])) {
@@ -66,9 +82,16 @@ function quitarSubidos(): void {
   cola.value = cola.value.filter((elemento) => elemento.estado !== 'subido')
 }
 
+const SIN_RESPUESTA = 'El servidor no respondió a tiempo. Es posible que el archivo sí se haya subido: revíselo en «Todos los archivos» antes de reintentar.'
+
 function motivoDeFallo(e: unknown): string {
+  if (isAxiosError(e) && e.response === undefined) return SIN_RESPUESTA
   const errores = Object.values(erroresDeValidacion(e))
   return errores.length > 0 ? errores.join(' ') : mensajeDeError(e, 'No se pudo subir el archivo.')
+}
+
+function plural(cantidad: number, singular: string, plural: string): string {
+  return `${cantidad} ${cantidad === 1 ? singular : plural}`
 }
 
 async function enviar(elemento: ElementoDeCola): Promise<void> {
@@ -87,14 +110,38 @@ async function enviar(elemento: ElementoDeCola): Promise<void> {
   }
 }
 
+/** Anuncia cómo terminó el envío: un aviso por lo que salió bien y otro por lo que falló. */
+function avisarResultado(subidos: number, errores: number): void {
+  if (subidos > 0) avisos.exito(`${plural(subidos, 'archivo subido', 'archivos subidos')} a la mediateca.`)
+  if (errores > 0) avisos.error(`${plural(errores, 'archivo no se pudo subir', 'archivos no se pudieron subir')}. Revise la lista.`)
+}
+
 /** Envía de uno en uno, en el orden de la cola, para que el avance sea legible y un fallo no frene a los demás. */
 async function subirTodos(): Promise<void> {
   if (subiendo.value) return
+  const delLote = porEnviar(cola.value)
   subiendo.value = true
-  for (const elemento of porEnviar(cola.value)) {
-    await enviar(elemento)
+  resultado.value = null
+  lote.value = { total: delLote.length, hechos: 0 }
+  try {
+    for (const elemento of delLote) {
+      await enviar(elemento)
+      lote.value.hechos++
+    }
+  } finally {
+    subiendo.value = false
+    const subidos = delLote.filter((elemento) => elemento.estado === 'subido').length
+    resultado.value = { subidos, errores: delLote.length - subidos }
+    avisarResultado(subidos, delLote.length - subidos)
   }
-  subiendo.value = false
+}
+
+/** Deja la cola solo con lo que falta y devuelve el foco al campo de archivos, para seguir subiendo. */
+async function subirMas(): Promise<void> {
+  quitarSubidos()
+  resultado.value = null
+  await nextTick()
+  entrada.value?.focus()
 }
 
 const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
@@ -131,7 +178,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
         <h2 id="subida-zona" class="text-base font-semibold text-text">Elegir archivos</h2>
         <div class="rounded-lg border-2 border-dashed p-4 transition-colors" :class="arrastrando ? 'border-gov-blue bg-gov-blue-50' : 'border-border-strong'" @dragover.prevent="arrastrando = true" @dragleave="arrastrando = false" @drop.prevent="alSoltar">
           <label for="subida-archivos" class="text-sm font-medium text-text">Archivos</label>
-          <input id="subida-archivos" type="file" multiple :accept="accept" class="mt-1.5 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" aria-describedby="subida-ayuda" @change="alElegir">
+          <input id="subida-archivos" ref="entrada" type="file" multiple :accept="accept" class="mt-1.5 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" aria-describedby="subida-ayuda" @change="alElegir">
           <p id="subida-ayuda" class="mt-1 text-xs text-text-muted">Elíjalos o suéltelos aquí. Hasta {{ bytesLegibles(MAXIMO_BYTES) }} cada uno. Tipos: {{ extensiones.join(', ') }}.</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -146,7 +193,19 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
 
       <section v-if="cola.length > 0" aria-labelledby="subida-cola" class="space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border">
         <h2 id="subida-cola" class="text-base font-semibold text-text">Archivos por subir</h2>
-        <p class="text-sm text-text-muted" aria-live="polite">{{ frasePorResumen(resumen) }}</p>
+        <p class="text-sm text-text-muted">{{ frasePorResumen(resumen) }}</p>
+        <p v-if="subiendo" class="rounded-lg bg-gov-blue-50 p-3 text-sm font-medium text-text" data-enviando>Subiendo el archivo {{ Math.min(lote.hechos + 1, lote.total) }} de {{ lote.total }}<template v-if="enCurso">: {{ enCurso.archivo.name }}</template>. No cierre esta página.</p>
+        <div v-else-if="resultado" class="space-y-3 rounded-lg border p-4" :class="resultado.errores > 0 ? 'border-state-red/30 bg-state-red-bg' : 'border-state-green bg-surface-alt'" data-resultado>
+          <p class="font-medium text-text">
+            <template v-if="resultado.errores === 0">Listo: {{ plural(resultado.subidos, 'archivo subido', 'archivos subidos') }} a la mediateca.</template>
+            <template v-else-if="resultado.subidos === 0">No se subió ningún archivo. Revise el motivo en cada uno.</template>
+            <template v-else>{{ plural(resultado.subidos, 'archivo subido', 'archivos subidos') }} y {{ plural(resultado.errores, 'con error', 'con error') }}. Revise el motivo en cada uno.</template>
+          </p>
+          <div class="flex flex-wrap items-center gap-3">
+            <RouterLink to="/contenido/medios" class="font-medium text-gov-blue underline">Ver en Todos los archivos</RouterLink>
+            <BaseButton v-if="resultado.subidos > 0" variant="outline" size="sm" @click="subirMas">Subir más archivos</BaseButton>
+          </div>
+        </div>
 
         <ul class="space-y-3" aria-label="Cola de subida">
           <li v-for="elemento in cola" :key="elemento.id" class="space-y-3 rounded-xl border border-border p-3">
@@ -164,16 +223,19 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
             </div>
             <p v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', elemento.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{{ adviertePorAlt('imagen', elemento.alt_defecto) }}</p>
 
-            <progress v-if="elemento.estado === 'subiendo'" class="h-2 w-full" :value="elemento.progreso" max="100" :aria-label="`Avance de ${elemento.archivo.name}`">{{ elemento.progreso }}%</progress>
+            <div v-if="elemento.estado === 'subiendo'" class="space-y-1">
+              <progress class="h-2 w-full" :value="elemento.progreso" max="100" :aria-label="`Avance de ${elemento.archivo.name}`">{{ elemento.progreso }}%</progress>
+              <p class="text-xs text-text-muted">{{ elemento.progreso < 100 ? `Enviando… ${elemento.progreso} %` : 'Enviado. Esperando respuesta del servidor…' }}</p>
+            </div>
             <p v-if="elemento.mensaje" class="text-sm text-red-800" role="alert">{{ elemento.mensaje }}</p>
 
             <BaseButton v-if="elemento.estado !== 'subiendo'" variant="outline" size="sm" :aria-label="`Quitar ${elemento.archivo.name} de la lista`" @click="quitar(elemento.id)">Quitar</BaseButton>
           </li>
         </ul>
 
-        <div class="flex flex-wrap items-center gap-3">
-          <BaseButton :loading="subiendo" :disabled="subiendo || !hayPorEnviar" @click="subirTodos">{{ resumen.errores > 0 && resumen.pendientes === 0 ? 'Reintentar los que fallaron' : 'Subir los archivos' }}</BaseButton>
-          <BaseButton v-if="resumen.subidos > 0" variant="outline" :disabled="subiendo" @click="quitarSubidos">Quitar los ya subidos</BaseButton>
+        <div v-if="hayPorEnviar || subiendo" class="flex flex-wrap items-center gap-3">
+          <BaseButton :loading="subiendo" :disabled="subiendo" @click="subirTodos">{{ textoDelBoton }}</BaseButton>
+          <BaseButton v-if="resumen.subidos > 0 && !subiendo" variant="outline" @click="quitarSubidos">Quitar los ya subidos</BaseButton>
         </div>
       </section>
     </template>

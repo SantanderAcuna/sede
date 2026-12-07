@@ -21,6 +21,7 @@ import * as apiCms from '../src/api/cms'
 import * as api from '../src/api/medios'
 import type { MedioAdmin } from '../src/api/medios'
 import MediosListaView from '../src/views/admin/contenido/MediosListaView.vue'
+import { reiniciarAvisos, useAvisos } from '../src/composables/useAvisos'
 import { conSesion } from './ayudas/sesion'
 
 const m = vi.mocked(api)
@@ -51,6 +52,7 @@ beforeEach(() => {
   Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   cms.listarSitios.mockReset()
   conSesion(['archivos.ver', 'archivos.crear', 'archivos.editar', 'archivos.eliminar'])
+  reiniciarAvisos()
 })
 
 afterEach(() => {
@@ -189,6 +191,36 @@ describe('ficha', () => {
     await flushPromises()
     expect(m.actualizarMedio).toHaveBeenCalledWith('uno', expect.objectContaining({ nombre: 'Nombre nuevo', es_publico: true }))
     expect(ficha.text()).toContain('Ficha guardada.')
+    expect(useAvisos().avisos.value).toEqual([expect.objectContaining({ tipo: 'exito', texto: 'Ficha guardada.' })])
+  })
+
+  it('al guardar el botón vuelve a estar disponible y recupera el foco que perdió al deshabilitarse', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    m.actualizarMedio.mockResolvedValue(medio('uno'))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    const ficha = vista.get('section[aria-labelledby="medio-ficha"]')
+    const guardar = ficha.findAll('button').find((b) => b.text() === 'Guardar la ficha')!
+    guardar.element.focus()
+    await ficha.get('form').trigger('submit')
+    await flushPromises()
+    expect(guardar.attributes('disabled')).toBeUndefined()
+    expect(guardar.attributes('aria-busy')).toBeUndefined()
+    expect(document.activeElement).toBe(guardar.element)
+  })
+
+  it('si guardar falla lo dice en la ficha y con un aviso de error', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    m.actualizarMedio.mockRejectedValue(new Error('Sin conexión'))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    await vista.get('section[aria-labelledby="medio-ficha"] form').trigger('submit')
+    await flushPromises()
+    expect(useAvisos().avisos.value.map((a) => a.tipo)).toEqual(['error'])
   })
 
   it('eliminar pide confirmación y, si el medio está en uso, muestra el mensaje del servidor', async () => {

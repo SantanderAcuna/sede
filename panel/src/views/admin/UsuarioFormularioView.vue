@@ -16,6 +16,7 @@ import { actualizar, crear, obtener } from '@/api/usuarios'
 import { useSesionStore } from '@/stores/sesion'
 import type { RolPanelItem, UsuarioPanelItem } from '@/types/api'
 import { dejarAviso } from './avisos'
+import SeccionesEditorialesDeUsuario from './usuarios/SeccionesEditorialesDeUsuario.vue'
 import { motivosDeError } from './politicas-logica'
 import {
   ESTADOS,
@@ -289,5 +290,7 @@ const tarjeta = 'space-y-4 rounded-xl bg-white p-5 ring-1 ring-slate-200 sm:p-6'
         </div>
       </div>
     </form>
+
+    <SeccionesEditorialesDeUsuario v-if="!esNuevo && usuario !== null && sesion.tienePermiso('usuarios.ver')" :key="usuario.uuid" :usuario-uuid="usuario.uuid" :puede-editar="puedeEditar" />
   </div>
 </template>

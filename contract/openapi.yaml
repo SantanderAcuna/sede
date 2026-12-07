@@ -5407,7 +5407,7 @@ paths:
       tags: [Panel · CMS]
       operationId: cmsEditarMedio
       summary: Editar la ficha de un medio
-      description: Requiere `archivos.crear`. El archivo no se reemplaza.
+      description: Requiere `archivos.editar`. El archivo no se reemplaza.
       x-status: implemented
       parameters:
         - name: medio

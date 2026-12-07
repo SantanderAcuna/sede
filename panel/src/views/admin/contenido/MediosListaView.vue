@@ -3,7 +3,7 @@
  * Mediateca del sitio (F7.5d): los archivos que las páginas, las noticias y los bloques pueden usar.
  *
  * Lista con búsqueda y filtro por tipo (paginada por el servidor), subida con su ficha y la ficha de cada medio. Quién
- * puede ver, subir o eliminar lo decide el servidor (`archivos.ver`, `archivos.crear`, `archivos.eliminar`); aquí solo se
+ * puede ver, subir o eliminar lo decide el servidor (`archivos.ver`, `archivos.crear`, `archivos.editar`, `archivos.eliminar`); aquí solo se
  * oculta lo que no tendría efecto.
  */
 import { computed, onMounted, ref } from 'vue'
@@ -126,7 +126,7 @@ function fecha(iso: string | null): string {
     <template v-else>
       <SubidaDeMedio v-if="puedeCrear" :sitio-uuid="sitioUuid" @subido="alSubirse" />
 
-      <FichaDeMedio v-if="abierto" :key="abierto" :uuid="abierto" :puede-editar="puedeEditar || puedeCrear" :puede-eliminar="puedeEliminar" @cambio="alCambiar" @cerrar="abierto = null" />
+      <FichaDeMedio v-if="abierto" :key="abierto" :uuid="abierto" :puede-editar="puedeEditar" :puede-eliminar="puedeEliminar" @cambio="alCambiar" @cerrar="abierto = null" />
 
       <section aria-labelledby="medios-lista" class="space-y-4 rounded-xl bg-white p-5 ring-1 ring-slate-200">
         <h2 id="medios-lista" class="text-base font-semibold text-slate-900">Archivos del sitio</h2>

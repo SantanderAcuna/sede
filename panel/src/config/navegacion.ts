@@ -72,6 +72,7 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       // Fuera del Excel: gestionan el sitio público.
       modulo('Páginas', '/contenido/paginas', 'pen-to-square'),
       modulo('Menús', '/contenido/menus', 'bars-staggered'),
+      modulo('Avisos', '/contenido/avisos', 'bullhorn'),
     ],
   },
   {

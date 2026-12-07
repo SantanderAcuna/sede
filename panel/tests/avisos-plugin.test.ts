@@ -12,8 +12,8 @@ describe('opciones de los avisos', () => {
     expect(OPCIONES_DE_AVISOS).toMatchObject({ autoClose: 8_000, role: 'status', pauseOnHover: true, pauseOnFocusLoss: true })
   })
 
-  it('se muestran pocos a la vez y abajo a la derecha, para no tapar el contenido', () => {
-    expect(OPCIONES_DE_AVISOS).toMatchObject({ limit: MAXIMO_DE_AVISOS, position: 'bottom-right' })
+  it('se muestran pocos a la vez y arriba y al centro, donde se ven primero', () => {
+    expect(OPCIONES_DE_AVISOS).toMatchObject({ limit: MAXIMO_DE_AVISOS, position: 'top-center' })
     expect(MAXIMO_DE_AVISOS).toBe(4)
   })
 

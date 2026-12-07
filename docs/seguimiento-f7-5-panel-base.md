@@ -13,6 +13,7 @@ su verificación y su aprobación (D-26).
 | F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Hecho en local |
 | F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Hecho (sin publicar) |
 | F7.6a | Roles editoriales por sección y auditoría del CMS en el panel | Hecho (sin publicar) |
+| F7.6b | Avisos del sitio (API y pantalla) | Hecho (sin publicar) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -232,4 +233,22 @@ Solo panel; el backend no cambia y no hacen falta permisos nuevos (se usan `usua
 - **Roles editoriales por sección** (`SeccionesEditorialesDeUsuario.vue`, dentro de la pantalla de un usuario existente): lista lo que la persona tiene (sección, rol y quién lo otorgó), permite otorgar un rol sobre una sección y revocarlo con confirmación. La sección se elige entre las páginas del sitio principal; sin `paginas.ver` la pantalla lo dice y no ofrece otorgar. Un rol repetido no se envía; los rechazos del servidor (p. ej. «solo un administrador de contenido de la sección…») salen junto al campo. Aclara que las cuentas con rol `admin` administran todo el sitio sin necesitar uno (D-35). Cliente en `api/usuarios.ts`, reglas en `usuarios/secciones-editoriales-logica.ts`.
 - **Auditoría:** la pantalla ya existía y el servidor ya describe las acciones del CMS; faltaba poder filtrar por ellas. El filtro ahora ofrece páginas, versiones, bloques, rutas y mediateca. Sigue descartado el visor de auditoría propio del CMS (alcance fijado por José en F7.2).
 - **Verificación:** panel 78 archivos y 1431 pruebas (las nuevas cubren lógica, lista, alta, error del servidor, revocación y permisos); `vue-tsc` y `eslint` limpios. Navegador real con API simulada: lista, validación, error del servidor, otorgar, revocar con confirmación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
+
+## F7.6b · Avisos del sitio
+
+Primer módulo de F7.6 con escritura. El sitio ya leía los avisos vigentes (`cms.v_avisos_vigentes`, F7.4); faltaba quien los escribiera.
+
+**Backend**
+- API bajo `panel/cms`: listar y crear por sitio, ver, editar, retirar y reactivar (`CmsAvisoController`, `AvisoService`, `AvisoRepository`, contratos, `GuardarAvisoRequest`, `RetirarAvisoRequest` y `AvisoResource`). Contrato OpenAPI actualizado (Redocly sin errores).
+- Un aviso **no se borra**: se retira con su motivo (obligatorio) y puede reactivarse; un retirado no se edita. El estado sale calculado en la respuesta: retirado, oculto, programado, vencido o vigente (el retiro manda sobre lo demás). El destino solo admite `https://…` o una ruta del sitio con una sola `/` (se rechazan `javascript:` y `//otro.sitio`). El mensaje llega hasta 500 caracteres y la vigencia final no puede ser anterior a la inicial, también al editar contra lo que el aviso ya tenía.
+- **Permisos nuevos** del módulo `avisos`: `ver`, `crear`, `editar` y `publicar` (retirar o reactivar). Están en `CatalogoPermisos`, así que `PermissionSeeder` los crea y se los da al rol `admin` (también en una base que ya existía). No hace falta migración de concesión: es un módulo nuevo y nadie tenía acceso antes.
+- Auditoría: `aviso_creado`, `aviso_actualizado`, `aviso_retirado` y `aviso_reactivado`, con el módulo «Avisos del sitio (CMS)».
+
+**Panel**
+- `/admin/contenido/avisos` (menú «Contenido» → «Avisos», permiso `avisos.ver`): tabla con filtro por estado y paginación, alta y edición en el mismo lugar, retiro con motivo y reactivación. Los tipos salen del catálogo del servidor y, si no se puede leer, de los cuatro sembrados. Sin permisos no hay botones. El filtro de la auditoría suma el módulo.
+
+**Verificación**
+- Backend en contenedor: Pint y PHPStan limpios; suite completa 1663 pruebas verdes (11 nuevas de avisos: permisos por acción, validación, destino, estados y filtro, vigencia, retiro y reactivación, vista pública y auditoría).
+- Panel: 81 archivos y 1479 pruebas; `vue-tsc` y `eslint` limpios. Navegador real con la API simulada: lista, validación, destino inválido, alta, retiro con motivo obligatorio, reactivación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
+- Cambio colateral: `UuidInvalidoTest` recorre ya más rutas que el tope por minuto del limitador y dio un 429 que no tiene que ver con el uuid; ahora no pasa por el limitador.
 

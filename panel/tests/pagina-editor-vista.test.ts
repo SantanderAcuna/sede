@@ -267,6 +267,51 @@ describe('direcciones', () => {
   })
 })
 
+describe('consistencia de la interfaz', () => {
+  it('hacer canónica no envía dos peticiones con dos clics seguidos', async () => {
+    prepararCarga([version(1, 'borrador')], pagina({
+      rutas: [
+        { uuid: 'r1', type: 'ruta', idioma: 'es-CO', slug: 'actual', es_canonica: true, es_actual: true },
+        { uuid: 'r0', type: 'ruta', idioma: 'es-CO', slug: 'antigua', es_canonica: false, es_actual: true },
+      ],
+    }))
+    let terminar: () => void = () => undefined
+    m.actualizarRuta.mockImplementation(() => new Promise((resolver) => { terminar = () => resolver({ uuid: 'r0', type: 'ruta', idioma: 'es-CO', slug: 'antigua', es_canonica: true, es_actual: true }) }))
+    vistaActual = await montar()
+
+    const boton = vistaActual.findAll('section[aria-labelledby="pagina-rutas"] button').find((b) => b.text() === 'Hacer canónica')!
+    await boton.trigger('click')
+    await boton.trigger('click')
+    expect(m.actualizarRuta).toHaveBeenCalledTimes(1)
+    terminar()
+    await flushPromises()
+  })
+
+  it('crear una versión confirma la acción', async () => {
+    prepararCarga([version(1, 'publicado')])
+    m.crearVersion.mockResolvedValue(version(2, 'borrador'))
+    vistaActual = await montar()
+    const seccion = vistaActual.get('section[aria-labelledby="pagina-versiones"]')
+    await seccion.get('input[type="text"]').setValue('Segunda')
+    await seccion.get('form').trigger('submit')
+    await flushPromises()
+    expect(seccion.get('[role="status"]').text()).toBe('Versión creada en borrador.')
+  })
+
+  it('desmarcar la portada avisa de que el sitio quedará sin portada', async () => {
+    prepararCarga([version(1, 'borrador')], pagina({ es_inicio: true }))
+    vistaActual = await montar()
+    const seccion = vistaActual.get('section[aria-labelledby="pagina-datos"]')
+    expect(seccion.text()).not.toContain('sin portada')
+
+    const casilla = seccion.findAll('input[type="checkbox"]').at(-1)!
+    await casilla.setValue(false)
+    expect(seccion.get('[role="status"]').text()).toContain('sin portada')
+    await casilla.setValue(true)
+    expect(seccion.text()).not.toContain('sin portada')
+  })
+})
+
 describe('versiones', () => {
   it('crear una versión copia la elegida y la deja elegida', async () => {
     prepararCarga([version(1, 'publicado')])

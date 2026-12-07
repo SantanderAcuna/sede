@@ -22,6 +22,8 @@ const emit = defineEmits<{ cambio: [] }>()
 const slug = ref('')
 const esCanonica = ref(false)
 const creando = ref(false)
+/** La dirección cuyo cambio de canónica está en vuelo: mientras tanto sus botones no responden. */
+const marcando = ref<string | null>(null)
 const error = ref<string | null>(null)
 const aviso = ref<string | null>(null)
 const errorDeSlug = ref('')
@@ -49,6 +51,8 @@ async function agregar(): Promise<void> {
 }
 
 async function marcarCanonica(ruta: RutaAdmin): Promise<void> {
+  if (marcando.value !== null) return
+  marcando.value = ruta.uuid
   error.value = null
   aviso.value = null
   try {
@@ -57,6 +61,8 @@ async function marcarCanonica(ruta: RutaAdmin): Promise<void> {
     emit('cambio')
   } catch (e) {
     error.value = mensajeDeError(e, 'No se pudo cambiar la dirección canónica.')
+  } finally {
+    marcando.value = null
   }
 }
 
@@ -101,7 +107,7 @@ async function confirmarEliminar(): Promise<void> {
           <BaseBadge v-else variant="neutral">Redirige a la canónica</BaseBadge>
         </div>
         <div v-if="puedeEditar" class="flex gap-2">
-          <BaseButton v-if="!ruta.es_canonica" variant="outline" size="sm" @click="marcarCanonica(ruta)">Hacer canónica</BaseButton>
+          <BaseButton v-if="!ruta.es_canonica" variant="outline" size="sm" :loading="marcando === ruta.uuid" :disabled="marcando !== null" @click="marcarCanonica(ruta)">Hacer canónica</BaseButton>
           <BaseButton v-if="!ruta.es_canonica" variant="outline" size="sm" @click="porEliminar = ruta">Eliminar</BaseButton>
         </div>
       </li>

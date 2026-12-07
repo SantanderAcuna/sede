@@ -24,6 +24,12 @@ export const EXTENSIONES_PERMITIDAS: readonly string[] = [
   'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'doc', 'docx', 'odt', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', 'csv', 'json', 'xml',
 ]
 
+/** Las extensiones de la vista «Imágenes» de la Mediateca. */
+export const EXTENSIONES_DE_IMAGEN: readonly string[] = ['png', 'jpg', 'jpeg', 'gif', 'webp']
+
+/** Las extensiones de la vista «Documentos»: todo lo que acepta el servidor y no es imagen. */
+export const EXTENSIONES_DE_DOCUMENTO: readonly string[] = EXTENSIONES_PERMITIDAS.filter((extension) => !EXTENSIONES_DE_IMAGEN.includes(extension))
+
 const TIPOS_CON_VISTA_PREVIA: ReadonlySet<string> = new Set(['imagen', 'svg', 'icono'])
 const KILOBYTE = 1024
 const MEGABYTE = KILOBYTE * 1024
@@ -42,12 +48,17 @@ export function etiquetaDeTipoDeMedio(codigo: string): string {
   return NOMBRES_DE_TIPO[codigo] ?? codigo
 }
 
-/** Por qué un archivo no se puede subir, o cadena vacía si se puede. El servidor vuelve a comprobarlo. */
-export function mensajeDeArchivo(archivo: { name: string; size: number }): string {
+/**
+ * Por qué un archivo no se puede subir, o cadena vacía si se puede. El servidor vuelve a comprobarlo.
+ *
+ * @param archivo El archivo elegido; solo importan su nombre y su tamaño.
+ * @param extensiones Las extensiones que acepta la pantalla; por omisión, todas las del servidor.
+ */
+export function mensajeDeArchivo(archivo: { name: string; size: number }, extensiones: readonly string[] = EXTENSIONES_PERMITIDAS): string {
   const punto = archivo.name.lastIndexOf('.')
   const extension = punto > 0 ? archivo.name.slice(punto + 1).toLowerCase() : ''
-  if (extension === '' || !EXTENSIONES_PERMITIDAS.includes(extension)) {
-    return `Ese tipo de archivo no se acepta. Use: ${EXTENSIONES_PERMITIDAS.join(', ')}.`
+  if (extension === '' || !extensiones.includes(extension)) {
+    return `Ese tipo de archivo no se acepta. Use: ${extensiones.join(', ')}.`
   }
   if (archivo.size === 0) return 'El archivo está vacío.'
   if (archivo.size > MAXIMO_BYTES) return `El archivo pesa más de ${MAXIMO_BYTES / MEGABYTE} MB.`

@@ -1,0 +1,92 @@
+/**
+ * Mediateca del sitio desde el panel (F7.5d): listar, subir, editar la ficha y eliminar.
+ *
+ * Los medios son del sitio; el panel pide los de un sitio por su uuid. Qué puede hacer cada persona lo decide el servidor
+ * (`archivos.ver`, `archivos.crear`, `archivos.eliminar`).
+ */
+import { http, desenvolver, desenvolverPagina } from './client'
+import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'
+
+export interface TipoDeMedio {
+  codigo: string
+  nombre: string
+}
+
+export interface ArchivoDeMedio {
+  uuid: string
+  nombre_original: string
+  mime: string
+  bytes: number
+  hash_sha256: string | null
+}
+
+export interface MedioAdmin {
+  uuid: string
+  type: 'medio'
+  nombre: string
+  tipo: TipoDeMedio
+  alt_defecto: string | null
+  credito: string | null
+  licencia: string | null
+  ancho_px: number | null
+  alto_px: number | null
+  idioma: string | null
+  es_publico: boolean
+  archivo: ArchivoDeMedio
+  created_at: string | null
+  updated_at: string | null
+}
+
+/** Un lugar donde se usa un medio: la tabla y la columna que lo referencian, y cuántas veces. */
+export interface UsoDeMedio {
+  tabla: string
+  columna: string
+  cantidad: number
+}
+
+export interface MedioConUsos extends MedioAdmin {
+  usos: UsoDeMedio[]
+}
+
+export interface FiltrosDeMedios {
+  q?: string
+  tipo?: string
+  pagina?: number
+  porPagina?: number
+}
+
+export interface CuerpoDeFicha {
+  nombre: string | null
+  alt_defecto: string | null
+  credito: string | null
+  licencia: string | null
+  es_publico: boolean
+}
+
+export async function listarMedios(sitioUuid: string, filtros: FiltrosDeMedios = {}): Promise<{ data: MedioAdmin[]; meta: PageMeta }> {
+  const respuesta = await http.get<PaginatedEnvelope<MedioAdmin>>(`/panel/cms/sitios/${sitioUuid}/medios`, {
+    params: { q: filtros.q || undefined, tipo: filtros.tipo || undefined, page: filtros.pagina, por_pagina: filtros.porPagina },
+  })
+  const pagina = desenvolverPagina(respuesta.data)
+  return { data: pagina.datos, meta: pagina.meta }
+}
+
+export async function obtenerMedio(uuid: string): Promise<MedioConUsos> {
+  const respuesta = await http.get<ApiEnvelope<MedioConUsos>>(`/panel/cms/medios/${uuid}`)
+  return desenvolver(respuesta.data)
+}
+
+/** Sube un archivo con su ficha; el cuerpo es `multipart/form-data` (ver `datosDeSubida`). */
+export async function subirMedio(sitioUuid: string, datos: FormData): Promise<MedioAdmin> {
+  const respuesta = await http.post<ApiEnvelope<MedioAdmin>>(`/panel/cms/sitios/${sitioUuid}/medios`, datos)
+  return desenvolver(respuesta.data)
+}
+
+export async function actualizarMedio(uuid: string, cuerpo: CuerpoDeFicha): Promise<MedioAdmin> {
+  const respuesta = await http.patch<ApiEnvelope<MedioAdmin>>(`/panel/cms/medios/${uuid}`, cuerpo)
+  return desenvolver(respuesta.data)
+}
+
+export async function eliminarMedio(uuid: string): Promise<void> {
+  await http.delete(`/panel/cms/medios/${uuid}`)
+}

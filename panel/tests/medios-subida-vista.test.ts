@@ -13,6 +13,7 @@ import * as apiCms from '../src/api/cms'
 import * as api from '../src/api/medios'
 import type { MedioAdmin } from '../src/api/medios'
 import MediosSubidaView from '../src/views/admin/contenido/MediosSubidaView.vue'
+import { reiniciarAvisos, useAvisos } from '../src/composables/useAvisos'
 import { conSesion } from './ayudas/sesion'
 
 const subir = vi.mocked(api.subirMedio)
@@ -29,6 +30,9 @@ function error422(errors: Record<string, string[]>): AxiosError {
 }
 
 let vistaActual: ReturnType<typeof mount> | undefined
+
+/** El botón que envía: «Subir N archivos», o «Reintentar los que fallaron» cuando solo quedan fallidos. */
+const botonDeSubir = (vista: ReturnType<typeof mount>) => vista.findAll('button').find((b) => /^(Subir \d+ archivos?|Reintentar los que fallaron)$/.test(b.text()))!
 
 async function montar(tipo: 'imagen' | 'documento' = 'imagen') {
   cms.listarSitios.mockResolvedValue([{ uuid: 'sitio-1', type: 'sitio', nombre: 'Sede', slug: 'principal', es_micrositio: false, dominio_principal: null, url_base: null, activo: true }])
@@ -52,6 +56,7 @@ beforeEach(() => {
   subir.mockReset()
   cms.listarSitios.mockReset()
   conSesion(['archivos.ver', 'archivos.crear'])
+  reiniciarAvisos()
 })
 
 afterEach(() => {
@@ -113,7 +118,7 @@ describe('la cola', () => {
     const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
     expect(filas[0]!.text()).toContain('No se enviará')
     expect(filas[0]!.text()).toContain('no se acepta')
-    await vista.findAll('button').find((b) => b.text() === 'Subir los archivos')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
     expect(subir).toHaveBeenCalledTimes(1)
   })
@@ -151,7 +156,7 @@ describe('el envío', () => {
     await elegir(vista, 'escudo.png', 'plaza.jpg')
     await vista.findAll('textarea')[0]!.setValue('El escudo')
     await vista.get('input[type="checkbox"]').setValue(false)
-    await vista.findAll('button').find((b) => b.text() === 'Subir los archivos')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
 
     expect(subir).toHaveBeenCalledTimes(2)
@@ -174,7 +179,7 @@ describe('el envío', () => {
       terminar = resolver
     }))
     await elegir(vista, 'escudo.png')
-    await vista.findAll('button').find((b) => b.text() === 'Subir los archivos')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
     const barra = vista.get('progress')
     expect(barra.attributes('value')).toBe('40')
@@ -188,7 +193,7 @@ describe('el envío', () => {
     const vista = await montar()
     subir.mockRejectedValueOnce(error422({ archivo: ['El archivo no es una imagen válida.'] })).mockResolvedValueOnce(medio('plaza'))
     await elegir(vista, 'escudo.png', 'plaza.jpg')
-    await vista.findAll('button').find((b) => b.text() === 'Subir los archivos')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
 
     expect(subir).toHaveBeenCalledTimes(2)
@@ -198,7 +203,7 @@ describe('el envío', () => {
     expect(filas[1]!.text()).toContain('Subido')
 
     subir.mockResolvedValueOnce(medio('escudo'))
-    await vista.findAll('button').find((b) => b.text() === 'Reintentar los que fallaron')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
     expect(subir).toHaveBeenCalledTimes(3)
     expect(subir.mock.calls[2]![1].get('nombre')).toBe('escudo')
@@ -209,11 +214,106 @@ describe('el envío', () => {
     const vista = await montar()
     subir.mockResolvedValueOnce(medio('escudo')).mockRejectedValueOnce(new Error('Sin conexión'))
     await elegir(vista, 'escudo.png', 'plaza.jpg')
-    await vista.findAll('button').find((b) => b.text() === 'Subir los archivos')!.trigger('click')
+    await botonDeSubir(vista).trigger('click')
     await flushPromises()
     await vista.findAll('button').find((b) => b.text() === 'Quitar los ya subidos')!.trigger('click')
     const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
     expect(filas).toHaveLength(1)
     expect(filas[0]!.text()).toContain('plaza.jpg')
+  })
+})
+
+describe('el resultado y los avisos', () => {
+  it('el botón dice cuántos archivos va a subir y desaparece cuando ya no queda nada por enviar', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    expect(botonDeSubir(vista).text()).toBe('Subir 2 archivos')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(vista.findAll('button').some((b) => /^Subir \d+ archivos?$/.test(b.text()))).toBe(false)
+  })
+
+  it('al terminar bien muestra el resultado con el enlace a Todos los archivos y avisa con un aviso de éxito', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+
+    const resultado = vista.get('[data-resultado]')
+    expect(resultado.text()).toContain('Listo: 2 archivos subidos a la mediateca.')
+    expect(resultado.findAllComponents(RouterLinkStub).some((enlace) => enlace.props('to') === '/contenido/medios')).toBe(true)
+    expect(useAvisos().avisos.value).toEqual([expect.objectContaining({ tipo: 'exito', texto: '2 archivos subidos a la mediateca.' })])
+  })
+
+  it('«Subir más archivos» deja la cola sin lo ya subido y devuelve el foco al campo de archivos', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'escudo.png')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    await vista.findAll('button').find((b) => b.text() === 'Subir más archivos')!.trigger('click')
+    await flushPromises()
+    expect(vista.find('ul[aria-label="Cola de subida"]').exists()).toBe(false)
+    expect(vista.find('[data-resultado]').exists()).toBe(false)
+    expect(document.activeElement).toBe(vista.get('#subida-archivos').element)
+  })
+
+  it('si algo falla el resultado lo dice y hay un aviso de error además del de éxito', async () => {
+    const vista = await montar()
+    subir.mockResolvedValueOnce(medio('escudo')).mockRejectedValueOnce(error422({ archivo: ['Este archivo ya está en la mediateca como «x».'] }))
+    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(vista.get('[data-resultado]').text()).toContain('1 archivo subido y 1 con error')
+    expect(useAvisos().avisos.value.map((a) => a.tipo)).toEqual(['exito', 'error'])
+  })
+
+  it('mientras sube dice qué archivo va y cuántos faltan, y distingue enviar de esperar al servidor', async () => {
+    const vista = await montar()
+    let terminar: (m: MedioAdmin) => void = () => undefined
+    let avance: (porcentaje: number) => void = () => undefined
+    subir.mockImplementation((_sitio, _datos, alProgreso) => new Promise<MedioAdmin>((resolver) => {
+      avance = alProgreso ?? (() => undefined)
+      terminar = resolver
+    }))
+    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(vista.get('[data-enviando]').text()).toContain('Subiendo el archivo 1 de 2: escudo.png')
+    const ocupado = vista.findAll('button').find((b) => b.text() === 'Subiendo…')!
+    expect(ocupado.attributes('aria-busy')).toBe('true')
+
+    avance(40)
+    await flushPromises()
+    expect(vista.text()).toContain('Enviando… 40 %')
+    avance(100)
+    await flushPromises()
+    expect(vista.text()).toContain('Esperando respuesta del servidor')
+    terminar(medio('escudo'))
+    await flushPromises()
+  })
+
+  it('si el servidor no responde lo dice y avisa que el archivo pudo haberse subido', async () => {
+    const vista = await montar()
+    subir.mockRejectedValueOnce(new AxiosError('timeout of 60000ms exceeded', 'ECONNABORTED'))
+    await elegir(vista, 'escudo.png')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    const fila = vista.get('ul[aria-label="Cola de subida"] > li')
+    expect(fila.get('[role="alert"]').text()).toContain('El servidor no respondió a tiempo')
+    expect(fila.get('[role="alert"]').text()).toContain('revíselo en «Todos los archivos» antes de reintentar')
+  })
+
+  it('aunque el envío termine con error el botón no se queda cargando', async () => {
+    const vista = await montar()
+    subir.mockRejectedValue(new Error('Sin conexión'))
+    await elegir(vista, 'escudo.png')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(botonDeSubir(vista).text()).toBe('Reintentar los que fallaron')
+    expect(botonDeSubir(vista).attributes('disabled')).toBeUndefined()
+    expect(botonDeSubir(vista).attributes('aria-busy')).toBeUndefined()
   })
 })

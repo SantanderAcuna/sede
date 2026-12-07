@@ -25,7 +25,7 @@ export function botonDeCierre(props: CloseButtonProps) {
 
 export const OPCIONES_DE_AVISOS: ToastContainerOptions = {
   autoClose: DURACION_DEL_AVISO_MS,
-  position: 'bottom-right',
+  position: 'top-center',
   pauseOnHover: true,
   pauseOnFocusLoss: true,
   limit: MAXIMO_DE_AVISOS,

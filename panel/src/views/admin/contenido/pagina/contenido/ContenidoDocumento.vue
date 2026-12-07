@@ -2,8 +2,8 @@
 /**
  * El contenido de un bloque de documento: el documento de transparencia, el texto del enlace y sus datos.
  *
- * Al elegir un documento toma su título como texto del enlace, y su formato y peso del archivo, si el bloque no los
- * tenía escritos.
+ * Al elegir un documento toma su título como texto del enlace, y su formato y peso del archivo. Solo reemplaza lo que
+ * está vacío o lo que tomó antes del documento anterior: lo que la persona escribió a mano se respeta.
  */
 import { reactive, watch } from 'vue'
 import type { DocumentoPanelItem } from '@/api/documentos'
@@ -17,12 +17,19 @@ const emit = defineEmits<{ 'update:modelValue': [valor: ContenidoDeDocumento] }>
 const valor = reactive<ContenidoDeDocumento>({ ...props.modelValue })
 watch(valor, () => emit('update:modelValue', { ...valor }), { deep: true })
 
+let tomado: ReturnType<typeof datosDeDocumento> = { etiqueta: '', formato: '', peso_bytes: '' }
+
+function sePuedeReemplazar(actual: string, anterior: string): boolean {
+  return actual.trim() === '' || actual === anterior
+}
+
 function alElegir(documento: DocumentoPanelItem | null): void {
   if (documento === null) return
   const datos = datosDeDocumento(documento)
-  if (valor.etiqueta.trim() === '') valor.etiqueta = datos.etiqueta
-  if (valor.formato.trim() === '') valor.formato = datos.formato
-  if (valor.peso_bytes.trim() === '') valor.peso_bytes = datos.peso_bytes
+  if (sePuedeReemplazar(valor.etiqueta, tomado.etiqueta)) valor.etiqueta = datos.etiqueta
+  if (sePuedeReemplazar(valor.formato, tomado.formato)) valor.formato = datos.formato
+  if (sePuedeReemplazar(valor.peso_bytes, tomado.peso_bytes)) valor.peso_bytes = datos.peso_bytes
+  tomado = datos
 }
 </script>
 

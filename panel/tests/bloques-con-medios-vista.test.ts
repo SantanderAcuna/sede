@@ -106,6 +106,7 @@ describe('video', () => {
     const vista = montar('video')
     await enviar(vista)
     expect(vista.emitted('guardar')).toBeUndefined()
+    expect(vista.text()).toContain('Elija un archivo de video de la mediateca o indique la dirección externa.')
   })
 
   it('los subtítulos exigen su dirección y una dirección externa válida envía el bloque', async () => {
@@ -135,5 +136,12 @@ describe('documento', () => {
     await vista.get('button[type="button"]').trigger('click')
     await enviar(vista)
     expect(guardado(vista)?.contenido).toMatchObject({ documento_uuid: 'doc-1', etiqueta: 'Plan de acción', formato: 'pdf', peso_bytes: '2048' })
+  })
+
+  it('al elegir un documento respeta lo que la persona ya escribió a mano', async () => {
+    const vista = montar('documento', { ...contenidoInicial('documento'), etiqueta: 'Mi texto', formato: 'pdf', peso_bytes: '10' })
+    await vista.get('button[type="button"]').trigger('click')
+    await enviar(vista)
+    expect(guardado(vista)?.contenido).toMatchObject({ etiqueta: 'Mi texto', formato: 'pdf', peso_bytes: '10' })
   })
 })

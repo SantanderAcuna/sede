@@ -11,7 +11,7 @@ su verificación y su aprobación (D-26).
 | F7.5c1 | Editor de una página: datos, direcciones, versiones, SEO y flujo editorial | Hecho y fusionado (PR #956) |
 | F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Hecho en local |
 | F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Hecho en local |
-| F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Pendiente (necesita F7.5d) |
+| F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Hecho (sin publicar) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -191,3 +191,23 @@ Todos llevan región, visibilidad, clase CSS y ancla (opciones avanzadas). El or
 
 **Verificación:** panel 1389 pruebas, lint, tipos y build; en navegador real (con un archivo de verdad por el campo de subida): lista, subida de un `.exe` rechazado y de un `.png` con su advertencia, ficha con foco en su título, edición, borrado de un medio en uso, búsqueda sin resultados; axe en 0 en todos los estados y sin desborde a 375 px.
 
+## F7.5c3 · Bloques con medios y documentos
+
+Solo panel; el backend no cambia. Se suman al editor de bloques los cinco tipos que faltaban: imagen, portada (`hero`), galería, video y documento. El bloque `formulario` sigue sin edición hasta F7.6.
+
+**Qué se construyó**
+
+- `bloques-logica.ts`: contenido inicial, lectura, cuerpo de envío y validación por tipo, con las reglas del servidor. Imagen decorativa sin texto alternativo; galería de 1 a 60 imágenes con medio y texto alternativo cada una y de 1 a 6 columnas; video con archivo o dirección `https://`, subtítulos y audiodescripción que exigen su dirección, duración mayor que cero; documento con documento y texto del enlace. `datosDeDocumento` toma título, formato (de la extensión) y peso.
+- `SelectorDeDocumento.vue`: diálogo de búsqueda sobre la API de documentos de transparencia. Un documento no publicado se puede elegir, pero avisa que el bloque no se verá hasta publicarlo. Sin `documentos.ver` lo dice en lugar de mostrar una lista vacía.
+- Subformularios en `pagina/contenido/`: `ContenidoImagen` (imagen y portada), `ContenidoGaleria` (agregar, quitar y ordenar con botones), `ContenidoVideo` (archivo o dirección externa y bloque de accesibilidad) y `ContenidoDocumento`. `BloqueFormulario` los delega y `BloquesEditor` le pasa el sitio de la página para la mediateca.
+- Al elegir una imagen sin texto alternativo escrito se copia el de la mediateca. Al elegir un documento se toma su título, formato y peso, sin pisar lo que la persona escribió a mano.
+
+**Verificación**
+
+- Panel: 75 archivos y 1413 pruebas verdes; `vue-tsc` y `eslint --max-warnings=0` limpios.
+- Navegador real (build servido con `vite preview` y API simulada): validación de imagen vacía, elección en el diálogo de la mediateca con copia del texto alternativo, galería con imagen sin elegir (no se envía), video con subtítulos sin dirección (no se envía), documento no publicado con advertencia, edición de una imagen existente, vista móvil sin desborde y axe (WCAG 2.1 A/AA) sin violaciones en cada pantalla. Sin errores de JavaScript.
+
+**Hallazgos del propio corte**
+
+- El error `origen` del video (sin archivo ni dirección) lo producía la validación pero ninguna pantalla lo mostraba: el envío se bloqueaba sin explicación. Corregido con un aviso y prueba.
+- El texto del enlace de un documento tomado de una elección anterior se conservaba al cambiar de documento. Ahora se reemplaza lo vacío o lo que se tomó automáticamente, y se respeta lo escrito a mano.

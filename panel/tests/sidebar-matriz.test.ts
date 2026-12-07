@@ -23,11 +23,7 @@ const RUTAS_ESPERADAS = [
   '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',
   '/contenido/politicas', '/transparencia/documentos', '/servicios/tramites', '/servicios/citas', '/servicios/notificaciones', '/servicios/pqrsd',
   '/contenido/noticias', '/', '/administracion/usuarios', '/administracion/roles', '/administracion/auditoria',
-<<<<<<< HEAD
-  '/contenido/paginas', '/contenido/medios', '/contenido/medios/imagenes', '/contenido/medios/documentos', '/contenido/menus', '/contenido/carrusel', '/transparencia',
-=======
-  '/contenido/paginas', '/contenido/medios', '/contenido/medios/imagenes', '/contenido/medios/videos', '/contenido/medios/documentos', '/contenido/menus', '/contenido/avisos', '/contenido/carrusel', '/transparencia',
->>>>>>> 6b0dcd0 (feat(panel): pantalla de avisos del sitio)
+  '/contenido/paginas', '/contenido/medios', '/contenido/medios/imagenes', '/contenido/medios/documentos', '/contenido/menus', '/contenido/avisos', '/contenido/carrusel', '/transparencia',
   '/reportes', '/asignacion', '/configuracion', '/carpeta', '/autenticacion',
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const

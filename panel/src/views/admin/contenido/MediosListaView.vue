@@ -112,7 +112,7 @@ function fecha(iso: string | null): string {
     <header>
       <h1 class="text-xl font-semibold text-text">Mediateca</h1>
       <p class="mt-1 max-w-2xl text-sm text-text-muted">
-        Todos los archivos del sitio: imágenes, documentos, videos y audio que las páginas, las noticias y los bloques pueden usar. Para subir archivos nuevos use «Imágenes» o «Documentos».
+        Todos los archivos del sitio: las imágenes y los documentos que las páginas, las noticias y los bloques pueden usar. Para subir archivos nuevos use «Imágenes» o «Documentos».
       </p>
     </header>
 

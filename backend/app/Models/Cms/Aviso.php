@@ -29,6 +29,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $fecha_publicacion
  * @property Carbon|null $retirado_en
  * @property string|null $motivo_retiro
+ * @property int|null $created_by
+ * @property int|null $updated_by
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TipoAviso $tipo

@@ -47,6 +47,7 @@ final class CatalogoPermisos
             'politicas' => ['Políticas del sitio', ['ver', 'crear', 'editar', 'eliminar', 'publicar']],
             'entidad' => ['Datos de la entidad y entes adscritos', ['ver', 'crear', 'editar']],
             'menus' => ['Menús', ['ver', 'crear', 'editar', 'eliminar']],
+            'avisos' => ['Avisos del sitio', ['ver', 'crear', 'editar', 'publicar']],
             'servidores' => ['Servidores públicos', ['ver', 'crear', 'editar', 'eliminar']],
             'escalas' => ['Escalas salariales', ['ver', 'crear', 'editar', 'eliminar']],
             'hojasvida' => ['Hojas de vida de aspirantes', ['ver', 'crear', 'editar', 'eliminar']],
@@ -90,6 +91,7 @@ final class CatalogoPermisos
     /** Lo que dice cada acción cuando un módulo la matiza (el resto usa la descripción común). */
     private const DESCRIPCION_ESPECIAL = [
         'tramites.publicar' => 'Publicar o retirar trámites; solo se publican los que tienen la ficha de GOV.CO completa.',
+        'avisos.publicar' => 'Retirar un aviso del sitio (con su motivo) o volver a ponerlo.',
         'archivos.crear' => 'Subir imágenes y documentos.',
         'archivos.ver' => 'Consultar los archivos y las imágenes subidos.',
         'archivos.editar' => 'Modificar la ficha de un archivo (nombre, texto alternativo, crédito y licencia).',

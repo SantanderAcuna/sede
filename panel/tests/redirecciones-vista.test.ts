@@ -9,10 +9,15 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/redirecciones', () => ({
-  listarRedirecciones: vi.fn(), crearRedireccion: vi.fn(), actualizarRedireccion: vi.fn(), eliminarRedireccion: vi.fn(),
+  listarRedirecciones: vi.fn(),
+  crearRedireccion: vi.fn(),
+  actualizarRedireccion: vi.fn(),
+  eliminarRedireccion: vi.fn(),
 }))
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+import { toast } from 'vue3-toastify'
 import * as api from '../src/api/redirecciones'
 import type { RedireccionAdmin } from '../src/api/redirecciones'
 import * as cms from '../src/api/cms'
@@ -23,8 +28,15 @@ const a = vi.mocked(api)
 const c = vi.mocked(cms)
 
 const redireccion = (uuid: string, extra: Partial<RedireccionAdmin> = {}): RedireccionAdmin => ({
-  uuid, type: 'redireccion', tipo: { codigo: '301', nombre: 'Redirección permanente (301)' }, origen: `/viejo-${uuid}`, destino: `/nuevo-${uuid}`, es_activa: true,
-  created_at: null, updated_at: null, ...extra,
+  uuid,
+  type: 'redireccion',
+  tipo: { codigo: '301', nombre: 'Redirección permanente (301)' },
+  origen: `/viejo-${uuid}`,
+  destino: `/nuevo-${uuid}`,
+  es_activa: true,
+  created_at: null,
+  updated_at: null,
+  ...extra,
 })
 const pagina = (datos: RedireccionAdmin[], ultima = 1) => ({ data: datos, meta: { current_page: 1, from: 1, last_page: ultima, path: '/x', per_page: 15, to: datos.length, total: datos.length } })
 const error422 = (errors: Record<string, string[]>) => new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
@@ -43,6 +55,8 @@ const boton = (vista: ReturnType<typeof montar>, texto: string) => vista.findAll
 beforeEach(() => {
   Object.values(a).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   Object.values(c).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
   conSesion(['redirecciones.ver', 'redirecciones.crear', 'redirecciones.editar', 'redirecciones.eliminar'])
   c.listarSitios.mockResolvedValue([{ uuid: 'sitio-1', es_micrositio: false }] as never)
   a.listarRedirecciones.mockResolvedValue(pagina([redireccion('a1'), redireccion('a2', { tipo: { codigo: '410', nombre: 'Contenido eliminado (410)' }, destino: '', es_activa: false })]))
@@ -103,6 +117,7 @@ describe('alta y edición', () => {
     const vista = await listo()
     await boton(vista, 'Nueva redirección').trigger('click')
     await vista.get('form[aria-label="Nueva redirección"]').trigger('submit')
+    await flushPromises()
     expect(a.crearRedireccion).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Escriba la dirección que se redirige.')
     expect(vista.text()).toContain('Escriba a dónde se redirige.')
@@ -118,7 +133,7 @@ describe('alta y edición', () => {
     await vista.get('form[aria-label="Nueva redirección"]').trigger('submit')
     await flushPromises()
     expect(a.crearRedireccion).toHaveBeenCalledWith('sitio-1', { tipo: '301', origen: '/pagina-vieja', destino: '/pagina-nueva', es_activa: true })
-    expect(vista.text()).toContain('Redirección creada.')
+    expect(toast.success).toHaveBeenCalledWith('Redirección creada.')
     expect(a.listarRedirecciones).toHaveBeenCalledTimes(2)
   })
 
@@ -158,7 +173,7 @@ describe('alta y edición', () => {
     await vista.get('form[aria-label="Editar redirección"]').trigger('submit')
     await flushPromises()
     expect(a.actualizarRedireccion).toHaveBeenCalledWith('a1', { tipo: '301', origen: '/viejo-a1', destino: '/mejor', es_activa: true })
-    expect(vista.text()).toContain('Redirección guardada.')
+    expect(toast.success).toHaveBeenCalledWith('Redirección guardada.')
   })
 })
 
@@ -170,7 +185,7 @@ describe('apagar, encender y eliminar', () => {
     await vista.get('button[aria-label="Apagar la redirección de /viejo-a1"]').trigger('click')
     await flushPromises()
     expect(a.actualizarRedireccion).toHaveBeenLastCalledWith('a1', { es_activa: false })
-    expect(vista.text()).toContain('Redirección apagada.')
+    expect(toast.success).toHaveBeenCalledWith('Redirección apagada.')
     await vista.get('button[aria-label="Encender la redirección de /viejo-a2"]').trigger('click')
     await flushPromises()
     expect(a.actualizarRedireccion).toHaveBeenLastCalledWith('a2', { es_activa: true })
@@ -184,10 +199,12 @@ describe('apagar, encender y eliminar', () => {
     await flushPromises()
     expect(document.body.textContent).toContain('¿Eliminar esta redirección?')
     expect(a.eliminarRedireccion).not.toHaveBeenCalled()
-    Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Sí, eliminar'))!.click()
+    Array.from(document.body.querySelectorAll('button'))
+      .find((b) => b.textContent?.includes('Sí, eliminar'))!
+      .click()
     await flushPromises()
     expect(a.eliminarRedireccion).toHaveBeenCalledWith('a1')
-    expect(vista.text()).toContain('Redirección eliminada.')
+    expect(toast.success).toHaveBeenCalledWith('Redirección eliminada.')
   })
 })
 

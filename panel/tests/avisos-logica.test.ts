@@ -13,44 +13,73 @@ import {
   formularioDe,
   formularioVacio,
   resumenDeVigencia,
-  validar,
+  esquemaDeAviso,
+  esquemaDeRetiro,
 } from '../src/views/admin/contenido/avisos-logica'
 
 const aviso = (extra: Partial<AvisoAdmin> = {}): AvisoAdmin => ({
-  uuid: 'a1', type: 'aviso', tipo: { codigo: 'urgente', nombre: 'Urgente' }, mensaje: 'Cierre por obras', url_destino: '/tramites', ubicacion: 'modal',
-  vigente_desde: null, vigente_hasta: null, es_visible: true, estado: 'vigente', fecha_publicacion: null, retirado_en: null, motivo_retiro: null,
-  created_at: null, updated_at: null, ...extra,
+  uuid: 'a1',
+  type: 'aviso',
+  tipo: { codigo: 'urgente', nombre: 'Urgente' },
+  mensaje: 'Cierre por obras',
+  url_destino: '/tramites',
+  ubicacion: 'modal',
+  vigente_desde: null,
+  vigente_hasta: null,
+  es_visible: true,
+  estado: 'vigente',
+  fecha_publicacion: null,
+  retirado_en: null,
+  motivo_retiro: null,
+  created_at: null,
+  updated_at: null,
+  ...extra,
 })
 
-describe('validar', () => {
+const mensajes = (resultado: { success: boolean; error?: { issues: { message: string; path: PropertyKey[] }[] } }): Record<string, string> =>
+  resultado.success ? {} : Object.fromEntries((resultado.error?.issues ?? []).map((i) => [String(i.path[0]), i.message]).reverse())
+
+describe('esquemaDeAviso', () => {
   const completo = { ...formularioVacio(), tipo: 'informacion', mensaje: 'Hola' }
 
   it('un formulario vacío pide el tipo y el mensaje', () => {
-    expect(validar(formularioVacio())).toEqual({ tipo: 'Elija el tipo de aviso.', mensaje: 'Escriba el mensaje del aviso.' })
+    expect(mensajes(esquemaDeAviso.safeParse(formularioVacio()))).toEqual({ tipo: 'Elija el tipo de aviso.', mensaje: 'Escriba el mensaje del aviso.' })
   })
 
   it('un aviso mínimo es válido', () => {
-    expect(validar(completo)).toEqual({})
+    expect(esquemaDeAviso.safeParse(completo).success).toBe(true)
   })
 
   it('el mensaje no puede pasar del máximo', () => {
-    expect(validar({ ...completo, mensaje: 'a'.repeat(MAXIMO_DEL_MENSAJE) })).toEqual({})
-    expect(validar({ ...completo, mensaje: 'a'.repeat(MAXIMO_DEL_MENSAJE + 1) }).mensaje).toContain('500')
+    expect(esquemaDeAviso.safeParse({ ...completo, mensaje: 'a'.repeat(MAXIMO_DEL_MENSAJE) }).success).toBe(true)
+    expect(mensajes(esquemaDeAviso.safeParse({ ...completo, mensaje: 'a'.repeat(MAXIMO_DEL_MENSAJE + 1) })).mensaje).toContain('500')
   })
 
   it('el destino admite https, http y rutas del sitio, y rechaza el resto', () => {
-    for (const bueno of ['https://www.gov.co/x', 'http://x.co', '/tramites/licencias', '/']) {
-      expect(validar({ ...completo, url_destino: bueno })).toEqual({})
+    for (const bueno of ['https://www.gov.co/x', 'http://x.co', '/tramites/licencias', '/', '']) {
+      expect(esquemaDeAviso.safeParse({ ...completo, url_destino: bueno }).success, bueno).toBe(true)
     }
-    for (const malo of ['javascript:alert(1)', '//otro.sitio/x', 'tramites', 'ftp://x.co', 'https://con espacio']) {
-      expect(validar({ ...completo, url_destino: malo }).url_destino).toBeDefined()
+    for (const malo of ['javascript:alert(1)', '//otro.sitio', 'tramites', 'ftp://x.co', 'https://con espacio']) {
+      expect(esquemaDeAviso.safeParse({ ...completo, url_destino: malo }).success, malo).toBe(false)
     }
   })
 
   it('la vigencia final no puede ser anterior a la inicial', () => {
-    expect(validar({ ...completo, vigente_desde: '2026-12-10T08:00', vigente_hasta: '2026-12-01T08:00' }).vigente_hasta).toContain('anterior')
-    expect(validar({ ...completo, vigente_desde: '2026-12-01T08:00', vigente_hasta: '2026-12-10T08:00' })).toEqual({})
-    expect(validar({ ...completo, vigente_hasta: '2026-12-10T08:00' })).toEqual({})
+    expect(mensajes(esquemaDeAviso.safeParse({ ...completo, vigente_desde: '2026-12-10T08:00', vigente_hasta: '2026-12-01T08:00' })).vigente_hasta).toContain('anterior')
+    expect(esquemaDeAviso.safeParse({ ...completo, vigente_desde: '2026-12-01T08:00', vigente_hasta: '2026-12-10T08:00' }).success).toBe(true)
+    expect(esquemaDeAviso.safeParse({ ...completo, vigente_hasta: '2026-12-10T08:00' }).success).toBe(true)
+  })
+
+  it('una fecha que no es fecha se rechaza', () => {
+    expect(mensajes(esquemaDeAviso.safeParse({ ...completo, vigente_desde: 'no es fecha' })).vigente_desde).toBe('Escriba una fecha válida.')
+  })
+})
+
+describe('esquemaDeRetiro', () => {
+  it('el motivo es obligatorio y tiene tope', () => {
+    expect(mensajes(esquemaDeRetiro.safeParse({ motivo: '   ' })).motivo).toBe('Escriba el motivo del retiro.')
+    expect(esquemaDeRetiro.safeParse({ motivo: 'Se publicó por error' }).success).toBe(true)
+    expect(esquemaDeRetiro.safeParse({ motivo: 'a'.repeat(501) }).success).toBe(false)
   })
 })
 

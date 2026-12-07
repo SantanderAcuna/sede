@@ -6,24 +6,24 @@
  * Un aviso no se borra: se retira y puede reactivarse. Quién puede ver, crear, editar o retirar lo decide el servidor
  * (`avisos.ver`, `avisos.crear`, `avisos.editar`, `avisos.publicar`); aquí solo se oculta lo que no tendría efecto.
  */
-import { computed, nextTick, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
+import { toast } from 'vue3-toastify'
 import { actualizarAviso, crearAviso, listarAvisos, reactivarAviso, retirarAviso } from '@/api/avisos'
 import type { AvisoAdmin, EstadoDeAviso } from '@/api/avisos'
 import { listarSitios, obtenerCatalogosDeBloques } from '@/api/cms'
 import { mensajeDeError } from '@/api/client'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
-import ConfirmModal from '@/components/base/ConfirmModal.vue'
-import FormField from '@/components/base/FormField.vue'
 import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import type { PageMeta } from '@/types/api'
+import AvisoFormulario from './avisos/AvisoFormulario.vue'
+import RetiroDeAviso from './avisos/RetiroDeAviso.vue'
 import { erroresDeValidacion } from './pagina-editor-logica'
 import {
   ESTADOS,
-  MAXIMO_DEL_MENSAJE,
   TIPOS_DE_AVISO_POR_OMISION,
-  UBICACIONES,
   acciones,
   cuerpoDe,
   etiquetaDeEstado,
@@ -31,14 +31,18 @@ import {
   formularioDe,
   formularioVacio,
   resumenDeVigencia,
-  validar,
+  type FormularioDeAviso,
 } from './avisos-logica'
 
 const { puedeCrear, puedeEditar, puedePublicar } = usePermisosDeModulo('avisos')
 
 const POR_PAGINA = 15
 const VARIANTE_DE_ESTADO: Record<EstadoDeAviso, 'success' | 'info' | 'neutral' | 'warning' | 'danger'> = {
-  vigente: 'success', programado: 'info', vencido: 'neutral', oculto: 'warning', retirado: 'danger',
+  vigente: 'success',
+  programado: 'info',
+  vencido: 'neutral',
+  oculto: 'warning',
+  retirado: 'danger',
 }
 
 const sitioUuid = ref('')
@@ -49,7 +53,6 @@ const cargando = ref(true)
 const error = ref<string | null>(null)
 const estado = ref<EstadoDeAviso | ''>('')
 const pagina = ref(1)
-const aviso = ref('')
 const resumen = ref<HTMLElement | null>(null)
 
 const vacio = computed(() => !cargando.value && error.value === null && avisos.value.length === 0)
@@ -115,18 +118,14 @@ async function irA(destino: number): Promise<void> {
 // ── Alta y edición ────────────────────────────────────────────────────────────
 const abierto = ref(false)
 const editando = ref<AvisoAdmin | null>(null)
-const formulario = reactive(formularioVacio())
-const errores = ref<Record<string, string>>({})
 const guardando = ref(false)
-const errorAlGuardar = ref<string | null>(null)
+const erroresDelServidor = ref<Record<string, string>>({})
 const titulo = computed(() => (editando.value === null ? 'Nuevo aviso' : 'Editar aviso'))
+const iniciales = computed<FormularioDeAviso>(() => (editando.value === null ? formularioVacio() : formularioDe(editando.value)))
 
 function abrir(destino: AvisoAdmin | null): void {
   editando.value = destino
-  Object.assign(formulario, destino === null ? formularioVacio() : formularioDe(destino))
-  errores.value = {}
-  errorAlGuardar.value = null
-  aviso.value = ''
+  erroresDelServidor.value = {}
   abierto.value = true
 }
 
@@ -135,20 +134,18 @@ function cerrar(): void {
   editando.value = null
 }
 
-async function guardar(): Promise<void> {
-  errorAlGuardar.value = null
-  errores.value = validar(formulario)
-  if (Object.keys(errores.value).length > 0) return
+async function guardar(valores: FormularioDeAviso): Promise<void> {
+  erroresDelServidor.value = {}
   guardando.value = true
   try {
-    if (editando.value === null) await crearAviso(sitioUuid.value, cuerpoDe(formulario))
-    else await actualizarAviso(editando.value.uuid, cuerpoDe(formulario))
-    aviso.value = editando.value === null ? 'Aviso creado.' : 'Aviso guardado.'
+    if (editando.value === null) await crearAviso(sitioUuid.value, cuerpoDe(valores))
+    else await actualizarAviso(editando.value.uuid, cuerpoDe(valores))
+    toast.success(editando.value === null ? 'Aviso creado.' : 'Aviso guardado.')
     cerrar()
     await cargarAvisos()
   } catch (e) {
-    errores.value = erroresDeValidacion(e)
-    errorAlGuardar.value = Object.keys(errores.value).length > 0 ? null : mensajeDeError(e, 'No se pudo guardar el aviso.')
+    erroresDelServidor.value = erroresDeValidacion(e)
+    if (Object.keys(erroresDelServidor.value).length === 0) toast.error(mensajeDeError(e, 'No se pudo guardar el aviso.'), OPCIONES_DE_ERROR)
   } finally {
     guardando.value = false
   }
@@ -156,8 +153,6 @@ async function guardar(): Promise<void> {
 
 // ── Retirar y reactivar ───────────────────────────────────────────────────────
 const porRetirar = ref<AvisoAdmin | null>(null)
-const motivo = ref('')
-const errorDelMotivo = ref('')
 const retirando = ref(false)
 const errorAlRetirar = ref<string | null>(null)
 const dialogoAbierto = computed({
@@ -169,24 +164,18 @@ const dialogoAbierto = computed({
 
 function pedirRetiro(destino: AvisoAdmin): void {
   porRetirar.value = destino
-  motivo.value = ''
-  errorDelMotivo.value = ''
   errorAlRetirar.value = null
 }
 
-async function retirar(): Promise<void> {
+async function retirar(motivo: string): Promise<void> {
   const destino = porRetirar.value
   if (destino === null) return
-  if (motivo.value.trim() === '') {
-    errorDelMotivo.value = 'Escriba el motivo del retiro.'
-    return
-  }
   retirando.value = true
   errorAlRetirar.value = null
   try {
-    await retirarAviso(destino.uuid, motivo.value.trim())
+    await retirarAviso(destino.uuid, motivo)
     porRetirar.value = null
-    aviso.value = 'Aviso retirado.'
+    toast.success('Aviso retirado.')
     await cargarAvisos()
   } catch (e) {
     errorAlRetirar.value = mensajeDeError(e, 'No se pudo retirar el aviso.')
@@ -196,14 +185,12 @@ async function retirar(): Promise<void> {
 }
 
 async function reactivar(destino: AvisoAdmin): Promise<void> {
-  aviso.value = ''
-  error.value = null
   try {
     await reactivarAviso(destino.uuid)
-    aviso.value = 'Aviso reactivado.'
+    toast.success('Aviso reactivado.')
     await cargarAvisos()
   } catch (e) {
-    error.value = mensajeDeError(e, 'No se pudo reactivar el aviso.')
+    toast.error(mensajeDeError(e, 'No se pudo reactivar el aviso.'), OPCIONES_DE_ERROR)
   }
 }
 
@@ -216,14 +203,11 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
       <div>
         <h1 class="text-xl font-semibold text-text">Avisos del sitio</h1>
         <p class="mt-1 max-w-2xl text-sm text-text-muted">
-          Mensajes cortos que el sitio muestra en la cabecera, en el pie o como ventana, durante el periodo que usted indique.
-          Un aviso no se borra: se retira con su motivo y puede reactivarse.
+          Mensajes cortos que el sitio muestra en la cabecera, en el pie o como ventana, durante el periodo que usted indique. Un aviso no se borra: se retira con su motivo y puede reactivarse.
         </p>
       </div>
       <BaseButton v-if="puedeCrear && sitioUuid !== '' && !abierto" @click="abrir(null)">Nuevo aviso</BaseButton>
     </header>
-
-    <p v-if="aviso" class="rounded-lg border border-state-green/30 bg-state-green-bg p-3 text-sm text-emerald-900" role="status">{{ aviso }}</p>
 
     <p v-if="cargando && sitioUuid === ''" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border" role="status">Cargando los avisos…</p>
     <div v-else-if="error && sitioUuid === ''" class="rounded-xl border border-state-red/30 bg-state-red-bg p-5" role="alert">
@@ -236,53 +220,28 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
     </div>
 
     <template v-else>
-      <form v-if="abierto" class="space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border" novalidate :aria-label="titulo" @submit.prevent="guardar">
-        <h2 class="text-base font-semibold text-text">{{ titulo }}</h2>
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label for="aviso-tipo" class="text-sm font-medium text-text">Tipo de aviso</label>
-            <select id="aviso-tipo" v-model="formulario.tipo" :class="CLASE_CAMPO" :aria-invalid="errores.tipo ? 'true' : undefined">
-              <option value="">Seleccione…</option>
-              <option v-for="tipo in tipos" :key="tipo.codigo" :value="tipo.codigo">{{ tipo.nombre }}</option>
-            </select>
-            <p v-if="errores.tipo" class="mt-1 text-sm text-red-700">{{ errores.tipo }}</p>
-          </div>
-          <div>
-            <label for="aviso-ubicacion" class="text-sm font-medium text-text">Dónde se muestra</label>
-            <select id="aviso-ubicacion" v-model="formulario.ubicacion" :class="CLASE_CAMPO">
-              <option v-for="ubicacion in UBICACIONES" :key="ubicacion.valor" :value="ubicacion.valor">{{ ubicacion.etiqueta }}</option>
-            </select>
-            <p v-if="errores.ubicacion" class="mt-1 text-sm text-red-700">{{ errores.ubicacion }}</p>
-          </div>
-        </div>
-        <FormField v-model="formulario.mensaje" type="textarea" :rows="3" label="Mensaje" required :hint="`Hasta ${MAXIMO_DEL_MENSAJE} caracteres.`" :error="errores.mensaje" />
-        <FormField v-model="formulario.url_destino" label="Dirección a la que lleva (opcional)" placeholder="/tramites o https://…" :error="errores.url_destino" />
-        <div class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label for="aviso-desde" class="text-sm font-medium text-text">Vigente desde (opcional)</label>
-            <input id="aviso-desde" v-model="formulario.vigente_desde" type="datetime-local" :class="CLASE_CAMPO" :aria-invalid="errores.vigente_desde ? 'true' : undefined">
-            <p v-if="errores.vigente_desde" class="mt-1 text-sm text-red-700">{{ errores.vigente_desde }}</p>
-          </div>
-          <div>
-            <label for="aviso-hasta" class="text-sm font-medium text-text">Vigente hasta (opcional)</label>
-            <input id="aviso-hasta" v-model="formulario.vigente_hasta" type="datetime-local" :class="CLASE_CAMPO" :aria-invalid="errores.vigente_hasta ? 'true' : undefined">
-            <p v-if="errores.vigente_hasta" class="mt-1 text-sm text-red-700">{{ errores.vigente_hasta }}</p>
-          </div>
-        </div>
-        <label class="flex items-center gap-2 text-sm text-text">
-          <input v-model="formulario.es_visible" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue">
-          Visible en el sitio
-        </label>
-        <p v-if="errores.aviso" class="text-sm text-red-700" role="alert">{{ errores.aviso }}</p>
-        <p v-if="errorAlGuardar" class="text-sm text-red-700" role="alert">{{ errorAlGuardar }}</p>
-        <div class="flex flex-wrap gap-2">
-          <BaseButton type="submit" :loading="guardando" :disabled="guardando">{{ editando === null ? 'Crear el aviso' : 'Guardar el aviso' }}</BaseButton>
-          <BaseButton variant="outline" :disabled="guardando" @click="cerrar">Cancelar</BaseButton>
-        </div>
-      </form>
+      <AvisoFormulario
+        v-if="abierto"
+        :key="editando?.uuid ?? 'nuevo'"
+        :inicial="iniciales"
+        :tipos="tipos"
+        :al-crear="editando === null"
+        :guardando="guardando"
+        :titulo="titulo"
+        :errores-del-servidor="erroresDelServidor"
+        @guardar="guardar"
+        @cancelar="cerrar"
+      />
 
       <section aria-labelledby="avisos-lista" class="min-w-0 space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border">
-        <h2 id="avisos-lista" ref="resumen" tabindex="-1" class="text-base font-semibold text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue">Avisos</h2>
+        <h2
+          id="avisos-lista"
+          ref="resumen"
+          tabindex="-1"
+          class="text-base font-semibold text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+        >
+          Avisos
+        </h2>
 
         <div class="sm:w-60">
           <label for="avisos-estado" class="text-sm font-medium text-text">Estado</label>
@@ -297,10 +256,16 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
           <p class="text-sm text-red-800">{{ error }}</p>
           <BaseButton class="mt-2" variant="outline" size="sm" @click="cargarAvisos">Reintentar</BaseButton>
         </div>
-        <EmptyState v-else-if="vacio" :title="estado === '' ? 'Aún no hay avisos' : 'Ningún aviso en ese estado'" :subtitle="estado === '' ? 'Los avisos que se creen aparecerán aquí.' : 'Pruebe con otro estado.'" />
+        <EmptyState
+          v-else-if="vacio"
+          :title="estado === '' ? 'Aún no hay avisos' : 'Ningún aviso en ese estado'"
+          :subtitle="estado === '' ? 'Los avisos que se creen aparecerán aquí.' : 'Pruebe con otro estado.'"
+        />
         <div v-else class="relative overflow-x-auto">
           <table class="w-full min-w-[40rem] text-left text-sm">
-            <caption class="sr-only">Avisos del sitio</caption>
+            <caption class="sr-only">
+              Avisos del sitio
+            </caption>
             <thead class="border-b border-border text-text-muted">
               <tr>
                 <th scope="col" class="py-2 pr-3 font-medium">Mensaje</th>
@@ -316,7 +281,9 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
                   <p class="text-xs text-text-muted">{{ fila.tipo.nombre }}</p>
                   <p v-if="fila.motivo_retiro" class="mt-1 text-xs text-text-muted">Motivo del retiro: {{ fila.motivo_retiro }}</p>
                 </td>
-                <td class="py-3 pr-3"><BaseBadge :variant="VARIANTE_DE_ESTADO[fila.estado]">{{ etiquetaDeEstado(fila.estado) }}</BaseBadge></td>
+                <td class="py-3 pr-3">
+                  <BaseBadge :variant="VARIANTE_DE_ESTADO[fila.estado]">{{ etiquetaDeEstado(fila.estado) }}</BaseBadge>
+                </td>
                 <td class="py-3 pr-3 text-text-muted">
                   <p>{{ etiquetaDeUbicacion(fila.ubicacion) }}</p>
                   <p class="text-xs">{{ resumenDeVigencia(fila) }}</p>
@@ -324,8 +291,12 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
                 <td class="py-3 text-right">
                   <div class="flex flex-wrap justify-end gap-2">
                     <BaseButton v-if="puedeEditar && acciones(fila).editar" variant="outline" size="sm" :aria-label="`Editar el aviso: ${fila.mensaje}`" @click="abrir(fila)">Editar</BaseButton>
-                    <BaseButton v-if="puedePublicar && acciones(fila).retirar" variant="outline" size="sm" :aria-label="`Retirar el aviso: ${fila.mensaje}`" @click="pedirRetiro(fila)">Retirar</BaseButton>
-                    <BaseButton v-if="puedePublicar && acciones(fila).reactivar" variant="outline" size="sm" :aria-label="`Reactivar el aviso: ${fila.mensaje}`" @click="reactivar(fila)">Reactivar</BaseButton>
+                    <BaseButton v-if="puedePublicar && acciones(fila).retirar" variant="outline" size="sm" :aria-label="`Retirar el aviso: ${fila.mensaje}`" @click="pedirRetiro(fila)"
+                      >Retirar</BaseButton
+                    >
+                    <BaseButton v-if="puedePublicar && acciones(fila).reactivar" variant="outline" size="sm" :aria-label="`Reactivar el aviso: ${fila.mensaje}`" @click="reactivar(fila)"
+                      >Reactivar</BaseButton
+                    >
                   </div>
                 </td>
               </tr>
@@ -341,11 +312,6 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
       </section>
     </template>
 
-    <ConfirmModal v-model="dialogoAbierto" title="¿Retirar este aviso?" confirmar="Sí, retirar" :cargando="retirando" :error="errorAlRetirar" @confirmar="retirar">
-      <div v-if="porRetirar" class="space-y-3">
-        <p class="text-sm text-text">El aviso dejará de mostrarse en el sitio. Quedará su motivo y podrá reactivarse.</p>
-        <FormField v-model="motivo" type="textarea" :rows="2" label="Motivo del retiro" required :error="errorDelMotivo" />
-      </div>
-    </ConfirmModal>
+    <RetiroDeAviso v-model="dialogoAbierto" :aviso="porRetirar" :retirando="retirando" :error="errorAlRetirar" @retirar="retirar" />
   </div>
 </template>

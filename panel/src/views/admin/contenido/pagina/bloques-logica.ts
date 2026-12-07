@@ -31,6 +31,43 @@ export interface ItemDeGaleria {
   pie: string
 }
 
+/** El contenido de un bloque de imagen o de portada tal como lo edita su formulario. */
+export interface ContenidoDeImagen {
+  medio_uuid: string
+  es_decorativo: boolean
+  alt: string
+  pie: string
+  enlace_url: string
+}
+
+export interface ContenidoDeGaleria {
+  titulo: string
+  columnas: string
+  items: ItemDeGaleria[]
+}
+
+export interface ContenidoDeVideo {
+  medio_uuid: string
+  url_externa: string
+  proveedor: string
+  tiene_subtitulos: boolean
+  subtitulos_url: string
+  tiene_audiodescripcion: boolean
+  audiodescripcion_url: string
+  guion_texto: string
+  lengua_senas_url: string
+  autoplay: boolean
+  duracion_seg: string
+}
+
+export interface ContenidoDeDocumento {
+  documento_uuid: string
+  etiqueta: string
+  formato: string
+  peso_bytes: string
+  es_accesible: boolean
+}
+
 /** Los proveedores de video que acepta el servidor, con su nombre para la persona. */
 export const PROVEEDORES_DE_VIDEO: ReadonlyArray<{ valor: string; etiqueta: string }> = [
   { valor: '', etiqueta: 'Sin indicar' },
@@ -511,5 +548,20 @@ export function resumenDeBloque(bloque: BloqueDetalle): string {
       return texto(c.etiqueta) || 'Documento sin texto'
     default:
       return etiquetaDeTipoDeBloque(bloque.tipo)
+  }
+}
+
+/**
+ * Lo que un bloque de documento toma del documento elegido: su título como texto del enlace, su formato y su peso.
+ *
+ * El formato sale de la extensión del archivo; un documento sin archivo (solo enlace externo) no tiene peso.
+ */
+export function datosDeDocumento(documento: { titulo: string; archivo: { nombre: string; tamano_bytes: number } | null }): { etiqueta: string; formato: string; peso_bytes: string } {
+  const nombre = documento.archivo?.nombre ?? ''
+  const punto = nombre.lastIndexOf('.')
+  return {
+    etiqueta: documento.titulo,
+    formato: punto > 0 ? nombre.slice(punto + 1).toLowerCase() : '',
+    peso_bytes: documento.archivo === null ? '' : String(documento.archivo.tamano_bytes),
   }
 }

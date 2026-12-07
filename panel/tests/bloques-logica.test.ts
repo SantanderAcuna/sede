@@ -22,6 +22,7 @@ import {
   contenidoDeFormulario,
   contenidoInicial,
   cuerpoDeBloque,
+  datosDeDocumento,
   erroresDeBloque,
   esEditable,
   moverEnRegion,
@@ -335,5 +336,16 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
     expect(resumenDeBloque(bloque({ tipo: 'video', contenido: { url_externa: 'https://youtu.be/abc' } }))).toBe('https://youtu.be/abc')
     expect(resumenDeBloque(bloque({ tipo: 'video', contenido: { url_externa: null } }))).toBe('Video de la mediateca')
     expect(resumenDeBloque(bloque({ tipo: 'documento', contenido: { etiqueta: 'Plan de acción' } }))).toBe('Plan de acción')
+  })
+})
+
+describe('datosDeDocumento', () => {
+  it('toma el título, el formato de la extensión y el peso del archivo', () => {
+    expect(datosDeDocumento({ titulo: 'Plan de acción', archivo: { nombre: 'Plan-2026.PDF', tamano_bytes: 2048 } })).toEqual({ etiqueta: 'Plan de acción', formato: 'pdf', peso_bytes: '2048' })
+  })
+
+  it('un documento sin archivo no tiene formato ni peso', () => {
+    expect(datosDeDocumento({ titulo: 'Enlace externo', archivo: null })).toEqual({ etiqueta: 'Enlace externo', formato: '', peso_bytes: '' })
+    expect(datosDeDocumento({ titulo: 'Sin extensión', archivo: { nombre: 'archivo', tamano_bytes: 5 } }).formato).toBe('')
   })
 })

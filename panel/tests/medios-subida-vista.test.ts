@@ -8,21 +8,34 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn() }))
 vi.mock('../src/api/medios', () => ({ subirMedio: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import * as apiCms from '../src/api/cms'
 import * as api from '../src/api/medios'
 import type { MedioAdmin } from '../src/api/medios'
 import MediosSubidaView from '../src/views/admin/contenido/MediosSubidaView.vue'
-import { reiniciarAvisos, useAvisos } from '../src/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '../src/plugins/avisos'
 import { conSesion } from './ayudas/sesion'
 
 const subir = vi.mocked(api.subirMedio)
 const cms = vi.mocked(apiCms)
 
 const medio = (nombre: string): MedioAdmin => ({
-  uuid: `u-${nombre}`, type: 'medio', nombre, tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: null, credito: null, licencia: null,
-  ancho_px: null, alto_px: null, idioma: null, es_publico: true,
-  archivo: { uuid: `a-${nombre}`, nombre_original: nombre, mime: 'image/png', bytes: 10, hash_sha256: null }, created_at: null, updated_at: null,
+  uuid: `u-${nombre}`,
+  type: 'medio',
+  nombre,
+  tipo: { codigo: 'imagen', nombre: 'Imagen' },
+  alt_defecto: null,
+  credito: null,
+  licencia: null,
+  ancho_px: null,
+  alto_px: null,
+  idioma: null,
+  es_publico: true,
+  archivo: { uuid: `a-${nombre}`, nombre_original: nombre, mime: 'image/png', bytes: 10, hash_sha256: null },
+  created_at: null,
+  updated_at: null,
 })
 
 function error422(errors: Record<string, string[]>): AxiosError {
@@ -56,7 +69,8 @@ beforeEach(() => {
   subir.mockReset()
   cms.listarSitios.mockReset()
   conSesion(['archivos.ver', 'archivos.crear'])
-  reiniciarAvisos()
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
 })
 
 afterEach(() => {
@@ -174,10 +188,13 @@ describe('el envío', () => {
   it('el avance se muestra mientras sube', async () => {
     const vista = await montar()
     let terminar: (m: MedioAdmin) => void = () => undefined
-    subir.mockImplementation((_sitio, _datos, alProgreso) => new Promise<MedioAdmin>((resolver) => {
-      alProgreso?.(40)
-      terminar = resolver
-    }))
+    subir.mockImplementation(
+      (_sitio, _datos, alProgreso) =>
+        new Promise<MedioAdmin>((resolver) => {
+          alProgreso?.(40)
+          terminar = resolver
+        }),
+    )
     await elegir(vista, 'escudo.png')
     await botonDeSubir(vista).trigger('click')
     await flushPromises()
@@ -216,7 +233,10 @@ describe('el envío', () => {
     await elegir(vista, 'escudo.png', 'plaza.jpg')
     await botonDeSubir(vista).trigger('click')
     await flushPromises()
-    await vista.findAll('button').find((b) => b.text() === 'Quitar los ya subidos')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Quitar los ya subidos')!
+      .trigger('click')
     const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
     expect(filas).toHaveLength(1)
     expect(filas[0]!.text()).toContain('plaza.jpg')
@@ -244,7 +264,8 @@ describe('el resultado y los avisos', () => {
     const resultado = vista.get('[data-resultado]')
     expect(resultado.text()).toContain('Listo: 2 archivos subidos a la mediateca.')
     expect(resultado.findAllComponents(RouterLinkStub).some((enlace) => enlace.props('to') === '/contenido/medios')).toBe(true)
-    expect(useAvisos().avisos.value).toEqual([expect.objectContaining({ tipo: 'exito', texto: '2 archivos subidos a la mediateca.' })])
+    expect(toast.success).toHaveBeenCalledWith('2 archivos subidos a la mediateca.')
+    expect(toast.error).not.toHaveBeenCalled()
   })
 
   it('«Subir más archivos» deja la cola sin lo ya subido y devuelve el foco al campo de archivos', async () => {
@@ -253,7 +274,10 @@ describe('el resultado y los avisos', () => {
     await elegir(vista, 'escudo.png')
     await botonDeSubir(vista).trigger('click')
     await flushPromises()
-    await vista.findAll('button').find((b) => b.text() === 'Subir más archivos')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Subir más archivos')!
+      .trigger('click')
     await flushPromises()
     expect(vista.find('ul[aria-label="Cola de subida"]').exists()).toBe(false)
     expect(vista.find('[data-resultado]').exists()).toBe(false)
@@ -267,17 +291,21 @@ describe('el resultado y los avisos', () => {
     await botonDeSubir(vista).trigger('click')
     await flushPromises()
     expect(vista.get('[data-resultado]').text()).toContain('1 archivo subido y 1 con error')
-    expect(useAvisos().avisos.value.map((a) => a.tipo)).toEqual(['exito', 'error'])
+    expect(toast.success).toHaveBeenCalledWith('1 archivo subido a la mediateca.')
+    expect(toast.error).toHaveBeenCalledWith('1 archivo no se pudo subir. Revise la lista.', OPCIONES_DE_ERROR)
   })
 
   it('mientras sube dice qué archivo va y cuántos faltan, y distingue enviar de esperar al servidor', async () => {
     const vista = await montar()
     let terminar: (m: MedioAdmin) => void = () => undefined
     let avance: (porcentaje: number) => void = () => undefined
-    subir.mockImplementation((_sitio, _datos, alProgreso) => new Promise<MedioAdmin>((resolver) => {
-      avance = alProgreso ?? (() => undefined)
-      terminar = resolver
-    }))
+    subir.mockImplementation(
+      (_sitio, _datos, alProgreso) =>
+        new Promise<MedioAdmin>((resolver) => {
+          avance = alProgreso ?? (() => undefined)
+          terminar = resolver
+        }),
+    )
     await elegir(vista, 'escudo.png', 'plaza.jpg')
     await botonDeSubir(vista).trigger('click')
     await flushPromises()

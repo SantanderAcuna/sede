@@ -9,6 +9,7 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../src/api/medios', () => ({
   listarMedios: vi.fn(),
   obtenerMedio: vi.fn(),
@@ -21,17 +22,29 @@ import * as apiCms from '../src/api/cms'
 import * as api from '../src/api/medios'
 import type { MedioAdmin } from '../src/api/medios'
 import MediosListaView from '../src/views/admin/contenido/MediosListaView.vue'
-import { reiniciarAvisos, useAvisos } from '../src/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '../src/plugins/avisos'
 import { conSesion } from './ayudas/sesion'
 
 const m = vi.mocked(api)
 const cms = vi.mocked(apiCms)
 
 const medio = (uuid: string, extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
-  uuid, type: 'medio', nombre: `Medio ${uuid}`, tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: 'Descripción', credito: null,
-  licencia: null, ancho_px: 100, alto_px: 80, idioma: null, es_publico: true,
+  uuid,
+  type: 'medio',
+  nombre: `Medio ${uuid}`,
+  tipo: { codigo: 'imagen', nombre: 'Imagen' },
+  alt_defecto: 'Descripción',
+  credito: null,
+  licencia: null,
+  ancho_px: 100,
+  alto_px: 80,
+  idioma: null,
+  es_publico: true,
   archivo: { uuid: `a-${uuid}`, nombre_original: `${uuid}.png`, mime: 'image/png', bytes: 2048, hash_sha256: null },
-  created_at: '2026-12-01T10:00:00-05:00', updated_at: null, ...extra,
+  created_at: '2026-12-01T10:00:00-05:00',
+  updated_at: null,
+  ...extra,
 })
 
 const pagina = (datos: MedioAdmin[], extra: { current?: number; last?: number; total?: number } = {}) => ({
@@ -52,7 +65,8 @@ beforeEach(() => {
   Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   cms.listarSitios.mockReset()
   conSesion(['archivos.ver', 'archivos.crear', 'archivos.editar', 'archivos.eliminar'])
-  reiniciarAvisos()
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
 })
 
 afterEach(() => {
@@ -116,7 +130,10 @@ describe('lista', () => {
     m.listarMedios.mockResolvedValue(pagina([medio('uno')], { current: 1, last: 3, total: 30 }))
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    await vista.findAll('nav button').find((b) => b.text() === 'Siguiente')!.trigger('click')
+    await vista
+      .findAll('nav button')
+      .find((b) => b.text() === 'Siguiente')!
+      .trigger('click')
     await flushPromises()
     expect(document.activeElement).toBe(vista.get('#medios-lista').element)
   })
@@ -191,7 +208,7 @@ describe('ficha', () => {
     await flushPromises()
     expect(m.actualizarMedio).toHaveBeenCalledWith('uno', expect.objectContaining({ nombre: 'Nombre nuevo', es_publico: true }))
     expect(ficha.text()).toContain('Ficha guardada.')
-    expect(useAvisos().avisos.value).toEqual([expect.objectContaining({ tipo: 'exito', texto: 'Ficha guardada.' })])
+    expect(toast.success).toHaveBeenCalledWith('Ficha guardada.')
   })
 
   it('al guardar el botón vuelve a estar disponible y recupera el foco que perdió al deshabilitarse', async () => {
@@ -220,7 +237,7 @@ describe('ficha', () => {
     await flushPromises()
     await vista.get('section[aria-labelledby="medio-ficha"] form').trigger('submit')
     await flushPromises()
-    expect(useAvisos().avisos.value.map((a) => a.tipo)).toEqual(['error'])
+    expect(toast.error).toHaveBeenCalledWith('No se pudo guardar la ficha.', OPCIONES_DE_ERROR)
   })
 
   it('eliminar pide confirmación y, si el medio está en uso, muestra el mensaje del servidor', async () => {
@@ -230,7 +247,10 @@ describe('ficha', () => {
     await flushPromises()
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
-    await vista.findAll('section[aria-labelledby="medio-ficha"] button').find((b) => b.text() === 'Eliminar el medio')!.trigger('click')
+    await vista
+      .findAll('section[aria-labelledby="medio-ficha"] button')
+      .find((b) => b.text() === 'Eliminar el medio')!
+      .trigger('click')
     expect(document.body.textContent).toContain('¿Eliminar este medio?')
     expect(m.eliminarMedio).not.toHaveBeenCalled()
 
@@ -246,7 +266,10 @@ describe('ficha', () => {
     await flushPromises()
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
-    await vista.findAll('button').find((b) => b.text() === 'Cerrar la ficha')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Cerrar la ficha')!
+      .trigger('click')
     expect(vista.find('section[aria-labelledby="medio-ficha"]').exists()).toBe(false)
   })
 })

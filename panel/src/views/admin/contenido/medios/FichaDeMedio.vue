@@ -13,7 +13,8 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
-import { useAvisos } from '@/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia, type FormularioDeFicha } from '../medios-logica'
 
@@ -30,7 +31,6 @@ const aviso = ref<string | null>(null)
 const errores = ref<Record<string, string>>({})
 const titulo = ref<HTMLElement | null>(null)
 const botonGuardar = ref<{ $el: HTMLElement } | null>(null)
-const avisos = useAvisos()
 
 async function cargar(): Promise<void> {
   cargando.value = true
@@ -66,12 +66,12 @@ async function guardar(): Promise<void> {
   try {
     await actualizarMedio(props.uuid, cuerpoDeFicha(formulario))
     aviso.value = 'Ficha guardada.'
-    avisos.exito('Ficha guardada.')
+    toast.success('Ficha guardada.')
     emit('cambio')
   } catch (e) {
     errores.value = erroresDeValidacion(e)
     errorAlGuardar.value = Object.keys(errores.value).length > 0 ? 'No se pudo guardar la ficha. Revise los campos marcados.' : mensajeDeError(e, 'No se pudo guardar la ficha.')
-    avisos.error(errorAlGuardar.value)
+    toast.error(errorAlGuardar.value, OPCIONES_DE_ERROR)
   } finally {
     guardando.value = false
     await devolverElFoco(teniaElFoco)
@@ -89,7 +89,7 @@ async function eliminar(): Promise<void> {
     const nombre = medio.value?.nombre ?? 'El archivo'
     await eliminarMedio(props.uuid)
     confirmando.value = false
-    avisos.exito(`«${nombre}» se eliminó de la mediateca.`)
+    toast.success(`«${nombre}» se eliminó de la mediateca.`)
     emit('cambio')
     emit('cerrar')
   } catch (e) {
@@ -112,13 +112,30 @@ async function eliminar(): Promise<void> {
 
     <template v-else-if="medio">
       <div class="flex flex-wrap gap-4">
-        <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" class="h-28 w-28 rounded-lg object-contain ring-1 ring-border">
+        <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" class="h-28 w-28 rounded-lg object-contain ring-1 ring-border" />
         <dl class="grid gap-x-6 gap-y-1 text-sm text-text">
-          <div><dt class="inline font-medium">Archivo: </dt><dd class="inline">{{ medio.archivo.nombre_original }}</dd></div>
-          <div><dt class="inline font-medium">Tipo: </dt><dd class="inline">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.mime }} · {{ bytesLegibles(medio.archivo.bytes) }}</dd></div>
-          <div v-if="medio.ancho_px && medio.alto_px"><dt class="inline font-medium">Medidas: </dt><dd class="inline">{{ medio.ancho_px }} × {{ medio.alto_px }} px</dd></div>
-          <div><dt class="inline font-medium">Visibilidad: </dt><dd class="inline"><BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge></dd></div>
-          <div><dt class="inline font-medium">Usos: </dt><dd class="inline">{{ resumenDeUsos(medio.usos) }}</dd></div>
+          <div>
+            <dt class="inline font-medium">Archivo:</dt>
+            <dd class="inline">{{ medio.archivo.nombre_original }}</dd>
+          </div>
+          <div>
+            <dt class="inline font-medium">Tipo:</dt>
+            <dd class="inline">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ medio.archivo.mime }} · {{ bytesLegibles(medio.archivo.bytes) }}</dd>
+          </div>
+          <div v-if="medio.ancho_px && medio.alto_px">
+            <dt class="inline font-medium">Medidas:</dt>
+            <dd class="inline">{{ medio.ancho_px }} × {{ medio.alto_px }} px</dd>
+          </div>
+          <div>
+            <dt class="inline font-medium">Visibilidad:</dt>
+            <dd class="inline">
+              <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
+            </dd>
+          </div>
+          <div>
+            <dt class="inline font-medium">Usos:</dt>
+            <dd class="inline">{{ resumenDeUsos(medio.usos) }}</dd>
+          </div>
         </dl>
       </div>
 
@@ -127,13 +144,15 @@ async function eliminar(): Promise<void> {
           <legend class="sr-only">Datos del medio</legend>
           <FormField v-model="formulario.nombre" label="Nombre" :error="errores.nombre" />
           <FormField v-model="formulario.alt_defecto" type="textarea" :rows="2" label="Texto alternativo" :error="errores.alt_defecto" />
-          <p v-if="adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">{{ adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto) }}</p>
+          <p v-if="adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+            {{ adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto) }}
+          </p>
           <div class="grid gap-4 sm:grid-cols-2">
             <FormField v-model="formulario.credito" label="Crédito" :error="errores.credito" />
             <FormField v-model="formulario.licencia" label="Licencia" :error="errores.licencia" />
           </div>
           <label class="flex items-center gap-2 text-sm text-text">
-            <input v-model="formulario.es_publico" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue">
+            <input v-model="formulario.es_publico" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue" />
             Público: el sitio puede mostrarlo a la ciudadanía
           </label>
         </fieldset>

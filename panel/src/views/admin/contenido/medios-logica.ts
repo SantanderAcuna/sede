@@ -20,9 +20,7 @@ export interface FormularioDeFicha {
 export const MAXIMO_BYTES = 20 * 1024 * 1024
 
 /** Las extensiones que acepta el servidor (espeja `TiposDeArchivo::EXTENSIONES`, más `jpeg`, el mismo formato que `jpg`). */
-export const EXTENSIONES_PERMITIDAS: readonly string[] = [
-  'pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'doc', 'docx', 'odt', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', 'csv', 'json', 'xml',
-]
+export const EXTENSIONES_PERMITIDAS: readonly string[] = ['pdf', 'png', 'jpg', 'jpeg', 'gif', 'webp', 'doc', 'docx', 'odt', 'xls', 'xlsx', 'ppt', 'pptx', 'zip', 'rar', 'csv', 'json', 'xml']
 
 /** Las extensiones de la vista «Imágenes» de la Mediateca. */
 export const EXTENSIONES_DE_IMAGEN: readonly string[] = ['png', 'jpg', 'jpeg', 'gif', 'webp']

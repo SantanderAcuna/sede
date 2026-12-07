@@ -23,6 +23,7 @@ import { createPinia } from 'pinia'
 
 import App from './App.vue'
 import router from './router'
+import { OPCIONES_DE_AVISOS, Vue3Toastify } from './plugins/avisos'
 import { FontAwesomeIcon } from './plugins/fontawesome'
 import { useSesionStore } from '@/stores/sesion'
 
@@ -51,6 +52,7 @@ app.component('FaIcon', FontAwesomeIcon)
 const pinia = createPinia()
 app.use(pinia)
 app.use(router)
+app.use(Vue3Toastify, OPCIONES_DE_AVISOS)
 
 // Restaurar la sesión ANTES del primer navegación del router.
 const sesion = useSesionStore()

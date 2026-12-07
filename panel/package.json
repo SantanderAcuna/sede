@@ -12,7 +12,9 @@
     "test:cobertura": "vitest run --coverage",
     "type-check": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write",
+    "format:check": "prettier --check"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "7.3.1",
@@ -29,7 +31,8 @@
     "axios": "1.22.0",
     "pinia": "4.1.0",
     "vue": "3.5.47",
-    "vue-router": "5.6.1"
+    "vue-router": "5.6.1",
+    "vue3-toastify": "0.2.9"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
@@ -47,6 +50,7 @@
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "openapi-typescript": "7.13.0",
+    "prettier": "3.10.2",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0",

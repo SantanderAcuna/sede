@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsPublicoController;
+use App\Http\Controllers\Api\V1\Cms\CmsRedireccionController;
 use App\Http\Controllers\Api\V1\Cms\CmsRutaPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsSitioController;
 use App\Http\Controllers\Api\V1\Cms\CmsVersionPaginaController;
@@ -448,6 +449,16 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('bloques.update')->middleware('can:paginas.editar');
                 Route::delete('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'destroy'])
                     ->name('bloques.destroy')->middleware('can:paginas.editar');
+                Route::get('/sitios/{sitio:uuid}/redirecciones', [CmsRedireccionController::class, 'index'])
+                    ->name('redirecciones.index')->middleware('can:redirecciones.ver');
+                Route::post('/sitios/{sitio:uuid}/redirecciones', [CmsRedireccionController::class, 'store'])
+                    ->name('redirecciones.store')->middleware('can:redirecciones.crear');
+                Route::get('/redirecciones/{redireccion:uuid}', [CmsRedireccionController::class, 'show'])
+                    ->name('redirecciones.show')->middleware('can:redirecciones.ver');
+                Route::patch('/redirecciones/{redireccion:uuid}', [CmsRedireccionController::class, 'update'])
+                    ->name('redirecciones.update')->middleware('can:redirecciones.editar');
+                Route::delete('/redirecciones/{redireccion:uuid}', [CmsRedireccionController::class, 'destroy'])
+                    ->name('redirecciones.destroy')->middleware('can:redirecciones.eliminar');
                 Route::get('/sitios/{sitio:uuid}/avisos', [CmsAvisoController::class, 'index'])
                     ->name('avisos.index')->middleware('can:avisos.ver');
                 Route::post('/sitios/{sitio:uuid}/avisos', [CmsAvisoController::class, 'store'])

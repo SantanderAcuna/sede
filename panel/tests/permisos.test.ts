@@ -57,9 +57,9 @@ describe('el mapa de permisos y las rutas', () => {
     expect(rutas.find((ruta) => ruta.path === '/')?.meta.permiso).toBe('panel-administrative')
   })
 
-  it('hay treinta y siete rutas con permiso declarado, incluida la portada y «roles»', () => {
-    // Treinta y nueve menos `/portal` y `/sede`, que pasan a `/contenido/paginas` (D-27); `/cms` cambia de clave y cuenta igual.
-    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(37)
+  it('hay treinta y ocho rutas con permiso declarado, incluida la portada y «roles»', () => {
+    // Treinta y nueve menos `/portal` y `/sede`, que pasan a `/contenido/paginas` (D-27); `/cms` cambia de clave y cuenta igual; `/contenido/medios` suma una (F7.5d).
+    expect(Object.keys(PERMISO_POR_RUTA)).toHaveLength(38)
     expect(modulos.filter((ruta) => ruta.path !== '/').length).toBeGreaterThanOrEqual(20)
   })
 })

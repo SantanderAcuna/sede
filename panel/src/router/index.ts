@@ -195,6 +195,12 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Editar página', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
       },
       {
+        path: 'contenido/medios',
+        name: 'panel.medios',
+        component: () => import('@/views/admin/contenido/MediosListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Mediateca', permiso: PERMISO_POR_RUTA['/contenido/medios'] },
+      },
+      {
         path: 'contenido/menus',
         name: 'panel.menus',
         component: () => import('@/views/admin/contenido/MenusListaView.vue'),

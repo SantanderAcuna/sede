@@ -110,10 +110,10 @@ describe('lista', () => {
   })
 
   it('un oculto se marca y un tipo sin edición todavía no ofrece «Editar»', async () => {
-    vistaActual = montar(true, [bloque('b1', 'imagen', 'hero', 1, {}, { visible: false })])
+    vistaActual = montar(true, [bloque('b1', 'formulario', 'hero', 1, {}, { visible: false })])
     const vista = await listo()
     expect(vista.text()).toContain('Oculto')
-    expect(vista.text()).toContain('Imagen')
+    expect(vista.text()).toContain('Formulario')
     const botones = vista.findAll('li button').map((b) => b.text())
     expect(botones).toContain('Eliminar')
     expect(botones).not.toContain('Editar')

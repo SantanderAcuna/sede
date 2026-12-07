@@ -247,6 +247,7 @@ async function confirmarEliminar(): Promise<void> {
       <BloqueFormulario
         v-if="edicion"
         :key="edicion.bloque?.uuid ?? 'nuevo'"
+        :sitio-uuid="sitioUuid"
         :tipo="edicion.tipo"
         :modo="edicion.modo"
         :inicial="edicion.inicial"

@@ -25,11 +25,72 @@ export interface ItemDeAcordeon {
   abierto_por_defecto: boolean
 }
 
-/** Los tipos que se editan en este corte; los de medios, documentos y formularios llegan después. */
-const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador'])
+export interface ItemDeGaleria {
+  medio_uuid: string
+  alt: string
+  pie: string
+}
+
+/** El contenido de un bloque de imagen o de portada tal como lo edita su formulario. */
+export interface ContenidoDeImagen {
+  medio_uuid: string
+  es_decorativo: boolean
+  alt: string
+  pie: string
+  enlace_url: string
+}
+
+export interface ContenidoDeGaleria {
+  titulo: string
+  columnas: string
+  items: ItemDeGaleria[]
+}
+
+export interface ContenidoDeVideo {
+  medio_uuid: string
+  url_externa: string
+  proveedor: string
+  tiene_subtitulos: boolean
+  subtitulos_url: string
+  tiene_audiodescripcion: boolean
+  audiodescripcion_url: string
+  guion_texto: string
+  lengua_senas_url: string
+  autoplay: boolean
+  duracion_seg: string
+}
+
+export interface ContenidoDeDocumento {
+  documento_uuid: string
+  etiqueta: string
+  formato: string
+  peso_bytes: string
+  es_accesible: boolean
+}
+
+/** Los proveedores de video que acepta el servidor, con su nombre para la persona. */
+export const PROVEEDORES_DE_VIDEO: ReadonlyArray<{ valor: string; etiqueta: string }> = [
+  { valor: '', etiqueta: 'Sin indicar' },
+  { valor: 'youtube', etiqueta: 'YouTube' },
+  { valor: 'vimeo', etiqueta: 'Vimeo' },
+  { valor: 'propio', etiqueta: 'Propio' },
+  { valor: 'otro', etiqueta: 'Otro' },
+]
+
+const COLUMNAS_MINIMAS = 1
+const COLUMNAS_MAXIMAS = 6
+const MAXIMO_DE_IMAGENES = 60
+const PATRON_DE_URL = /^https?:\/\/\S+$/i
+
+/** Los tipos que se editan; el formulario llega con la gestión de formularios (F7.6). */
+const TIPOS_EDITABLES: ReadonlySet<string> = new Set([
+  'texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento',
+])
 
 /** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
-export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador']
+export const TIPOS_PARA_AGREGAR: readonly string[] = [
+  'texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'separador',
+]
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -66,6 +127,18 @@ export function contenidoInicial(tipo: string): ContenidoDeFormulario {
       return { titulo: '', permite_multiples_abiertos: true, items: [{ titulo: '', contenido_html: '', abierto_por_defecto: false }] }
     case 'lista':
       return { titulo: '', tipo_pagina: '', categoria_noticia: '', limite: '5', orden: 'publicada_en_desc', pagina_ver_mas_uuid: '' }
+    case 'imagen':
+    case 'hero':
+      return { medio_uuid: '', es_decorativo: false, alt: '', pie: '', enlace_url: '' }
+    case 'galeria':
+      return { titulo: '', columnas: '3', items: [{ medio_uuid: '', alt: '', pie: '' }] }
+    case 'video':
+      return {
+        medio_uuid: '', url_externa: '', proveedor: '', tiene_subtitulos: false, subtitulos_url: '', tiene_audiodescripcion: false,
+        audiodescripcion_url: '', guion_texto: '', lengua_senas_url: '', autoplay: false, duracion_seg: '',
+      }
+    case 'documento':
+      return { documento_uuid: '', etiqueta: '', formato: '', peso_bytes: '', es_accesible: false }
     default:
       return {}
   }
@@ -124,6 +197,46 @@ export function contenidoDeFormulario(tipo: string, contenido: Record<string, un
         orden: texto(contenido.orden) || 'publicada_en_desc',
         pagina_ver_mas_uuid: texto(contenido.pagina_ver_mas_uuid),
       }
+    case 'imagen':
+    case 'hero':
+      return {
+        medio_uuid: texto(contenido.medio_uuid),
+        es_decorativo: contenido.es_decorativo === true,
+        alt: texto(contenido.alt),
+        pie: texto(contenido.pie),
+        enlace_url: texto(contenido.enlace_url),
+      }
+    case 'galeria':
+      return {
+        titulo: texto(contenido.titulo),
+        columnas: String(contenido.columnas ?? '3'),
+        items: (Array.isArray(contenido.items) ? contenido.items : []).map((item: unknown): ItemDeGaleria => {
+          const dato = (item ?? {}) as Record<string, unknown>
+          return { medio_uuid: texto(dato.medio_uuid), alt: texto(dato.alt), pie: texto(dato.pie) }
+        }),
+      }
+    case 'video':
+      return {
+        medio_uuid: texto(contenido.medio_uuid),
+        url_externa: texto(contenido.url_externa),
+        proveedor: texto(contenido.proveedor),
+        tiene_subtitulos: contenido.tiene_subtitulos === true,
+        subtitulos_url: texto(contenido.subtitulos_url),
+        tiene_audiodescripcion: contenido.tiene_audiodescripcion === true,
+        audiodescripcion_url: texto(contenido.audiodescripcion_url),
+        guion_texto: texto(contenido.guion_texto),
+        lengua_senas_url: texto(contenido.lengua_senas_url),
+        autoplay: contenido.autoplay === true,
+        duracion_seg: contenido.duracion_seg == null ? '' : String(contenido.duracion_seg),
+      }
+    case 'documento':
+      return {
+        documento_uuid: texto(contenido.documento_uuid),
+        etiqueta: texto(contenido.etiqueta),
+        formato: texto(contenido.formato),
+        peso_bytes: contenido.peso_bytes == null ? '' : String(contenido.peso_bytes),
+        es_accesible: contenido.es_accesible === true,
+      }
     default:
       return {}
   }
@@ -177,6 +290,49 @@ function contenidoDeEnvio(tipo: string, f: ContenidoDeFormulario): Record<string
         limite: Number.parseInt(texto(f.limite), 10),
         orden: texto(f.orden),
         pagina_ver_mas_uuid: textoONulo(f.pagina_ver_mas_uuid),
+      }
+    case 'imagen':
+    case 'hero': {
+      const decorativo = f.es_decorativo === true
+      return {
+        medio_uuid: texto(f.medio_uuid),
+        es_decorativo: decorativo,
+        alt: decorativo ? null : textoONulo(f.alt),
+        pie: textoONulo(f.pie),
+        enlace_url: textoONulo(f.enlace_url),
+      }
+    }
+    case 'galeria':
+      return {
+        titulo: textoONulo(f.titulo),
+        columnas: Number.parseInt(texto(f.columnas), 10),
+        items: ((f.items as ItemDeGaleria[] | undefined) ?? []).map((item) => ({
+          medio_uuid: item.medio_uuid,
+          alt: item.alt.trim(),
+          pie: textoONulo(item.pie),
+        })),
+      }
+    case 'video':
+      return {
+        medio_uuid: textoONulo(f.medio_uuid),
+        url_externa: textoONulo(f.url_externa),
+        proveedor: textoONulo(f.proveedor),
+        tiene_subtitulos: f.tiene_subtitulos === true,
+        subtitulos_url: textoONulo(f.subtitulos_url),
+        tiene_audiodescripcion: f.tiene_audiodescripcion === true,
+        audiodescripcion_url: textoONulo(f.audiodescripcion_url),
+        guion_texto: textoONulo(f.guion_texto),
+        lengua_senas_url: textoONulo(f.lengua_senas_url),
+        autoplay: f.autoplay === true,
+        duracion_seg: textoONulo(f.duracion_seg) === null ? null : Number.parseInt(texto(f.duracion_seg), 10),
+      }
+    case 'documento':
+      return {
+        documento_uuid: texto(f.documento_uuid),
+        etiqueta: texto(f.etiqueta).trim(),
+        formato: textoONulo(f.formato),
+        peso_bytes: textoONulo(f.peso_bytes) === null ? null : Number.parseInt(texto(f.peso_bytes), 10),
+        es_accesible: f.es_accesible === true,
       }
     default:
       return undefined
@@ -264,6 +420,39 @@ export function validarContenido(tipo: string, f: ContenidoDeFormulario): Record
       }
       break
     }
+    case 'imagen':
+    case 'hero':
+      if (texto(f.medio_uuid) === '') errores.medio_uuid = 'Elija la imagen de la mediateca.'
+      if (f.es_decorativo !== true && texto(f.alt).trim() === '') errores.alt = 'Describa la imagen o márquela como decorativa.'
+      break
+    case 'galeria': {
+      const items = (f.items as ItemDeGaleria[] | undefined) ?? []
+      const columnas = Number.parseInt(texto(f.columnas), 10)
+      if (!/^\d+$/.test(texto(f.columnas)) || columnas < COLUMNAS_MINIMAS || columnas > COLUMNAS_MAXIMAS) {
+        errores.columnas = `Las columnas deben ser un número entre ${COLUMNAS_MINIMAS} y ${COLUMNAS_MAXIMAS}.`
+      }
+      if (items.length === 0) errores.items = 'Agregue al menos una imagen.'
+      if (items.length > MAXIMO_DE_IMAGENES) errores.items = `No puede pasar de ${MAXIMO_DE_IMAGENES} imágenes.`
+      items.forEach((item, indice) => {
+        if (item.medio_uuid === '') errores[`items.${indice}.medio_uuid`] = 'Elija la imagen.'
+        if (item.alt.trim() === '') errores[`items.${indice}.alt`] = 'Describa la imagen.'
+      })
+      break
+    }
+    case 'video': {
+      const externa = texto(f.url_externa).trim()
+      if (texto(f.medio_uuid) === '' && externa === '') errores.origen = 'Elija un archivo de video de la mediateca o indique la dirección externa.'
+      if (externa !== '' && !PATRON_DE_URL.test(externa)) errores.url_externa = 'Escriba una dirección completa que empiece por https://.'
+      if (f.tiene_subtitulos === true && texto(f.subtitulos_url).trim() === '') errores.subtitulos_url = 'Indique la dirección de los subtítulos.'
+      if (f.tiene_audiodescripcion === true && texto(f.audiodescripcion_url).trim() === '') errores.audiodescripcion_url = 'Indique la dirección de la audiodescripción.'
+      const duracion = texto(f.duracion_seg).trim()
+      if (duracion !== '' && (!/^\d+$/.test(duracion) || Number.parseInt(duracion, 10) < 1)) errores.duracion_seg = 'La duración debe ser un número de segundos mayor que cero.'
+      break
+    }
+    case 'documento':
+      if (texto(f.documento_uuid) === '') errores.documento_uuid = 'Elija el documento.'
+      if (texto(f.etiqueta).trim() === '') errores.etiqueta = 'Escriba el texto del enlace al documento.'
+      break
     default:
       break
   }
@@ -342,7 +531,37 @@ export function resumenDeBloque(bloque: BloqueDetalle): string {
       return texto(c.titulo) || 'Lista de contenidos'
     case 'separador':
       return 'Línea separadora'
+    case 'imagen':
+    case 'hero': {
+      if (c.es_decorativo === true) return bloque.tipo === 'hero' ? 'Portada decorativa' : 'Imagen decorativa'
+      return texto(c.alt) || (bloque.tipo === 'hero' ? 'Portada sin texto alternativo' : 'Imagen sin texto alternativo')
+    }
+    case 'galeria': {
+      const titulo = texto(c.titulo)
+      if (titulo !== '') return titulo
+      const imagenes = Array.isArray(c.items) ? c.items.length : 0
+      return `${imagenes} ${imagenes === 1 ? 'imagen' : 'imágenes'}`
+    }
+    case 'video':
+      return texto(c.url_externa) || 'Video de la mediateca'
+    case 'documento':
+      return texto(c.etiqueta) || 'Documento sin texto'
     default:
       return etiquetaDeTipoDeBloque(bloque.tipo)
+  }
+}
+
+/**
+ * Lo que un bloque de documento toma del documento elegido: su título como texto del enlace, su formato y su peso.
+ *
+ * El formato sale de la extensión del archivo; un documento sin archivo (solo enlace externo) no tiene peso.
+ */
+export function datosDeDocumento(documento: { titulo: string; archivo: { nombre: string; tamano_bytes: number } | null }): { etiqueta: string; formato: string; peso_bytes: string } {
+  const nombre = documento.archivo?.nombre ?? ''
+  const punto = nombre.lastIndexOf('.')
+  return {
+    etiqueta: documento.titulo,
+    formato: punto > 0 ? nombre.slice(punto + 1).toLowerCase() : '',
+    peso_bytes: documento.archivo === null ? '' : String(documento.archivo.tamano_bytes),
   }
 }

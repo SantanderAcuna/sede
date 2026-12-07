@@ -12,7 +12,7 @@ import { describe, expect, it } from 'vitest'
 const raiz = resolve(__dirname, '..')
 const archivosApi = [
   'auditoria', 'auth', 'banners', 'client', 'cms', 'contactos', 'contenido', 'dependencias', 'documentos',
-  'entidad', 'entidades', 'escalas', 'hojas', 'menus', 'noticias', 'politicas', 'referencias', 'roles', 'sedes', 'servidores',
+  'entidad', 'entidades', 'escalas', 'hojas', 'medios', 'menus', 'noticias', 'politicas', 'referencias', 'roles', 'sedes', 'servidores',
   'tramites', 'usuarios',
 ].map((n) => `${n}.ts`)
 
@@ -24,7 +24,7 @@ function listar(dir: string): string[] {
 }
 
 describe('capa api del panel', () => {
-  it('existe src/api con los 22 archivos esperados', () => {
+  it('existe src/api con los 23 archivos esperados', () => {
     const dir = join(raiz, 'src/api')
     expect(existsSync(dir)).toBe(true)
     expect(readdirSync(dir).sort()).toEqual(archivosApi)

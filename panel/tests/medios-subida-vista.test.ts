@@ -137,10 +137,26 @@ describe('la cola', () => {
     expect(subir).toHaveBeenCalledTimes(1)
   })
 
-  it('en documentos no se pide texto alternativo', async () => {
+  it('en documentos también se puede escribir el texto alternativo, con su propia ayuda y sin la advertencia de las imágenes', async () => {
     const vista = await montar('documento')
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
     await elegir(vista, 'acta.pdf')
-    expect(vista.find('ul[aria-label="Cola de subida"] textarea').exists()).toBe(false)
+    const fila = vista.get('ul[aria-label="Cola de subida"] > li')
+    expect(fila.find('textarea').exists()).toBe(true)
+    expect(fila.text()).toContain('Texto alternativo')
+    expect(fila.text()).toContain('Describa de qué trata el documento')
+    expect(fila.text()).not.toContain('Describa la imagen')
+
+    await fila.get('textarea').setValue('Acta de la sesión de diciembre')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(subir.mock.calls[0]![1].get('alt_defecto')).toBe('Acta de la sesión de diciembre')
+  })
+
+  it('en imágenes la ayuda habla de lo que lee el lector de pantalla en lugar de la imagen', async () => {
+    const vista = await montar('imagen')
+    await elegir(vista, 'escudo.png')
+    expect(vista.get('ul[aria-label="Cola de subida"] > li').text()).toContain('Lo que lee un lector de pantalla en lugar de la imagen.')
   })
 
   it('soltar archivos sobre la zona los agrega igual que elegirlos', async () => {

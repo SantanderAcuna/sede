@@ -102,8 +102,7 @@ function fecha(iso: string | null): string {
     <header>
       <h1 class="text-xl font-semibold text-text">Mediateca</h1>
       <p class="mt-1 max-w-2xl text-sm text-text-muted">
-        Todos los archivos del sitio: imágenes, documentos, videos y audio que las páginas, las noticias y los bloques pueden usar.
-        Para subir archivos nuevos use «Imágenes» o «Documentos».
+        Todos los archivos del sitio: imágenes, documentos, videos y audio que las páginas, las noticias y los bloques pueden usar. Para subir archivos nuevos use «Imágenes» o «Documentos».
       </p>
     </header>
 
@@ -123,17 +122,36 @@ function fecha(iso: string | null): string {
       </aside>
 
       <section aria-labelledby="medios-lista" class="min-w-0 space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border lg:col-start-1 lg:row-start-1">
-        <h2 id="medios-lista" ref="titulo" tabindex="-1" class="text-base font-semibold text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue">Archivos del sitio</h2>
+        <h2
+          id="medios-lista"
+          ref="titulo"
+          tabindex="-1"
+          class="text-base font-semibold text-text focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+        >
+          Archivos del sitio
+        </h2>
 
         <form class="flex flex-col gap-3 sm:flex-row sm:items-start" role="search" aria-label="Buscar en la mediateca" @submit.prevent="buscar">
           <div class="flex-1">
             <label for="medios-buscar" class="text-sm font-medium text-text">Buscar</label>
-            <input id="medios-buscar" v-model="busqueda" type="search" autocomplete="off" class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue" aria-describedby="medios-buscar-ayuda">
+            <input
+              id="medios-buscar"
+              v-model="busqueda"
+              type="search"
+              autocomplete="off"
+              class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+              aria-describedby="medios-buscar-ayuda"
+            />
             <p id="medios-buscar-ayuda" class="mt-1 text-xs text-text-muted">Por nombre o por texto alternativo.</p>
           </div>
           <div class="sm:w-52">
             <label for="medios-tipo" class="text-sm font-medium text-text">Tipo</label>
-            <select id="medios-tipo" v-model="tipo" class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue" @change="buscar">
+            <select
+              id="medios-tipo"
+              v-model="tipo"
+              class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+              @change="buscar"
+            >
               <option value="">Todos</option>
               <option v-for="codigo in TIPOS" :key="codigo" :value="codigo">{{ etiquetaDeTipoDeMedio(codigo) }}</option>
             </select>
@@ -146,11 +164,15 @@ function fecha(iso: string | null): string {
           <p class="text-sm text-red-800">{{ error }}</p>
           <BaseButton class="mt-2" variant="outline" size="sm" @click="cargarMedios">Reintentar</BaseButton>
         </div>
-        <EmptyState v-else-if="vacio" :title="hayFiltros ? 'Ningún archivo coincide' : 'Aún no hay archivos'" :subtitle="hayFiltros ? 'Pruebe con otra búsqueda o quite el filtro.' : 'Los archivos que se suban aparecerán aquí.'" />
+        <EmptyState
+          v-else-if="vacio"
+          :title="hayFiltros ? 'Ningún archivo coincide' : 'Aún no hay archivos'"
+          :subtitle="hayFiltros ? 'Pruebe con otra búsqueda o quite el filtro.' : 'Los archivos que se suban aparecerán aquí.'"
+        />
         <ul v-else class="divide-y divide-border rounded-xl border border-border" aria-label="Archivos de la mediateca">
           <li v-for="medio in medios" :key="medio.uuid" class="flex flex-wrap items-center gap-3 p-3" :class="abierto === medio.uuid ? 'bg-gov-blue-50' : ''">
             <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-alt">
-              <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" loading="lazy" class="h-full w-full object-contain">
+              <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" loading="lazy" class="h-full w-full object-contain" />
               <span v-else class="text-[0.65rem] font-medium uppercase text-text-muted" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
             </div>
             <div class="min-w-0 flex-1 basis-48">
@@ -171,7 +193,11 @@ function fecha(iso: string | null): string {
           <BaseButton variant="outline" size="sm" :disabled="cargando || meta.current_page >= ultimaPagina" @click="irA(meta.current_page + 1)">Siguiente</BaseButton>
           <div class="flex items-center gap-2">
             <label for="medios-por-pagina" class="text-sm text-text-muted">Resultados por página</label>
-            <select id="medios-por-pagina" v-model.number="porPagina" class="h-9 rounded-lg border border-border-strong px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue">
+            <select
+              id="medios-por-pagina"
+              v-model.number="porPagina"
+              class="h-9 rounded-lg border border-border-strong px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+            >
               <option v-for="tamano in TAMANOS_DE_PAGINA" :key="tamano" :value="tamano">{{ tamano }}</option>
             </select>
           </div>

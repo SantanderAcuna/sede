@@ -171,14 +171,31 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
     </div>
     <p v-else-if="sitioUuid === ''" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border">Aún no hay un sitio: cuando se registre en el CMS podrá subir archivos aquí.</p>
 
-    <p v-else-if="!puedeCrear" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border">Su rol puede ver la mediateca pero no subir archivos. Pida el permiso «archivos.crear» a quien administre los roles.</p>
+    <p v-else-if="!puedeCrear" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border">
+      Su rol puede ver la mediateca pero no subir archivos. Pida el permiso «archivos.crear» a quien administre los roles.
+    </p>
 
     <template v-else>
       <section aria-labelledby="subida-zona" class="space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border">
         <h2 id="subida-zona" class="text-base font-semibold text-text">Elegir archivos</h2>
-        <div class="rounded-lg border-2 border-dashed p-4 transition-colors" :class="arrastrando ? 'border-gov-blue bg-gov-blue-50' : 'border-border-strong'" @dragover.prevent="arrastrando = true" @dragleave="arrastrando = false" @drop.prevent="alSoltar">
+        <div
+          class="rounded-lg border-2 border-dashed p-4 transition-colors"
+          :class="arrastrando ? 'border-gov-blue bg-gov-blue-50' : 'border-border-strong'"
+          @dragover.prevent="arrastrando = true"
+          @dragleave="arrastrando = false"
+          @drop.prevent="alSoltar"
+        >
           <label for="subida-archivos" class="text-sm font-medium text-text">Archivos</label>
-          <input id="subida-archivos" ref="entrada" type="file" multiple :accept="accept" class="mt-1.5 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white" aria-describedby="subida-ayuda" @change="alElegir">
+          <input
+            id="subida-archivos"
+            ref="entrada"
+            type="file"
+            multiple
+            :accept="accept"
+            class="mt-1.5 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+            aria-describedby="subida-ayuda"
+            @change="alElegir"
+          />
           <p id="subida-ayuda" class="mt-1 text-xs text-text-muted">Elíjalos o suéltelos aquí. Hasta {{ bytesLegibles(MAXIMO_BYTES) }} cada uno. Tipos: {{ extensiones.join(', ') }}.</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
@@ -186,7 +203,11 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
           <FormField v-model="comun.licencia" label="Licencia (opcional)" hint="Se aplica a todos los archivos de esta subida." />
         </div>
         <label class="flex items-center gap-2 text-sm text-text">
-          <input v-model="comun.es_publico" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue">
+          <input
+            v-model="comun.es_publico"
+            type="checkbox"
+            class="h-4 w-4 rounded border-border-strong text-gov-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+          />
           Público: el sitio puede mostrarlos a la ciudadanía
         </label>
       </section>
@@ -194,7 +215,10 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
       <section v-if="cola.length > 0" aria-labelledby="subida-cola" class="space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border">
         <h2 id="subida-cola" class="text-base font-semibold text-text">Archivos por subir</h2>
         <p class="text-sm text-text-muted">{{ frasePorResumen(resumen) }}</p>
-        <p v-if="subiendo" class="rounded-lg bg-gov-blue-50 p-3 text-sm font-medium text-text" data-enviando>Subiendo el archivo {{ Math.min(lote.hechos + 1, lote.total) }} de {{ lote.total }}<template v-if="enCurso">: {{ enCurso.archivo.name }}</template>. No cierre esta página.</p>
+        <p v-if="subiendo" class="rounded-lg bg-gov-blue-50 p-3 text-sm font-medium text-text" data-enviando>
+          Subiendo el archivo {{ Math.min(lote.hechos + 1, lote.total) }} de {{ lote.total }}<template v-if="enCurso">: {{ enCurso.archivo.name }}</template
+          >. No cierre esta página.
+        </p>
         <div v-else-if="resultado" class="space-y-3 rounded-lg border p-4" :class="resultado.errores > 0 ? 'border-state-red/30 bg-state-red-bg' : 'border-state-green bg-surface-alt'" data-resultado>
           <p class="font-medium text-text">
             <template v-if="resultado.errores === 0">Listo: {{ plural(resultado.subidos, 'archivo subido', 'archivos subidos') }} a la mediateca.</template>
@@ -219,9 +243,19 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
 
             <div v-if="elemento.estado !== 'rechazado'" class="grid gap-3 sm:grid-cols-2">
               <FormField v-model="elemento.nombre" label="Nombre" :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'" />
-              <FormField v-if="esImagen" v-model="elemento.alt_defecto" type="textarea" :rows="2" label="Texto alternativo" hint="Lo que lee un lector de pantalla en lugar de la imagen." :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'" />
+              <FormField
+                v-if="esImagen"
+                v-model="elemento.alt_defecto"
+                type="textarea"
+                :rows="2"
+                label="Texto alternativo"
+                hint="Lo que lee un lector de pantalla en lugar de la imagen."
+                :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
+              />
             </div>
-            <p v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', elemento.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">{{ adviertePorAlt('imagen', elemento.alt_defecto) }}</p>
+            <p v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', elemento.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              {{ adviertePorAlt('imagen', elemento.alt_defecto) }}
+            </p>
 
             <div v-if="elemento.estado === 'subiendo'" class="space-y-1">
               <progress class="h-2 w-full" :value="elemento.progreso" max="100" :aria-label="`Avance de ${elemento.archivo.name}`">{{ elemento.progreso }}%</progress>

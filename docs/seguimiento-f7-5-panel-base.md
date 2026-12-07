@@ -15,6 +15,7 @@ su verificación y su aprobación (D-26).
 | F7.6a | Roles editoriales por sección y auditoría del CMS en el panel | Hecho (sin publicar) |
 | F7.6b | Avisos del sitio (API y pantalla) | Hecho (sin publicar) |
 | F7.6c | Redirecciones del sitio (API y pantalla) | Hecho (sin publicar) |
+| F7.6d | Formularios del sitio y sus campos (API y pantallas) | Hecho (sin publicar) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -270,4 +271,22 @@ Segundo módulo de F7.6 con escritura. La tabla `cms.redireccion` y la lectura p
 - Backend en contenedor: Pint y PHPStan limpios; suite completa 1678 pruebas verdes (15 nuevas: permisos, validación de origen y destino, repetidos, 410, ciclos directos e indirectos, edición del resultado completo, filtros, baja, vista pública y auditoría).
 - Panel: 85 archivos y 1522 pruebas; `vue-tsc` y `eslint` limpios. Navegador real con la API simulada: lista, validación, origen repetido (error del servidor junto al campo), 410 sin destino, apagar, eliminar con confirmación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
 - **Pendiente para que sirvan de algo:** el sitio público todavía no consulta estas redirecciones al resolver una dirección (la API de lectura existe, pero `sitio/` no la llama). Es parte de F7.8 y queda anotado; hasta entonces las redirecciones se guardan y se gestionan, pero no se aplican.
+
+## F7.6d · Formularios del sitio
+
+Tercer módulo de F7.6 con escritura, y primero del panel construido con **TanStack Form + Zod** (regla de José del 2026-12-07). Cierra el pendiente que dejó F7.4: el panel impone al guardar las mismas defensas que el sitio público aplica al dibujar.
+
+**Backend**
+- API bajo `panel/cms`: listar y crear por sitio, ver con sus campos, editar los datos, y agregar, editar, ordenar y quitar campos (`CmsFormularioController`, `FormularioService`, `FormularioRepository`, contratos, requests y recursos). Contrato OpenAPI actualizado (Redocly sin errores). Los campos se identifican por su `id` (la tabla no tiene uuid) con la ruta acotada a su formulario: quitar un campo de otro formulario da 404.
+- Defensas al guardar: la **acción** solo admite una ruta propia (una sola `/`, sin otro dominio, `//host`, `/\host` ni espacios); el método es **siempre POST** (un `metodo` en el cuerpo se rechaza); el **nombre técnico** del campo usa minúsculas, números y guion bajo y no se repite en el formulario; el **patrón de validación** tiene tope de 200 caracteres, debe compilar y no puede repetir grupos dentro de grupos repetidos (`(a+)+`); una **selección** lleva opciones sin repetir y los demás tipos no; el orden exige la lista completa de ids. Al editar se comprueba el resultado completo (cambiar a selección sin opciones da error; dejar de serlo quita sus opciones).
+- Un formulario **no se borra**: se desactiva con `activo` (una página puede estar usándolo); la clave no cambia. **Permisos nuevos** del módulo `formularios`: `ver`, `crear` y `editar` (que cubre los campos), en `CatalogoPermisos`; `PermissionSeeder` los crea y se los da a `admin`. Auditoría: seis acciones nuevas y el módulo «Formularios del sitio (CMS)».
+
+**Panel**
+- Se instaló **`zod` 4.6.7** (faltaba; `@tanstack/vue-form` ya estaba instalado y sin uso). Las reglas se declaran una vez como esquemas de Zod (`formularios-logica.ts`) y TanStack Form los aplica por Standard Schema, sin adaptadores; los errores del servidor salen junto a su campo. Los avisos usan `vue3-toastify`. Se reutilizan `FormField`, `BaseButton`, `BaseBadge`, `ConfirmModal` y `EmptyState`.
+- `/admin/contenido/formularios` (lista con búsqueda y filtro de estado, alta y edición de datos en el lugar, activar o desactivar) y `/admin/contenido/formularios/:uuid` (campos: agregar, editar, subir y bajar, quitar con confirmación; las opciones de una selección se editan en el mismo formulario del campo).
+
+**Verificación**
+- Backend en contenedor: Pint y PHPStan limpios; suite completa 1697 pruebas verdes (19 nuevas de formularios).
+- Panel: 88 archivos y 1575 pruebas (los formularios se prueban con TanStack Form y Zod reales, sin simularlos); `vue-tsc` y `eslint` limpios; prettier aplicado solo a lo nuevo. Navegador real con la API simulada: validación por esquema, acción ajena bloqueada, selección sin opciones bloqueada, nombre repetido (servidor) junto al campo, orden, quitar con confirmación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
+- Fuera de alcance, anotado: las pantallas de avisos y redirecciones (F7.6b y F7.6c) y las de F7.5 siguen con validación manual y avisos en la propia pantalla; migrarlas a TanStack Form + Zod y a `vue3-toastify` es trabajo por módulos que aún no se ha hecho.
 

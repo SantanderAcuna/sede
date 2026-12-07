@@ -5,18 +5,10 @@
  * que se puede comprobar antes de enviar y se arma el cuerpo de cada tipo. La forma de entrada coincide con la de lectura
  * del panel (el acordeón recibe y entrega `contenido_html`, el aviso `tipo_aviso`…).
  */
+import type { BloqueDetalle } from '@/api/cms'
 import { fechaLocalAIso, erroresDeValidacion, etiquetaDeTipoDeBloque } from '../pagina-editor-logica'
 
-export interface BloqueDetalle {
-  uuid: string
-  tipo: string
-  region: string
-  orden: number
-  visible: boolean
-  clase_css: string | null
-  ancla: string | null
-  contenido: Record<string, unknown>
-}
+export type { BloqueDetalle } from '@/api/cms'
 
 /** Los campos que comparten todos los bloques. */
 export interface CamposComunes {
@@ -35,6 +27,9 @@ export interface ItemDeAcordeon {
 
 /** Los tipos que se editan en este corte; los de medios, documentos y formularios llegan después. */
 const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador'])
+
+/** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
+export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador']
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -190,7 +185,8 @@ function contenidoDeEnvio(tipo: string, f: ContenidoDeFormulario): Record<string
 
 export interface CuerpoDeBloque {
   tipo?: string
-  region: string
+  /** Al editar solo viaja si la región cambió. */
+  region?: string
   orden?: number
   visible: boolean
   clase_css: string | null

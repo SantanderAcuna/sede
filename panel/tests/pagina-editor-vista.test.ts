@@ -17,6 +17,12 @@ vi.mock('../src/api/cms', () => ({
   actualizarVersion: vi.fn(),
   transicionarVersion: vi.fn(),
   listarBloques: vi.fn(),
+  listarPaginas: vi.fn(),
+  obtenerCatalogosDeBloques: vi.fn(),
+  crearBloque: vi.fn(),
+  actualizarBloque: vi.fn(),
+  eliminarBloque: vi.fn(),
+  ordenarBloques: vi.fn(),
   crearRuta: vi.fn(),
   actualizarRuta: vi.fn(),
   eliminarRuta: vi.fn(),
@@ -32,7 +38,7 @@ const m = vi.mocked(api)
 const UUID = '11111111-1111-4111-8111-111111111111'
 
 const pagina = (extra: Partial<PaginaAdmin> = {}): PaginaAdmin => ({
-  uuid: UUID, type: 'pagina', clave: 'transparencia', tipo: { codigo: 'seccion', nombre: 'Sección de primer nivel' }, padre_uuid: null,
+  uuid: UUID, type: 'pagina', sitio_uuid: 'sitio-1', clave: 'transparencia', tipo: { codigo: 'seccion', nombre: 'Sección de primer nivel' }, padre_uuid: null,
   es_inicio: false, orden: 1, requiere_autenticacion: false, visible_mapa_sitio: true, activa: true,
   rutas: [{ uuid: 'r1', type: 'ruta', idioma: 'es-CO', slug: 'transparencia', es_canonica: true, es_actual: true }],
   version_actual: null, created_at: null, updated_at: null, ...extra,
@@ -69,9 +75,11 @@ function prepararCarga(versiones: VersionDetalle[], pag: PaginaAdmin = pagina())
   m.listarVersiones.mockResolvedValue(versiones)
   m.obtenerVersion.mockImplementation(async (uuid) => versiones.find((v) => v.uuid === uuid) ?? versiones[0]!)
   m.listarBloques.mockResolvedValue([
-    { uuid: 'b1', tipo: 'texto_rico', region: 'principal', orden: 1 },
-    { uuid: 'b2', tipo: 'aviso', region: 'superior', orden: 1 },
+    { uuid: 'b1', tipo: 'texto_rico', region: 'principal', orden: 1, visible: true, clase_css: null, ancla: null, contenido: { html: '<p>Texto</p>' } },
+    { uuid: 'b2', tipo: 'aviso', region: 'superior', orden: 1, visible: true, clase_css: null, ancla: null, contenido: { tipo_aviso: 'informacion', mensaje: 'Aviso' } },
   ])
+  m.obtenerCatalogosDeBloques.mockResolvedValue({ tipos_bloque: [], regiones: [], tipos_aviso: [], tipos_enlace: [], categorias_noticia: [], tipos_pagina: [] })
+  m.listarPaginas.mockResolvedValue([])
 }
 
 let vistaActual: Awaited<ReturnType<typeof montar>> | undefined
@@ -187,10 +195,9 @@ describe('flujo editorial (ED-2, ED-3)', () => {
     vistaActual = await montar()
 
     await vistaActual.findAll('button').find((b) => b.text() === 'Enviar a revisión')!.trigger('click')
-    await vistaActual.find('textarea[id^="v-"]').exists()
-    const motivo = vistaActual.findAll('textarea').at(-1)!
-    await motivo.setValue('Listo para revisar')
-    await vistaActual.findAll('form').at(-1)!.trigger('submit')
+    const formularioDelPaso = vistaActual.findAll('form').find((f) => f.text().includes('Confirmar'))!
+    await formularioDelPaso.get('textarea').setValue('Listo para revisar')
+    await formularioDelPaso.trigger('submit')
     await flushPromises()
 
     expect(m.transicionarVersion).toHaveBeenCalledWith('v1', { estado: 'en_revision', motivo: 'Listo para revisar', programada_para: null })

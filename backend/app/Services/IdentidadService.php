@@ -58,9 +58,9 @@ final class IdentidadService implements IdentidadServiceInterface
      * @param  string|null  $rol  Filtrar por rol (sitio, panel, admin). Null = menú público.
      * @return iterable<MenuResource>
      */
-    public function obtenerMenu(?string $rol = null): iterable
+    public function obtenerMenu(?string $rol = null, ?string $ubicacion = 'principal'): iterable
     {
-        $menu = $this->menuRepository->getVisibleTree($rol);
+        $menu = $this->menuRepository->getVisibleTree($rol, $ubicacion);
 
         return MenuResource::collection($menu);
     }

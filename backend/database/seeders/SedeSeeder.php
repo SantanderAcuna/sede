@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * Los datos institucionales de la Sede, en el orden en que se necesitan.
@@ -48,11 +51,52 @@ final class SedeSeeder extends Seeder
 {
     public function run(): void
     {
+        // Los catálogos territoriales viajan con la siembra: sin ellos, los
+        // selectores de departamento y ciudad del panel quedan vacíos. El
+        // comando es idempotente y se salta la carga si ya hay datos.
+        if (DB::table('ref.departamentos')->count() === 0) {
+            Artisan::call('divipola:importar');
+        }
+
         $this->call(EntidadSeeder::class);
-        $this->call(MenuSeeder::class);
+        // Antes de los trámites: `TramiteSeeder` asigna la dependencia por su nombre oficial.
+        $this->call(EstructuraOrganizacionalSeeder::class);
+        $this->call(ResponsablesSeeder::class);
+        $this->call(ContenidoOficialSeeder::class);
+        $this->call(MenuUbicacionSeeder::class);
         $this->call(PoliticaSeeder::class);
         $this->call(TramiteSeeder::class);
         $this->call(PermissionSeeder::class);
+        // El sitio principal del CMS: sin él el panel no puede crear páginas. Después de la entidad titular.
+        $this->call(CmsSitioSeeder::class);
+        // Los roles Spatie existen antes de sembrar el menú: `menu_role` los referencia.
+        $this->call(MenuSeeder::class);
+        $this->call(MenuTransparenciaSeeder::class);
         $this->call(SuperAdminSeeder::class);
+
+        $this->sembrarDatosDePruebaEnStaging();
+    }
+
+    /**
+     * Servidores, contrato, hoja de vida y descripción del organigrama ficticios, solo en el despliegue a staging.
+     *
+     * Va al final y no detiene el despliegue si falla: son datos de prueba, y una sede institucional
+     * que no se levanta por ellos sería peor que verla sin ellos. Producción no entra aquí:
+     * `datos_de_prueba.sembrar_en_despliegue` solo es verdadera cuando `SEDE_ENTORNO` es `staging`.
+     */
+    private function sembrarDatosDePruebaEnStaging(): void
+    {
+        if (! config('datos_de_prueba.sembrar_en_despliegue')) {
+            return;
+        }
+
+        try {
+            $this->call(ServidoresDePruebaSeeder::class);
+            // La descripción textual del organigrama (1.2, H-04) también es un dato editorial: sin
+            // contenido, la ficha de la dependencia queda a medias. Solo se siembra si está vacía.
+            $this->call(OrganigramaDePruebaSeeder::class);
+        } catch (RuntimeException $e) {
+            $this->command?->warn('No se sembraron los datos de prueba de staging: '.$e->getMessage());
+        }
     }
 }

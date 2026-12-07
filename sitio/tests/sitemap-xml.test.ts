@@ -14,6 +14,9 @@
  *            las rutas fijas; nunca un 500.
  *  - AC-1.6  El mapa no supera las 50 000 URL del protocolo.
  *  - AC-1.8  La política adoptada lleva como `lastmod` su `actualizada_en`.
+ *  - AC-1.9  Cada página publicada del CMS aparece como `/{slug}`, a cualquier profundidad, sin repetidos ni
+ *            slugs fuera del patrón, salvo las de tipo `inicio` (ya está `/`) y `error` (no se indexa) (H-6).
+ *  - AC-1.10 Una ruta ya anunciada (fija o del menú) no se repite al sumar las del CMS.
  *  - AC-1.7  La lectura se cachea (la API devuelve fichas completas; no se pide en cada visita
  *            de un rastreador) y la caché caduca.
  */
@@ -24,6 +27,8 @@ import {
   MAXIMO_URL,
   aFechaW3C,
   construirSitemapXml,
+  agregarSinRepetir,
+  entradasDePaginasCms,
   entradasDeTramites,
   fechasDePoliticas,
   leerTramites,
@@ -213,5 +218,79 @@ describe('fechasDePoliticas (AC-1.8)', () => {
   it('tolera una respuesta sin forma de lista', () => {
     expect(fechasDePoliticas(null).size).toBe(0)
     expect(fechasDePoliticas({ data: 'x' }).size).toBe(0)
+  })
+})
+
+describe('entradasDePaginasCms (AC-1.9)', () => {
+  it('aplana el árbol de páginas publicadas en rutas de un solo segmento', () => {
+    const crudo = {
+      data: [
+        { titulo: 'A', slug: 'pagina-a', tipo_pagina: 'general', nivel: 0, hijos: [
+          { titulo: 'B', slug: 'pagina-b', tipo_pagina: 'general', nivel: 1, hijos: [
+            { titulo: 'C', slug: 'pagina-c', tipo_pagina: 'general', nivel: 2, hijos: [] },
+          ] },
+        ] },
+        { titulo: 'D', slug: 'pagina-d', tipo_pagina: 'general', nivel: 0, hijos: [] },
+      ],
+    }
+    expect(entradasDePaginasCms(crudo).map((entrada) => entrada.ruta)).toEqual([
+      '/pagina-a',
+      '/pagina-b',
+      '/pagina-c',
+      '/pagina-d',
+    ])
+  })
+
+  it('no inventa lastmod: el mapa del CMS no trae fecha de modificación', () => {
+    const [entrada] = entradasDePaginasCms({ data: [{ slug: 'x', hijos: [] }] })
+    expect(entrada?.modificado).toBeUndefined()
+    expect(entrada?.frecuencia).toBe('monthly')
+  })
+
+  it('descarta slugs fuera del patrón, nodos mal formados y repetidos', () => {
+    const crudo = {
+      data: [
+        { slug: 'valida', hijos: [] },
+        { slug: 'valida', hijos: [] },
+        { slug: 'Con Mayúsculas', hijos: [] },
+        { slug: '../escape', hijos: [] },
+        { slug: 7, hijos: [] },
+        null,
+        'texto',
+        { hijos: [{ slug: 'hija-de-nodo-sin-slug', hijos: [] }] },
+      ],
+    }
+    expect(entradasDePaginasCms(crudo).map((entrada) => entrada.ruta)).toEqual(['/valida', '/hija-de-nodo-sin-slug'])
+  })
+
+  it('tolera respuestas sin forma de lista', () => {
+    expect(entradasDePaginasCms(null)).toEqual([])
+    expect(entradasDePaginasCms({ data: 'x' })).toEqual([])
+    expect(entradasDePaginasCms({})).toEqual([])
+  })
+})
+
+describe('entradasDePaginasCms: tipos que no se anuncian (AC-1.9)', () => {
+  it('omite la portada y la página de error, y conserva a sus hijas', () => {
+    const crudo = {
+      data: [
+        { slug: 'portada', tipo_pagina: 'inicio', hijos: [{ slug: 'hija', tipo_pagina: 'seccion', hijos: [] }] },
+        { slug: 'no-encontrada', tipo_pagina: 'error', hijos: [] },
+        { slug: 'seccion-uno', tipo_pagina: 'seccion', hijos: [] },
+      ],
+    }
+    expect(entradasDePaginasCms(crudo).map((entrada) => entrada.ruta)).toEqual(['/hija', '/seccion-uno'])
+  })
+})
+
+describe('agregarSinRepetir (AC-1.10)', () => {
+  const entrada = (ruta: string) => ({ ruta, frecuencia: 'monthly' as const, prioridad: 0.5 })
+
+  it('no agrega una ruta ya anunciada y registra las nuevas', () => {
+    const destino = [entrada('/tramites')]
+    const incluidas = new Set(['/tramites'])
+    agregarSinRepetir(destino, incluidas, [entrada('/tramites'), entrada('/pagina-a'), entrada('/pagina-a')])
+    expect(destino.map((e) => e.ruta)).toEqual(['/tramites', '/pagina-a'])
+    expect(incluidas.has('/pagina-a')).toBe(true)
   })
 })

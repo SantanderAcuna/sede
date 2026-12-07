@@ -19,13 +19,38 @@ final class MenuRepository implements MenuRepositoryInterface
      * @param  string|null  $rol  Filtrar por rol (sitio, panel, admin). Null = todos.
      * @return Collection<int, Menu>
      */
-    public function getVisibleTree(?string $rol = null): Collection
+    public function getVisibleTree(?string $rol = null, ?string $ubicacion = 'principal'): Collection
+    {
+        if (in_array($rol, ['panel', 'admin'], true)) {
+            return Menu::query()
+                ->where('ambito', 'panel')
+                ->where('activo', true)
+                ->whereNull('retirado_en')
+                ->roots()
+                ->with(['ubicacion', 'hijos' => fn ($q) => $q->where('activo', true)->whereNull('retirado_en')->orderBy('orden')])
+                ->orderBy('orden')
+                ->get();
+        }
+
+        return Menu::query()
+            ->sitio($ubicacion)
+            ->roots()
+            ->with([
+                'ubicacion',
+                'hijos' => fn ($q) => $q->sitio($ubicacion)->orderBy('orden'),
+                'hijos.hijos' => fn ($q) => $q->sitio($ubicacion)->orderBy('orden'),
+            ])
+            ->orderBy('orden')
+            ->get();
+    }
+
+    public function getSitemap(): Collection
     {
         return Menu::query()
-            ->roots()
-            ->where('visible', true)
-            ->forRol($rol)
-            ->with('hijos', fn ($q) => $q->where('visible', true)->forRol($rol)->orderBy('orden'))
+            ->sitio()
+            ->where('en_sitemap', true)
+            ->whereNotNull('ruta')
+            ->with('ubicacion')
             ->orderBy('orden')
             ->get();
     }

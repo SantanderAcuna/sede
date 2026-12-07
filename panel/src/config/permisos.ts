@@ -11,32 +11,36 @@
  * identificadores viajarán al backend: el nombre de un permiso es un contrato,
  * no una etiqueta de interfaz.
  *
+ * Los módulos «en construcción» de la matriz (rutas bajo `/transparencia/`) no se
+ * listan uno a uno: `permisoDeRuta` les da el permiso de Transparencia.
+ *
  * La interfaz **no** es el control de seguridad: ocultar un módulo y bloquear
  * una ruta evitan el error y la confusión, pero es el backend quien vuelve a
  * comprobar el permiso en cada petición.
  */
+import { PREFIJO_EN_CONSTRUCCION } from '@/config/navegacion'
+
 export const PERMISO_POR_RUTA: Record<string, string> = {
   '/': 'panel-administrative',
 
   // Atención al ciudadano
-  '/pqrsd': 'pqrsd.ver',
-  '/tramites': 'tramites.ver',
-  '/citas': 'citas.ver',
-  '/notificaciones': 'notificaciones.ver',
+  '/servicios/pqrsd': 'pqrsd.ver',
+  '/servicios/tramites': 'tramites.ver',
+  '/servicios/citas': 'citas.ver',
+  '/servicios/notificaciones': 'notificaciones.ver',
 
   // Servicios al ciudadano
-  '/sede': 'sede.publicar',
   '/carpeta': 'carpeta.ver',
   '/autenticacion': 'autenticacion.ver',
 
   // Contenidos
-  '/cms': 'cms.ver',
-  '/portal': 'portal.publicar',
+  '/contenido/paginas': 'paginas.ver',
+  '/contenido/menus': 'menus.ver',
   '/transparencia': 'transparencia.ver',
 
   // Contenidos del sitio
-  '/contenidos/noticias': 'noticias.ver',
-  '/contenidos/carrusel': 'banners.ver',
+  '/contenido/noticias': 'noticias.ver',
+  '/contenido/carrusel': 'banners.ver',
 
   // Gestión documental e integraciones
   '/gestion-documental': 'documental.ver',
@@ -44,13 +48,26 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   '/integraciones': 'integraciones.ver',
 
   // Administración
-  '/usuarios': 'usuarios.ver',
-  '/usuarios/roles': 'roles.ver',
-  '/auditoria': 'auditoria.ver',
+  '/administracion/usuarios': 'usuarios.ver',
+  '/administracion/roles': 'roles.ver',
+  '/administracion/auditoria': 'auditoria.ver',
   '/reportes': 'reportes.ver',
   '/asignacion': 'asignacion.ver',
-  '/configuracion/entidad': 'entidad.ver',
-  '/configuracion/politicas': 'politicas.ver',
+  '/entidad/datos': 'entidad.ver',
+  '/entidad/entes': 'entidad.ver',
+  '/entidad/dependencias': 'dependencias.ver',
+  '/entidad/organigrama': 'dependencias.ver',
+  '/entidad/contactos': 'contactos.ver',
+  '/entidad/sedes': 'sedes.ver',
+  '/contenido/politicas': 'politicas.ver',
+  '/entidad/servidores': 'servidores.ver',
+  '/entidad/servidores/alcaldes': 'servidores.ver',
+  '/entidad/servidores/secretarios': 'servidores.ver',
+  '/entidad/servidores/directivos': 'servidores.ver',
+  '/entidad/servidores/funcionarios': 'servidores.ver',
+  '/entidad/escalas': 'escalas.ver',
+  '/entidad/hojas-vida': 'hojasvida.ver',
+  '/transparencia/documentos': 'documentos.ver',
   '/configuracion': 'configuracion.ver',
 
   // Mi cuenta
@@ -66,7 +83,14 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
  * son rutas que no pertenecen a ningún módulo.
  */
 export function permisoDeRuta(ruta: string): string | undefined {
-  return PERMISO_POR_RUTA[ruta]
+  if (ruta in PERMISO_POR_RUTA) {
+    return PERMISO_POR_RUTA[ruta]
+  } else if (ruta.startsWith(PREFIJO_EN_CONSTRUCCION)) {
+    // Las subsecciones de la matriz aún sin módulo (`config/navegacion.ts`) son parte de Transparencia / ITA.
+    return PERMISO_POR_RUTA['/transparencia']
+  } else {
+    return undefined
+  }
 }
 
 /**

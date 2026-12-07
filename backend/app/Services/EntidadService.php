@@ -7,6 +7,7 @@ namespace App\Services;
 use App\Contracts\Repositories\EntidadRepositoryInterface;
 use App\Contracts\Services\EntidadServiceInterface;
 use App\Http\Resources\EntidadResource;
+use App\Support\Acceso\Huella;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -23,7 +24,7 @@ final class EntidadService implements EntidadServiceInterface
      */
     public function obtenerEntidad(): EntidadResource
     {
-        $entidad = $this->entidadRepository->findFirst();
+        $entidad = $this->entidadRepository->findFirstConCatalogos();
 
         if ($entidad === null) {
             Log::warning('No se encontró entidad configurada en la base de datos');
@@ -44,6 +45,18 @@ final class EntidadService implements EntidadServiceInterface
         Log::info('Actualizando entidad desde panel', ['campos' => array_keys($datos)]);
 
         $entidad = $this->entidadRepository->update($datos);
+
+        return new EntidadResource($entidad);
+    }
+
+    public function retirar(?string $motivo): EntidadResource
+    {
+        $entidad = $this->entidadRepository->update([
+            'retirado_en' => now(),
+            'motivo_retiro' => $motivo,
+        ]);
+
+        Huella::deSesion('retirado', 'entidad', $entidad->id, ['campos' => ['retirado_en', 'motivo_retiro']]);
 
         return new EntidadResource($entidad);
     }

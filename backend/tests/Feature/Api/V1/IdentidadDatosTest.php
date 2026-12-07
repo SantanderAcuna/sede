@@ -28,7 +28,7 @@ final class IdentidadDatosTest extends TestCase
     {
         $this->seed(EntidadSeeder::class);
 
-        return Entidad::query()->findOrFail(1);
+        return Entidad::query()->whereNull('entidad_padre_id')->firstOrFail();
     }
 
     private function rutaDelSitio(string $relativa): string

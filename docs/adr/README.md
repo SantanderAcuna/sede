@@ -4,7 +4,7 @@
 > estado, consecuencias y la evidencia que la respalda.
 >
 > **Dos series de numeración (aviso).** Este archivo guarda el registro corrido `ADR-0001…ADR-0021`.
-> Además hay archivos sueltos `NNNN-*.md` en esta carpeta (hoy 0001–0008) con su propia numeración,
+> Además hay archivos sueltos `NNNN-*.md` en esta carpeta (hoy 0001–0010) con su propia numeración,
 > que **no coincide** con la del registro (p. ej. el archivo `0005-file-media…` no es `ADR-0005`
 > de abajo). Hasta que el titular decida unificarlas, se cita siempre con el prefijo: `ADR-0005`
 > para el registro y `archivo 0005` para los archivos sueltos.
@@ -712,6 +712,11 @@ con los secretos del servidor, valida y sólo entonces sustituye los archivos.
   Actions y no entran en ninguna imagen. Es la propiedad más fuerte del diseño, y la razón por la
   que se descartó la alternativa cómoda (pasar el `.env` renderizado desde GitHub Secrets): habría
   puesto la clave de la aplicación, la de la base y la del super-admin en un tercero.
+  **Corrección 2026-11-28:** los entornos `staging` y `production` de GitHub sí guardan 8 copias por entorno
+  (`APP_KEY`, `DB_PASSWORD`, `REDIS_PASSWORD`, `S3_*`, `BACKUP_PASSPHRASE`, `SEDE_PAGOS_SECRETO`,
+  `SEDE_CORREO_CERTIFICADO_SECRETO`), creadas el 2026-09-29/30 y nunca actualizadas. Ningún flujo de ninguna rama
+  las lee, ni las leyó en toda la historia (lo vigila `deploy/pruebas/guarda-secretos-workflows.sh`). Solo las sube
+  `deploy/rotar-secretos.py` con `--github` o `--empujar`. Retirarlas es una decisión pendiente (D9).
 - **Lo que llega en la imagen es DATOS, no código.** La plantilla y los valores se interpretan con un
   analizador estricto (`CLAVE=valor`, valor literal) y **nunca** con `source`. Si se ejecutaran, quien
   pudiera empujar al registro ejecutaría órdenes como `root` en el servidor en el siguiente

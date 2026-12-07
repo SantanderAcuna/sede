@@ -15,6 +15,21 @@ import { configRutas, todasLasRutas } from '~/config/sitemap'
 
 const politicasPropias = await usePoliticasPropias()
 
+/**
+ * El menú administrable del panel (F2) añade páginas que no están en la
+ * configuración estática. Si la API no responde, el mapa sigue funcionando con
+ * la configuración: nunca se queda vacío.
+ */
+const api = useClienteApi()
+const { data: entradasMenu } = await useAsyncData('mapa-menu', async () => {
+  try {
+    const respuesta = await api.leer<{ data?: Array<{ ruta?: string; etiqueta?: string }> }>('/identidad/sitemap', { timeout: 3000 })
+    return respuesta.data ?? []
+  } catch {
+    return []
+  }
+})
+
 interface Entrada {
   texto: string
   ruta: string
@@ -86,6 +101,21 @@ const grupos = computed<Grupo[]>(() => {
         politicasPropias.value.map((p) => ({ texto: p.nombre, ruta: `/politicas/${p.slug}`, publicada: true })),
       ),
   })
+
+  const rutasConocidas = new Set(resultado.flatMap((grupo) => grupo.entradas.map((entrada) => entrada.ruta)))
+  const nuevas = (entradasMenu.value ?? []).filter(
+    (entrada): entrada is { ruta: string; etiqueta?: string } => Boolean(entrada.ruta) && !rutasConocidas.has(String(entrada.ruta)),
+  )
+  if (nuevas.length > 0) {
+    resultado.push({
+      titulo: 'Páginas publicadas desde el panel',
+      entradas: nuevas.map((entrada) => ({
+        texto: entrada.etiqueta ?? String(entrada.ruta),
+        ruta: String(entrada.ruta),
+        publicada: true,
+      })),
+    })
+  }
 
   return resultado
 })

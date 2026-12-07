@@ -117,13 +117,7 @@ describe('CommandPalette — integración filtrado + grouping', () => {
 // Montaje del componente Vue
 // -----------------------------------------------------------------------
 // `sample` ya está declarado arriba (línea 34) y se reutiliza.
-let router: ReturnType<typeof createRouter>
-
 beforeEach(() => {
-  router = createRouter({
-    history: createMemoryHistory(),
-    routes: [{ path: '/', component: { template: '<div>inicio</div>' } }],
-  })
   setActivePinia(createPinia())
 })
 

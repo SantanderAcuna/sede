@@ -10,9 +10,9 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -32,12 +32,33 @@ use Spatie\Permission\Traits\HasRoles;
  *
  * @method static UserFactory factory($count = null, $state = [])
  */
-#[Fillable(['name', 'email', 'password', 'estado', 'mfa_habilitado'])]
+#[Fillable(['name', 'email', 'password', 'estado', 'mfa_habilitado', 'persona_id'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
+    // Sin `HasApiTokens`: el panel entra solo con la cookie de sesión. Con el rasgo, Sanctum aceptaba
+    // también tokens de acceso personal (`Authorization: Bearer`) que no caducan.
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasRoles, HasUuids, Notifiable;
+    use HasFactory, HasRoles, HasUuids, Notifiable;
+
+    /**
+     * Los mismos valores por omisión que la tabla (migración de campos de `users`).
+     *
+     * Sin esto, un modelo recién creado sin `estado` lo tiene en `null` en memoria aunque la base guardó
+     * `activo`, y `SesionDelPanelVigente` lo vería como una cuenta no activa.
+     *
+     * @var array<string, mixed>
+     */
+    protected $attributes = [
+        'estado' => 'activo',
+        'mfa_habilitado' => false,
+    ];
+
+    /** @return BelongsTo<Persona, $this> */
+    public function persona(): BelongsTo
+    {
+        return $this->belongsTo(Persona::class, 'persona_id');
+    }
 
     /**
      * Get the attributes that should be cast.

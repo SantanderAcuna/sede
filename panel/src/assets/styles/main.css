@@ -93,6 +93,17 @@
   }
 }
 
+/* Barra de desplazamiento del menú lateral: fina pero visible. Sin esto, en
+   navegadores con barras superpuestas el menú parece terminar en el último
+   módulo visible y los que quedan debajo pasan por inexistentes. */
+/* La barra nativa se oculta porque el menú pinta la suya (siempre visible, con
+   arrastre y clic). El desplazamiento con rueda, teclado y táctil se conserva. */
+.panel-scroll {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.panel-scroll::-webkit-scrollbar { display: none; }
+
 @media print { .no-print { display: none !important; } }
 
 /* ============================================================

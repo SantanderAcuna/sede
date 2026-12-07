@@ -26,4 +26,9 @@ interface EntidadServiceInterface
      * @throws \RuntimeException si no hay entidad configurada
      */
     public function actualizar(array $datos): EntidadResource;
+
+    /**
+     * Retira lógicamente la entidad (no la borra).
+     */
+    public function retirar(?string $motivo): EntidadResource;
 }

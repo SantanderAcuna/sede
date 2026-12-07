@@ -37,3 +37,10 @@ export async function politicasDisponibles(): Promise<Array<{ slug: string; nomb
   const respuesta = await http.get<ApiEnvelope<Array<{ slug: string; nombre: string }>>>('/politicas')
   return desenvolver(respuesta.data).map((p) => ({ slug: p.slug, nombre: p.nombre }))
 }
+
+/**
+ * Retira lógicamente la entidad (no la borra): `retirado_en` + `motivo_retiro`.
+ */
+export async function retirar(motivo: string | null = null): Promise<void> {
+  await http.delete('/panel/entidad', { data: { motivo_retiro: motivo } })
+}

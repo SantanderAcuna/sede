@@ -133,7 +133,18 @@ arriba y no hay nada que revertir. Dos consecuencias:
    la huella es obligatoria y no queda ninguno; la vigilancia nocturna es `archivos:verificar`). Es
    idempotente y **no revierte el despliegue** si algún archivo no se lee: avisa y sigue.
 5. Levanta los contenedores y espera a que `/ready` responda.
-6. Si algo falla (migrar, sembrar o responder), vuelve solo a la versión anterior.
+   Con la versión de T9.7 hay un servicio más, `cache-barrido` (borra de la caché de nginx lo que lleva
+   más de 24 h sin renovarse; ver el archivo 0010). Si aparece como `unhealthy`, el `healthcheck: disable`
+   de `compose.yaml` se perdió. La caché vive en el volumen `<APP_NAME>-cache-sede`; se rellena sola con
+   las peticiones, así que perderla no pierde datos.
+6. Cuando la sede ya responde, **limpia las imágenes viejas**: conserva la versión desplegada y la anterior
+   de cada entorno del servidor (`/var/lib/sede/*/version` y `version.anterior`) y borra con `docker rmi`
+   (sin `-f`) las demás de `sede-app`, `sede-nginx` y `sede-sitio`; las colgantes se limpian con
+   `image prune -f`. No toca `postgres`, `redis` ni nada ajeno al proyecto. Tiene un tope de 240 s
+   (`SEDE_LIMPIEZA_SEGUNDOS`): lo que no alcance queda para el siguiente despliegue. Un fallo aquí es un
+   aviso, nunca revierte un despliegue bueno, y en un despliegue fallido no se borra nada.
+   Sin esta limpieza el disco se llenaba: el 2026-11-26 había 194 versiones de cada imagen (137 GB).
+7. Si algo falla (migrar, sembrar o responder), vuelve solo a la versión anterior.
 
 ### Por qué siembra, y por qué así
 
@@ -182,6 +193,33 @@ sudo docker compose -f /opt/sede/staging/compose.yaml --env-file /opt/sede/stagi
 
 **Nunca en `produccion`.** Es idempotente: repetirlo no duplica. Para quitarlas, se
 eliminan desde el panel (Noticias) las que dicen «Noticia de prueba».
+
+## Servidores, contrato y hoja de vida de prueba en staging
+
+Para ver la ficha del servidor (1.5) con formación, experiencia y contrato, y la tabla de hojas
+de vida (1.14) con una fila, existe `ServidoresDePruebaSeeder`: tres personas que dicen ser
+ficticias en su nombre y en su cargo («Persona de prueba 01 (ficticia)»), sin documento de
+identidad.
+
+**El despliegue a `staging` las siembra solo.** La plantilla del entorno fija
+`SEDE_ENTORNO=${ENTORNO}` (`staging` o `produccion`; `APP_ENV` vale `production` en los dos y no
+distingue). `SedeSeeder`, que corre en cada despliegue, llama al sembrador de prueba solo si
+`SEDE_ENTORNO` es `staging` (`config/datos_de_prueba.php`). Con cualquier otro valor, o sin él,
+no se siembra: **en `produccion` nunca**. Si el sembrador de prueba falla, el despliegue no se
+detiene. Es idempotente.
+
+Para sembrarlas a mano (por ejemplo en una base que no pasó por el despliegue):
+
+```bash
+sudo docker compose -f /opt/sede/staging/compose.yaml --env-file /opt/sede/staging/.env \
+  run --rm -e PERMITIR_DATOS_DE_PRUEBA=1 app \
+  php artisan db:seed --class=ServidoresDePruebaSeeder --force
+```
+
+Para quitarlas, desde el panel se retiran los servidores y la hoja de vida que dicen
+«(ficticia)»; mientras `staging` siga desplegándose, el sembrador las vuelve a crear si faltan.
+Estos datos solo sirven para capturar la ficha poblada y probar la interfaz: no son los datos
+reales que exige el cierre de la fase 3, que debe cargar la Entidad.
 
 ## Cuando la siembra no llega sola
 
@@ -311,8 +349,10 @@ Ya no hay `beacon.min.js` ni la cookie `__cf_ob`.
   `SEDE_DOMINIO_PRODUCTION`, y está sin decidir (D-20 · §21.A de `docs/archivo/plan.md`). El
   guion aborta a propósito en vez de inventarse el dominio.
 - **La política de ramas del entorno `production`** permite `master`, que no
-  existe en este repositorio (la rama por defecto es `main`). Mientras siga así,
-  el despliegue a producción sólo puede lanzarse a mano desde `staging`.
+  existe en este repositorio, y `staging`, pero no `main`. El trabajo de producción
+  exige `github.ref_name == 'main'` (`despliegue.yml`), así que hoy **ningún** despliegue
+  a producción pasa: GitHub lo rechaza por la política (ejecución `40796242910`). Se
+  corrige cambiando `master` por `main` en GitHub → Environments → production.
 - **`SEDE_DOMINIO`** no está definida, así que el enlace del entorno en GitHub
   sale como `https://`.
 - **La indexación en producción no se puede activar hoy (verificado el 2026-11-10).** Nada en el

@@ -8,9 +8,7 @@ use App\Models\Menu;
 use App\Models\User;
 
 /**
- * Menús del sitio.
- *
- * Cada acción es un permiso propio del módulo `menus` (ver `CatalogoPermisos`).
+ * Menús del sitio: cada acción es un permiso del módulo `menus`.
  */
 final class MenuPolicy extends PoliticaDeModulo
 {

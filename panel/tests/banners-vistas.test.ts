@@ -79,7 +79,7 @@ beforeEach(() => {
 
 describe('permiso y rutas', () => {
   it('el módulo se abre con banners.ver', () => {
-    expect(PERMISO_POR_RUTA['/contenidos/carrusel']).toBe('banners.ver')
+    expect(PERMISO_POR_RUTA['/contenido/carrusel']).toBe('banners.ver')
   })
   it('las tres rutas existen: lista y edición piden «ver», y la de nueva pide «crear»', () => {
     const esperado = { 'panel.banners': 'banners.ver', 'panel.banners.nuevo': 'banners.crear', 'panel.banners.editar': 'banners.ver' }
@@ -173,6 +173,21 @@ describe('lista', () => {
     expect(w.findAll('ol > li')[0]!.text()).toContain('A')
   })
 
+  it('muestra el aviso de la imagen que no aprovecha la franja y deja sin marca la que sí', async () => {
+    const aviso = 'La imagen mide 1024 × 1536 px y se subió antes de la adaptación automática: vuelva a subirla.'
+    m.listar.mockResolvedValue([
+      banner({ uuid: 'a', titulo: 'Vertical', imagen: { url: '/a', alt: 'x', ancho: 1024, alto: 1536, adecuada: false, aviso } }),
+      banner({ uuid: 'b', titulo: 'Apaisada', imagen: { url: '/b', alt: 'x', ancho: 1920, alto: 667, adecuada: true, aviso: null } }),
+      banner({ uuid: 'c', titulo: 'Sin leer', imagen: { url: '/c', alt: 'x', ancho: null, alto: null, adecuada: null, aviso: null } }),
+    ])
+    const w = await montarLista()
+    const filas = w.findAll('li')
+
+    expect(filas[0]!.get('[data-aviso-imagen]').text()).toBe(aviso)
+    expect(filas[1]!.find('[data-aviso-imagen]').exists()).toBe(false)
+    expect(filas[2]!.find('[data-aviso-imagen]').exists()).toBe(false)
+  })
+
   it('muestra lo que le falta a una diapositiva', async () => {
     m.listar.mockResolvedValue([banner({ problemas: ['Falta la imagen.'] })])
     const w = await montarLista()
@@ -224,6 +239,25 @@ describe('formulario', () => {
     await flushPromises()
     expect(m.actualizar).not.toHaveBeenCalled()
     expect(wrapper.text()).toContain('No hay cambios que guardar.')
+  })
+
+  it('el selector de imagen conoce la franja: pide ancho y proporción y muestra el recorte', async () => {
+    const { wrapper } = await montarForm()
+    const texto = wrapper.text()
+
+    expect(texto).toContain('1920 × 667')
+    expect(texto).toContain('sin recortar')
+    expect(texto).toContain('se ajusta sola')
+  })
+
+  it('al editar una imagen fuera de la franja, el formulario lo avisa con sus medidas', async () => {
+    const aviso = 'La imagen mide 1024 × 1536 px y no cabe en la franja de la portada: debe ser apaisada.'
+    m.obtener.mockResolvedValue(banner({ imagen: { url: '/x', alt: 'Cartel', ancho: 1024, alto: 1536, adecuada: false, aviso } }))
+    const { wrapper } = await montarForm('11111111-1111-4111-8111-111111111111')
+
+    const caja = wrapper.get('[data-aviso-imagen]')
+    expect(caja.text()).toBe(aviso)
+    expect(caja.attributes('role')).toBe('status')
   })
 
   it('un 404 al cargar lo dice', async () => {

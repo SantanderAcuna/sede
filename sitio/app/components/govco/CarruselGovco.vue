@@ -328,11 +328,12 @@ onBeforeUnmount(() => {
 }
 
 /* Altura fija para que la portada no dé un salto de tamaño al pasar de una
-   fotografía apaisada a otra vertical; `cover` recorta, no deforma. */
+   fotografía apaisada a otra vertical; `contain` muestra la imagen entera, sin
+   recortarla ni deformarla. */
 .carousel-item img {
   display: block;
   height: 22rem;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .responsive-carrusel-govco .carousel-item img {

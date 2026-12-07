@@ -94,6 +94,11 @@ final class LimpiarArchivosSinUso extends Command
             ->whereNotExists(fn ($q) => $q->from('banners')->whereColumn('banners.imagen_uuid', 'file_media.uuid'))
             ->whereNotExists(fn ($q) => $q->from('noticia_imagenes')->whereColumn('noticia_imagenes.file_media_uuid', 'file_media.uuid'))
             ->whereNotExists(fn ($q) => $q->from('politica_documentos')->whereColumn('politica_documentos.file_media_uuid', 'file_media.uuid'))
+            ->whereNotExists(fn ($q) => $q->from('ent.dependencia')->where(fn ($d) => $d
+                ->whereColumn('ent.dependencia.imagen_uuid', 'file_media.uuid')
+                ->orWhereColumn('ent.dependencia.organigrama_uuid', 'file_media.uuid')
+                ->orWhereColumn('ent.dependencia.responsable_foto_uuid', 'file_media.uuid')))
+            ->whereNotExists(fn ($q) => $q->from('per.persona')->whereColumn('per.persona.foto_uuid', 'file_media.uuid'))
             ->select('uuid');
     }
 }

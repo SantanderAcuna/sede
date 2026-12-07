@@ -43,6 +43,12 @@ final class ImagenPrincipalTest extends TestCase
         return UploadedFile::fake()->createWithContent('foto.png', (string) base64_decode(self::PNG, true));
     }
 
+    /** La imagen de una diapositiva debe caber en la franja de la portada (1920 × 667, `MedidasDeBanner`). */
+    private function imagenDeBanner(): UploadedFile
+    {
+        return UploadedFile::fake()->image('franja.png', 1920, 667);
+    }
+
     private function editor(): User
     {
         $u = User::factory()->create();
@@ -209,14 +215,14 @@ final class ImagenPrincipalTest extends TestCase
         $gestor = $this->gestor();
         $banner = (string) $this->actingAs($gestor)->postJson('/api/v1/panel/banners', ['titulo' => 'Predial'])->assertCreated()->json('data.uuid');
 
-        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner}/imagen", ['imagen' => $this->png(), 'alt' => 'Fachada'], ['Accept' => 'application/json'])->assertOk();
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner}/imagen", ['imagen' => $this->imagenDeBanner(), 'alt' => 'Fachada'], ['Accept' => 'application/json'])->assertOk();
         $fila = DB::table('banners')->where('uuid', $banner)->sole();
         $primera = (string) $fila->imagen_uuid;
         $this->assertNotSame('', $primera);
         $this->assertSame('Fachada', $fila->imagen_alt);
         $this->assertSame('imagen', DB::table('file_media')->where('uuid', $primera)->value('uso'));
 
-        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner}/imagen", ['imagen' => $this->png(), 'alt' => 'Nueva'], ['Accept' => 'application/json'])->assertOk();
+        $this->actingAs($gestor)->post("/api/v1/panel/banners/{$banner}/imagen", ['imagen' => $this->imagenDeBanner(), 'alt' => 'Nueva'], ['Accept' => 'application/json'])->assertOk();
         $this->assertFalse(DB::table('file_media')->where('uuid', $primera)->exists());
         $this->assertSame('Nueva', DB::table('banners')->where('uuid', $banner)->value('imagen_alt'));
 

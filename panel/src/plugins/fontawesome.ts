@@ -17,6 +17,9 @@ import {
   faBriefcase, faKey, faPenToSquare, faDisplay, faLandmark, faBuilding,
   faFolderOpen, faLink, faPlug, faUsers, faMagnifyingGlass, faChartLine,
   faGear, faSliders, faShieldHalved, faNewspaper, faImage,
+  faBarsStaggered, faBuildingColumns, faSitemap, faAddressBook, faLocationDot, faMoneyBill,
+  // Perfil y cuenta
+  faUser, faUserShield, faShield, faBan,
   // Acciones y estado
   faRightFromBracket, faBars, faChevronRight, faChevronLeft, faChevronDown,
   faCircleCheck, faCircleXmark, faCircleExclamation, faTriangleExclamation,
@@ -35,6 +38,9 @@ library.add(
   faBriefcase, faKey, faPenToSquare, faDisplay, faLandmark, faBuilding,
   faFolderOpen, faLink, faPlug, faUsers, faMagnifyingGlass, faChartLine,
   faGear, faSliders, faShieldHalved, faNewspaper, faImage,
+  faBarsStaggered, faBuildingColumns, faSitemap, faAddressBook, faLocationDot, faMoneyBill,
+  // Perfil y cuenta
+  faUser, faUserShield, faShield, faBan,
   // Acciones y estado
   faRightFromBracket, faBars, faChevronRight, faChevronLeft, faChevronDown,
   faCircleCheck, faCircleXmark, faCircleExclamation, faTriangleExclamation,

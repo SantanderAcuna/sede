@@ -1,32 +1,110 @@
 <script setup lang="ts">
 /**
- * Cualquier dirección que no exista tiene que devolver un 404 DE VERDAD.
+ * Páginas del CMS y, para todo lo demás, un 404 de verdad (F7.4b).
  *
- * Sin una página comodín, Nuxt renderiza lo mismo con estado 200 para CUALQUIER
- * ruta. Comprobado en el despliegue: `/esto-no-existe-12345/` y
- * `/cualquier-cosa/trámite/falso` respondían 200 con la misma página que `/`.
+ * Esta ruta comodín recibe CUALQUIER dirección que ninguna otra página del sitio atienda. Primero pregunta al CMS si
+ * existe una página publicada con ese slug (`GET /cms/principal/paginas/{slug}`); si existe, la dibuja por bloques. Si
+ * no, responde 404 con estado real, como antes de F7.4b.
  *
- * En una sede electrónica eso no es un detalle de posicionamiento:
+ * Por qué importa el 404 real. Sin él, Nuxt renderiza lo mismo con estado 200 para CUALQUIER ruta: comprobado en el
+ * despliegue, `/esto-no-existe-12345/` respondía 200 con la misma página que `/`. En una sede electrónica eso crea
+ * contenido duplicado infinito (la obligación O-01 exige un dominio canónico único) y un ciudadano que se equivoca
+ * al escribir una dirección ve una página que parece correcta. `fatal: true` renderiza la página de error con su
+ * estado en vez de continuar.
  *
- *   · Crea contenido duplicado INFINITO, y la obligación O-01 exige un dominio
- *     canónico único. Un buscador puede indexar miles de direcciones inventadas
- *     que sirven el mismo contenido.
- *   · Un ciudadano que se equivoque al escribir la dirección de un trámite ve una
- *     página que parece correcta, en lugar de saber que no existe.
- *
- * `fatal: true` hace que se renderice la página de error con su estado, en vez de
- * intentar continuar.
+ * Una dirección anterior de una página (que el CMS conserva para no romper enlaces) la responde la API con 301. En el
+ * servidor el transporte no la sigue y entrega su cuerpo (`slug_canonico`); en el navegador sí la sigue y llegan los
+ * datos de la canónica. En ambos casos se redirige con 301 a ella. Si la API no contesta responde 503: el fallo no se disfraza de «no existe».
  */
-throw createError({
-  statusCode: 404,
-  // La frase de estado viaja en la LÍNEA de estado del protocolo, que sólo
-  // admite ASCII: con acento salía «Pgina no encontrada» en las cabeceras. El
-  // texto que lee el ciudadano está en error.vue, donde sí lleva tildes.
-  statusMessage: 'Not Found',
-  fatal: true,
+import BloqueCms from '~/components/BloqueCms.vue'
+import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion'
+import { bloquesDeRegion, conHtmlSaneado, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
+
+/** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
+const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
+
+const IDIOMA = 'es-CO'
+
+const api = useClienteApi()
+const segmentos = [useRoute().params.ruta ?? []].flat()
+const slug = segmentos.length === 1 ? String(segmentos[0]) : ''
+
+/** El slug al que la API redirigió una dirección anterior; en el servidor el transporte entrega el cuerpo de la redirección. */
+let slugRedirigido: string | null = null
+
+const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, async () => {
+  if (!SLUG_VALIDO.test(slug)) return null
+  const respuesta = await api.leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, {
+    query: { idioma: IDIOMA },
+    timeout: 3000,
+  })
+  if (respuesta === null) return null
+  slugRedirigido = slugCanonicoDeRespuesta(respuesta)
+  if (slugRedirigido !== null) return null
+  const { sanitizarHtmlDeNoticia } = await import('~/utils/sanitizar-html')
+  return conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
+})
+
+if (slugRedirigido !== null) {
+  await navigateTo(`/${slugRedirigido}`, { redirectCode: 301 })
+}
+
+const pagina = computed(() => data.value ?? null)
+
+if (error.value) {
+  // La API no contestó: un 503 real, no un 200 con un aviso, para que ningún buscador indexe el fallo como página.
+  throw createError({ statusCode: 503, statusMessage: 'Service Unavailable', fatal: true })
+}
+
+if (pagina.value === null) {
+  throw createError({ statusCode: 404, statusMessage: 'Not Found', fatal: true })
+}
+
+if (pagina.value !== null && pagina.value.slug !== slug) {
+  await navigateTo(`/${pagina.value.slug}`, { redirectCode: 301 })
+}
+
+const hero = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'hero') : []))
+const superior = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'superior') : []))
+const principal = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'principal') : []))
+const lateral = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'lateral') : []))
+const inferior = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'inferior') : []))
+const pieDePagina = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'pie') : []))
+
+const tituloSeo = computed(() => pagina.value?.seo.titulo || pagina.value?.titulo || 'Página')
+const descripcion = computed(() => pagina.value?.seo.descripcion || pagina.value?.resumen || undefined)
+
+useMetadatosComparticion({ titulo: () => tituloSeo.value, descripcion: () => descripcion.value })
+
+useHead({
+  title: () => `${tituloSeo.value} · Sede Electrónica`,
+  meta: [
+    { name: 'description', content: () => descripcion.value ?? '' },
+    { name: 'robots', content: () => pagina.value?.seo.robots || undefined },
+  ],
 })
 </script>
 
 <template>
-  <!-- Nunca se llega aquí: el error corta el renderizado y lo toma error.vue. -->
+  <div class="container py-5">
+    <article v-if="pagina">
+      <h1>{{ pagina.titulo }}</h1>
+      <p v-if="pagina.resumen" class="lead">{{ pagina.resumen }}</p>
+
+      <BloqueCms v-for="(bloque, indice) in hero" :key="`hero-${indice}`" :bloque="bloque" />
+      <BloqueCms v-for="(bloque, indice) in superior" :key="`superior-${indice}`" :bloque="bloque" />
+
+      <div class="row">
+        <div :class="lateral.length > 0 ? 'col-lg-8' : 'col-12'">
+          <BloqueCms v-for="(bloque, indice) in principal" :key="`principal-${indice}`" :bloque="bloque" />
+        </div>
+        <aside v-if="lateral.length > 0" class="col-lg-4" aria-label="Contenido complementario">
+          <BloqueCms v-for="(bloque, indice) in lateral" :key="`lateral-${indice}`" :bloque="bloque" />
+        </aside>
+      </div>
+
+      <BloqueCms v-for="(bloque, indice) in inferior" :key="`inferior-${indice}`" :bloque="bloque" />
+      <BloqueCms v-for="(bloque, indice) in pieDePagina" :key="`pie-${indice}`" :bloque="bloque" />
+    </article>
+  </div>
 </template>

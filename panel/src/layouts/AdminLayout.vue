@@ -12,92 +12,19 @@
  * (D-33). La cabecera no muestra usuario ni notificaciones inventadas: sin
  * sesión real dice que no la hay.
  */
-import { computed, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { RouterView, RouterLink, useRoute, useRouter } from 'vue-router'
 import { construirMigas } from './migas'
 
 import CommandPalette from '@/components/feedback/CommandPalette.vue'
 import AppLogo from '@/components/base/AppLogo.vue'
 import AccessibilityBar from '@/components/base/AccessibilityBar.vue'
+import { GRUPOS_NAVEGACION } from '@/config/navegacion'
 import { permisoDeRuta } from '@/config/permisos'
 import { useSesionStore } from '@/stores/sesion'
 
-interface ItemNavegacion {
-  label: string
-  ruta: string
-  icono: string
-}
-
-interface GrupoNavegacion {
-  id: string
-  label: string
-  items: ItemNavegacion[]
-}
-
-const grupos: GrupoNavegacion[] = [
-  {
-    id: 'principal',
-    label: 'Principal',
-    items: [{ label: 'Dashboard', ruta: '/', icono: 'gauge-high' }],
-  },
-  {
-    id: 'atencion',
-    label: 'Atención al ciudadano',
-    items: [
-      { label: 'PQRSD', ruta: '/pqrsd', icono: 'inbox' },
-      { label: 'Trámites', ruta: '/tramites', icono: 'file-lines' },
-      { label: 'Citas y turnos', ruta: '/citas', icono: 'calendar-check' },
-      { label: 'Notificaciones', ruta: '/notificaciones', icono: 'bell' },
-    ],
-  },
-  {
-    id: 'servicios',
-    label: 'Servicios al ciudadano',
-    items: [
-      { label: 'Sede Electrónica', ruta: '/sede', icono: 'globe' },
-      { label: 'Carpeta Ciudadana', ruta: '/carpeta', icono: 'briefcase' },
-      { label: 'Autenticación Digital', ruta: '/autenticacion', icono: 'key' },
-    ],
-  },
-  {
-    id: 'contenidos',
-    label: 'Contenidos',
-    items: [
-      { label: 'CMS', ruta: '/cms', icono: 'pen-to-square' },
-      { label: 'Noticias', ruta: '/contenidos/noticias', icono: 'newspaper' },
-      { label: 'Carrusel de la portada', ruta: '/contenidos/carrusel', icono: 'image' },
-      { label: 'Portal Ciudadano', ruta: '/portal', icono: 'display' },
-      { label: 'Transparencia', ruta: '/transparencia', icono: 'landmark' },
-    ],
-  },
-  {
-    id: 'documental',
-    label: 'Gestión documental',
-    items: [{ label: 'Gestión Documental', ruta: '/gestion-documental', icono: 'folder-open' }],
-  },
-  {
-    id: 'integraciones',
-    label: 'Integraciones',
-    items: [
-      { label: 'Interoperabilidad SIGMI', ruta: '/sigmi', icono: 'link' },
-      { label: 'Conectores externos', ruta: '/integraciones', icono: 'plug' },
-    ],
-  },
-  {
-    id: 'admin',
-    label: 'Administración',
-    items: [
-      { label: 'Usuarios', ruta: '/usuarios', icono: 'users' },
-      { label: 'Roles y permisos', ruta: '/usuarios/roles', icono: 'shield-halved' },
-      { label: 'Auditoría', ruta: '/auditoria', icono: 'magnifying-glass' },
-      { label: 'Reportes', ruta: '/reportes', icono: 'chart-line' },
-      { label: 'Motor de asignación', ruta: '/asignacion', icono: 'sliders' },
-      { label: 'Entidad', ruta: '/configuracion/entidad', icono: 'building' },
-      { label: 'Políticas del sitio', ruta: '/configuracion/politicas', icono: 'file-contract' },
-      { label: 'Configuración', ruta: '/configuracion', icono: 'gear' },
-    ],
-  },
-]
+/** Árbol del menú: secciones de la matriz → subsecciones → módulos (`config/navegacion.ts`). */
+const grupos = GRUPOS_NAVEGACION
 
 const CLAVE_INTERFAZ = 'sede.panel.interfaz'
 
@@ -177,10 +104,12 @@ function grupoAbierto(id: string): boolean {
 
 function alternarGrupo(id: string): void {
   interfaz.value.gruposAbiertos[id] = !grupoAbierto(id)
+  void nextTick(actualizarBarra)
 }
 
 function alternarMenu(): void {
   interfaz.value.plegado = !interfaz.value.plegado
+  void nextTick(actualizarBarra)
 }
 
 /**
@@ -230,6 +159,141 @@ const iniciales = computed(() => {
 
 /** Menú móvil: por debajo de `lg` la barra lateral se abre y se cierra. */
 const menuMovilAbierto = ref(false)
+
+/**
+ * El menú tiene más módulos que alto de pantalla. Al abrir una ruta que queda
+ * por debajo (las de configuración, por ejemplo), el elemento activo se lleva a
+ * la vista: si no, la persona aterriza en una pantalla cuyo módulo no ve marcado
+ * y parece que el menú no lo tiene.
+ */
+const navegacion = ref<HTMLElement | null>(null)
+
+async function llevarActivoALaVista(): Promise<void> {
+  await nextTick()
+  const contenedor = navegacion.value
+  if (contenedor === null) return
+  const activo = contenedor.querySelector<HTMLElement>('[data-activo="true"]')
+  if (activo === null) return
+  const cajaContenedor = contenedor.getBoundingClientRect()
+  const cajaActivo = activo.getBoundingClientRect()
+  const fueraArriba = cajaActivo.top < cajaContenedor.top
+  const fueraAbajo = cajaActivo.bottom > cajaContenedor.bottom
+  if (fueraArriba || fueraAbajo) {
+    activo.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  }
+}
+
+onMounted(() => { void llevarActivoALaVista() })
+watch(() => ruta.fullPath, () => { void llevarActivoALaVista() })
+
+/*
+ * Barra de desplazamiento propia del menú.
+ *
+ * El menú supera el alto de la pantalla y algunos navegadores (Chrome con barras
+ * superpuestas en Linux, por ejemplo) ocultan la nativa hasta que se hace scroll:
+ * parece que el menú termina en el último módulo visible. Esta barra se pinta
+ * siempre, dice cuánto queda y se puede arrastrar o pulsar para llegar a los
+ * últimos módulos (Entidades adscritas, Dependencias, Contactos, Sedes…).
+ */
+const alturaBarra = ref(0)
+const posicionBarra = ref(0)
+const barraVisible = ref(false)
+const arrastrando = ref(false)
+let observador: ResizeObserver | null = null
+let observadorContenido: MutationObserver | null = null
+let cuadroPendiente = 0
+
+/**
+ * Recalcular la barra se pide muchas veces (scroll, cambio de grupo, carga de
+ * fuentes, cambio de ancho). Se agrupa en un cuadro para no medir el DOM en cada
+ * evento: la barra sigue el contenido, no lo frena.
+ */
+function programarBarra(): void {
+  if (cuadroPendiente !== 0 || typeof requestAnimationFrame === 'undefined') {
+    if (cuadroPendiente === 0 && typeof requestAnimationFrame === 'undefined') actualizarBarra()
+    return
+  }
+  cuadroPendiente = requestAnimationFrame(() => {
+    cuadroPendiente = 0
+    actualizarBarra()
+  })
+}
+
+function actualizarBarra(): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  const recorrido = nav.scrollHeight - nav.clientHeight
+  barraVisible.value = recorrido > 1
+  if (!barraVisible.value) return
+  // Proporción real contenido/ventana, con un mínimo de 44 px: el pulgar es
+  // pequeño pero sigue siendo un blanco táctil cómodo (WCAG 2.5.5). Nunca crece
+  // más que la pista, para que al llegar al final el pulgar toque el borde.
+  const alto = Math.min(nav.clientHeight, Math.max(44, Math.round((nav.clientHeight * nav.clientHeight) / nav.scrollHeight)))
+  const maximo = Math.max(1, nav.clientHeight - alto)
+  alturaBarra.value = alto
+  posicionBarra.value = Math.round((nav.scrollTop / recorrido) * maximo)
+}
+
+function saltarEnBarra(evento: MouseEvent): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  const pista = evento.currentTarget as HTMLElement
+  const caja = pista.getBoundingClientRect()
+  const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
+  const centro = evento.clientY - caja.top - alturaBarra.value / 2
+  const proporcion = Math.min(1, Math.max(0, centro / maximo))
+  nav.scrollTop = Math.min(nav.scrollHeight - nav.clientHeight, proporcion * (nav.scrollHeight - nav.clientHeight))
+  actualizarBarra()
+}
+
+function arrastrarBarra(evento: PointerEvent): void {
+  const nav = navegacion.value
+  if (nav === null) return
+  evento.preventDefault()
+  arrastrando.value = true
+  const inicioY = evento.clientY
+  const inicioScroll = nav.scrollTop
+  const mover = (movimiento: PointerEvent): void => {
+    const recorrido = nav.scrollHeight - nav.clientHeight
+    const maximo = Math.max(1, nav.clientHeight - alturaBarra.value)
+    nav.scrollTop = Math.min(recorrido, Math.max(0, inicioScroll + ((movimiento.clientY - inicioY) * recorrido) / maximo))
+    actualizarBarra()
+  }
+  const soltar = (): void => {
+    arrastrando.value = false
+    window.removeEventListener('pointermove', mover)
+    window.removeEventListener('pointerup', soltar)
+  }
+  window.addEventListener('pointermove', mover)
+  window.addEventListener('pointerup', soltar)
+}
+
+onMounted(() => {
+  const nav = navegacion.value
+  if (nav !== null) {
+    if (typeof ResizeObserver !== 'undefined') {
+      observador = new ResizeObserver(() => programarBarra())
+      observador.observe(nav)
+    }
+    // Los grupos se pliegan/despliegan y los ítems se filtran por permisos: el
+    // alto del contenido cambia sin que cambie el alto del contenedor.
+    if (typeof MutationObserver !== 'undefined') {
+      observadorContenido = new MutationObserver(() => programarBarra())
+      observadorContenido.observe(nav, { childList: true, subtree: true, attributes: true, attributeFilter: ['style', 'class'] })
+    }
+    if (typeof window !== 'undefined') window.addEventListener('resize', programarBarra)
+    actualizarBarra()
+  }
+})
+
+onBeforeUnmount(() => {
+  observador?.disconnect()
+  observador = null
+  observadorContenido?.disconnect()
+  observadorContenido = null
+  if (typeof window !== 'undefined') window.removeEventListener('resize', programarBarra)
+  if (typeof cancelAnimationFrame !== 'undefined' && cuadroPendiente !== 0) cancelAnimationFrame(cuadroPendiente)
+})
 
 /**
  * En móvil el menú se muestra siempre con texto, aunque en escritorio esté
@@ -297,7 +361,8 @@ const migas = computed(() =>
         <AppLogo variant="dark" :size="38" :show-text="menuExpandido" />
       </div>
 
-      <nav class="min-h-0 flex-1 overflow-y-auto overscroll-contain py-3">
+      <div class="relative min-h-0 flex-1">
+      <nav ref="navegacion" class="panel-scroll min-h-0 h-full overflow-y-auto overscroll-contain py-3 pr-3 pb-8" @scroll.passive="actualizarBarra">
         <!--
           Sin nada que mostrar se dice POR QUÉ, que no es lo mismo en los dos
           casos: no haber entrado y haber entrado sin permiso para ningún
@@ -313,28 +378,28 @@ const migas = computed(() =>
         </p>
 
         <div v-for="grupo in gruposVisibles" :key="grupo.id" class="px-2 mb-2">
+          <!--
+            Una sección con UN solo módulo es el enlace: sin collapse y sin repetir su nombre. Con varios,
+            la cabecera pliega y los módulos cuelgan de ella (un solo nivel, como la columna B de la matriz).
+          -->
           <button
-            v-if="menuExpandido"
+            v-if="menuExpandido && grupo.items.length > 1"
             type="button"
-            class="w-full flex items-center justify-between px-2 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
+            class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
             :aria-expanded="grupoAbierto(grupo.id)"
             @click="alternarGrupo(grupo.id)"
           >
             {{ grupo.label }}
-            <svg
-              :class="['h-3 w-3 transition-transform', grupoAbierto(grupo.id) ? 'rotate-90' : '']"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
+            <svg :class="['h-3 w-3 transition-transform', grupoAbierto(grupo.id) ? 'rotate-90' : '']" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
               <path d="M7 5l6 5-6 5V5z" />
             </svg>
           </button>
-          <ul v-show="!menuExpandido || grupoAbierto(grupo.id)" class="space-y-0.5 mt-1">
+          <ul v-show="grupo.items.length === 1 || !menuExpandido || grupoAbierto(grupo.id)" class="space-y-1 mt-1">
             <li v-for="item in grupo.items" :key="item.ruta">
               <RouterLink
                 :to="item.ruta"
                 :title="menuExpandido ? undefined : item.label"
+                :data-activo="estaActiva(item.ruta) ? 'true' : undefined"
                 :class="[
                   'group relative flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all',
                   estaActiva(item.ruta)
@@ -342,31 +407,33 @@ const migas = computed(() =>
                     : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900',
                 ]"
               >
-                <span
-                  :class="[
-                    'absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all',
-                    estaActiva(item.ruta)
-                      ? 'bg-gov-blue'
-                      : 'bg-transparent group-hover:bg-gov-blue/40',
-                  ]"
-                  aria-hidden="true"
-                />
-                <FaIcon
-                  :icon="item.icono"
-                  :class="[
-                    'w-4 h-4 shrink-0 transition-colors',
-                    estaActiva(item.ruta)
-                      ? 'text-gov-blue'
-                      : 'text-slate-400 group-hover:text-gov-blue',
-                  ]"
-                  aria-hidden="true"
-                />
-                <span v-if="menuExpandido" class="truncate">{{ item.label }}</span>
+                <span :class="['absolute left-0 top-1/2 -translate-y-1/2 w-0.5 h-5 rounded-full transition-all', estaActiva(item.ruta) ? 'bg-gov-blue' : 'bg-transparent group-hover:bg-gov-blue/40']" aria-hidden="true" />
+                <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
+                <!-- El nombre se parte en varias líneas: las subsecciones de la matriz son largas y cortadas no se entienden. -->
+                <span v-if="menuExpandido" class="min-w-0 flex-1 leading-snug">{{ item.label }}</span>
+                <span v-if="menuExpandido && item.enConstruccion" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">Pendiente</span>
               </RouterLink>
             </li>
           </ul>
         </div>
       </nav>
+      <div v-if="barraVisible" class="absolute inset-y-2 right-0 w-5" aria-hidden="true" @click="saltarEnBarra">
+        <!-- La pista visible son 6 px; el área de agarre mide 20 px para cumplir
+             el objetivo táctil sin engordar la estética del menú. -->
+        <div class="absolute inset-y-0 right-1.5 w-1.5 rounded-full bg-slate-200/90" />
+        <div
+          class="group absolute right-0 w-5 cursor-grab touch-none"
+          :class="arrastrando ? 'cursor-grabbing' : ''"
+          :style="{ top: `${posicionBarra}px`, height: `${alturaBarra}px` }"
+          @pointerdown.stop="arrastrarBarra"
+        >
+          <div
+            class="absolute right-1.5 top-0 h-full w-1.5 rounded-full bg-slate-400 transition-[width,background-color] duration-150 group-hover:w-2.5 group-hover:bg-slate-500"
+            :class="arrastrando ? 'w-2.5 bg-slate-600' : ''"
+          />
+        </div>
+      </div>
+      </div>
 
       <!-- Plegar en escritorio. En móvil la barra siempre ocupa `w-64`, así que
            el control no tendría efecto y se oculta. -->
@@ -374,7 +441,7 @@ const migas = computed(() =>
         type="button"
         class="hidden lg:flex h-10 border-t border-slate-200 text-xs text-slate-500 hover:bg-slate-50 items-center justify-center gap-2"
         :aria-expanded="!interfaz.plegado"
-        aria-label="Plegar o desplegar el menú"
+        :aria-label="menuExpandido ? 'Colapsar el menú' : 'Expandir el menú'"
         @click="alternarMenu()"
       >
         <svg

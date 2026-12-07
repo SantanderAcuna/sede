@@ -20,7 +20,7 @@
 # ---------------------------------------------------------------------------
 # Imagen final
 # ---------------------------------------------------------------------------
-FROM nginx:1.31.9-alpine@sha256:fb4658584bd9a916ffb6f6e365f97c25cfdb2923801f551ea08356e695f14ff7 AS final
+FROM nginx:1.31.10-alpine@sha256:7fc0fb4af7bf006aeb31aea88069976060f8f0a0a86b667126742cc17f4e31ae AS final
 
 # Los paquetes de la imagen base se actualizan en la construcción.
 #
@@ -63,6 +63,12 @@ COPY docker/nginx/snippets/ /etc/nginx/snippets/
 # Modo de la CSP (informe por defecto; «aplicar» solo si SEDE_CSP_MODO=aplicar). Corre antes
 # de nginx gracias al mecanismo /docker-entrypoint.d/ de la imagen oficial.
 COPY --chmod=0755 docker/nginx/entrypoint/40-csp-modo.sh /docker-entrypoint.d/40-csp-modo.sh
+# Vacía al arrancar los registros de señales que lee `monitoreo:nginx` (ADR-0010).
+COPY --chmod=0755 docker/nginx/entrypoint/30-registros-senales.sh /docker-entrypoint.d/30-registros-senales.sh
+
+# Barrido de la caché de imágenes y documentos (T9.7). No lo ejecuta nginx: lo ejecuta el servicio
+# `cache-barrido` de compose.yaml con ESTA misma imagen, sin red y como el usuario de nginx.
+COPY --chmod=0755 docker/nginx/barrido-cache.sh /usr/local/bin/barrido-cache.sh
 
 # La SPA compilada se sirve desde disco.
 # La carpeta en disco acompaña a la ruta pública `/admin`: así `root` y la URI
@@ -73,7 +79,13 @@ COPY --from=panel /srv/panel /usr/share/nginx/admin
 # contenedor corre con todas las capacidades retiradas salvo ésa.
 EXPOSE 80 443
 
+# Se pide por HTTPS (con -k: el certificado es del dominio, no de 127.0.0.1) y no por el
+# puerto 80: ese puerto solo atiende el desafío de certbot y responde 301 a todo lo demás, y
+# `curl -f` no toma un 301 por error. Con la dirección http:// el chequeo daba «sano» siempre
+# que nginx contestara, aunque PHP-FPM estuviera caído. Así recorre el servidor TLS y llega a
+# PHP por FastCGI (502 si no contesta). El despliegue no espera esta salud (`up -d` sin
+# `--wait`): solo hace que el estado diga la verdad.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD curl -fsS http://127.0.0.1/health > /dev/null || exit 1
+    CMD curl -fsSk https://127.0.0.1/health > /dev/null || exit 1
 
 CMD ["nginx", "-g", "daemon off;"]

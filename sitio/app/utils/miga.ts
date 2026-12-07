@@ -67,17 +67,19 @@ export function construirMiga(path: string, opciones: OpcionesMiga): NivelMiga[]
     }
 
     const delMenu = nombreDeLaSeccion(destino, opciones.destinos)
-    // Si el menú no lo conoce —una subcategoría, un detalle— se deriva del segmento,
+    // Una página registrada con nombre propio manda sobre el nombre heredado de la sección:
+    // sin eso, `/transparencia/informacion-entidad/...` repetía «Transparencia…» en cada nivel.
+    // Si nadie lo conoce —una subcategoría, un detalle— se deriva del segmento,
     // que es lo único que queda sin inventarse un nombre.
     const etiqueta =
-      delMenu || registrada || (segmento.charAt(0).toUpperCase() + segmento.slice(1)).replace(/-/g, ' ')
+      registrada || delMenu || (segmento.charAt(0).toUpperCase() + segmento.slice(1)).replace(/-/g, ' ')
     niveles.push({ etiqueta, ruta: destino })
   })
 
   return niveles
 }
 
-export type SeccionConFicha = 'noticias' | 'tramites' | 'politicas'
+export type SeccionConFicha = 'noticias' | 'tramites' | 'politicas' | 'servidores' | 'dependencias'
 
 export interface FichaDeRuta {
   seccion: SeccionConFicha
@@ -89,7 +91,13 @@ export interface FichaDeRuta {
   endpoint: string
 }
 
-const CLAVE_POR_SECCION: Record<SeccionConFicha, string> = { noticias: 'noticia', tramites: 'tramite', politicas: 'politica' }
+const CLAVE_POR_SECCION: Record<SeccionConFicha, string> = {
+  dependencias: 'dependencia',
+  noticias: 'noticia',
+  tramites: 'tramite',
+  politicas: 'politica',
+  servidores: 'servidor',
+}
 
 function decodificar(segmento: string): string {
   try {
@@ -101,7 +109,14 @@ function decodificar(segmento: string): string {
 
 /** Si la ruta es la ficha de una noticia, un trámite o una política, de cuál; si no, `null`. */
 export function fichaDeRuta(path: string): FichaDeRuta | null {
-  const coincide = /^\/(noticias|tramites|politicas)\/([^/]+)$/.exec(path)
+  // La ficha del directorio de servidores (1.5) vive bajo Transparencia y se lee de `/servidores/{uuid}`.
+  const servidor = /^\/transparencia\/informacion-entidad\/directorio-servidores\/([^/]+)$/.exec(path)
+  if (servidor) {
+    const uuid = decodificar(servidor[1] ?? '')
+    return { seccion: 'servidores', slug: uuid, clave: `servidor-${uuid}`, endpoint: `/servidores/${encodeURIComponent(uuid)}` }
+  }
+
+  const coincide = /^\/(noticias|tramites|politicas|dependencias)\/([^/]+)$/.exec(path)
   if (!coincide) return null
 
   const seccion = coincide[1] as SeccionConFicha
@@ -117,6 +132,7 @@ export function fichaDeRuta(path: string): FichaDeRuta | null {
 /** El título que la ficha ya trae: la noticia su `titulo`, el trámite su `nombre`. Sin dato válido, `null`. */
 export function tituloDeFicha(seccion: SeccionConFicha, respuesta: unknown): string | null {
   const datos = (respuesta as { data?: Record<string, unknown> | null } | null | undefined)?.data
-  const valor = datos?.[seccion === 'noticias' ? 'titulo' : 'nombre']
+  const campo = seccion === 'noticias' ? 'titulo' : seccion === 'servidores' ? 'nombres_apellidos' : 'nombre'
+  const valor = datos?.[campo]
   return typeof valor === 'string' && valor.trim() !== '' ? valor.trim() : null
 }

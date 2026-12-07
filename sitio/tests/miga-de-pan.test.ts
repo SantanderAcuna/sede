@@ -9,6 +9,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
+import { etiquetaFueraDelMenu } from '../app/config/sitemap'
 import { construirMiga, fichaDeRuta, tituloDeFicha } from '../app/utils/miga'
 
 const destinos = [
@@ -80,6 +81,27 @@ describe('construirMiga', () => {
     expect(construirMiga('/algo-nuevo', base).map((n) => n.etiqueta)).toEqual(['Inicio', 'Algo nuevo'])
   })
 
+  it('un nivel intermedio registrado usa su nombre y no repite la sección que lo contiene', () => {
+    // Medido en local el 2026-12-02: el organigrama mostraba «Inicio > Transparencia… >
+    // Transparencia… > Organigrama», porque `/transparencia/informacion-entidad` heredaba
+    // el nombre de `/transparencia`. La referencia (monteria.gov.co) muestra un nivel
+    // por sección, sin repetir.
+    const opciones = {
+      destinos: [
+        { ruta: '/transparencia', etiqueta: 'Transparencia y acceso a la información pública' },
+        { ruta: '/transparencia/informacion-entidad/organigrama', etiqueta: 'Organigrama' },
+      ],
+      fueraDelMenu: etiquetaFueraDelMenu,
+    }
+
+    expect(construirMiga('/transparencia/informacion-entidad/organigrama', opciones).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la entidad',
+      'Organigrama',
+    ])
+  })
+
   it('el título se escribe como texto: no interpreta etiquetas', () => {
     const titulo = { ruta: '/noticias/x', texto: '<b>x</b>' }
     const miga = construirMiga('/noticias/x', { ...base, titulo })
@@ -134,5 +156,52 @@ describe('tituloDeFicha', () => {
     for (const r of [null, undefined, {}, { data: null }, { data: { titulo: '' } }, { data: { titulo: '   ' } }, { data: { titulo: 5 } }]) {
       expect(tituloDeFicha('noticias', r), JSON.stringify(r)).toBeNull()
     }
+  })
+})
+
+describe('miga de las páginas de transparencia de F3 (1.5 y 1.14)', () => {
+  // Autorizado por José en el chat el 2026-12-02: rótulos de la matriz ITA 2026 (filas 1.5 y 1.14).
+  // Antes la miga repetía «Transparencia y acceso a la información pública» en cada nivel.
+  const transparencia = [{ ruta: '/transparencia', etiqueta: 'Transparencia y acceso a la información pública' }]
+  const registradas: Record<string, string> = {
+    '/transparencia/informacion-entidad': 'Información de la entidad',
+    '/transparencia/informacion-entidad/directorio-servidores': 'Directorio de servidores públicos, empleados o contratistas',
+    '/transparencia/informacion-entidad/hojas-de-vida': 'Publicación de hojas de vida',
+  }
+  const opciones = { destinos: transparencia, fueraDelMenu: (r: string) => registradas[r] }
+
+  it('el índice del directorio ya no repite el nombre de la sección', () => {
+    expect(construirMiga('/transparencia/informacion-entidad/directorio-servidores', opciones).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la entidad',
+      'Directorio de servidores públicos, empleados o contratistas',
+    ])
+  })
+
+  it('la ficha termina en el nombre del servidor', () => {
+    const ruta = '/transparencia/informacion-entidad/directorio-servidores/aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa'
+    expect(construirMiga(ruta, { ...opciones, titulo: { ruta, texto: 'Ana Pérez' } }).map((n) => n.etiqueta)).toEqual([
+      'Inicio',
+      'Transparencia y acceso a la información pública',
+      'Información de la entidad',
+      'Directorio de servidores públicos, empleados o contratistas',
+      'Ana Pérez',
+    ])
+  })
+
+  it('1.14 termina en su rótulo de la matriz', () => {
+    expect(construirMiga('/transparencia/informacion-entidad/hojas-de-vida', opciones).map((n) => n.etiqueta).at(-1)).toBe('Publicación de hojas de vida')
+  })
+
+  it('la ficha del servidor se reconoce y su título es el nombre', () => {
+    const ficha = fichaDeRuta('/transparencia/informacion-entidad/directorio-servidores/abc-123')
+    expect(ficha).toMatchObject({ seccion: 'servidores', clave: 'servidor-abc-123', endpoint: '/servidores/abc-123' })
+    expect(tituloDeFicha('servidores', { data: { nombres_apellidos: ' Ana Pérez ' } })).toBe('Ana Pérez')
+    expect(tituloDeFicha('servidores', { data: {} })).toBeNull()
+  })
+
+  it('el índice del directorio no es una ficha', () => {
+    expect(fichaDeRuta('/transparencia/informacion-entidad/directorio-servidores')).toBeNull()
   })
 })

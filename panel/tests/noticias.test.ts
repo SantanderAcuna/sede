@@ -256,11 +256,11 @@ describe('servicio', () => {
 
 describe('permiso y ruta', () => {
   it('el módulo se abre con noticias.ver, el mismo permiso que comprueba el servidor', () => {
-    expect(PERMISO_POR_RUTA['/contenidos/noticias']).toBe('noticias.ver')
+    expect(PERMISO_POR_RUTA['/contenido/noticias']).toBe('noticias.ver')
   })
 
   it('la ruta existe, pide sesión y declara ese permiso', () => {
-    const ruta = enrutador.getRoutes().find((r) => r.path === '/contenidos/noticias')
+    const ruta = enrutador.getRoutes().find((r) => r.path === '/contenido/noticias')
 
     expect(ruta).toBeDefined()
     expect(ruta?.meta.requiereSesion).toBe(true)
@@ -271,8 +271,8 @@ describe('permiso y ruta', () => {
     const nueva = enrutador.getRoutes().find((r) => r.name === 'panel.noticias.nueva')
     const editar = enrutador.getRoutes().find((r) => r.name === 'panel.noticias.editar')
 
-    expect(nueva?.path).toBe('/contenidos/noticias/nueva')
-    expect(editar?.path).toMatch(/^\/contenidos\/noticias\/:uuid/)
+    expect(nueva?.path).toBe('/contenido/noticias/nueva')
+    expect(editar?.path).toMatch(/^\/contenido\/noticias\/:uuid/)
     for (const ruta of [nueva, editar]) expect(ruta?.meta.requiereSesion).toBe(true)
     expect(nueva?.meta.permiso).toBe('noticias.crear')
     expect(editar?.meta.permiso).toBe('noticias.ver')
@@ -281,11 +281,11 @@ describe('permiso y ruta', () => {
   })
 
   it('«nueva» no se confunde con un uuid, y un uuid válido sí resuelve a editar', () => {
-    expect(enrutador.resolve('/contenidos/noticias/nueva').name).toBe('panel.noticias.nueva')
-    expect(enrutador.resolve('/contenidos/noticias/3f2a9c1e-1b2d-4c3e-8f4a-5b6c7d8e9f01').name).toBe(
+    expect(enrutador.resolve('/contenido/noticias/nueva').name).toBe('panel.noticias.nueva')
+    expect(enrutador.resolve('/contenido/noticias/3f2a9c1e-1b2d-4c3e-8f4a-5b6c7d8e9f01').name).toBe(
       'panel.noticias.editar',
     )
-    expect(enrutador.resolve('/contenidos/noticias/algo-que-no-es-uuid').name).toBe('no-encontrado')
+    expect(enrutador.resolve('/contenido/noticias/algo-que-no-es-uuid').name).toBe('no-encontrado')
   })
 })
 

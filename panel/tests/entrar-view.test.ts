@@ -6,6 +6,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import { flushPromises, mount } from '@vue/test-utils'
 import { createPinia } from 'pinia'
 import { defineComponent, h } from 'vue'
+import { FormFieldStub } from './ayudas/FormFieldStub'
 
 // Mock del store de sesión
 const mockSesionStore = {
@@ -34,25 +35,7 @@ beforeEach(() => {
   vi.clearAllMocks()
 })
 
-const FaIconStub = defineComponent({ name: 'FaIcon', props: ['icon'], render: () => h('span', { class: 'fa-icon-stub' }) })
-
-const FormFieldStub = defineComponent({
-  name: 'FormField',
-  props: ['label', 'placeholder', 'modelValue', 'type', 'autocomplete', 'required'],
-  emits: ['update:modelValue'],
-  render() {
-    return h('div', { class: 'form-field' }, [
-      this.label ? h('label', {}, this.label) : null,
-      h('input', {
-        type: this.type || 'text',
-        value: this.modelValue,
-        autocomplete: this.autocomplete,
-        required: this.required,
-        onInput: (e: Event) => this.$emit('update:modelValue', (e.target as HTMLInputElement).value),
-      }),
-    ])
-  },
-})
+const FaIconStub = defineComponent({ name: 'FaIcon', props: { icon: { type: String, default: '' } }, render: () => h('span', { class: 'fa-icon-stub' }) })
 
 async function montar() {
   const pinia = createPinia()

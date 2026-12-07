@@ -73,8 +73,8 @@ RUN set -eu; \
     }; \
     reintentar apk --no-cache upgrade; \
     reintentar apk add --no-cache --virtual .construccion \
-        $PHPIZE_DEPS postgresql-dev icu-dev libzip-dev libpng-dev freetype-dev jpeg-dev oniguruma-dev; \
-    docker-php-ext-configure gd --with-freetype --with-jpeg; \
+        $PHPIZE_DEPS postgresql-dev icu-dev libzip-dev libpng-dev freetype-dev jpeg-dev libwebp-dev oniguruma-dev; \
+    docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp; \
     docker-php-ext-install -j"$(nproc)" \
         pdo_pgsql pgsql intl zip gd bcmath exif pcntl mbstring; \
     REDIS_VERSION=6.4.0RC1; \
@@ -87,7 +87,7 @@ RUN set -eu; \
     docker-php-ext-enable redis; \
     rm -rf /tmp/redis-src /tmp/redis.tgz; \
     apk del .construccion; \
-    reintentar apk add --no-cache libpq icu-libs libzip freetype libpng libjpeg-turbo oniguruma; \
+    reintentar apk add --no-cache libpq icu-libs libzip freetype libpng libjpeg-turbo libwebp libwebpdemux libwebpmux oniguruma; \
     rm -rf /tmp/pear /var/cache/apk/*
 
 # Las extensiones se COMPRUEBAN, no se dan por hechas.
@@ -110,6 +110,12 @@ RUN faltan=""; \
       exit 1; \
     fi; \
     echo "Las diez extensiones cargan."
+
+# GD se compila con WebP porque el adaptador de banners y el recodificador de imágenes
+# llaman a `imagewebp()`. Sin él, subir un WebP termina en un error fatal; el CI no lo
+# notaba porque `setup-php` trae GD con WebP.
+RUN php -r 'exit(function_exists("imagewebp") && function_exists("imagecreatefromwebp") ? 0 : 1);' \
+    || { echo "GD se compiló sin WebP: faltan imagewebp() o imagecreatefromwebp()."; exit 1; }
 
 # Lo único que hace falta en ejecución. `fcgi` aporta el cliente con el que la
 # sonda de salud habla con PHP-FPM, que no entiende HTTP.
@@ -168,6 +174,8 @@ RUN addgroup -g 10001 -S sede \
 WORKDIR /app
 
 COPY docker/app/php.ini /usr/local/etc/php/conf.d/99-sede.ini
+# Pool propio (ADR 0011): sin él rige el `pm.max_children = 5` de la imagen oficial.
+COPY docker/app/php-fpm.d/zz-sede.conf /usr/local/etc/php-fpm.d/zz-sede.conf
 
 # Punto de entrada: genera las cachés de configuración, rutas y eventos de Laravel al arrancar
 # (solo si `SEDE_CACHE_MARCO=1`, que compose.yaml activa en app, horizon y scheduler) y cede
@@ -175,8 +183,8 @@ COPY docker/app/php.ini /usr/local/etc/php/conf.d/99-sede.ini
 COPY --chmod=0755 docker/app/entrypoint.sh /usr/local/bin/sede-entrypoint
 
 # Dónde guarda Laravel esas cachés: en `/tmp`, que en cada contenedor es un tmpfs propio. NO en
-# `/app/bootstrap/cache`, que es un volumen compartido entre servicios con distinto entorno y
-# que sobrevive a los despliegues. Que las rutas estén en la imagen (y no solo en el script) hace
+# `/app/bootstrap/cache`, que es contenido de la imagen y de solo lectura en ejecución (ver el
+# `VOLUME` de más abajo). Que las rutas estén en la imagen (y no solo en el script) hace
 # que `docker exec ... php artisan ...` y los procesos hijos lean las mismas cachés.
 ENV APP_CONFIG_CACHE=/tmp/laravel-cache/config.php \
     APP_ROUTES_CACHE=/tmp/laravel-cache/routes-v7.php \
@@ -249,10 +257,15 @@ COPY deploy/plantilla.env deploy/valores-staging.env deploy/valores-produccion.e
      /opt/sede-entorno/
 COPY deploy/despliegue-remoto.sha256 /opt/sede-entorno/despliegue-remoto.sha256
 
-# Se declaran para que la pila sepa que ahí se escribe. Es lo que permite montar
-# volúmenes y, aun así, ejecutar el contenedor con el sistema de archivos de sólo
-# lectura.
-VOLUME ["/app/storage", "/app/bootstrap/cache"]
+# Se declara para que la pila sepa que ahí se escribe. Es lo que permite montar el
+# volumen y, aun así, ejecutar el contenedor con el sistema de archivos de sólo lectura.
+#
+# `/app/bootstrap/cache` NO se declara: sus manifiestos (`packages.php`, `services.php`)
+# los genera `package:discover` más arriba y tienen que ser los de ESTA imagen. Declarado,
+# Docker le daba un volumen que, una vez creado, conservaba los de la primera versión
+# desplegada (deploy/pruebas/guarda-bootstrap-cache.sh). En ejecución nada escribe ahí: las
+# cachés de configuración, rutas y eventos van a `/tmp` (ENV de arriba y entrypoint.sh).
+VOLUME ["/app/storage"]
 
 USER sede
 

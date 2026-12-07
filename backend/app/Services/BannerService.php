@@ -6,11 +6,13 @@ namespace App\Services;
 
 use App\Contracts\Services\BannerServiceInterface;
 use App\Exceptions\BannerIncompleto;
+use App\Exceptions\ImagenNoDecodificable;
 use App\Exceptions\OrdenDeBannersDesactualizado;
 use App\Models\Banner;
 use App\Models\FileMedia;
 use App\Models\User;
 use App\Support\Acceso\Huella;
+use App\Support\Imagenes\AdaptadorDeBanner;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -93,11 +95,20 @@ final class BannerService implements BannerServiceInterface
     {
         $anterior = $banner->imagenPrincipal;
 
-        // 1) Primero se sube la nueva: si falla, la anterior sigue en su sitio.
-        $nueva = $this->archivos->upload(
-            file: $imagen,
-            uso: FileMedia::USO_IMAGEN,
-        );
+        // 1) Primero se sube la nueva, ya adaptada a la franja de la portada: si falla, la anterior sigue en su sitio.
+        try {
+            $adaptada = AdaptadorDeBanner::adaptar($imagen);
+        } catch (ImagenNoDecodificable $excepcion) {
+            throw ValidationException::withMessages(['imagen' => [$excepcion->getMessage()]]);
+        }
+        try {
+            $nueva = $this->archivos->upload(
+                file: $adaptada,
+                uso: FileMedia::USO_IMAGEN,
+            );
+        } finally {
+            @unlink($adaptada->getPathname());
+        }
 
         // 2) Transacción corta, sin E/S de archivos.
         DB::transaction(function () use ($banner, $nueva, $alt): void {

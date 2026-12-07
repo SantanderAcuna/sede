@@ -26,6 +26,7 @@ final class ObtenerMenuRequest extends FormRequest
     {
         return [
             'rol' => ['sometimes', 'string', 'in:sitio,panel,admin'],
+            'ubicacion' => ['sometimes', 'string', 'in:principal,topbar,menu_destacado,lateral,migas,mapa_sitio,pie'],
         ];
     }
 }

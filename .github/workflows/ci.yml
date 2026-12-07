@@ -47,6 +47,29 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npx --yes @redocly/cli@2.55.0 lint ../contract/openapi.yaml
+      - name: Simulador del contrato (Prism)
+        run: |
+          docker run -d --name contrato-simulador -p 4010:4010 \
+            -v "${{ github.workspace }}/contract/openapi.yaml:/tmp/openapi.yaml" \
+            stoplight/prism:4 mock -h 0.0.0.0 /tmp/openapi.yaml
+          for intento in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:4010/entidad > /dev/null 2>&1; then
+              break
+            fi
+            sleep 1
+          done
+          for ruta in entidad dependencias sedes contactos; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:4010/$ruta")
+            if [ "$codigo" != "200" ]; then
+              echo "El simulador devolvió $codigo en /$ruta"
+              docker logs contrato-simulador || true
+              exit 1
+            fi
+          done
+      - name: Tipos del contrato al día
+        run: |
+          make tipos > /dev/null
+          git diff --exit-code -- panel/src/types/openapi.d.ts sitio/types/openapi.d.ts
 
   # ---------------------------------------------------------------------------
   # Backend
@@ -55,6 +78,13 @@ jobs:
     name: Backend
     runs-on: ubuntu-latest
     services:
+      # `LectorRedisRealTest` (monitoreo:redis) se prueba contra el Redis real, sin contraseña y desechable.
+      redis:
+        image: redis:8-alpine@sha256:3811787313eba226a2ef38658c6ccb91cd5e110edc89c37767de373120a0e5a0
+        ports: ['6379:6379']
+        options: >-
+          --health-cmd "redis-cli ping" --health-interval 10s
+          --health-timeout 5s --health-retries 5
       postgres:
         image: postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873
         env:
@@ -75,6 +105,8 @@ jobs:
       CACHE_STORE: array
       SESSION_DRIVER: array
       QUEUE_CONNECTION: sync
+      REDIS_PRUEBA_HOST: 127.0.0.1
+      REDIS_PRUEBA_PORT: '6379'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
@@ -192,8 +224,36 @@ jobs:
         run: npm run build
       # Después de `typecheck` y `build`: ambos preparan `.nuxt`, que las pruebas necesitan
       # (la instalación se hace con `--ignore-scripts`, así que `nuxt prepare` no corre sola).
+      # T9.3: el almacén del respaldo se prueba contra el Redis REAL de producción y con el usuario
+      # ACL del sitio. Un Redis falso no puede decir si `ioredis` necesita un comando que la ACL
+      # niega (así se encontró `CLIENT SETINFO`, hallazgo B4 del PR #704). La imagen se lee de `compose.yaml`,
+      # con su digest, para que la prueba no pueda divergir de lo que se despliega. Se arranca con
+      # `docker run` y no como `services:`, aunque GitHub documenta `command` y `entrypoint` ahí
+      # (docs.github.com, «Customizing service container entrypoints and commands»): un `service`
+      # obliga a escribir la imagen en el flujo, y el digest quedaría duplicado y podría divergir.
+      # La ACL es la del hallazgo H35 del PR #704; T9.5 la lleva a `compose.yaml`.
+      - name: Redis de producción con el usuario ACL del sitio
+        run: |
+          imagen=$(grep -m1 -oE 'image: redis:[^[:space:]]+' compose.yaml | cut -d' ' -f2)
+          [ -n "$imagen" ] || { echo "No hay imagen de Redis en compose.yaml"; exit 1; }
+          echo "Imagen: $imagen"
+          docker run -d --name redis-prueba -p 127.0.0.1:6391:6379 "$imagen" \
+            redis-server --requirepass adminprueba \
+            --user sitio on '>sitioprueba' '~sitio:*' -@all +get +set +del +ping +auth \
+            --save '' --appendonly no
+          for i in $(seq 1 30); do
+            if docker exec redis-prueba redis-cli -a adminprueba --no-auth-warning ping | grep -q PONG; then exit 0; fi
+            sleep 1
+          done
+          docker logs redis-prueba
+          exit 1
       - name: Pruebas unitarias
         working-directory: sitio
+        env:
+          REDIS_PRUEBA_HOST: 127.0.0.1
+          REDIS_PRUEBA_PORT: "6391"
+          REDIS_PRUEBA_ADMIN_PASSWORD: adminprueba
+          REDIS_PRUEBA_SITIO_PASSWORD: sitioprueba
         run: npx vitest run
 
   # ---------------------------------------------------------------------------
@@ -277,6 +337,7 @@ jobs:
           DB_APP_PASSWORD: prueba
           DB_LECTURA_PASSWORD: prueba
           REDIS_PASSWORD: prueba
+          REDIS_SITIO_PASSWORD: prueba-sitio
           BACKUP_PASSPHRASE: prueba
           S3_ACCESS_KEY: prueba
           S3_SECRET_KEY: prueba
@@ -287,6 +348,7 @@ jobs:
           DB_APP_PASSWORD: prueba
           DB_LECTURA_PASSWORD: prueba
           REDIS_PASSWORD: prueba
+          REDIS_SITIO_PASSWORD: prueba-sitio
           BACKUP_PASSPHRASE: prueba
         run: |
           # Comprobación NEGATIVA. La puerta anterior demuestra que la pila se
@@ -300,6 +362,19 @@ jobs:
             exit 1
           fi
           echo "Sin DB_PASSWORD la pila no se resuelve, como debe."
+      - name: El sitio llega a Redis acotado por red, credencial y entorno (T9.5)
+        run: |
+          # El respaldo del sitio guarda copias en Redis. Lo que limita el daño de un sitio
+          # comprometido son tres cosas a la vez (red propia sin PostgreSQL, usuario ACL de
+          # mínimos privilegios y un entorno sin más secretos que los suyos); la guarda lee la
+          # pila ya resuelta y falla si cualquiera de las tres se afloja.
+          bash deploy/pruebas/guarda-cache-sitio.sh
+      - name: El usuario ACL «sitio» hace lo que el respaldo necesita y nada más (Redis real)
+        run: |
+          # Arranca el Redis de compose.yaml, con su comando, y prueba la ACL tal como Redis la
+          # interpreta. Una regla bien escrita que Redis lee distinto no la detecta ninguna
+          # guarda de texto.
+          bash deploy/pruebas/prueba-acl-redis-sitio.sh
       - name: nginx atiende las rutas de autenticación
         run: |
           # `/sanctum/csrf-cookie` cayó durante meses en el comodín del sitio (404) y
@@ -317,8 +392,39 @@ jobs:
             exit 1
           fi
           echo "nginx declara /sanctum/csrf-cookie y /api/v1/panel/login."
+      - name: La salud de nginx recorre el servidor TLS y llega a PHP
+        run: |
+          # El HEALTHCHECK pedía http://127.0.0.1/health. El puerto 80 solo atiende el desafío
+          # de certbot y responde 301 a todo lo demás, y `curl -f` no toma un 301 por error:
+          # el chequeo salía en 0 con PHP caído (medido con la configuración real de nginx:
+          # 301 → 0 con PHP sano y con PHP caído; https → 200/0 y 502/22). Esta guarda es
+          # estática, como las demás de nginx: la prueba real es la de staging.
+          linea=$(awk '/^HEALTHCHECK/{f=1} f&&/CMD/{print; exit}' docker/nginx/Dockerfile)
+          [ -n "$linea" ] || { echo "El Dockerfile de nginx no declara HEALTHCHECK."; exit 1; }
+          if echo "$linea" | grep -q 'http://'; then
+            echo "El HEALTHCHECK de nginx pide http://: el puerto 80 solo redirige (301) y 'curl -f' no lo toma por error,"
+            echo "así que daría «sano» aunque PHP o el servidor TLS estén caídos. Debe pedir https://127.0.0.1/health."
+            exit 1
+          fi
+          echo "$linea" | grep -Eq 'curl -[a-zA-Z]*f[a-zA-Z]* ' \
+            || { echo "El HEALTHCHECK de nginx debe usar 'curl -f' para fallar ante 4xx/5xx."; exit 1; }
+          echo "$linea" | grep -Eq 'curl -[a-zA-Z]*k[a-zA-Z]* https://127\.0\.0\.1/health' \
+            || { echo "El HEALTHCHECK de nginx debe pedir https://127.0.0.1/health con -k (el certificado es del dominio, no de 127.0.0.1)."; exit 1; }
+          echo "El HEALTHCHECK de nginx recorre el servidor TLS y llega a PHP."
       - name: El index del panel se revalida en cada visita (caché tras desplegar)
         run: bash deploy/pruebas/guarda-cache-index-panel.sh
+
+      - name: La caché de nginx para imágenes y documentos está bien declarada (T9.7)
+        run: |
+          # Estática: nombre de la cookie de sesión igual al de Laravel, `fastcgi_read_timeout` una sola vez,
+          # ubicación antes de `~ /\.`, sin `add_header`, servicio de barrido mínimo en compose.
+          bash deploy/pruebas/guarda-cache-nginx.sh
+      - name: La caché de nginx se comporta como el diseño dice (nginx real, origen FastCGI simulado)
+        run: |
+          # Arranca la imagen y la configuración REALES, con las restricciones de compose.yaml, y comprueba
+          # MISS/HIT, el bypass del editor, que lo despublicado no vuelve, el 304, los 403 que ya existían,
+          # una sola generación de documento por ráfaga y el barrido. PHP-FPM no se ejercita aquí.
+          bash deploy/pruebas/prueba-cache-nginx.sh
 
       - name: El canal interno del sitio no se publica (ADR-0018)
         env:
@@ -327,6 +433,7 @@ jobs:
           DB_APP_PASSWORD: prueba
           DB_LECTURA_PASSWORD: prueba
           REDIS_PASSWORD: prueba
+          REDIS_SITIO_PASSWORD: prueba-sitio
           BACKUP_PASSPHRASE: prueba
           S3_ACCESS_KEY: prueba
           S3_SECRET_KEY: prueba
@@ -399,6 +506,13 @@ jobs:
           #                            CLAVE=valor.
           bash deploy/pruebas/guarda-entorno.sh
           bash deploy/pruebas/prueba-render-entorno.sh
+          # `make local` con un .env viejo (sin REDIS_SITIO_PASSWORD) debe completarlo.
+          bash deploy/pruebas/prueba-local-env.sh
+          # La sonda de disponibilidad (DISP-01) contra un servidor simulado.
+          bash deploy/pruebas/prueba-sonda-sitio.sh
+          # `publicar-entorno.sh`: el arranque (.env y compose.yaml) no pisa un entorno desplegado y
+          # no falla en un servidor limpio. Ejecuta el guion remoto sin servidor ni privilegios.
+          bash deploy/pruebas/prueba-publicar-arranque.sh
       - name: Las copias de seguridad encajan con la pila
         run: |
           # Tres desencajes que no fallan donde se introducen y sólo se descubren al
@@ -407,6 +521,18 @@ jobs:
           # cambiando la frase que cifra todas las copias existentes. Detalle y motivos
           # en el encabezado del propio guion.
           bash deploy/pruebas/guarda-copias.sh
+      - name: bootstrap/cache viaja con la imagen y no sobrevive al despliegue
+        run: |
+          # Un volumen con nombre en /app/bootstrap/cache conservaba el `packages.php` de la
+          # versión que lo creó: quitar un paquete con proveedor dejaba la app sin arrancar solo
+          # en los servidores donde el volumen ya existía. Detalle en el encabezado del guion.
+          bash deploy/pruebas/guarda-bootstrap-cache.sh
+      - name: El pool de PHP-FPM es el del repositorio y no agota la memoria
+        run: |
+          # Sin pool propio regía el `pm.max_children = 5` de la imagen oficial. La guarda exige que la
+          # imagen copie `docker/app/php-fpm.d/zz-sede.conf` y que su valor no supere el tope del §15.3
+          # (mem_limit de `app` × 0,75 ÷ memory_limit). ADR 0011.
+          bash deploy/pruebas/guarda-pool-fpm.sh
       - name: Los montajes del compose existen en el servidor
         run: |
           # Al servidor sólo llegan compose.yaml, plantilla.env y valores-<entorno>.env. Un
@@ -420,12 +546,31 @@ jobs:
           # suya; esta guarda comprueba que la huella del repositorio sea la del guion
           # actual, que el Dockerfile la copie y que la comprobación distinga los tres casos.
           bash deploy/pruebas/guarda-guion-instalado.sh
+      - name: Cada entorno se despliega solo desde su rama
+        run: |
+          # Evalúa los `if:` reales de despliegue.yml para empujes y lanzamientos a mano desde
+          # cada rama. Antes, lanzar «staging» a mano desde main disparaba también producción.
+          python3 deploy/pruebas/prueba-condiciones-despliegue.py
+      - name: Los secretos y su rotación
+        run: |
+          # `prueba-rotar-secretos.py` y `prueba-agregar-secretos-roles.py` existían y no las ejecutaba nadie
+          # (docs/copias-de-seguridad.md las citaba como puerta de CI). La guarda impide que un flujo lea un
+          # secreto de la aplicación: viven sólo en el servidor (ADR-0019).
+          python3 deploy/pruebas/prueba-rotar-secretos.py
+          python3 deploy/pruebas/prueba-agregar-secretos-roles.py
+          bash deploy/pruebas/guarda-secretos-workflows.sh
       - name: El TLS a la base se exige y el certificado se emite y se renueva
         run: |
           # Contra el servicio `postgres` real de compose.yaml: una conexión sin cifrar es
           # rechazada, la de `sede_app`-like aparece cifrada en pg_stat_ssl, sin certificado la
           # base no arranca y `certificado-bd.sh` emite, no repite y renueva (Fase 0A, T5).
           bash deploy/pruebas/prueba-tls-bd.sh
+      - name: desplegar.sh no admite dos despliegues a la vez y sigue sin entorno en la imagen
+        run: |
+          # Ejecuta el guion real de punta a punta en un Ubuntu 24.04 (el del servidor), con
+          # docker y curl sustituidos por dobles: cerrojo por entorno y el camino «la imagen no
+          # trae entorno», que con `set -e` nunca se alcanzaba.
+          bash deploy/pruebas/prueba-desplegar-flujo.sh
       - name: El actualizador de rangos de Cloudflare valida antes de escribir
         run: |
           # La lista decide en quién confía nginx para creerle a CF-Connecting-IP: un rango de más
@@ -438,6 +583,7 @@ jobs:
           DB_APP_PASSWORD: prueba
           DB_LECTURA_PASSWORD: prueba
           REDIS_PASSWORD: prueba
+          REDIS_SITIO_PASSWORD: prueba-sitio
           BACKUP_PASSPHRASE: prueba
           S3_ACCESS_KEY: prueba
           S3_SECRET_KEY: prueba

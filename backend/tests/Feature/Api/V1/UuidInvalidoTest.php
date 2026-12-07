@@ -6,6 +6,7 @@ namespace Tests\Feature\Api\V1;
 
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Routing\Route as RutaDeLaApi;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -62,6 +63,8 @@ final class UuidInvalidoTest extends TestCase
         $persona = User::factory()->create();
         $persona->assignRole(Role::findOrCreate('super-admin', 'web'));
         $this->actingAs($persona);
+        // Recorre más rutas que el tope por minuto del limitador; un 429 no dice nada sobre el uuid mal formado.
+        $this->withoutMiddleware(ThrottleRequests::class);
 
         $revisadas = 0;
         $fallos = [];

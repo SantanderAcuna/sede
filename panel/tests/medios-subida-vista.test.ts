@@ -345,3 +345,66 @@ describe('el resultado y los avisos', () => {
     expect(botonDeSubir(vista).attributes('aria-busy')).toBeUndefined()
   })
 })
+
+describe('el formulario de la subida (TanStack Form + Zod)', () => {
+  it('lo que se escribe en el nombre y el texto alternativo de cada archivo es lo que se envía', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
+    await filas[1]!.get('input[type="text"]').setValue('Plaza principal')
+    await filas[1]!.get('textarea').setValue('Vista de la plaza')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(subir.mock.calls[1]![1].get('nombre')).toBe('Plaza principal')
+    expect(subir.mock.calls[1]![1].get('alt_defecto')).toBe('Vista de la plaza')
+    expect(subir.mock.calls[0]![1].get('nombre')).toBe('escudo')
+  })
+
+  it('quitar un archivo no desacomoda lo escrito en los demás', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'uno.png', 'dos.png', 'tres.png')
+    const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
+    await filas[1]!.get('input[type="text"]').setValue('Segundo editado')
+    await filas[2]!.get('input[type="text"]').setValue('Tercero editado')
+
+    await vista.get('button[aria-label="Quitar uno.png de la lista"]').trigger('click')
+    await flushPromises()
+    const quedan = vista.findAll('ul[aria-label="Cola de subida"] > li')
+    expect(quedan).toHaveLength(2)
+    expect((quedan[0]!.get('input[type="text"]').element as HTMLInputElement).value).toBe('Segundo editado')
+    expect((quedan[1]!.get('input[type="text"]').element as HTMLInputElement).value).toBe('Tercero editado')
+
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(subir.mock.calls.map((llamada) => llamada[1].get('nombre'))).toEqual(['Segundo editado', 'Tercero editado'])
+  })
+
+  it('un nombre demasiado largo se explica en su fila y no se sube nada hasta corregirlo', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegir(vista, 'escudo.png')
+    await vista.get('ul[aria-label="Cola de subida"] input[type="text"]').setValue('n'.repeat(251))
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(vista.get('ul[aria-label="Cola de subida"]').text()).toContain('El nombre no puede pasar de 250 caracteres.')
+    expect(subir).not.toHaveBeenCalled()
+
+    await vista.get('ul[aria-label="Cola de subida"] input[type="text"]').setValue('Escudo')
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(subir).toHaveBeenCalledTimes(1)
+  })
+
+  it('un crédito demasiado largo se explica y no se sube', async () => {
+    const vista = await montar()
+    await elegir(vista, 'escudo.png')
+    const campos = vista.findAll('section[aria-labelledby="subida-zona"] input[type="text"]')
+    await campos[0]!.setValue('c'.repeat(301))
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+    expect(vista.get('section[aria-labelledby="subida-zona"]').text()).toContain('El crédito no puede pasar de 300 caracteres.')
+    expect(subir).not.toHaveBeenCalled()
+  })
+})

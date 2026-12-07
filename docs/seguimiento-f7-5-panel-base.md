@@ -12,6 +12,7 @@ su verificación y su aprobación (D-26).
 | F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Hecho en local |
 | F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Hecho en local |
 | F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Hecho (sin publicar) |
+| F7.6a | Roles editoriales por sección y auditoría del CMS en el panel | Hecho (sin publicar) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -223,4 +224,12 @@ Auditoría de permisos de lo construido hasta F7.5c3: todo lo que las pantallas 
 ## Corrección: la subida a la mediateca no enviaba el archivo
 
 Al subir un archivo desde `/admin/contenido/medios`, el servidor respondía 422 «El campo archivo es obligatorio.». Causa: el cliente HTTP del panel manda `Content-Type: application/json` por omisión y `subirMedio` no lo cambiaba, así que el `FormData` no viajaba como `multipart/form-data` y el archivo se perdía. Las pruebas de F7.5d no lo vieron porque simulaban la capa de API completa, y la prueba en navegador real simulaba también el servidor. Corregido en `panel/src/api/medios.ts` (encabezado `multipart/form-data` y plazo de subida de 60 s, igual que el módulo de documentos) con una prueba que fija el encabezado (`tests/medios-api.test.ts`). Lo que sigue sin cubrir es una subida contra el backend real: se comprueba en staging tras desplegar.
+
+## F7.6a · Roles editoriales y auditoría
+
+Solo panel; el backend no cambia y no hacen falta permisos nuevos (se usan `usuarios.ver|editar` y `paginas.ver`, que ya existen y siembra `PermissionSeeder`).
+
+- **Roles editoriales por sección** (`SeccionesEditorialesDeUsuario.vue`, dentro de la pantalla de un usuario existente): lista lo que la persona tiene (sección, rol y quién lo otorgó), permite otorgar un rol sobre una sección y revocarlo con confirmación. La sección se elige entre las páginas del sitio principal; sin `paginas.ver` la pantalla lo dice y no ofrece otorgar. Un rol repetido no se envía; los rechazos del servidor (p. ej. «solo un administrador de contenido de la sección…») salen junto al campo. Aclara que las cuentas con rol `admin` administran todo el sitio sin necesitar uno (D-35). Cliente en `api/usuarios.ts`, reglas en `usuarios/secciones-editoriales-logica.ts`.
+- **Auditoría:** la pantalla ya existía y el servidor ya describe las acciones del CMS; faltaba poder filtrar por ellas. El filtro ahora ofrece páginas, versiones, bloques, rutas y mediateca. Sigue descartado el visor de auditoría propio del CMS (alcance fijado por José en F7.2).
+- **Verificación:** panel 78 archivos y 1431 pruebas (las nuevas cubren lógica, lista, alta, error del servidor, revocación y permisos); `vue-tsc` y `eslint` limpios. Navegador real con API simulada: lista, validación, error del servidor, otorgar, revocar con confirmación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
 

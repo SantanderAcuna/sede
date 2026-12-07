@@ -20,6 +20,7 @@ const CLASE_CASILLA = 'h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring
 
 <template>
   <div class="space-y-4">
+    <p v-if="errores.origen" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ errores.origen }}</p>
     <SelectorDeMedio v-model="valor.medio_uuid" :sitio-uuid="sitioUuid" label="Archivo de video" :tipos="['video']" :error="errores.medio_uuid" />
     <BaseButton v-if="valor.medio_uuid !== ''" variant="outline" size="sm" @click="valor.medio_uuid = ''">Quitar el archivo y usar una dirección externa</BaseButton>
     <FormField v-model="valor.url_externa" label="Dirección externa (si no hay archivo)" placeholder="https://www.youtube.com/embed/…" :error="errores.url_externa" />

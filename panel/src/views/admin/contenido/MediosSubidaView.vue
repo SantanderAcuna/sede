@@ -13,7 +13,8 @@ import { subirMedio } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
-import { useAvisos } from '@/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import { erroresDeValidacion } from './pagina-editor-logica'
 import { elementoDeCola, fichaDeElemento, frasePorResumen, porEnviar, resumenDeCola, type ElementoDeCola } from './medios-cola-logica'
@@ -27,7 +28,6 @@ import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
 const props = defineProps<{ tipo: 'imagen' | 'documento'; titulo: string }>()
 
 const { puedeCrear } = usePermisosDeModulo('archivos')
-const avisos = useAvisos()
 const { sitioUuid, cargando, error, cargarSitio } = useSitioDeMediateca()
 onMounted(cargarSitio)
 
@@ -112,8 +112,8 @@ async function enviar(elemento: ElementoDeCola): Promise<void> {
 
 /** Anuncia cómo terminó el envío: un aviso por lo que salió bien y otro por lo que falló. */
 function avisarResultado(subidos: number, errores: number): void {
-  if (subidos > 0) avisos.exito(`${plural(subidos, 'archivo subido', 'archivos subidos')} a la mediateca.`)
-  if (errores > 0) avisos.error(`${plural(errores, 'archivo no se pudo subir', 'archivos no se pudieron subir')}. Revise la lista.`)
+  if (subidos > 0) toast.success(`${plural(subidos, 'archivo subido', 'archivos subidos')} a la mediateca.`)
+  if (errores > 0) toast.error(`${plural(errores, 'archivo no se pudo subir', 'archivos no se pudieron subir')}. Revise la lista.`, OPCIONES_DE_ERROR)
 }
 
 /** Envía de uno en uno, en el orden de la cola, para que el avance sea legible y un fallo no frene a los demás. */

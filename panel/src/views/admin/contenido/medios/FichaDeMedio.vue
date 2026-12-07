@@ -13,7 +13,8 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
-import { useAvisos } from '@/composables/useAvisos'
+import { toast } from 'vue3-toastify'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia, type FormularioDeFicha } from '../medios-logica'
 
@@ -30,7 +31,6 @@ const aviso = ref<string | null>(null)
 const errores = ref<Record<string, string>>({})
 const titulo = ref<HTMLElement | null>(null)
 const botonGuardar = ref<{ $el: HTMLElement } | null>(null)
-const avisos = useAvisos()
 
 async function cargar(): Promise<void> {
   cargando.value = true
@@ -66,12 +66,12 @@ async function guardar(): Promise<void> {
   try {
     await actualizarMedio(props.uuid, cuerpoDeFicha(formulario))
     aviso.value = 'Ficha guardada.'
-    avisos.exito('Ficha guardada.')
+    toast.success('Ficha guardada.')
     emit('cambio')
   } catch (e) {
     errores.value = erroresDeValidacion(e)
     errorAlGuardar.value = Object.keys(errores.value).length > 0 ? 'No se pudo guardar la ficha. Revise los campos marcados.' : mensajeDeError(e, 'No se pudo guardar la ficha.')
-    avisos.error(errorAlGuardar.value)
+    toast.error(errorAlGuardar.value, OPCIONES_DE_ERROR)
   } finally {
     guardando.value = false
     await devolverElFoco(teniaElFoco)
@@ -89,7 +89,7 @@ async function eliminar(): Promise<void> {
     const nombre = medio.value?.nombre ?? 'El archivo'
     await eliminarMedio(props.uuid)
     confirmando.value = false
-    avisos.exito(`«${nombre}» se eliminó de la mediateca.`)
+    toast.success(`«${nombre}» se eliminó de la mediateca.`)
     emit('cambio')
     emit('cerrar')
   } catch (e) {

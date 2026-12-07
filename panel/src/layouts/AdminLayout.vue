@@ -366,13 +366,19 @@ watch(
  * se marca con `aria-current="page"`. El nombre sale de `meta.titulo` cuando
  * existe, porque el segmento de la URL («gestion-documental») no es un nombre.
  */
-const migas = computed(() =>
-  construirMigas(ruta.path, ruta.meta.titulo, (destino) => {
+const migas = computed(() => {
+  const rutaExiste = (destino: string): boolean => {
     const resuelta = enrutador.resolve(destino)
     // La ruta comodín (`no-encontrado`) responde a cualquier dirección: no cuenta.
     return resuelta.name !== undefined && resuelta.name !== 'no-encontrado'
-  }),
-)
+  }
+  return construirMigas(
+    ruta.path,
+    ruta.meta.miga ?? ruta.meta.titulo,
+    rutaExiste,
+    (destino) => (rutaExiste(destino) ? enrutador.resolve(destino).meta.titulo : undefined),
+  )
+})
 </script>
 
 <template>

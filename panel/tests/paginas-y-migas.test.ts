@@ -72,3 +72,27 @@ describe('construirMigas', () => {
     expect(construirMigas('/gestion-documental', undefined, existe)[0]!.label).toBe('Gestion documental')
   })
 })
+
+describe('construirMigas con el título de cada ruta', () => {
+  const existe = (ruta: string): boolean => ruta === '/contenido/medios'
+  const titulos: Record<string, string> = { '/contenido/medios': 'Mediateca' }
+  const tituloDe = (ruta: string): string | undefined => titulos[ruta]
+
+  it('un nivel intermedio que es una ruta se llama como ella, no como su segmento', () => {
+    const migas = construirMigas('/contenido/medios/imagenes', 'Imágenes', existe, tituloDe)
+    expect(migas.map((miga) => miga.label)).toEqual(['Contenido', 'Mediateca', 'Imágenes'])
+    expect(migas.map((miga) => miga.ruta)).toEqual([null, '/contenido/medios', '/contenido/medios/imagenes'])
+  })
+
+  it('si la ruta no trae título o no se pasa el resolutor, sigue saliendo del segmento', () => {
+    expect(construirMigas('/contenido/medios/imagenes', 'Imágenes', existe).map((miga) => miga.label)).toEqual(['Contenido', 'Medios', 'Imágenes'])
+    expect(
+      construirMigas(
+        '/a-b/c',
+        undefined,
+        () => false,
+        () => undefined,
+      ).map((miga) => miga.label),
+    ).toEqual(['A b', 'C'])
+  })
+})

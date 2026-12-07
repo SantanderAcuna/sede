@@ -27,7 +27,7 @@ const sitio = (extra: Partial<SitioCms> = {}): SitioCms => ({
 })
 
 const pagina = (clave: string, extra: Partial<PaginaAdmin> = {}): PaginaAdmin => ({
-  uuid: `uuid-${clave}`, type: 'pagina', clave, tipo: { codigo: 'seccion', nombre: 'Sección' }, padre_uuid: null,
+  uuid: `uuid-${clave}`, type: 'pagina', sitio_uuid: 'sitio-1', clave, tipo: { codigo: 'seccion', nombre: 'Sección' }, padre_uuid: null,
   es_inicio: false, orden: 0, requiere_autenticacion: false, visible_mapa_sitio: true, activa: true,
   rutas: [{ uuid: `r-${clave}`, type: 'ruta', idioma: 'es-CO', slug: clave, es_canonica: true, es_actual: true }],
   version_actual: { uuid: `v-${clave}`, numero_version: 1, titulo: `Título de ${clave}`, estado: { codigo: 'borrador', nombre: 'Borrador' }, updated_at: '2026-12-01T10:00:00-05:00' },

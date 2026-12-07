@@ -7917,6 +7917,7 @@ components:
       properties:
         uuid: { type: string, format: uuid }
         type: { type: string, const: pagina }
+        sitio_uuid: { type: string, format: uuid, description: El sitio al que pertenece la página; con él se piden sus medios y sus demás páginas. }
         clave: { type: string }
         tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
         padre_uuid: { type: [string, 'null'], format: uuid }

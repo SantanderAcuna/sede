@@ -8,9 +8,10 @@ su verificación y su aprobación (D-26).
 |---|---|---|
 | F7.5a1 | Mapa real de rutas, renombrado, redirecciones que conservan parámetros, permisos por ruta; sin tocar el menú | Hecho en local |
 | F7.5b | Lista de páginas en `/contenido/paginas` con título y estado de la versión más reciente, resumen en el escritorio y redirección de `/cms`, `/portal`, `/sede` | Hecho en local |
-| F7.5c1 | Editor de una página: datos, direcciones, versiones, SEO y flujo editorial | Hecho en local |
-| F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Pendiente |
-| F7.5c3 | Bloques con medios, documentos y formularios (imagen, hero, galería, video, documento, formulario) | Pendiente (necesita el selector de la mediateca de F7.6) |
+| F7.5c1 | Editor de una página: datos, direcciones, versiones, SEO y flujo editorial | Hecho y fusionado (PR #956) |
+| F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Hecho en local |
+| F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Pendiente (corte propio, decidido) |
+| F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Pendiente (necesita F7.5d) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -129,4 +130,41 @@ Quién puede qué lo decide el servidor (permiso y rol editorial por sección); 
 **Verificación:** panel 1252 pruebas, lint y build; en navegador real (build servido con una API simulada que cambia de estado): crear versión copiando, guardar con su aviso, borrador → revisión → aprobado, programar sin fecha, publicar, retirar sin motivo, direcciones y eliminar con confirmación; axe en 0 en los seis estados y sin desborde a 375 px.
 
 **Ajustes tras la auditoría del corte:** (1) desmarcar la portada avisa de que el sitio quedará sin portada (el índice solo garantiza como máximo una, no al menos una; hasta F7.8 el sitio público no depende de ella). (2) «Hacer canónica» no envía dos peticiones con dos clics seguidos. (3) Crear una versión confirma con «Versión creada en borrador.». Cada uno con su prueba, vista fallar antes.
+
+## Decisiones sobre los bloques y la mediateca
+
+Al dimensionar c3 se vio que la mediateca del panel no tenía dueño: la especificación asigna la mediateca a F7.3 (solo backend) y la fila de F7.6 no la incluye. El seguimiento anterior decía que c3 «necesita el selector de la mediateca de F7.6»; era un error, porque ningún corte la tenía asignada. Decidido:
+
+1. **La mediateca del panel es un corte propio (F7.5d)**, antes de c3: cliente de la API, pantalla de subida y ficha (con texto alternativo) y selector reutilizable. La necesitan los bloques y otros módulos.
+2. **Orden:** F7.5c2 (bloques sin medios), F7.5d (mediateca), F7.5c3 (imagen, hero, galería, video y documento).
+3. **El bloque formulario espera a F7.6**: no existe ninguna ruta de administración para listar o gestionar formularios, así que el editor no podría elegir uno.
+4. **Permisos:** guardar un bloque exige `paginas.editar`; elegir un medio, `archivos.ver`; elegir un documento, `documentos.ver`. El selector degrada con un mensaje claro cuando falta el permiso; no oculta el bloque.
+5. **Sitio:** la mediateca se lista por sitio; `PaginaResource` no trae el uuid del sitio, así que se añade `sitio_uuid` (cambio pequeño de backend con su contrato) al construir F7.5d.
+
+## F7.5c2 · Bloques sin medios
+
+**Qué entrega:** en el editor de una página, los bloques de la versión elegida se listan por región (en el orden en que se leen) y, en una versión en borrador y con `paginas.editar`, se pueden **agregar, editar, eliminar y ordenar**:
+
+| Tipo | Campos |
+|---|---|
+| Texto enriquecido | Editor de texto del panel (títulos, negrita, listas, enlaces); el servidor sanea y el sitio vuelve a sanear |
+| Aviso | Tipo (del catálogo), mensaje, vigencia opcional (desde y hasta, con comprobación de coherencia) y dirección opcional |
+| Enlace | Tipo, texto, dirección o página de destino (una de las dos), pestaña nueva y descripción |
+| Acordeón | Título, varias preguntas abiertas a la vez y una lista de preguntas con respuesta en texto enriquecido que se pueden agregar, subir, bajar y quitar |
+| Lista | Título, categoría de noticias, tipo de página, orden, cuántos mostrar (1 a 50) y página de «Ver más» |
+| Separador | Sin campos |
+
+Todos llevan región, visibilidad, clase CSS y ancla (opciones avanzadas). El orden se cambia con «Subir» y «Bajar» dentro de la región (sin arrastrar, para que funcione con teclado y lector de pantalla); los extremos no se mueven hacia afuera. Eliminar pide confirmación. Los tipos de medios, documentos y formulario se listan y se pueden mover o eliminar, pero su edición es F7.5c3.
+
+**Decisiones:** la validación del panel espeja las reglas del servidor para ahorrar el viaje y el servidor vuelve a validar; sus errores salen junto a cada campo sin el prefijo `contenido.`. Si no se pueden leer los tipos de aviso, los de enlace o las páginas del sitio, el editor lo dice y deja reintentar. Para el selector de páginas se añadió `sitio_uuid` a la página (backend y contrato), que también necesitará la mediateca (F7.5d).
+
+**Defectos encontrados al probarlo:** en el navegador real el mensaje de validación del bloque nunca aparecía: los campos con `required` activan la validación nativa, que bloquea el envío antes de que corra la del formulario; jsdom no la ejecuta, por eso las pruebas no lo vieron. Los formularios del bloque y de la versión llevan ahora `novalidate`, con una prueba que lo fija. Aparte, una prueba intermitente del backend (`FuncionariosPublicosTest`) fallaba de vez en cuando porque el documento «111» aparecía por casualidad dentro de un UUID aleatorio; ahora usa un número largo.
+
+| Prueba | Qué fija |
+|---|---|
+| BL-1 a BL-9 (`bloques-logica.test.ts`) | tipos editables, contenido inicial, de la API al formulario y de vuelta, validación por tipo, clase y ancla, errores sin prefijo, subir y bajar, agrupar por región, resumen |
+| `bloques-vista.test.ts` | lista, solo lectura, alta de cada tipo con su validación, edición (sin tipo ni región si no cambian), orden, borrado con confirmación, error del servidor por campo y conflicto, `novalidate` |
+| `ListaDePaginasConVersionTest` | la página trae `sitio_uuid` en la lista, el detalle y el alta |
+
+**Verificación:** panel 1325 pruebas, lint, tipos y build; en navegador real (build servido con una API simulada y el editor de texto verdadero): validación, alta de aviso, texto, acordeón (incompleto no se envía), edición, orden, borrado con confirmación; axe en 0 en todos los estados y sin desborde a 375 px.
 

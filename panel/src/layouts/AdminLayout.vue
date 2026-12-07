@@ -301,6 +301,57 @@ onBeforeUnmount(() => {
  */
 const menuExpandido = computed(() => !interfaz.value.plegado || menuMovilAbierto.value)
 
+const botonDelMenu = ref<HTMLButtonElement | null>(null)
+const botonCerrarMenu = ref<HTMLButtonElement | null>(null)
+
+/**
+ * Abre el cajón del menú móvil y le pasa el foco: mientras está abierto el resto de la pantalla queda inerte, así que el foco
+ * tiene que estar dentro de él (WCAG 2.4.3).
+ */
+async function abrirMenuMovil(): Promise<void> {
+  menuMovilAbierto.value = true
+  await nextTick()
+  botonCerrarMenu.value?.focus()
+}
+
+/** Cierra el cajón y devuelve el foco al botón que lo abrió, para no dejar a quien navega con teclado sin lugar. */
+async function cerrarMenuMovil(): Promise<void> {
+  menuMovilAbierto.value = false
+  await nextTick()
+  botonDelMenu.value?.focus()
+}
+
+function alternarMenuMovil(): void {
+  void (menuMovilAbierto.value ? cerrarMenuMovil() : abrirMenuMovil())
+}
+
+/**
+ * Esc cierra el cajón, como cualquier diálogo (WAI-ARIA APG, patrón de diálogo modal). Se escucha en la ventana, no en el menú:
+ * así funciona aunque el foco esté en otro lugar (por ejemplo, el botón flotante de accesibilidad).
+ */
+function alPulsarTecla(evento: KeyboardEvent): void {
+  if (evento.key === 'Escape') void cerrarMenuMovil()
+}
+
+watch(menuMovilAbierto, (abierto) => {
+  if (abierto) window.addEventListener('keydown', alPulsarTecla)
+  else window.removeEventListener('keydown', alPulsarTecla)
+})
+onBeforeUnmount(() => window.removeEventListener('keydown', alPulsarTecla))
+
+// Si el cajón quedó abierto y la ventana pasa a escritorio, el menú ya es una columna fija: el cajón no debe seguir
+// haciendo inerte el contenido.
+let consultaDeEscritorio: MediaQueryList | undefined
+function alCambiarAEscritorio(evento: MediaQueryListEvent): void {
+  if (evento.matches) menuMovilAbierto.value = false
+}
+onMounted(() => {
+  if (typeof window.matchMedia !== 'function') return
+  consultaDeEscritorio = window.matchMedia('(min-width: 1024px)')
+  consultaDeEscritorio.addEventListener('change', alCambiarAEscritorio)
+})
+onBeforeUnmount(() => consultaDeEscritorio?.removeEventListener('change', alCambiarAEscritorio))
+
 // Elegir un destino cierra el menú móvil; si no, la barra seguiría tapando la
 // pantalla y habría que cerrarla con un segundo toque que nadie espera.
 watch(
@@ -332,14 +383,14 @@ const migas = computed(() =>
       al contenido. Se oculta con recorte y no con `display:none`, porque un
       elemento que no se pinta tampoco recibe el foco.
     -->
-    <a class="salto-contenido" href="#contenido-principal">Saltar al contenido principal</a>
+    <a class="salto-contenido" href="#contenido-principal" :inert="menuMovilAbierto || undefined">Saltar al contenido principal</a>
 
     <!-- Fondo del menú móvil: se pulsa para cerrarlo, como cualquier cajón. -->
     <div
       v-if="menuMovilAbierto"
       class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
       aria-hidden="true"
-      @click="menuMovilAbierto = false"
+      @click="cerrarMenuMovil"
     />
 
     <!-- Menú lateral -->
@@ -356,9 +407,21 @@ const migas = computed(() =>
         interfaz.plegado ? 'lg:w-16' : 'lg:w-64',
       ]"
       aria-label="Navegación principal"
+      :role="menuMovilAbierto ? 'dialog' : undefined"
+      :aria-modal="menuMovilAbierto ? 'true' : undefined"
     >
       <div class="h-16 px-4 flex items-center gap-3 border-b border-slate-200">
         <AppLogo variant="dark" :size="38" :show-text="menuExpandido" />
+        <button
+          v-if="menuMovilAbierto"
+          ref="botonCerrarMenu"
+          type="button"
+          class="lg:hidden ml-auto h-11 w-11 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
+          aria-label="Cerrar el menú de navegación"
+          @click="cerrarMenuMovil"
+        >
+          <FaIcon icon="xmark" class="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
 
       <div class="relative min-h-0 flex-1">
@@ -387,6 +450,7 @@ const migas = computed(() =>
             type="button"
             class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
             :aria-expanded="grupoAbierto(grupo.id)"
+            :aria-controls="`grupo-${grupo.id}`"
             @click="alternarGrupo(grupo.id)"
           >
             {{ grupo.label }}
@@ -394,11 +458,12 @@ const migas = computed(() =>
               <path d="M7 5l6 5-6 5V5z" />
             </svg>
           </button>
-          <ul v-show="grupo.items.length === 1 || !menuExpandido || grupoAbierto(grupo.id)" class="space-y-1 mt-1">
+          <ul v-show="grupo.items.length === 1 || !menuExpandido || grupoAbierto(grupo.id)" :id="`grupo-${grupo.id}`" class="space-y-1 mt-1">
             <li v-for="item in grupo.items" :key="item.ruta">
               <RouterLink
                 :to="item.ruta"
                 :title="menuExpandido ? undefined : item.label"
+                :aria-label="menuExpandido ? undefined : item.label"
                 :data-activo="estaActiva(item.ruta) ? 'true' : undefined"
                 :class="[
                   'group relative flex items-center gap-2.5 px-2 py-2 rounded-lg text-sm transition-all',
@@ -457,7 +522,7 @@ const migas = computed(() =>
     </aside>
 
     <!-- Contenido -->
-    <div class="flex-1 flex flex-col min-w-0">
+    <div class="flex-1 flex flex-col min-w-0" :inert="menuMovilAbierto || undefined">
       <header class="h-16 px-6 flex items-center gap-4 bg-white border-b border-slate-200">
         <!--
           Abre el menú lateral por debajo de `lg`. Declara qué controla y si
@@ -465,12 +530,13 @@ const migas = computed(() =>
           perderse: el destino real de un botón de menú no se adivina.
         -->
         <button
+          ref="botonDelMenu"
           type="button"
           class="lg:hidden h-9 w-9 grid place-items-center rounded-lg text-slate-600 hover:bg-slate-100"
           :aria-expanded="menuMovilAbierto"
           aria-controls="navegacion-principal"
           :aria-label="menuMovilAbierto ? 'Cerrar el menú de navegación' : 'Abrir el menú de navegación'"
-          @click="menuMovilAbierto = !menuMovilAbierto"
+          @click="alternarMenuMovil"
         >
           <FaIcon :icon="menuMovilAbierto ? 'xmark' : 'bars'" class="h-5 w-5" aria-hidden="true" />
         </button>
@@ -607,6 +673,6 @@ const migas = computed(() =>
     </div>
 
     <CommandPalette ref="paleta" :commands="comandos" />
-    <AccessibilityBar />
+    <AccessibilityBar :inert="menuMovilAbierto || undefined" />
   </div>
 </template>

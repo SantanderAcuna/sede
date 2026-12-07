@@ -26,6 +26,7 @@ const titulo = ref('')
 const copiar = ref(true)
 const creando = ref(false)
 const error = ref<string | null>(null)
+const aviso = ref<string | null>(null)
 const errorDeTitulo = ref('')
 
 const formatoDeFecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' })
@@ -38,6 +39,7 @@ async function crear(): Promise<void> {
   if (errorDeTitulo.value !== '') return
   creando.value = true
   error.value = null
+  aviso.value = null
   try {
     const nueva = await crearVersion(props.paginaUuid, {
       idioma: IDIOMA_POR_OMISION,
@@ -45,6 +47,7 @@ async function crear(): Promise<void> {
       copiar_de: copiar.value && props.seleccionada !== null ? props.seleccionada : null,
     })
     titulo.value = ''
+    aviso.value = 'Versión creada en borrador.'
     emit('creada', nueva)
   } catch (e) {
     errorDeTitulo.value = erroresDeValidacion(e).titulo ?? ''
@@ -85,6 +88,7 @@ async function crear(): Promise<void> {
         Copiar el contenido de la versión elegida
       </label>
       <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
+      <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
       <BaseButton type="submit" variant="outline" :loading="creando" :disabled="creando">Crear versión en borrador</BaseButton>
     </form>
   </section>

@@ -128,3 +128,5 @@ Quién puede qué lo decide el servidor (permiso y rol editorial por sección); 
 
 **Verificación:** panel 1252 pruebas, lint y build; en navegador real (build servido con una API simulada que cambia de estado): crear versión copiando, guardar con su aviso, borrador → revisión → aprobado, programar sin fecha, publicar, retirar sin motivo, direcciones y eliminar con confirmación; axe en 0 en los seis estados y sin desborde a 375 px.
 
+**Ajustes tras la auditoría del corte:** (1) desmarcar la portada avisa de que el sitio quedará sin portada (el índice solo garantiza como máximo una, no al menos una; hasta F7.8 el sitio público no depende de ella). (2) «Hacer canónica» no envía dos peticiones con dos clics seguidos. (3) Crear una versión confirma con «Versión creada en borrador.». Cada uno con su prueba, vista fallar antes.
+

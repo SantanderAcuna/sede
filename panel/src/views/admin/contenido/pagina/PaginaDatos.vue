@@ -81,6 +81,9 @@ const CLASE_CASILLA = 'h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring
           <input v-model="formulario.es_inicio" type="checkbox" :class="CLASE_CASILLA">
           Es la portada del sitio
         </label>
+        <p v-if="pagina.es_inicio && !formulario.es_inicio" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          Si guarda así, el sitio quedará sin portada hasta que marque otra página como portada.
+        </p>
         <div class="sm:w-40">
           <FormField v-model="formulario.orden" type="number" label="Orden entre hermanas" :error="errores.orden" />
         </div>

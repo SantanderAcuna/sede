@@ -23,7 +23,7 @@ const RUTAS_ESPERADAS = [
   '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',
   '/contenido/politicas', '/transparencia/documentos', '/servicios/tramites', '/servicios/citas', '/servicios/notificaciones', '/servicios/pqrsd',
   '/contenido/noticias', '/', '/administracion/usuarios', '/administracion/roles', '/administracion/auditoria',
-  '/contenido/paginas', '/contenido/medios', '/contenido/medios/imagenes', '/contenido/medios/documentos', '/contenido/menus', '/contenido/avisos', '/contenido/redirecciones', '/contenido/carrusel', '/transparencia',
+  '/contenido/paginas', '/contenido/medios', '/contenido/medios/imagenes', '/contenido/medios/documentos', '/contenido/menus', '/contenido/avisos', '/contenido/redirecciones', '/contenido/formularios', '/contenido/carrusel', '/transparencia',
   '/reportes', '/asignacion', '/configuracion', '/carpeta', '/autenticacion',
   '/gestion-documental', '/sigmi', '/integraciones',
 ] as const
@@ -45,6 +45,7 @@ const UBICACION_FUERA_DEL_EXCEL: Record<string, string> = {
   '/contenido/menus': 'Identidad visual y Portal Único del Estado',
   '/contenido/avisos': 'Identidad visual y Portal Único del Estado',
   '/contenido/redirecciones': 'Identidad visual y Portal Único del Estado',
+  '/contenido/formularios': 'Identidad visual y Portal Único del Estado',
   '/reportes': 'Planeación, presupuesto e informes',
   '/gestion-documental': 'Datos abiertos',
   '/sigmi': 'Reporte de información específica',

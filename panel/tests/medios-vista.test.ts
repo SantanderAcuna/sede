@@ -174,6 +174,20 @@ describe('subida (MD-1, MD-4, MD-5)', () => {
     expect(m.listarMedios).toHaveBeenCalledTimes(2)
   })
 
+  it('al cambiar de archivo el nombre propuesto sigue al archivo, pero lo que escribió la persona se respeta', async () => {
+    const vista = montar()
+    await flushPromises()
+    const nombre = () => (vista.get('section[aria-labelledby="medios-subir"] input[type="text"]').element as HTMLInputElement)
+    await elegir(vista, 'uno.png')
+    expect(nombre().value).toBe('uno')
+    await elegir(vista, 'dos.png')
+    expect(nombre().value).toBe('dos')
+
+    await vista.get('section[aria-labelledby="medios-subir"] input[type="text"]').setValue('Mi nombre')
+    await elegir(vista, 'tres.png')
+    expect(nombre().value).toBe('Mi nombre')
+  })
+
   it('un error de validación del servidor sale junto a su campo', async () => {
     const vista = montar()
     m.subirMedio.mockRejectedValue(error422({ licencia: ['La licencia es demasiado larga.'] }))

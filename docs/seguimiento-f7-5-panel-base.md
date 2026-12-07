@@ -10,7 +10,7 @@ su verificación y su aprobación (D-26).
 | F7.5b | Lista de páginas en `/contenido/paginas` con título y estado de la versión más reciente, resumen en el escritorio y redirección de `/cms`, `/portal`, `/sede` | Hecho en local |
 | F7.5c1 | Editor de una página: datos, direcciones, versiones, SEO y flujo editorial | Hecho y fusionado (PR #956) |
 | F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Hecho en local |
-| F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Pendiente (corte propio, decidido) |
+| F7.5d | Mediateca del panel: cliente de la API de medios, pantalla de subida y ficha, y selector reutilizable | Hecho en local |
 | F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Pendiente (necesita F7.5d) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
@@ -167,4 +167,27 @@ Todos llevan región, visibilidad, clase CSS y ancla (opciones avanzadas). El or
 | `ListaDePaginasConVersionTest` | la página trae `sitio_uuid` en la lista, el detalle y el alta |
 
 **Verificación:** panel 1325 pruebas, lint, tipos y build; en navegador real (build servido con una API simulada y el editor de texto verdadero): validación, alta de aviso, texto, acordeón (incompleto no se envía), edición, orden, borrado con confirmación; axe en 0 en todos los estados y sin desborde a 375 px.
+
+## F7.5d · Mediateca del panel
+
+**Qué entrega:** la ruta `/contenido/medios` («Mediateca», en el menú junto a «Páginas», permiso `archivos.ver`) y un selector reutilizable.
+
+| Parte | Qué hace | Permiso |
+|---|---|---|
+| Lista | Archivos del sitio con vista previa (solo imágenes públicas), nombre, tipo, tamaño, visibilidad y fecha; búsqueda por nombre o texto alternativo, filtro por tipo y paginación por el servidor | `archivos.ver` |
+| Subida | Archivo con su ficha (nombre, texto alternativo, crédito, licencia, público). El archivo se comprueba antes de enviarlo (extensión y 20 MB); una imagen sin texto alternativo recibe una advertencia, no un bloqueo, porque puede ser decorativa | `archivos.crear` |
+| Ficha | Datos del medio, medidas, dónde se usa, edición y eliminación con confirmación. Un medio en uso no se elimina: se muestra el mensaje del servidor | `archivos.crear` edita, `archivos.eliminar` elimina |
+| `SelectorDeMedio` | Muestra el medio elegido y abre un diálogo para buscar y elegir otro; se puede limitar por tipo. Sin `archivos.ver` lo dice en lugar de mostrar una lista vacía. No sube archivos | `archivos.ver` |
+
+**Decisiones:** la vista previa solo existe para imágenes públicas porque el panel no tiene una dirección autenticada para el archivo; los privados se muestran con su abreviatura de tipo. El selector degrada con un mensaje cuando falta el permiso (decidido antes del corte). El selector aún no lo usa ninguna pantalla: lo estrenan los bloques de F7.5c3.
+
+**Defecto corregido al probarlo:** al cambiar de archivo, el nombre propuesto se quedaba con el del primero; ahora sigue al archivo mientras la persona no lo haya escrito.
+
+| Prueba | Qué fija |
+|---|---|
+| MD-1 a MD-8 (`medios-logica.test.ts`) | comprobación del archivo, tamaños, ficha, `FormData` de la subida, advertencia por texto alternativo, vista previa, usos, tipos |
+| `medios-vista.test.ts` | lista, búsqueda, filtro y paginación, vacío vs. sin coincidencias, subida con su validación y errores por campo, ficha, borrado en uso, permisos |
+| `selector-de-medio.test.ts` | elegido, diálogo, filtro por tipo, quitar, sin permiso, errores |
+
+**Verificación:** panel 1389 pruebas, lint, tipos y build; en navegador real (con un archivo de verdad por el campo de subida): lista, subida de un `.exe` rechazado y de un `.png` con su advertencia, ficha con foco en su título, edición, borrado de un medio en uso, búsqueda sin resultados; axe en 0 en todos los estados y sin desborde a 375 px.
 

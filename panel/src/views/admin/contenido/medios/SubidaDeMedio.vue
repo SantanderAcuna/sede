@@ -22,6 +22,8 @@ const EXTENSIONES_DE_IMAGEN: ReadonlySet<string> = new Set(['png', 'jpg', 'jpeg'
 const entrada = ref<HTMLInputElement | null>(null)
 const archivo = ref<File | null>(null)
 const errorDeArchivo = ref('')
+/** El nombre que se propuso desde el archivo: si la persona no lo cambió, el siguiente archivo lo reemplaza. */
+const nombrePropuesto = ref('')
 const formulario = reactive<FormularioDeFicha>({ nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: true })
 const subiendo = ref(false)
 const error = ref<string | null>(null)
@@ -39,7 +41,10 @@ function alElegir(evento: Event): void {
   const elegido = (evento.target as HTMLInputElement).files?.[0] ?? null
   archivo.value = elegido
   errorDeArchivo.value = elegido === null ? '' : mensajeDeArchivo(elegido)
-  if (elegido !== null && formulario.nombre.trim() === '') formulario.nombre = elegido.name.replace(/\.[^.]+$/, '')
+  if (elegido !== null && (formulario.nombre.trim() === '' || formulario.nombre === nombrePropuesto.value)) {
+    nombrePropuesto.value = elegido.name.replace(/\.[^.]+$/, '')
+    formulario.nombre = nombrePropuesto.value
+  }
 }
 
 async function subir(): Promise<void> {
@@ -58,6 +63,7 @@ async function subir(): Promise<void> {
     aviso.value = `«${medio.nombre}» se agregó a la mediateca.`
     archivo.value = null
     if (entrada.value !== null) entrada.value.value = ''
+    nombrePropuesto.value = ''
     Object.assign(formulario, { nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: true })
     emit('subido', medio)
   } catch (e) {

@@ -75,6 +75,12 @@ final class TextosDeAuditoria
         'bloques_ordenados' => 'Reordenó los bloques de una región de una versión de página',
         'seccion_editorial_otorgada' => 'Otorgó un rol editorial sobre una sección del sitio',
         'seccion_editorial_revocada' => 'Revocó un rol editorial sobre una sección del sitio',
+        'formulario_creado' => 'Creó un formulario del sitio',
+        'formulario_actualizado' => 'Cambió los datos de un formulario del sitio',
+        'formulario_campo_creado' => 'Agregó un campo a un formulario del sitio',
+        'formulario_campo_actualizado' => 'Cambió un campo de un formulario del sitio',
+        'formulario_campo_eliminado' => 'Quitó un campo de un formulario del sitio',
+        'formulario_campos_ordenados' => 'Reordenó los campos de un formulario del sitio',
         'redireccion_creada' => 'Creó una redirección del sitio',
         'redireccion_actualizada' => 'Cambió una redirección del sitio',
         'redireccion_eliminada' => 'Eliminó una redirección del sitio',
@@ -117,6 +123,7 @@ final class TextosDeAuditoria
         'medios' => 'Mediateca del sitio (CMS)',
         'avisos' => 'Avisos del sitio (CMS)',
         'redirecciones' => 'Redirecciones del sitio (CMS)',
+        'formularios' => 'Formularios del sitio (CMS)',
         'session' => 'Sesión',
     ];
 

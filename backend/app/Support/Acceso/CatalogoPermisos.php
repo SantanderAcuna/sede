@@ -72,7 +72,7 @@ final class CatalogoPermisos
             'consentimientos' => ['Consentimientos registrados', ['ver']],
         ],
         'Archivos' => [
-            'archivos' => ['Archivos e imágenes', ['ver', 'crear', 'eliminar']],
+            'archivos' => ['Archivos e imágenes', ['ver', 'crear', 'editar', 'eliminar']],
             'documental' => ['Gestión documental', ['ver', 'crear', 'editar', 'eliminar']],
         ],
         'Administración del panel' => [
@@ -92,6 +92,7 @@ final class CatalogoPermisos
         'tramites.publicar' => 'Publicar o retirar trámites; solo se publican los que tienen la ficha de GOV.CO completa.',
         'archivos.crear' => 'Subir imágenes y documentos.',
         'archivos.ver' => 'Consultar los archivos y las imágenes subidos.',
+        'archivos.editar' => 'Modificar la ficha de un archivo (nombre, texto alternativo, crédito y licencia).',
         'archivos.eliminar' => 'Borrar archivos subidos.',
         'banners.editar' => 'Modificar los banners, cambiar su imagen y su orden.',
         'usuarios.editar' => 'Modificar usuarios, activarlos o desactivarlos y cambiar sus roles.',

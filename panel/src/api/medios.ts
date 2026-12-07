@@ -2,7 +2,7 @@
  * Mediateca del sitio desde el panel (F7.5d): listar, subir, editar la ficha y eliminar.
  *
  * Los medios son del sitio; el panel pide los de un sitio por su uuid. Qué puede hacer cada persona lo decide el servidor
- * (`archivos.ver`, `archivos.crear`, `archivos.eliminar`).
+ * (`archivos.ver`, `archivos.crear`, `archivos.editar`, `archivos.eliminar`).
  */
 import { http, desenvolver, desenvolverPagina } from './client'
 import type { ApiEnvelope, PageMeta, PaginatedEnvelope } from '../types/api'

@@ -20,7 +20,7 @@ use Illuminate\Http\Request;
 /**
  * Mediateca de un sitio: archivos con su ficha editorial.
  *
- * Los permisos son los de archivos (`archivos.ver`, `archivos.crear` y `archivos.eliminar`): la mediateca es parte de la
+ * Los permisos son los de archivos (`archivos.ver`, `archivos.crear`, `archivos.editar` y `archivos.eliminar`): la mediateca es parte de la
  * gestión de archivos del sistema, no un módulo aparte.
  *
  * @tags Panel · CMS

@@ -104,7 +104,7 @@ final class FormularioService implements FormularioServiceInterface
         $tipo = $this->tipoDe((string) ($datos['tipo'] ?? $campo->tipo->codigo));
         $nombre = (string) ($datos['nombre'] ?? $campo->nombre);
         $opciones = array_key_exists('opciones', $datos) ? $this->opcionesDe($datos) : null;
-        $opcionesFinales = $opciones ?? $campo->opciones->map(fn ($o): array => ['valor' => $o->valor, 'etiqueta' => $o->etiqueta])->values()->all();
+        $opcionesFinales = $opciones ?? $this->opcionesActuales($campo);
         $patron = array_key_exists('patron_validacion', $datos) ? $datos['patron_validacion'] : $campo->patron_validacion;
         $this->validarCampo($formulario, $campo->id, $nombre, $tipo->codigo, $opcionesFinales, $patron);
 
@@ -157,6 +157,21 @@ final class FormularioService implements FormularioServiceInterface
         $opciones = [];
         foreach ((array) ($datos['opciones'] ?? []) as $opcion) {
             $opciones[] = ['valor' => (string) $opcion['valor'], 'etiqueta' => (string) $opcion['etiqueta']];
+        }
+
+        return $opciones;
+    }
+
+    /**
+     * Las opciones que el campo ya tiene guardadas.
+     *
+     * @return list<array{valor: string, etiqueta: string}>
+     */
+    private function opcionesActuales(FormularioCampo $campo): array
+    {
+        $opciones = [];
+        foreach ($campo->opciones as $opcion) {
+            $opciones[] = ['valor' => $opcion->valor, 'etiqueta' => $opcion->etiqueta];
         }
 
         return $opciones;

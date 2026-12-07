@@ -40,7 +40,11 @@ describe('esEditable (BL-1)', () => {
     expect(esEditable(tipo)).toBe(true)
   })
 
-  it.each(['imagen', 'hero', 'galeria', 'video', 'documento', 'formulario', 'inventado'])('%s todavía no', (tipo) => {
+  it.each(['imagen', 'hero', 'galeria', 'video', 'documento'])('%s se edita desde F7.5c3', (tipo) => {
+    expect(esEditable(tipo)).toBe(true)
+  })
+
+  it.each(['formulario', 'inventado'])('%s todavía no', (tipo) => {
     expect(esEditable(tipo)).toBe(false)
   })
 })
@@ -242,6 +246,94 @@ describe('resumenDeBloque (BL-9)', () => {
   })
 
   it('un tipo que todavía no se edita se muestra por su nombre', () => {
-    expect(resumenDeBloque(bloque({ tipo: 'imagen' }))).toBe('Imagen')
+    expect(resumenDeBloque(bloque({ tipo: 'formulario' }))).toBe('Formulario')
+  })
+})
+
+describe('tipos con medios y documentos (F7.5c3)', () => {
+  const comunes = { visible: true, clase_css: '', ancla: '' }
+
+  it('cada tipo nace con su contenido inicial', () => {
+    expect(contenidoInicial('imagen')).toEqual({ medio_uuid: '', es_decorativo: false, alt: '', pie: '', enlace_url: '' })
+    expect(contenidoInicial('hero')).toEqual(contenidoInicial('imagen'))
+    expect(contenidoInicial('galeria')).toMatchObject({ columnas: '3', items: [{ medio_uuid: '', alt: '', pie: '' }] })
+    expect(contenidoInicial('video')).toMatchObject({ medio_uuid: '', url_externa: '', proveedor: '', tiene_subtitulos: false, autoplay: false, duracion_seg: '' })
+    expect(contenidoInicial('documento')).toMatchObject({ documento_uuid: '', etiqueta: '', es_accesible: false })
+  })
+
+  it('la galería nueva no comparte la lista de imágenes con otra', () => {
+    expect((contenidoInicial('galeria').items as unknown[])).not.toBe(contenidoInicial('galeria').items)
+  })
+
+  it('de la API al formulario sin nulos', () => {
+    expect(contenidoDeFormulario('imagen', { medio_uuid: 'u1', alt: null, es_decorativo: true, pie: null, enlace_url: null, permite_control_reproduccion: false }))
+      .toEqual({ medio_uuid: 'u1', es_decorativo: true, alt: '', pie: '', enlace_url: '' })
+    expect(contenidoDeFormulario('galeria', { titulo: null, columnas: 4, items: [{ medio_uuid: 'u1', alt: 'A', pie: null }] }))
+      .toEqual({ titulo: '', columnas: '4', items: [{ medio_uuid: 'u1', alt: 'A', pie: '' }] })
+    expect(contenidoDeFormulario('video', { medio_uuid: null, url_externa: 'https://youtu.be/abc', proveedor: 'youtube', duracion_seg: 90, autoplay: true }))
+      .toMatchObject({ medio_uuid: '', url_externa: 'https://youtu.be/abc', proveedor: 'youtube', duracion_seg: '90', autoplay: true })
+    expect(contenidoDeFormulario('documento', { documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: 2048, es_accesible: true }))
+      .toEqual({ documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: '2048', es_accesible: true })
+  })
+
+  it('el cuerpo de una imagen decorativa no envía alt y el de una con alt, sí', () => {
+    const decorativa = cuerpoDeBloque('imagen', 'principal', { medio_uuid: 'u1', es_decorativo: true, alt: 'ignorado', pie: '', enlace_url: '' }, comunes, null)
+    expect(decorativa.contenido).toEqual({ medio_uuid: 'u1', es_decorativo: true, alt: null, pie: null, enlace_url: null })
+    const conAlt = cuerpoDeBloque('hero', 'hero', { medio_uuid: 'u1', es_decorativo: false, alt: ' Escudo ', pie: 'Pie', enlace_url: '/x' }, comunes, null)
+    expect(conAlt.contenido).toEqual({ medio_uuid: 'u1', es_decorativo: false, alt: 'Escudo', pie: 'Pie', enlace_url: '/x' })
+  })
+
+  it('el cuerpo de la galería envía las columnas como número', () => {
+    const cuerpo = cuerpoDeBloque('galeria', 'principal', { titulo: '', columnas: '4', items: [{ medio_uuid: 'u1', alt: ' A ', pie: '' }] }, comunes, null)
+    expect(cuerpo.contenido).toEqual({ titulo: null, columnas: 4, items: [{ medio_uuid: 'u1', alt: 'A', pie: null }] })
+  })
+
+  it('el cuerpo del video envía null en lo vacío y números donde corresponde', () => {
+    const cuerpo = cuerpoDeBloque('video', 'principal', {
+      ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc', proveedor: 'youtube', tiene_subtitulos: true, subtitulos_url: '/s.vtt', duracion_seg: '90',
+    }, comunes, null)
+    expect(cuerpo.contenido).toMatchObject({ medio_uuid: null, url_externa: 'https://youtu.be/abc', proveedor: 'youtube', tiene_subtitulos: true, subtitulos_url: '/s.vtt', audiodescripcion_url: null, duracion_seg: 90 })
+  })
+
+  it('el cuerpo del documento envía el peso como número', () => {
+    const cuerpo = cuerpoDeBloque('documento', 'principal', { documento_uuid: 'd1', etiqueta: ' Plan ', formato: 'pdf', peso_bytes: '2048', es_accesible: true }, comunes, null)
+    expect(cuerpo.contenido).toEqual({ documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: 2048, es_accesible: true })
+  })
+
+  it('la imagen exige el archivo y su descripción, salvo que sea decorativa', () => {
+    expect(Object.keys(validarContenido('imagen', contenidoInicial('imagen'))).sort()).toEqual(['alt', 'medio_uuid'])
+    expect(Object.keys(validarContenido('imagen', { ...contenidoInicial('imagen'), medio_uuid: 'u1', es_decorativo: true }))).toEqual([])
+    expect(validarContenido('hero', { ...contenidoInicial('hero'), medio_uuid: 'u1', alt: 'Escudo' })).toEqual({})
+  })
+
+  it('la galería exige imágenes, cada una con su archivo y su descripción, y columnas entre 1 y 6', () => {
+    expect(validarContenido('galeria', { titulo: '', columnas: '3', items: [] })).toHaveProperty('items')
+    const errores = validarContenido('galeria', { titulo: '', columnas: '9', items: [{ medio_uuid: '', alt: '', pie: '' }, { medio_uuid: 'u2', alt: 'B', pie: '' }] })
+    expect(Object.keys(errores).sort()).toEqual(['columnas', 'items.0.alt', 'items.0.medio_uuid'])
+  })
+
+  it('el video exige un archivo o una dirección, y la dirección de lo que declara', () => {
+    expect(validarContenido('video', contenidoInicial('video'))).toHaveProperty('origen')
+    expect(validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1' })).toEqual({})
+    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'no es una dirección' })).toHaveProperty('url_externa')
+    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc' })).toEqual({})
+    const sin = validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1', tiene_subtitulos: true, tiene_audiodescripcion: true, duracion_seg: '0' })
+    expect(Object.keys(sin).sort()).toEqual(['audiodescripcion_url', 'duracion_seg', 'subtitulos_url'])
+  })
+
+  it('el documento exige elegirlo y su texto', () => {
+    expect(Object.keys(validarContenido('documento', contenidoInicial('documento'))).sort()).toEqual(['documento_uuid', 'etiqueta'])
+    expect(validarContenido('documento', { ...contenidoInicial('documento'), documento_uuid: 'd1', etiqueta: 'Plan' })).toEqual({})
+  })
+
+  it('resume cada tipo en una línea', () => {
+    expect(resumenDeBloque(bloque({ tipo: 'imagen', contenido: { alt: 'Escudo de la ciudad' } }))).toBe('Escudo de la ciudad')
+    expect(resumenDeBloque(bloque({ tipo: 'imagen', contenido: { es_decorativo: true } }))).toBe('Imagen decorativa')
+    expect(resumenDeBloque(bloque({ tipo: 'hero', contenido: { alt: '' } }))).toBe('Portada sin texto alternativo')
+    expect(resumenDeBloque(bloque({ tipo: 'galeria', contenido: { titulo: '', items: [{}, {}, {}] } }))).toBe('3 imágenes')
+    expect(resumenDeBloque(bloque({ tipo: 'galeria', contenido: { titulo: 'Fotos', items: [{}] } }))).toBe('Fotos')
+    expect(resumenDeBloque(bloque({ tipo: 'video', contenido: { url_externa: 'https://youtu.be/abc' } }))).toBe('https://youtu.be/abc')
+    expect(resumenDeBloque(bloque({ tipo: 'video', contenido: { url_externa: null } }))).toBe('Video de la mediateca')
+    expect(resumenDeBloque(bloque({ tipo: 'documento', contenido: { etiqueta: 'Plan de acción' } }))).toBe('Plan de acción')
   })
 })

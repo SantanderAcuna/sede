@@ -41,7 +41,7 @@ final class MediatecaCmsTest extends TestCase
 
     private function gestor(): User
     {
-        return $this->usuarioCon(['archivos.ver', 'archivos.crear', 'archivos.eliminar']);
+        return $this->usuarioCon(['archivos.ver', 'archivos.crear', 'archivos.editar', 'archivos.eliminar']);
     }
 
     private function rutaMedios(): string
@@ -162,6 +162,17 @@ final class MediatecaCmsTest extends TestCase
         $this->actingAs($gestor)->patchJson($ruta, ['idioma' => 'xx-XX'])->assertUnprocessable()->assertJsonValidationErrors(['idioma']);
         $this->actingAs($gestor)->patch($ruta, ['archivo' => $this->png('nuevo.png')], ['Accept' => 'application/json'])
             ->assertUnprocessable()->assertJsonValidationErrors(['archivo']);
+    }
+
+    public function test_editar_la_ficha_exige_archivos_editar_y_no_basta_con_archivos_crear(): void
+    {
+        $gestor = $this->gestor();
+        $uuid = $this->subir($gestor, $this->png());
+        $ruta = "/api/v1/panel/cms/medios/{$uuid}";
+        $soloSube = $this->usuarioCon(['archivos.ver', 'archivos.crear']);
+
+        $this->actingAs($soloSube)->patchJson($ruta, ['nombre' => 'Otro'])->assertForbidden();
+        $this->actingAs($this->usuarioCon(['archivos.ver', 'archivos.editar']))->patchJson($ruta, ['nombre' => 'Otro'])->assertOk();
     }
 
     public function test_el_detalle_dice_donde_se_usa_y_lo_que_se_usa_no_se_elimina(): void

@@ -211,3 +211,16 @@ Solo panel; el backend no cambia. Se suman al editor de bloques los cinco tipos 
 
 - El error `origen` del video (sin archivo ni dirección) lo producía la validación pero ninguna pantalla lo mostraba: el envío se bloqueaba sin explicación. Corregido con un aviso y prueba.
 - El texto del enlace de un documento tomado de una elección anterior se conservaba al cambiar de documento. Ahora se reemplaza lo vacío o lo que se tomó automáticamente, y se respeta lo escrito a mano.
+
+## Permiso `archivos.editar`
+
+Auditoría de permisos de lo construido hasta F7.5c3: todo lo que las pantallas y la API del CMS exigen está en `CatalogoPermisos` y lo siembra `PermissionSeeder` (`paginas.ver|crear|editar`, `archivos.ver|crear|eliminar`, `documentos.ver`). Faltaba uno: editar la ficha de un medio exigía `archivos.crear`, de modo que no se podía dar «subir» sin «editar» ni al revés.
+
+- Se agrega `archivos.editar` al catálogo (el seeder lo crea y se lo da al rol `admin`), la ruta `PATCH /panel/cms/medios/{medio}` lo exige y el contrato lo dice. El panel ya decidía con `puedeEditar`; ya no mezcla `puedeCrear`.
+- Migración `2026_12_12_000002`: quien tenía `archivos.crear` (rol o persona) recibe `archivos.editar`, para no perder la edición al desplegar. Solo suma, es idempotente y su `down` queda vacío (igual que la de `paginas.ver`).
+- Sin cambio y a propósito: `paginas.eliminar` y `paginas.publicar` no existen porque no hay pantalla ni ruta que los pida; la publicación se rige por el rol editorial (D-35). Se crearán con el módulo que los use.
+
+## Corrección: la subida a la mediateca no enviaba el archivo
+
+Al subir un archivo desde `/admin/contenido/medios`, el servidor respondía 422 «El campo archivo es obligatorio.». Causa: el cliente HTTP del panel manda `Content-Type: application/json` por omisión y `subirMedio` no lo cambiaba, así que el `FormData` no viajaba como `multipart/form-data` y el archivo se perdía. Las pruebas de F7.5d no lo vieron porque simulaban la capa de API completa, y la prueba en navegador real simulaba también el servidor. Corregido en `panel/src/api/medios.ts` (encabezado `multipart/form-data` y plazo de subida de 60 s, igual que el módulo de documentos) con una prueba que fija el encabezado (`tests/medios-api.test.ts`). Lo que sigue sin cubrir es una subida contra el backend real: se comprueba en staging tras desplegar.
+

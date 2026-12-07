@@ -54,7 +54,7 @@ function montar() {
 beforeEach(() => {
   Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   cms.listarSitios.mockReset()
-  conSesion(['archivos.ver', 'archivos.crear', 'archivos.eliminar'])
+  conSesion(['archivos.ver', 'archivos.crear', 'archivos.editar', 'archivos.eliminar'])
 })
 
 afterEach(() => {

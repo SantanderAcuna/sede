@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\V1\BusquedaController;
 use App\Http\Controllers\Api\V1\Cms\CmsAvisoController;
 use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
 use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
+use App\Http\Controllers\Api\V1\Cms\CmsFormularioController;
 use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsPublicoController;
@@ -449,6 +450,22 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('bloques.update')->middleware('can:paginas.editar');
                 Route::delete('/bloques/{bloque:uuid}', [CmsBloqueController::class, 'destroy'])
                     ->name('bloques.destroy')->middleware('can:paginas.editar');
+                Route::get('/sitios/{sitio:uuid}/formularios', [CmsFormularioController::class, 'index'])
+                    ->name('formularios.index')->middleware('can:formularios.ver');
+                Route::post('/sitios/{sitio:uuid}/formularios', [CmsFormularioController::class, 'store'])
+                    ->name('formularios.store')->middleware('can:formularios.crear');
+                Route::get('/formularios/{formulario:uuid}', [CmsFormularioController::class, 'show'])
+                    ->name('formularios.show')->middleware('can:formularios.ver');
+                Route::patch('/formularios/{formulario:uuid}', [CmsFormularioController::class, 'update'])
+                    ->name('formularios.update')->middleware('can:formularios.editar');
+                Route::post('/formularios/{formulario:uuid}/campos', [CmsFormularioController::class, 'storeCampo'])
+                    ->name('formularios.campos.store')->middleware('can:formularios.editar');
+                Route::put('/formularios/{formulario:uuid}/campos/orden', [CmsFormularioController::class, 'ordenarCampos'])
+                    ->name('formularios.campos.orden')->middleware('can:formularios.editar');
+                Route::patch('/formularios/{formulario:uuid}/campos/{campo}', [CmsFormularioController::class, 'updateCampo'])
+                    ->whereNumber('campo')->scopeBindings()->name('formularios.campos.update')->middleware('can:formularios.editar');
+                Route::delete('/formularios/{formulario:uuid}/campos/{campo}', [CmsFormularioController::class, 'destroyCampo'])
+                    ->whereNumber('campo')->scopeBindings()->name('formularios.campos.destroy')->middleware('can:formularios.editar');
                 Route::get('/sitios/{sitio:uuid}/redirecciones', [CmsRedireccionController::class, 'index'])
                     ->name('redirecciones.index')->middleware('can:redirecciones.ver');
                 Route::post('/sitios/{sitio:uuid}/redirecciones', [CmsRedireccionController::class, 'store'])

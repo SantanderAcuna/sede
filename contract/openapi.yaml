@@ -5709,6 +5709,326 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/sitios/{sitio}/formularios:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarFormularios
+      summary: Formularios de un sitio
+      description: 'Requiere `formularios.ver`. Paginado por nombre; cada uno trae la cantidad de campos.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+        - name: q
+          in: query
+          required: false
+          description: Busca en el nombre y en la clave.
+          schema: { type: string }
+        - name: activo
+          in: query
+          required: false
+          description: '1 solo los activos, 0 solo los desactivados; otro valor trae todos.'
+          schema: { type: string, enum: ['0', '1'] }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsFormularioPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearFormulario
+      summary: Crear un formulario
+      description: 'Requiere `formularios.crear`. El método es siempre POST; la acción debe ser una ruta propia del sitio y la clave no se repite en el sitio (422).'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsFormularioEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsFormularioPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/formularios/{formulario}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerFormulario
+      summary: Un formulario con sus campos
+      description: 'Requiere `formularios.ver`. Trae los campos en orden, cada uno con su tipo y sus opciones.'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsFormularioPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarFormulario
+      summary: Editar los datos de un formulario
+      description: 'Requiere `formularios.editar`. La clave y el método no cambian. Un formulario no se borra: se desactiva con `activo`.'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsFormularioEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsFormularioPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/formularios/{formulario}/campos:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsAgregarCampo
+      summary: Agregar un campo
+      description: 'Requiere `formularios.editar`. El nombre técnico es único en el formulario; una selección lleva opciones y los demás tipos no; el patrón de validación debe ser seguro (422).'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsCampoEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCampoFormulario' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/formularios/{formulario}/campos/orden:
+    put:
+      tags: [Panel · CMS]
+      operationId: cmsOrdenarCampos
+      summary: Ordenar los campos
+      description: 'Requiere `formularios.editar`. La lista debe traer todos los ids de los campos, una vez cada uno (422).'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsOrdenCampos'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/formularios/{formulario}/campos/{campo}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarCampo
+      summary: Editar un campo
+      description: 'Requiere `formularios.editar`. Solo cambia lo que llega; si llegan `opciones` reemplazan a las anteriores y si el campo deja de ser una selección las suyas se quitan.'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+        - name: campo
+          in: path
+          required: true
+          description: Id del campo; la tabla no tiene uuid.
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsCampoEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsCampoFormulario' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsQuitarCampo
+      summary: Quitar un campo
+      description: 'Requiere `formularios.editar`. Quita el campo con sus opciones.'
+      x-status: implemented
+      parameters:
+        - name: formulario
+          in: path
+          required: true
+          description: UUID del formulario.
+          schema: { type: string, format: uuid }
+        - name: campo
+          in: path
+          required: true
+          description: Id del campo; la tabla no tiene uuid.
+          schema: { type: integer }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+
   /panel/cms/sitios/{sitio}/medios:
     get:
       tags: [Panel · CMS]
@@ -8580,6 +8900,86 @@ components:
         origen: { type: string, maxLength: 1000 }
         destino: { type: [string, 'null'], maxLength: 1000 }
         es_activa: { type: boolean }
+
+    CmsCampoFormulario:
+      type: object
+      required: [id, type, tipo, nombre, etiqueta, requerido, orden, opciones]
+      properties:
+        id: { type: integer }
+        type: { type: string, const: campo_formulario }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        nombre: { type: string, description: 'Clave con la que viaja el valor; minúsculas, números y guion bajo.' }
+        etiqueta: { type: string }
+        ayuda: { type: [string, 'null'] }
+        requerido: { type: boolean }
+        orden: { type: integer }
+        patron_validacion: { type: [string, 'null'], maxLength: 200 }
+        mensaje_error: { type: [string, 'null'] }
+        valor_defecto: { type: [string, 'null'] }
+        opciones:
+          type: array
+          items:
+            type: object
+            properties:
+              valor: { type: string }
+              etiqueta: { type: string }
+
+    CmsCampoEntrada:
+      type: object
+      description: 'En el alta `tipo`, `nombre` y `etiqueta` son obligatorios; al editar solo viaja lo que cambia.'
+      properties:
+        tipo: { type: string, enum: [texto, texto_largo, correo, telefono, fecha, numero, seleccion, casilla, archivo] }
+        nombre: { type: string, maxLength: 80 }
+        etiqueta: { type: string, maxLength: 200 }
+        ayuda: { type: [string, 'null'], maxLength: 500 }
+        requerido: { type: boolean }
+        patron_validacion: { type: [string, 'null'], maxLength: 200 }
+        mensaje_error: { type: [string, 'null'], maxLength: 300 }
+        valor_defecto: { type: [string, 'null'], maxLength: 500 }
+        opciones:
+          type: array
+          maxItems: 100
+          items:
+            type: object
+            required: [valor, etiqueta]
+            properties:
+              valor: { type: string, maxLength: 200 }
+              etiqueta: { type: string, maxLength: 200 }
+
+    CmsOrdenCampos:
+      type: object
+      required: [campos]
+      properties:
+        campos: { type: array, items: { type: integer }, description: Todos los ids de los campos del formulario en el orden nuevo. }
+
+    CmsFormularioPanel:
+      type: object
+      required: [uuid, type, clave, nombre, accion, metodo, mensaje_exito, mensaje_error, activo, total_campos]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: formulario }
+        clave: { type: string }
+        nombre: { type: string }
+        accion: { type: string, description: 'Ruta propia del sitio a la que se envía el formulario.' }
+        metodo: { type: string, const: POST }
+        mensaje_exito: { type: string }
+        mensaje_error: { type: string }
+        activo: { type: boolean }
+        total_campos: { type: integer }
+        campos: { type: array, items: { $ref: '#/components/schemas/CmsCampoFormulario' }, description: Solo en el detalle. }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsFormularioEntrada:
+      type: object
+      description: 'En el alta `clave`, `nombre`, `accion`, `mensaje_exito` y `mensaje_error` son obligatorios; al editar solo viaja lo que cambia y la clave no se envía.'
+      properties:
+        clave: { type: string, maxLength: 80 }
+        nombre: { type: string, maxLength: 200 }
+        accion: { type: string, maxLength: 500, description: 'Una sola «/» al inicio; sin otro dominio, «//» ni espacios.' }
+        mensaje_exito: { type: string, maxLength: 500 }
+        mensaje_error: { type: string, maxLength: 500 }
+        activo: { type: boolean }
 
     CmsMedio:
       type: object

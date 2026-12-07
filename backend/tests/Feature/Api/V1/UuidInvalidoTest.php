@@ -28,7 +28,7 @@ final class UuidInvalidoTest extends TestCase
     private const UUID_VALIDO = '00000000-0000-4000-8000-000000000000';
 
     /** @var list<string> Nombres de parámetro que son un entero y no un uuid. */
-    private const PARAMETROS_NUMERICOS = ['permiso', 'id'];
+    private const PARAMETROS_NUMERICOS = ['permiso', 'id', 'campo'];
 
     private function esUuid(RutaDeLaApi $ruta, string $parametro): bool
     {

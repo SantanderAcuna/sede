@@ -207,6 +207,18 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Avisos del sitio', permiso: PERMISO_POR_RUTA['/contenido/avisos'] },
       },
       {
+        path: 'contenido/formularios',
+        name: 'panel.formularios',
+        component: () => import('@/views/admin/contenido/FormulariosListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Formularios del sitio', permiso: PERMISO_POR_RUTA['/contenido/formularios'] },
+      },
+      {
+        path: 'contenido/formularios/:uuid([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12})',
+        name: 'panel.formularios.editar',
+        component: () => import('@/views/admin/contenido/FormularioEditorView.vue'),
+        meta: { requiereSesion: true, titulo: 'Campos del formulario', permiso: PERMISO_POR_RUTA['/contenido/formularios'] },
+      },
+      {
         path: 'contenido/redirecciones',
         name: 'panel.redirecciones',
         component: () => import('@/views/admin/contenido/RedireccionesListaView.vue'),

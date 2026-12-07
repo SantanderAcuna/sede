@@ -5285,6 +5285,237 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/sitios/{sitio}/avisos:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarAvisos
+      summary: Avisos de un sitio
+      description: Requiere `avisos.ver`. Paginado, los más recientes primero.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+        - name: estado
+          in: query
+          required: false
+          description: Filtra por estado calculado; un valor desconocido se ignora.
+          schema: { type: string, enum: [vigente, programado, vencido, oculto, retirado] }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearAviso
+      summary: Crear un aviso
+      description: Requiere `avisos.crear`. El aviso queda visible salvo que `es_visible` sea falso; se muestra solo dentro de su vigencia.
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsAvisoEntrada'
+      responses:
+        '201':
+          description: Creada
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/avisos/{aviso}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerAviso
+      summary: Un aviso
+      description: Requiere `avisos.ver`.
+      x-status: implemented
+      parameters:
+        - name: aviso
+          in: path
+          required: true
+          description: UUID del aviso.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsEditarAviso
+      summary: Editar un aviso
+      description: 'Requiere `avisos.editar`. Solo cambia lo que llega. Un aviso retirado no se edita: hay que reactivarlo (422).'
+      x-status: implemented
+      parameters:
+        - name: aviso
+          in: path
+          required: true
+          description: UUID del aviso.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsAvisoEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/avisos/{aviso}/retirar:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsRetirarAviso
+      summary: Retirar un aviso del sitio
+      description: Requiere `avisos.publicar`. El motivo es obligatorio. Un aviso ya retirado responde 422.
+      x-status: implemented
+      parameters:
+        - name: aviso
+          in: path
+          required: true
+          description: UUID del aviso.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsAvisoRetiro'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/avisos/{aviso}/reactivar:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsReactivarAviso
+      summary: Reactivar un aviso retirado
+      description: Requiere `avisos.publicar`. Un aviso que no estaba retirado responde 422.
+      x-status: implemented
+      parameters:
+        - name: aviso
+          in: path
+          required: true
+          description: UUID del aviso.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsAvisoPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/cms/sitios/{sitio}/medios:
     get:
       tags: [Panel · CMS]
@@ -8096,6 +8327,44 @@ components:
       properties:
         pagina_uuid: { type: string, format: uuid, description: Página raíz de la sección. }
         rol: { type: string, maxLength: 40, description: 'Código del rol editorial: editor, revisor, aprobador o administrador_contenido.' }
+
+    CmsAvisoPanel:
+      type: object
+      required: [uuid, type, tipo, mensaje, ubicacion, es_visible, estado]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: aviso }
+        tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        mensaje: { type: string, maxLength: 500 }
+        url_destino: { type: [string, 'null'], description: 'Dirección completa (https://…) o ruta del sitio que empieza por una sola «/».' }
+        ubicacion: { type: string, enum: [cabecera, pie, modal] }
+        vigente_desde: { type: [string, 'null'], format: date-time }
+        vigente_hasta: { type: [string, 'null'], format: date-time }
+        es_visible: { type: boolean }
+        estado: { type: string, enum: [vigente, programado, vencido, oculto, retirado], description: 'Calculado; el retiro manda sobre lo demás.' }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsAvisoEntrada:
+      type: object
+      description: En el alta `tipo` y `mensaje` son obligatorios; al editar solo viaja lo que cambia.
+      properties:
+        tipo: { type: string, description: 'Código del tipo de aviso (`informacion`, `advertencia`, `urgente`, `mantenimiento`).' }
+        mensaje: { type: string, maxLength: 500 }
+        url_destino: { type: [string, 'null'], maxLength: 1000 }
+        ubicacion: { type: string, enum: [cabecera, pie, modal] }
+        vigente_desde: { type: [string, 'null'], format: date-time }
+        vigente_hasta: { type: [string, 'null'], format: date-time, description: No puede ser anterior a `vigente_desde`. }
+        es_visible: { type: boolean }
+
+    CmsAvisoRetiro:
+      type: object
+      required: [motivo]
+      properties:
+        motivo: { type: string, maxLength: 500 }
 
     CmsMedio:
       type: object

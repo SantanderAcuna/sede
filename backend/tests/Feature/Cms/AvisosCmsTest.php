@@ -9,6 +9,7 @@ use App\Models\Cms\Aviso;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Spatie\Permission\Models\Role;
 use Tests\TestCase;
 
 /**
@@ -187,6 +188,6 @@ final class AvisosCmsTest extends TestCase
 
     public function test_el_permiso_de_publicar_exige_ver_y_el_admin_recibe_todos(): void
     {
-        $this->assertTrue(\Spatie\Permission\Models\Role::findByName('admin', 'web')->hasAllPermissions(['avisos.ver', 'avisos.crear', 'avisos.editar', 'avisos.publicar']));
+        $this->assertTrue(Role::findByName('admin', 'web')->hasAllPermissions(['avisos.ver', 'avisos.crear', 'avisos.editar', 'avisos.publicar']));
     }
 }

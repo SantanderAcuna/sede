@@ -35,7 +35,7 @@ const pagina = (clave: string, extra: Partial<PaginaAdmin> = {}): PaginaAdmin =>
 })
 
 function montar(componente: typeof PaginasListaView | typeof ResumenDePaginasCms) {
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }, { path: '/paginas', name: 'panel.paginas', component: { template: '<div />' } }] })
+  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/', component: { template: '<div />' } }, { path: '/paginas', name: 'panel.paginas', component: { template: '<div />' } }, { path: '/paginas/:uuid', name: 'panel.paginas.editar', component: { template: '<div />' } }] })
   return mount(componente, { global: { plugins: [router] } })
 }
 
@@ -69,6 +69,17 @@ describe('PaginasListaView', () => {
     // La subpágina se lee tras su padre y avisa de su nivel a un lector de pantalla.
     expect(texto.indexOf('Título de informes')).toBeGreaterThan(texto.indexOf('Transparencia'))
     expect(texto).toContain('Subpágina, nivel 2')
+  })
+
+  it('cada título abre el editor de su página', async () => {
+    m.listarSitios.mockResolvedValue([sitio()])
+    m.listarPaginas.mockResolvedValue([pagina('atencion'), pagina('tramites')])
+    const vista = montar(PaginasListaView)
+    await flushPromises()
+
+    const enlaces = vista.findAll('table a')
+    expect(enlaces.map((a) => a.text())).toEqual(['Título de atencion', 'Título de tramites'])
+    expect(enlaces[0]!.attributes('href')).toBe('/paginas/uuid-atencion')
   })
 
   it('marca como inactiva una página desactivada', async () => {

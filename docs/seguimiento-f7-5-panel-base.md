@@ -8,7 +8,9 @@ su verificación y su aprobación (D-26).
 |---|---|---|
 | F7.5a1 | Mapa real de rutas, renombrado, redirecciones que conservan parámetros, permisos por ruta; sin tocar el menú | Hecho en local |
 | F7.5b | Lista de páginas en `/contenido/paginas` con título y estado de la versión más reciente, resumen en el escritorio y redirección de `/cms`, `/portal`, `/sede` | Hecho en local |
-| F7.5c | Editor de bloques de una página | Pendiente |
+| F7.5c1 | Editor de una página: datos, direcciones, versiones, SEO y flujo editorial | Hecho en local |
+| F7.5c2 | Bloques sin medios: crear, editar, eliminar y ordenar (texto, aviso, enlace, acordeón, lista, separador) | Pendiente |
+| F7.5c3 | Bloques con medios, documentos y formularios (imagen, hero, galería, video, documento, formulario) | Pendiente (necesita el selector de la mediateca de F7.6) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -100,4 +102,31 @@ anterior termina en `/sin-permiso`.
 | P-3 | permisos | `/cms` pasó a `/contenido/paginas` (`paginas.ver`); un rol o persona con `cms.ver` y sin `paginas.ver` perdía la pantalla | Migración `2026_12_12_000001` suma `paginas.ver` a quien tenía `cms.ver` (roles y permisos directos); solo suma, es idempotente y no se deshace. En staging solo existen `admin` y `super-admin`, así que no cambia nada allí |
 
 **Transparencia / ITA:** `/admin/transparencia` es el marcador del módulo ITA. Es una fase propia que viene después de F7; no se cubre aquí.
+
+## F7.5c1 · Editor de una página
+
+**Qué entrega:** cada título de la lista de páginas abre `/contenido/paginas/:uuid`, con cinco partes:
+
+| Parte | Qué hace | Quién |
+|---|---|---|
+| Datos de la página | Activa, en el mapa del sitio, exige sesión, es la portada y orden entre hermanas. La clave, el tipo y el lugar en el árbol no se editan: mover una página cambia las direcciones de sus descendientes | `paginas.editar` |
+| Direcciones | Lista, agrega (se valida con el mismo patrón del servidor), hace canónica y elimina con confirmación; la canónica no se elimina | `paginas.editar` |
+| Versiones | Historial con estado, elección de la que se ve o edita y creación de una en borrador, con la opción de copiar la elegida | `paginas.editar` |
+| Versión elegida | Título, resumen y SEO (solo en borrador; las demás no se editan y lo explica) | `paginas.editar` y rol editorial |
+| Flujo editorial | Un botón por cada paso que el servidor ofrece (`transiciones_disponibles`); motivo opcional (el servidor lo exige cuando corresponde y el mensaje sale junto al campo) y fecha para programar | `paginas.editar` y rol editorial |
+
+Quién puede qué lo decide el servidor (permiso y rol editorial por sección); el panel solo oculta lo que no tendría efecto y muestra los errores del servidor en su campo. Los bloques de la versión se listan por región, solo lectura: su edición es F7.5c2.
+
+**Decisiones:** el motivo siempre se ofrece como campo opcional en lugar de copiar al cliente la tabla de qué transiciones lo exigen, para no duplicar una regla del servidor. Las etiquetas de los pasos se traducen por destino (`aprobado` es «Aprobar»).
+
+**Defectos que encontraron las pruebas al construirlo:** (1) tras guardar, el aviso «Versión guardada» desaparecía al instante porque la pantalla reemplazaba la versión y el editor reiniciaba sus mensajes; ahora solo los reinicia al cambiar de versión. (2) El texto gris de la fecha sobre la versión elegida no tenía contraste suficiente (axe); ahora es `slate-700`.
+
+| Prueba | Qué fija |
+|---|---|
+| ED-1 a ED-8 (`pagina-editor-logica.test.ts`) | solo el borrador se edita, acciones del flujo, fecha de programación, validación de la dirección, cuerpo de la versión, fecha con zona, errores por campo, nombres de bloques y regiones |
+| `pagina-editor-vista.test.ts` | carga, 404 y reintento, borrador editable y publicada no, error en su campo, pasos que ofrece el servidor, motivo y fecha, direcciones, versiones y solo lectura sin `paginas.editar` |
+
+**Verificación:** panel 1252 pruebas, lint y build; en navegador real (build servido con una API simulada que cambia de estado): crear versión copiando, guardar con su aviso, borrador → revisión → aprobado, programar sin fecha, publicar, retirar sin motivo, direcciones y eliminar con confirmación; axe en 0 en los seis estados y sin desborde a 375 px.
+
+**Ajustes tras la auditoría del corte:** (1) desmarcar la portada avisa de que el sitio quedará sin portada (el índice solo garantiza como máximo una, no al menos una; hasta F7.8 el sitio público no depende de ella). (2) «Hacer canónica» no envía dos peticiones con dos clics seguidos. (3) Crear una versión confirma con «Versión creada en borrador.». Cada uno con su prueba, vista fallar antes.
 

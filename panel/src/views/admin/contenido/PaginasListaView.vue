@@ -2,10 +2,11 @@
 /**
  * Páginas del CMS: lista del árbol de un sitio con el título y el estado de su versión más reciente (F7.5b).
  *
- * Solo lectura: muestra lo que hay, en el orden en que se lee el árbol. Ninguna cifra ni estado se infiere; una
- * página sin versión lo dice. El alta y la edición llegan con el editor de páginas.
+ * Muestra lo que hay, en el orden en que se lee el árbol. Ninguna cifra ni estado se infiere; una página sin versión lo
+ * dice. Cada título abre el editor de la página.
  */
 import { computed, h, onMounted, ref } from 'vue'
+import { RouterLink } from 'vue-router'
 import type { ColumnDef } from '@tanstack/vue-table'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
@@ -95,7 +96,7 @@ const columnas: ColumnDef<DataTableFeatures, NodoDeArbol, unknown>[] = [
       return h('div', { class: 'flex flex-col items-start gap-1', style: { paddingInlineStart: `${nivel * 1.25}rem` } }, [
         h('span', { class: 'font-medium text-slate-900' }, [
           nivel > 0 ? h('span', { class: 'sr-only' }, `Subpágina, nivel ${nivel + 1}: `) : null,
-          pagina.version_actual?.titulo ?? 'Sin título',
+          h(RouterLink, { to: { name: 'panel.paginas.editar', params: { uuid: pagina.uuid } }, class: 'text-gov-blue underline' }, () => pagina.version_actual?.titulo ?? 'Sin título'),
         ]),
         h('span', { class: 'font-mono text-xs text-slate-500' }, pagina.clave),
       ])

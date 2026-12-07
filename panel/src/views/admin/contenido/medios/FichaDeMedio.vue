@@ -5,7 +5,7 @@
  * El archivo no se cambia: otro archivo es otro medio. Un medio en uso no se elimina; el servidor lo dice y aquí se
  * muestra su mensaje. Quien no puede editar o eliminar ve la ficha sin esos botones.
  */
-import { onMounted, reactive, ref } from 'vue'
+import { nextTick, onMounted, reactive, ref } from 'vue'
 import { actualizarMedio, eliminarMedio, obtenerMedio } from '@/api/medios'
 import type { MedioConUsos } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
@@ -13,6 +13,7 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
+import { useAvisos } from '@/composables/useAvisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia, type FormularioDeFicha } from '../medios-logica'
 
@@ -28,6 +29,8 @@ const errorAlGuardar = ref<string | null>(null)
 const aviso = ref<string | null>(null)
 const errores = ref<Record<string, string>>({})
 const titulo = ref<HTMLElement | null>(null)
+const botonGuardar = ref<{ $el: HTMLElement } | null>(null)
+const avisos = useAvisos()
 
 async function cargar(): Promise<void> {
   cargando.value = true
@@ -47,7 +50,15 @@ onMounted(async () => {
   titulo.value?.focus()
 })
 
+/** Al deshabilitarse mientras guarda, el botón pierde el foco; al terminar se le devuelve si lo tenía al empezar. */
+async function devolverElFoco(teniaElFoco: boolean): Promise<void> {
+  if (!teniaElFoco) return
+  await nextTick()
+  botonGuardar.value?.$el.focus()
+}
+
 async function guardar(): Promise<void> {
+  const teniaElFoco = document.activeElement === botonGuardar.value?.$el
   guardando.value = true
   errorAlGuardar.value = null
   aviso.value = null
@@ -55,12 +66,15 @@ async function guardar(): Promise<void> {
   try {
     await actualizarMedio(props.uuid, cuerpoDeFicha(formulario))
     aviso.value = 'Ficha guardada.'
+    avisos.exito('Ficha guardada.')
     emit('cambio')
   } catch (e) {
     errores.value = erroresDeValidacion(e)
-    errorAlGuardar.value = Object.keys(errores.value).length > 0 ? null : mensajeDeError(e, 'No se pudo guardar la ficha.')
+    errorAlGuardar.value = Object.keys(errores.value).length > 0 ? 'No se pudo guardar la ficha. Revise los campos marcados.' : mensajeDeError(e, 'No se pudo guardar la ficha.')
+    avisos.error(errorAlGuardar.value)
   } finally {
     guardando.value = false
+    await devolverElFoco(teniaElFoco)
   }
 }
 
@@ -72,8 +86,10 @@ async function eliminar(): Promise<void> {
   eliminando.value = true
   errorAlEliminar.value = null
   try {
+    const nombre = medio.value?.nombre ?? 'El archivo'
     await eliminarMedio(props.uuid)
     confirmando.value = false
+    avisos.exito(`«${nombre}» se eliminó de la mediateca.`)
     emit('cambio')
     emit('cerrar')
   } catch (e) {
@@ -122,10 +138,10 @@ async function eliminar(): Promise<void> {
           </label>
         </fieldset>
 
-        <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800" role="alert">{{ errorAlGuardar }}</p>
-        <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
+        <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800">{{ errorAlGuardar }}</p>
+        <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ aviso }}</p>
         <div class="flex flex-wrap gap-2">
-          <BaseButton v-if="puedeEditar" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
+          <BaseButton v-if="puedeEditar" ref="botonGuardar" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
           <BaseButton v-if="puedeEliminar" variant="outline" @click="confirmando = true">Eliminar el medio</BaseButton>
         </div>
         <p v-if="!puedeEditar" class="text-sm text-text-muted">Solo lectura: no tiene permiso para editar la mediateca.</p>

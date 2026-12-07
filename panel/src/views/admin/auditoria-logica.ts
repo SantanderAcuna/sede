@@ -127,5 +127,6 @@ export const MODULOS_FILTRABLES: ReadonlyArray<{ valor: string; nombre: string }
   { valor: 'rutas', nombre: 'Rutas de página (CMS)' },
   { valor: 'medios', nombre: 'Mediateca del sitio (CMS)' },
   { valor: 'avisos', nombre: 'Avisos del sitio (CMS)' },
+  { valor: 'redirecciones', nombre: 'Redirecciones del sitio (CMS)' },
   { valor: 'session', nombre: 'Sesión' },
 ]

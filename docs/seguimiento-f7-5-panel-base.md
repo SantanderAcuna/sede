@@ -14,6 +14,7 @@ su verificación y su aprobación (D-26).
 | F7.5c3 | Bloques con medios y documentos (imagen, hero, galería, video, documento) | Hecho (sin publicar) |
 | F7.6a | Roles editoriales por sección y auditoría del CMS en el panel | Hecho (sin publicar) |
 | F7.6b | Avisos del sitio (API y pantalla) | Hecho (sin publicar) |
+| F7.6c | Redirecciones del sitio (API y pantalla) | Hecho (sin publicar) |
 | F7.5a2 | Menú lateral por dominio, con la correspondencia con la matriz ITA escrita | Pendiente (cuando `/contenido` tenga sus módulos) |
 
 ## F7.5a1 · Rutas por dominio (D-27)
@@ -251,4 +252,22 @@ Primer módulo de F7.6 con escritura. El sitio ya leía los avisos vigentes (`cm
 - Backend en contenedor: Pint y PHPStan limpios; suite completa 1663 pruebas verdes (11 nuevas de avisos: permisos por acción, validación, destino, estados y filtro, vigencia, retiro y reactivación, vista pública y auditoría).
 - Panel: 81 archivos y 1479 pruebas; `vue-tsc` y `eslint` limpios. Navegador real con la API simulada: lista, validación, destino inválido, alta, retiro con motivo obligatorio, reactivación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
 - Cambio colateral: `UuidInvalidoTest` recorre ya más rutas que el tope por minuto del limitador y dio un 429 que no tiene que ver con el uuid; ahora no pasa por el limitador.
+
+## F7.6c · Redirecciones del sitio
+
+Segundo módulo de F7.6 con escritura. La tabla `cms.redireccion` y la lectura pública (`/cms/{sitio}/redirecciones?origen=`) existían desde F7.1/F7.4; faltaba quien las escribiera.
+
+**Backend**
+- API bajo `panel/cms`: listar y crear por sitio, ver, editar y eliminar (`CmsRedireccionController`, `RedireccionService`, `RedireccionRepository`, contratos, `GuardarRedireccionRequest`, `RedireccionResource`). Contrato OpenAPI actualizado (Redocly sin errores). El listado filtra por texto (origen o destino), tipo y estado.
+- Reglas: el origen es una ruta del propio sitio (una sola `/` al inicio, sin espacios, `?` ni `#`); el destino, una ruta del sitio o una dirección `https://`/`http://` (se rechazan `javascript:` y `//otro.sitio`). El origen no se repite en el sitio. Una **410** (contenido eliminado) no lleva destino: se guarda vacío aunque llegue uno. No se acepta un destino igual al origen ni uno que forme un **ciclo** por varias redirecciones activas (se sigue la cadena hasta 10 saltos). Al editar se comprueba el **resultado completo**, no solo los campos enviados (p. ej. pasar a 301 una 410 sin destino da error).
+- **Permisos nuevos** del módulo `redirecciones`: `ver`, `crear`, `editar` y `eliminar`, en `CatalogoPermisos`; `PermissionSeeder` los crea y se los da al rol `admin`. No hace falta migración de concesión (módulo nuevo). Auditoría: `redireccion_creada`, `redireccion_actualizada` y `redireccion_eliminada`.
+- Una redirección apagada (`es_activa` falso) se conserva pero el sitio no la aplica ni cuenta para los ciclos; eliminar la borra de verdad y la pantalla sugiere apagarla si solo se quiere dejar de aplicar.
+
+**Panel**
+- `/admin/contenido/redirecciones` (Contenido → «Redirecciones», permiso `redirecciones.ver`): tabla con búsqueda y filtros de tipo y estado, paginación, alta y edición en el mismo lugar (al elegir 410 desaparece el destino), apagar o encender con un clic y eliminar con confirmación. Sin permisos no hay botones; con `editar` pero sin `eliminar` se puede apagar y no eliminar. El filtro de la auditoría suma el módulo.
+
+**Verificación**
+- Backend en contenedor: Pint y PHPStan limpios; suite completa 1678 pruebas verdes (15 nuevas: permisos, validación de origen y destino, repetidos, 410, ciclos directos e indirectos, edición del resultado completo, filtros, baja, vista pública y auditoría).
+- Panel: 85 archivos y 1522 pruebas; `vue-tsc` y `eslint` limpios. Navegador real con la API simulada: lista, validación, origen repetido (error del servidor junto al campo), 410 sin destino, apagar, eliminar con confirmación, vista móvil sin desborde y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript. Pendiente: probar contra el backend real en staging.
+- **Pendiente para que sirvan de algo:** el sitio público todavía no consulta estas redirecciones al resolver una dirección (la API de lectura existe, pero `sitio/` no la llama). Es parte de F7.8 y queda anotado; hasta entonces las redirecciones se guardan y se gestionan, pero no se aplican.
 

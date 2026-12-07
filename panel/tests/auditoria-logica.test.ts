@@ -68,7 +68,7 @@ describe('detalleDe', () => {
 describe('MODULOS_FILTRABLES', () => {
   it('ofrece los módulos del CMS que escriben en la auditoría, sin repetir ninguno', () => {
     const valores = MODULOS_FILTRABLES.map((modulo) => modulo.valor)
-    for (const recurso of ['paginas', 'versiones', 'bloques', 'rutas', 'medios', 'avisos']) {
+    for (const recurso of ['paginas', 'versiones', 'bloques', 'rutas', 'medios', 'avisos', 'redirecciones']) {
       expect(valores).toContain(recurso)
     }
     expect(new Set(valores).size).toBe(valores.length)

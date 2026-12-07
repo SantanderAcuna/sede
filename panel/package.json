@@ -12,7 +12,9 @@
     "test:cobertura": "vitest run --coverage",
     "type-check": "vue-tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
-    "lint:fix": "eslint . --fix"
+    "lint:fix": "eslint . --fix",
+    "format": "prettier --write",
+    "format:check": "prettier --check"
   },
   "dependencies": {
     "@fortawesome/fontawesome-svg-core": "7.3.1",
@@ -48,6 +50,7 @@
     "globals": "17.15.0",
     "jsdom": "31.0.1",
     "openapi-typescript": "7.13.0",
+    "prettier": "3.10.2",
     "tailwindcss": "4.3.5",
     "typescript": "5.9.3",
     "typescript-eslint": "8.74.0",

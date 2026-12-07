@@ -38,10 +38,6 @@ const pagina = (datos: MedioAdmin[], extra: { current?: number; last?: number; t
   meta: { current_page: extra.current ?? 1, from: 1, last_page: extra.last ?? 1, path: '/x', per_page: 12, to: datos.length, total: extra.total ?? datos.length },
 })
 
-function error422(errors: Record<string, string[]>): AxiosError {
-  return new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
-}
-
 let vistaActual: ReturnType<typeof mount> | undefined
 
 function montar() {
@@ -67,7 +63,7 @@ describe('lista', () => {
   it('muestra cada archivo con su tipo, tamaño y visibilidad, y la vista previa solo de la imagen pública', async () => {
     const vista = montar()
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 12 })
+    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 10 })
     const filas = vista.findAll('ul[aria-label="Archivos de la mediateca"] > li')
     expect(filas).toHaveLength(2)
     expect(filas[0]!.text()).toContain('Medio uno')
@@ -78,26 +74,38 @@ describe('lista', () => {
     expect(filas[1]!.text()).toContain('Privado')
   })
 
-  it('en una vista por tipo la lista nace filtrada, sin selector de tipo, y al cambiar de vista vuelve a pedir', async () => {
-    cms.listarSitios.mockResolvedValue([{ uuid: 'sitio-1', type: 'sitio', nombre: 'Sede', slug: 'principal', es_micrositio: false, dominio_principal: null, url_base: null, activo: true }])
-    m.listarMedios.mockResolvedValue(pagina([medio('uno')]))
-    vistaActual = mount(MediosListaView, { props: { tipoFijo: 'imagen', titulo: 'Imágenes' }, attachTo: document.body })
-    await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: 'imagen', pagina: 1, porPagina: 12 })
-    expect(vistaActual.get('h1').text()).toBe('Mediateca: Imágenes')
-    expect(vistaActual.find('#medios-tipo').exists()).toBe(false)
-
-    await vistaActual.setProps({ tipoFijo: 'video', titulo: 'Videos' })
-    await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: 'video', pagina: 1, porPagina: 12 })
-    expect(vistaActual.get('h1').text()).toBe('Mediateca: Videos')
-  })
-
-  it('en la vista «Todos» el selector de tipo sigue y el título es Mediateca', async () => {
+  it('es la vista de todos los archivos: título Mediateca, selector de tipo y nada para subir', async () => {
     const vista = montar()
     await flushPromises()
     expect(vista.get('h1').text()).toBe('Mediateca')
     expect(vista.find('#medios-tipo').exists()).toBe(true)
+    expect(vista.find('input[type="file"]').exists()).toBe(false)
+  })
+
+  it('la paginación se ve siempre, aunque haya una sola página, con el total', async () => {
+    const vista = montar()
+    await flushPromises()
+    const barra = vista.get('nav[aria-label="Paginación de la mediateca"]')
+    expect(barra.text()).toContain('Página 1 de 1 · 2 archivos')
+    const botones = barra.findAll('button')
+    expect(botones.map((b) => b.text())).toEqual(['Anterior', 'Siguiente'])
+    expect(botones.every((b) => b.attributes('disabled') !== undefined)).toBe(true)
+  })
+
+  it('cambiar el tamaño de página pide desde la primera página con el nuevo tamaño', async () => {
+    const vista = montar()
+    await flushPromises()
+    await vista.get('#medios-por-pagina').setValue('25')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 25 })
+  })
+
+  it('cada fila tiene su botón para editar la ficha, con el nombre del archivo', async () => {
+    const vista = montar()
+    await flushPromises()
+    const boton = vista.get('ul[aria-label="Archivos de la mediateca"] button')
+    expect(boton.text()).toBe('Editar')
+    expect(boton.attributes('aria-label')).toBe('Editar la ficha de Medio uno')
   })
 
   it('al paginar el foco pasa al título de la lista', async () => {
@@ -118,7 +126,7 @@ describe('lista', () => {
     await vista.get('#medios-tipo').setValue('documento')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', pagina: 1, porPagina: 12 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', pagina: 1, porPagina: 10 })
   })
 
   it('distingue «no hay archivos» de «ninguno coincide»', async () => {
@@ -160,90 +168,6 @@ describe('lista', () => {
     await flushPromises()
     expect(vistaActual.text()).toContain('Aún no hay un sitio')
     expect(m.listarMedios).not.toHaveBeenCalled()
-  })
-})
-
-describe('subida (MD-1, MD-4, MD-5)', () => {
-  async function elegir(vista: ReturnType<typeof montar>, nombre: string, tamano = 1000) {
-    const archivo = new File([new Uint8Array(tamano)], nombre, { type: 'application/octet-stream' })
-    const entrada = vista.get('#medio-archivo')
-    Object.defineProperty(entrada.element, 'files', { value: [archivo], configurable: true })
-    await entrada.trigger('change')
-    return archivo
-  }
-
-  it('soltar un archivo sobre la zona lo elige igual que el campo, y un tipo no permitido se rechaza con aviso', async () => {
-    const vista = montar()
-    await flushPromises()
-    const zona = vista.get('#medio-archivo').element.parentElement!
-    const valido = new File([new Uint8Array(1024)], 'escudo.png', { type: 'image/png' })
-    zona.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [valido] } }))
-    await flushPromises()
-    expect(vista.text()).toContain('escudo.png · 1 KB')
-
-    const invalido = new File([new Uint8Array(10)], 'virus.exe', { type: 'application/octet-stream' })
-    zona.dispatchEvent(Object.assign(new Event('drop', { bubbles: true, cancelable: true }), { dataTransfer: { files: [invalido] } }))
-    await flushPromises()
-    expect(vista.get('#medio-archivo-error').attributes('role')).toBe('alert')
-  })
-
-  it('un tipo no permitido no se envía y lo dice', async () => {
-    const vista = montar()
-    await flushPromises()
-    await elegir(vista, 'programa.exe')
-    expect(vista.text()).toContain('Ese tipo de archivo no se acepta')
-    await vista.get('section[aria-labelledby="medios-subir"] form').trigger('submit')
-    expect(m.subirMedio).not.toHaveBeenCalled()
-  })
-
-  it('sin archivo no se envía', async () => {
-    const vista = montar()
-    await flushPromises()
-    await vista.get('section[aria-labelledby="medios-subir"] form').trigger('submit')
-    expect(m.subirMedio).not.toHaveBeenCalled()
-    expect(vista.text()).toContain('Elija el archivo que quiere subir.')
-  })
-
-  it('una imagen sin texto alternativo avisa, pero se puede subir; el nombre se propone desde el archivo', async () => {
-    const vista = montar()
-    m.subirMedio.mockResolvedValue(medio('nuevo'))
-    await flushPromises()
-    await elegir(vista, 'escudo.png')
-    expect(vista.get('section[aria-labelledby="medios-subir"]').text()).toContain('texto alternativo para quien no la ve')
-    expect((vista.get('section[aria-labelledby="medios-subir"] input[type="text"]').element as HTMLInputElement).value).toBe('escudo')
-
-    await vista.get('section[aria-labelledby="medios-subir"] form').trigger('submit')
-    await flushPromises()
-    expect(m.subirMedio).toHaveBeenCalledTimes(1)
-    const [sitio, datos] = m.subirMedio.mock.calls[0]!
-    expect(sitio).toBe('sitio-1')
-    expect((datos as FormData).get('nombre')).toBe('escudo')
-    expect(vista.text()).toContain('se agregó a la mediateca')
-    expect(m.listarMedios).toHaveBeenCalledTimes(2)
-  })
-
-  it('al cambiar de archivo el nombre propuesto sigue al archivo, pero lo que escribió la persona se respeta', async () => {
-    const vista = montar()
-    await flushPromises()
-    const nombre = () => (vista.get('section[aria-labelledby="medios-subir"] input[type="text"]').element as HTMLInputElement)
-    await elegir(vista, 'uno.png')
-    expect(nombre().value).toBe('uno')
-    await elegir(vista, 'dos.png')
-    expect(nombre().value).toBe('dos')
-
-    await vista.get('section[aria-labelledby="medios-subir"] input[type="text"]').setValue('Mi nombre')
-    await elegir(vista, 'tres.png')
-    expect(nombre().value).toBe('Mi nombre')
-  })
-
-  it('un error de validación del servidor sale junto a su campo', async () => {
-    const vista = montar()
-    m.subirMedio.mockRejectedValue(error422({ licencia: ['La licencia es demasiado larga.'] }))
-    await flushPromises()
-    await elegir(vista, 'escudo.png')
-    await vista.get('section[aria-labelledby="medios-subir"] form').trigger('submit')
-    await flushPromises()
-    expect(vista.text()).toContain('La licencia es demasiado larga.')
   })
 })
 
@@ -296,13 +220,11 @@ describe('ficha', () => {
 })
 
 describe('permisos', () => {
-  it('solo con archivos.ver no hay subida ni botones de editar o eliminar', async () => {
+  it('solo con archivos.ver no hay botones de editar o eliminar en la ficha', async () => {
     conSesion(['archivos.ver'])
     const vista = montar()
     m.obtenerMedio.mockResolvedValue({ ...medio('uno'), usos: [] })
     await flushPromises()
-    expect(vista.find('section[aria-labelledby="medios-subir"]').exists()).toBe(false)
-
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     const texto = vista.get('section[aria-labelledby="medio-ficha"]').text()

@@ -79,15 +79,18 @@ export async function obtenerMedio(uuid: string): Promise<MedioConUsos> {
 const TIEMPO_DE_SUBIDA_MS = 60_000
 
 /**
- * Sube un archivo con su ficha; el cuerpo es `multipart/form-data` (ver `datosDeSubida`).
+ * Sube un archivo con su ficha; el cuerpo es `multipart/form-data` (ver `datosDeSubida`). `alProgreso` recibe el avance del envío de 0 a 100.
  *
  * El cliente envía JSON por omisión: sin indicar `multipart/form-data` el archivo no viaja y el servidor responde
  * «El campo archivo es obligatorio.».
  */
-export async function subirMedio(sitioUuid: string, datos: FormData): Promise<MedioAdmin> {
+export async function subirMedio(sitioUuid: string, datos: FormData, alProgreso?: (porcentaje: number) => void): Promise<MedioAdmin> {
   const respuesta = await http.post<ApiEnvelope<MedioAdmin>>(`/panel/cms/sitios/${sitioUuid}/medios`, datos, {
     headers: { 'Content-Type': 'multipart/form-data' },
     timeout: TIEMPO_DE_SUBIDA_MS,
+    onUploadProgress: (evento) => {
+      if (alProgreso !== undefined && evento.total !== undefined && evento.total > 0) alProgreso(Math.round((evento.loaded * 100) / evento.total))
+    },
   })
   return desenvolver(respuesta.data)
 }

@@ -36,6 +36,8 @@ declare module 'vue-router' {
     layout?: 'auth' | 'blank'
     /** Título del módulo, usado por la miga de pan y el título del documento. */
     titulo?: string
+    /** Nombre corto para la miga de pan cuando el título repite lo que ya dice el nivel anterior («Imágenes» y no «Mediateca: Imágenes»). */
+    miga?: string
     /** Aclaración del módulo, mostrada por el marcador de vista pendiente. */
     subtitulo?: string
     requiereSesion?: boolean
@@ -235,7 +237,7 @@ const rutas: RouteRecordRaw[] = [
         name: nombre,
         component: () => import('@/views/admin/contenido/MediosSubidaView.vue'),
         props: { tipo, titulo },
-        meta: { requiereSesion: true, titulo: `Mediateca: ${titulo}`, permiso: PERMISO_POR_RUTA[ruta] },
+        meta: { requiereSesion: true, titulo: `Mediateca: ${titulo}`, miga: titulo, permiso: PERMISO_POR_RUTA[ruta] },
       })),
       {
         path: 'contenido/menus',

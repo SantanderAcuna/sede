@@ -136,6 +136,12 @@ async function eliminar(): Promise<void> {
             <dt class="inline font-medium">Medidas:</dt>
             <dd class="inline">{{ medio.ancho_px }} × {{ medio.alto_px }} px</dd>
           </div>
+          <div v-if="medio.archivo.hash_sha256">
+            <dt class="inline font-medium">Huella SHA-256:</dt>
+            <dd class="inline">
+              <code class="break-all font-mono text-xs" data-huella>{{ medio.archivo.hash_sha256 }}</code>
+            </dd>
+          </div>
           <div>
             <dt class="inline font-medium">Visibilidad:</dt>
             <dd class="inline">

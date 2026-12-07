@@ -48,6 +48,7 @@ final class CatalogoPermisos
             'entidad' => ['Datos de la entidad y entes adscritos', ['ver', 'crear', 'editar']],
             'menus' => ['Menús', ['ver', 'crear', 'editar', 'eliminar']],
             'avisos' => ['Avisos del sitio', ['ver', 'crear', 'editar', 'publicar']],
+            'redirecciones' => ['Redirecciones del sitio', ['ver', 'crear', 'editar', 'eliminar']],
             'servidores' => ['Servidores públicos', ['ver', 'crear', 'editar', 'eliminar']],
             'escalas' => ['Escalas salariales', ['ver', 'crear', 'editar', 'eliminar']],
             'hojasvida' => ['Hojas de vida de aspirantes', ['ver', 'crear', 'editar', 'eliminar']],

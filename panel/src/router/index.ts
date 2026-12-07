@@ -207,6 +207,12 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Avisos del sitio', permiso: PERMISO_POR_RUTA['/contenido/avisos'] },
       },
       {
+        path: 'contenido/redirecciones',
+        name: 'panel.redirecciones',
+        component: () => import('@/views/admin/contenido/RedireccionesListaView.vue'),
+        meta: { requiereSesion: true, titulo: 'Redirecciones del sitio', permiso: PERMISO_POR_RUTA['/contenido/redirecciones'] },
+      },
+      {
         path: 'contenido/medios',
         name: 'panel.medios',
         component: () => import('@/views/admin/contenido/MediosListaView.vue'),

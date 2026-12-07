@@ -104,7 +104,7 @@ final class FormularioService implements FormularioServiceInterface
         $tipo = $this->tipoDe((string) ($datos['tipo'] ?? $campo->tipo->codigo));
         $nombre = (string) ($datos['nombre'] ?? $campo->nombre);
         $opciones = array_key_exists('opciones', $datos) ? $this->opcionesDe($datos) : null;
-        $opcionesFinales = $opciones ?? $campo->opciones->map(fn ($o): array => ['valor' => $o->valor, 'etiqueta' => $o->etiqueta])->all();
+        $opcionesFinales = $opciones ?? $campo->opciones->map(fn ($o): array => ['valor' => $o->valor, 'etiqueta' => $o->etiqueta])->values()->all();
         $patron = array_key_exists('patron_validacion', $datos) ? $datos['patron_validacion'] : $campo->patron_validacion;
         $this->validarCampo($formulario, $campo->id, $nombre, $tipo->codigo, $opcionesFinales, $patron);
 

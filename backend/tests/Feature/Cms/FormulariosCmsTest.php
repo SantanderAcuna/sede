@@ -285,6 +285,7 @@ final class FormulariosCmsTest extends TestCase
         $this->agregarCampo($gestor, $uuid, ['tipo' => 'seleccion', 'nombre' => 'asunto', 'etiqueta' => 'Asunto', 'opciones' => [['valor' => 'a', 'etiqueta' => 'A']]]);
 
         $fila = DB::table('cms.formulario')->where('uuid', $uuid)->first();
+        $this->assertNotNull($fila);
         $this->assertSame('POST', $fila->metodo);
         $this->assertSame(1, DB::table('cms.formulario_campo')->where('formulario_id', $fila->id)->count());
     }

@@ -6,6 +6,7 @@
  * con su nombre (y, en las imágenes, su texto alternativo), y se envían de uno en uno mostrando el avance y el resultado de
  * cada uno. Lo que el servidor rechaza queda en la cola con su motivo, para reintentarlo o quitarlo.
  */
+import { useForm, useStore } from '@tanstack/vue-form'
 import { isAxiosError } from 'axios'
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { RouterLink } from 'vue-router'
@@ -17,7 +18,8 @@ import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import { erroresDeValidacion } from './pagina-editor-logica'
-import { elementoDeCola, fichaDeElemento, frasePorResumen, porEnviar, resumenDeCola, type ElementoDeCola } from './medios-cola-logica'
+import { elementoDeCola, fichaDeElemento, frasePorResumen, nombreSugerido, porEnviar, resumenDeCola, type ElementoDeCola } from './medios-cola-logica'
+import { esquemaDeLote, mensajeDeCampo, type LoteDeFormulario } from './medios-esquemas'
 import { EXTENSIONES_DE_DOCUMENTO, EXTENSIONES_DE_IMAGEN, MAXIMO_BYTES, adviertePorAlt, bytesLegibles, datosDeSubida } from './medios-logica'
 import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
 
@@ -36,7 +38,16 @@ const accept = computed(() => extensiones.value.map((extension) => `.${extension
 const esImagen = computed(() => props.tipo === 'imagen')
 
 const cola = ref<ElementoDeCola[]>([])
-const comun = ref({ credito: '', licencia: '', es_publico: true })
+const valoresIniciales: LoteDeFormulario = { credito: '', licencia: '', es_publico: true, archivos: [] }
+/** El formulario de la subida: lo común del lote y, por cada archivo de la cola y en su misma posición, su nombre y su texto alternativo. */
+const form = useForm({
+  defaultValues: valoresIniciales,
+  validators: { onChange: esquemaDeLote, onSubmit: esquemaDeLote },
+  onSubmit: async () => {
+    await subirTodos()
+  },
+})
+const archivosEscritos = useStore(form.store, (estado) => estado.values.archivos)
 const subiendo = ref(false)
 const arrastrando = ref(false)
 const entrada = ref<HTMLInputElement | null>(null)
@@ -59,7 +70,9 @@ const textoDelBoton = computed(() => {
 
 function agregar(archivos: FileList | File[] | null | undefined): void {
   for (const archivo of Array.from(archivos ?? [])) {
-    cola.value.push(elementoDeCola(siguienteId++, archivo, extensiones.value))
+    const elemento = elementoDeCola(siguienteId++, archivo, extensiones.value)
+    cola.value.push(elemento)
+    form.pushFieldValue('archivos', { id: elemento.id, nombre: nombreSugerido(archivo), alt_defecto: '' })
   }
 }
 
@@ -74,12 +87,21 @@ function alSoltar(evento: DragEvent): void {
   agregar(evento.dataTransfer?.files)
 }
 
+/** Quita el archivo de la cola y su lugar en el formulario; los campos se recrean al cambiar de posición (ver `key` en la plantilla). */
+function quitarEn(indice: number): void {
+  cola.value.splice(indice, 1)
+  form.removeFieldValue('archivos', indice)
+}
+
 function quitar(id: number): void {
-  cola.value = cola.value.filter((elemento) => elemento.id !== id)
+  const indice = cola.value.findIndex((elemento) => elemento.id === id)
+  if (indice >= 0) quitarEn(indice)
 }
 
 function quitarSubidos(): void {
-  cola.value = cola.value.filter((elemento) => elemento.estado !== 'subido')
+  for (let indice = cola.value.length - 1; indice >= 0; indice--) {
+    if (cola.value[indice]?.estado === 'subido') quitarEn(indice)
+  }
 }
 
 const SIN_RESPUESTA = 'El servidor no respondió a tiempo. Es posible que el archivo sí se haya subido: revíselo en «Todos los archivos» antes de reintentar.'
@@ -99,7 +121,7 @@ async function enviar(elemento: ElementoDeCola): Promise<void> {
   elemento.progreso = 0
   elemento.mensaje = ''
   try {
-    await subirMedio(sitioUuid.value, datosDeSubida(elemento.archivo, fichaDeElemento(elemento, comun.value)), (porcentaje) => {
+    await subirMedio(sitioUuid.value, datosDeSubida(elemento.archivo, fichaDeElemento(form.state.values, elemento.id)), (porcentaje) => {
       elemento.progreso = porcentaje
     })
     elemento.estado = 'subido'
@@ -199,17 +221,45 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
           <p id="subida-ayuda" class="mt-1 text-xs text-text-muted">Elíjalos o suéltelos aquí. Hasta {{ bytesLegibles(MAXIMO_BYTES) }} cada uno. Tipos: {{ extensiones.join(', ') }}.</p>
         </div>
         <div class="grid gap-4 sm:grid-cols-2">
-          <FormField v-model="comun.credito" label="Crédito (opcional)" hint="Se aplica a todos los archivos de esta subida." />
-          <FormField v-model="comun.licencia" label="Licencia (opcional)" hint="Se aplica a todos los archivos de esta subida." />
+          <form.Field name="credito">
+            <template #default="{ field }">
+              <FormField
+                :model-value="field.state.value"
+                label="Crédito (opcional)"
+                hint="Se aplica a todos los archivos de esta subida."
+                :error="mensajeDeCampo(field.state.meta.errors)"
+                @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                @blur="field.handleBlur"
+              />
+            </template>
+          </form.Field>
+          <form.Field name="licencia">
+            <template #default="{ field }">
+              <FormField
+                :model-value="field.state.value"
+                label="Licencia (opcional)"
+                hint="Se aplica a todos los archivos de esta subida."
+                :error="mensajeDeCampo(field.state.meta.errors)"
+                @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                @blur="field.handleBlur"
+              />
+            </template>
+          </form.Field>
         </div>
-        <label class="flex items-center gap-2 text-sm text-text">
-          <input
-            v-model="comun.es_publico"
-            type="checkbox"
-            class="h-4 w-4 rounded border-border-strong text-gov-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
-          />
-          Público: el sitio puede mostrarlos a la ciudadanía
-        </label>
+        <form.Field name="es_publico">
+          <template #default="{ field }">
+            <label class="flex items-center gap-2 text-sm text-text">
+              <input
+                :checked="field.state.value"
+                type="checkbox"
+                class="h-4 w-4 rounded border-border-strong text-gov-blue focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+                @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+                @blur="field.handleBlur"
+              />
+              Público: el sitio puede mostrarlos a la ciudadanía
+            </label>
+          </template>
+        </form.Field>
       </section>
 
       <section v-if="cola.length > 0" aria-labelledby="subida-cola" class="space-y-4 rounded-xl bg-surface p-5 ring-1 ring-border">
@@ -232,7 +282,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
         </div>
 
         <ul class="space-y-3" aria-label="Cola de subida">
-          <li v-for="elemento in cola" :key="elemento.id" class="space-y-3 rounded-xl border border-border p-3">
+          <li v-for="(elemento, indice) in cola" :key="elemento.id" class="space-y-3 rounded-xl border border-border p-3">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div class="min-w-0">
                 <p class="break-all font-medium text-text">{{ elemento.archivo.name }}</p>
@@ -242,19 +292,39 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
             </div>
 
             <div v-if="elemento.estado !== 'rechazado'" class="grid gap-3 sm:grid-cols-2">
-              <FormField v-model="elemento.nombre" label="Nombre" :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'" />
-              <FormField
-                v-if="esImagen"
-                v-model="elemento.alt_defecto"
-                type="textarea"
-                :rows="2"
-                label="Texto alternativo"
-                hint="Lo que lee un lector de pantalla en lugar de la imagen."
-                :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
-              />
+              <form.Field :key="`nombre-${elemento.id}-${indice}`" :name="`archivos[${indice}].nombre`">
+                <template #default="{ field }">
+                  <FormField
+                    :model-value="field.state.value"
+                    label="Nombre"
+                    :error="mensajeDeCampo(field.state.meta.errors)"
+                    :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
+                    @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                    @blur="field.handleBlur"
+                  />
+                </template>
+              </form.Field>
+              <form.Field v-if="esImagen" :key="`alt-${elemento.id}-${indice}`" :name="`archivos[${indice}].alt_defecto`">
+                <template #default="{ field }">
+                  <FormField
+                    :model-value="field.state.value"
+                    type="textarea"
+                    :rows="2"
+                    label="Texto alternativo"
+                    hint="Lo que lee un lector de pantalla en lugar de la imagen."
+                    :error="mensajeDeCampo(field.state.meta.errors)"
+                    :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
+                    @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                    @blur="field.handleBlur"
+                  />
+                </template>
+              </form.Field>
             </div>
-            <p v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', elemento.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
-              {{ adviertePorAlt('imagen', elemento.alt_defecto) }}
+            <p
+              v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '')"
+              class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+            >
+              {{ adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '') }}
             </p>
 
             <div v-if="elemento.estado === 'subiendo'" class="space-y-1">
@@ -268,7 +338,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
         </ul>
 
         <div v-if="hayPorEnviar || subiendo" class="flex flex-wrap items-center gap-3">
-          <BaseButton :loading="subiendo" :disabled="subiendo" @click="subirTodos">{{ textoDelBoton }}</BaseButton>
+          <BaseButton :loading="subiendo" :disabled="subiendo" @click="form.handleSubmit()">{{ textoDelBoton }}</BaseButton>
           <BaseButton v-if="resumen.subidos > 0 && !subiendo" variant="outline" @click="quitarSubidos">Quitar los ya subidos</BaseButton>
         </div>
       </section>

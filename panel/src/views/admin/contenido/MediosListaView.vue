@@ -7,6 +7,7 @@
  * editar o eliminar lo decide el servidor (`archivos.ver`, `archivos.editar`, `archivos.eliminar`); aquí solo se oculta lo
  * que no tendría efecto.
  */
+import { useForm } from '@tanstack/vue-form'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { listarMedios } from '@/api/medios'
 import type { MedioAdmin } from '@/api/medios'
@@ -18,12 +19,12 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import FichaDeMedio from './medios/FichaDeMedio.vue'
 import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
+import { esquemaDeBusqueda, mensajeDeCampo, TIPOS_DE_MEDIO, type BusquedaDeFormulario } from './medios-esquemas'
 import { bytesLegibles, etiquetaDeTipoDeMedio, urlDeVistaPrevia } from './medios-logica'
 
 const { puedeEditar, puedeEliminar } = usePermisosDeModulo('archivos')
 const { sitioUuid, cargando: cargandoSitio, error: errorDeSitio, cargarSitio } = useSitioDeMediateca()
 
-const TIPOS = ['imagen', 'documento', 'video', 'audio', 'icono', 'svg']
 const TAMANOS_DE_PAGINA = [10, 25, 50]
 const POR_PAGINA_INICIAL = 10
 
@@ -31,15 +32,24 @@ const medios = ref<MedioAdmin[]>([])
 const meta = ref<PageMeta | null>(null)
 const cargando = ref(false)
 const error = ref<string | null>(null)
-const busqueda = ref('')
-const tipo = ref('')
+/** Los filtros que ya se aplicaron a la lista; lo que se escribe en el formulario solo cuenta al buscar. */
+const filtros = ref<BusquedaDeFormulario>({ q: '', tipo: '' })
+const valoresDeBusqueda: BusquedaDeFormulario = { q: '', tipo: '' }
+const formularioDeBusqueda = useForm({
+  defaultValues: valoresDeBusqueda,
+  validators: { onChange: esquemaDeBusqueda, onSubmit: esquemaDeBusqueda },
+  onSubmit: ({ value }) => {
+    filtros.value = { ...value }
+    buscar()
+  },
+})
 const pagina = ref(1)
 const porPagina = ref(POR_PAGINA_INICIAL)
 const abierto = ref<string | null>(null)
 const titulo = ref<HTMLElement | null>(null)
 
 const vacio = computed(() => !cargando.value && error.value === null && medios.value.length === 0)
-const hayFiltros = computed(() => busqueda.value.trim() !== '' || tipo.value !== '')
+const hayFiltros = computed(() => filtros.value.q.trim() !== '' || filtros.value.tipo !== '')
 const total = computed(() => meta.value?.total ?? medios.value.length)
 const ultimaPagina = computed(() => meta.value?.last_page ?? 1)
 
@@ -49,7 +59,7 @@ async function cargarMedios(): Promise<void> {
   cargando.value = true
   error.value = null
   try {
-    const recibidos = await listarMedios(sitioUuid.value, { q: busqueda.value.trim(), tipo: tipo.value, pagina: pagina.value, porPagina: porPagina.value })
+    const recibidos = await listarMedios(sitioUuid.value, { q: filtros.value.q.trim(), tipo: filtros.value.tipo, pagina: pagina.value, porPagina: porPagina.value })
     if (peticion !== ultimaPeticion) return
     medios.value = recibidos.data
     meta.value = recibidos.meta
@@ -131,31 +141,48 @@ function fecha(iso: string | null): string {
           Archivos del sitio
         </h2>
 
-        <form class="flex flex-col gap-3 sm:flex-row sm:items-start" role="search" aria-label="Buscar en la mediateca" @submit.prevent="buscar">
-          <div class="flex-1">
-            <label for="medios-buscar" class="text-sm font-medium text-text">Buscar</label>
-            <input
-              id="medios-buscar"
-              v-model="busqueda"
-              type="search"
-              autocomplete="off"
-              class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
-              aria-describedby="medios-buscar-ayuda"
-            />
-            <p id="medios-buscar-ayuda" class="mt-1 text-xs text-text-muted">Por nombre o por texto alternativo.</p>
-          </div>
-          <div class="sm:w-52">
-            <label for="medios-tipo" class="text-sm font-medium text-text">Tipo</label>
-            <select
-              id="medios-tipo"
-              v-model="tipo"
-              class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
-              @change="buscar"
-            >
-              <option value="">Todos</option>
-              <option v-for="codigo in TIPOS" :key="codigo" :value="codigo">{{ etiquetaDeTipoDeMedio(codigo) }}</option>
-            </select>
-          </div>
+        <form class="flex flex-col gap-3 sm:flex-row sm:items-start" role="search" aria-label="Buscar en la mediateca" novalidate @submit.prevent.stop="formularioDeBusqueda.handleSubmit()">
+          <formularioDeBusqueda.Field name="q">
+            <template #default="{ field }">
+              <div class="flex-1">
+                <label for="medios-buscar" class="text-sm font-medium text-text">Buscar</label>
+                <input
+                  id="medios-buscar"
+                  :value="field.state.value"
+                  type="search"
+                  autocomplete="off"
+                  class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+                  :aria-invalid="mensajeDeCampo(field.state.meta.errors) ? 'true' : undefined"
+                  aria-describedby="medios-buscar-ayuda"
+                  @input="(evento) => field.handleChange((evento.target as HTMLInputElement).value)"
+                  @blur="field.handleBlur"
+                />
+                <p v-if="mensajeDeCampo(field.state.meta.errors)" class="mt-1 text-xs text-red-800" role="alert">{{ mensajeDeCampo(field.state.meta.errors) }}</p>
+                <p id="medios-buscar-ayuda" class="mt-1 text-xs text-text-muted">Por nombre o por texto alternativo.</p>
+              </div>
+            </template>
+          </formularioDeBusqueda.Field>
+          <formularioDeBusqueda.Field name="tipo">
+            <template #default="{ field }">
+              <div class="sm:w-52">
+                <label for="medios-tipo" class="text-sm font-medium text-text">Tipo</label>
+                <select
+                  id="medios-tipo"
+                  :value="field.state.value"
+                  class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+                  @change="
+                    (evento) => {
+                      field.handleChange((evento.target as HTMLSelectElement).value as BusquedaDeFormulario['tipo'])
+                      formularioDeBusqueda.handleSubmit()
+                    }
+                  "
+                >
+                  <option value="">Todos</option>
+                  <option v-for="codigo in TIPOS_DE_MEDIO" :key="codigo" :value="codigo">{{ etiquetaDeTipoDeMedio(codigo) }}</option>
+                </select>
+              </div>
+            </template>
+          </formularioDeBusqueda.Field>
           <BaseButton type="submit" variant="outline" class="sm:mt-[1.625rem]">Buscar</BaseButton>
         </form>
 

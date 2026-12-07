@@ -1,9 +1,11 @@
 /**
  * Lógica pura de la cola de subida de la Mediateca: varios archivos de un mismo tipo que se envían de uno en uno.
  *
- * Cada archivo de la cola lleva su nombre y, si es imagen, su texto alternativo. Un archivo que la pantalla no acepta
+ * Cada archivo de la cola es un `File` con su estado y su avance; lo que la persona escribe de cada uno (nombre y, si es imagen, texto
+ * alternativo) vive en el formulario de la subida (`esquemaDeLote`), en la misma posición. Un archivo que la pantalla no acepta
  * entra a la cola ya marcado como rechazado, para que la persona vea por qué no se enviará en vez de perderlo en silencio.
  */
+import type { LoteDeFormulario } from './medios-esquemas'
 import { mensajeDeArchivo, type FormularioDeFicha } from './medios-logica'
 
 /** Dónde va un archivo de la cola: `rechazado` no se enviará; `error` se puede reintentar. */
@@ -13,8 +15,6 @@ export interface ElementoDeCola {
   /** Identificador estable dentro de la cola; sirve de clave al dibujarla. */
   id: number
   archivo: File
-  nombre: string
-  alt_defecto: string
   estado: EstadoDeSubida
   /** Avance del envío, de 0 a 100. */
   progreso: number
@@ -46,8 +46,6 @@ export function elementoDeCola(id: number, archivo: File, extensiones: readonly 
   return {
     id,
     archivo,
-    nombre: nombreSugerido(archivo),
-    alt_defecto: '',
     estado: motivo === '' ? 'pendiente' : 'rechazado',
     progreso: 0,
     mensaje: motivo,
@@ -68,9 +66,15 @@ export function resumenDeCola(cola: readonly ElementoDeCola[]): ResumenDeCola {
   }
 }
 
-/** La ficha de un archivo de la cola: lo propio de cada uno más lo que se comparte en todo el lote. */
-export function fichaDeElemento(elemento: ElementoDeCola, comun: Pick<FormularioDeFicha, 'credito' | 'licencia' | 'es_publico'>): FormularioDeFicha {
-  return { nombre: elemento.nombre, alt_defecto: elemento.alt_defecto, credito: comun.credito, licencia: comun.licencia, es_publico: comun.es_publico }
+/**
+ * La ficha de un archivo de la cola: lo propio de cada uno más lo que se comparte en todo el lote.
+ *
+ * @param lote Lo que hay en el formulario de la subida.
+ * @param id El identificador del archivo de la cola.
+ */
+export function fichaDeElemento(lote: LoteDeFormulario, id: number): FormularioDeFicha {
+  const propio = lote.archivos.find((archivo) => archivo.id === id)
+  return { nombre: propio?.nombre ?? '', alt_defecto: propio?.alt_defecto ?? '', credito: lote.credito, licencia: lote.licencia, es_publico: lote.es_publico }
 }
 
 /** Una frase con el estado de la cola, para anunciarla a quien usa lector de pantalla. */

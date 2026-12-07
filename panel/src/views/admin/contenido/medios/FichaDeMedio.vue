@@ -5,7 +5,8 @@
  * El archivo no se cambia: otro archivo es otro medio. Un medio en uso no se elimina; el servidor lo dice y aquí se
  * muestra su mensaje. Quien no puede editar o eliminar ve la ficha sin esos botones.
  */
-import { nextTick, onMounted, reactive, ref } from 'vue'
+import { useForm, useStore } from '@tanstack/vue-form'
+import { nextTick, onMounted, ref } from 'vue'
 import { actualizarMedio, eliminarMedio, obtenerMedio } from '@/api/medios'
 import type { MedioConUsos } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
@@ -16,13 +17,22 @@ import FormField from '@/components/base/FormField.vue'
 import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
-import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia, type FormularioDeFicha } from '../medios-logica'
+import { esquemaDeFicha, mensajeDeCampo, type FichaDeFormulario } from '../medios-esquemas'
+import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
 
 const props = defineProps<{ uuid: string; puedeEditar: boolean; puedeEliminar: boolean }>()
 const emit = defineEmits<{ cambio: []; cerrar: [] }>()
 
 const medio = ref<MedioConUsos | null>(null)
-const formulario = reactive<FormularioDeFicha>({ nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: true })
+const valoresIniciales: FichaDeFormulario = { nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: true }
+const form = useForm({
+  defaultValues: valoresIniciales,
+  validators: { onChange: esquemaDeFicha, onSubmit: esquemaDeFicha },
+  onSubmit: async ({ value }) => {
+    await guardarFicha(value)
+  },
+})
+const altEscrito = useStore(form.store, (estado) => estado.values.alt_defecto)
 const cargando = ref(true)
 const error = ref<string | null>(null)
 const guardando = ref(false)
@@ -37,7 +47,7 @@ async function cargar(): Promise<void> {
   error.value = null
   try {
     medio.value = await obtenerMedio(props.uuid)
-    Object.assign(formulario, formularioDeFicha(medio.value))
+    form.reset(formularioDeFicha(medio.value))
   } catch (e) {
     error.value = mensajeDeError(e, 'No se pudo cargar la ficha.')
   } finally {
@@ -57,14 +67,14 @@ async function devolverElFoco(teniaElFoco: boolean): Promise<void> {
   botonGuardar.value?.$el.focus()
 }
 
-async function guardar(): Promise<void> {
+async function guardarFicha(valores: FichaDeFormulario): Promise<void> {
   const teniaElFoco = document.activeElement === botonGuardar.value?.$el
   guardando.value = true
   errorAlGuardar.value = null
   aviso.value = null
   errores.value = {}
   try {
-    await actualizarMedio(props.uuid, cuerpoDeFicha(formulario))
+    await actualizarMedio(props.uuid, cuerpoDeFicha(valores))
     aviso.value = 'Ficha guardada.'
     toast.success('Ficha guardada.')
     emit('cambio')
@@ -139,22 +149,74 @@ async function eliminar(): Promise<void> {
         </dl>
       </div>
 
-      <form class="space-y-4" novalidate @submit.prevent="guardar">
+      <form class="space-y-4" novalidate @submit.prevent.stop="form.handleSubmit()">
         <fieldset :disabled="!puedeEditar || guardando" class="space-y-4">
           <legend class="sr-only">Datos del medio</legend>
-          <FormField v-model="formulario.nombre" label="Nombre" :error="errores.nombre" />
-          <FormField v-model="formulario.alt_defecto" type="textarea" :rows="2" label="Texto alternativo" :error="errores.alt_defecto" />
-          <p v-if="adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
-            {{ adviertePorAlt(medio.tipo.codigo, formulario.alt_defecto) }}
+          <form.Field name="nombre">
+            <template #default="{ field }">
+              <FormField
+                :model-value="field.state.value"
+                label="Nombre"
+                :error="mensajeDeCampo(field.state.meta.errors) ?? errores.nombre"
+                @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                @blur="field.handleBlur"
+              />
+            </template>
+          </form.Field>
+          <form.Field name="alt_defecto">
+            <template #default="{ field }">
+              <FormField
+                :model-value="field.state.value"
+                type="textarea"
+                :rows="2"
+                label="Texto alternativo"
+                :error="mensajeDeCampo(field.state.meta.errors) ?? errores.alt_defecto"
+                @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                @blur="field.handleBlur"
+              />
+            </template>
+          </form.Field>
+          <p v-if="adviertePorAlt(medio.tipo.codigo, altEscrito)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+            {{ adviertePorAlt(medio.tipo.codigo, altEscrito) }}
           </p>
           <div class="grid gap-4 sm:grid-cols-2">
-            <FormField v-model="formulario.credito" label="Crédito" :error="errores.credito" />
-            <FormField v-model="formulario.licencia" label="Licencia" :error="errores.licencia" />
+            <form.Field name="credito">
+              <template #default="{ field }">
+                <FormField
+                  :model-value="field.state.value"
+                  label="Crédito"
+                  :error="mensajeDeCampo(field.state.meta.errors) ?? errores.credito"
+                  @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                  @blur="field.handleBlur"
+                />
+              </template>
+            </form.Field>
+            <form.Field name="licencia">
+              <template #default="{ field }">
+                <FormField
+                  :model-value="field.state.value"
+                  label="Licencia"
+                  :error="mensajeDeCampo(field.state.meta.errors) ?? errores.licencia"
+                  @update:model-value="(valor) => field.handleChange(valor ?? '')"
+                  @blur="field.handleBlur"
+                />
+              </template>
+            </form.Field>
           </div>
-          <label class="flex items-center gap-2 text-sm text-text">
-            <input v-model="formulario.es_publico" type="checkbox" class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue" />
-            Público: el sitio puede mostrarlo a la ciudadanía
-          </label>
+          <form.Field name="es_publico">
+            <template #default="{ field }">
+              <label class="flex items-center gap-2 text-sm text-text">
+                <input
+                  :checked="field.state.value"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue"
+                  @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+                  @blur="field.handleBlur"
+                />
+                Público: el sitio puede mostrarlo a la ciudadanía
+              </label>
+            </template>
+          </form.Field>
         </fieldset>
 
         <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800">{{ errorAlGuardar }}</p>

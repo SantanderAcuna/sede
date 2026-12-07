@@ -95,4 +95,4 @@ toca la disposición global, que el diseño aprobado protege. Los avisos del sit
 
 **Accesibilidad y envío:** etiquetas asociadas, ayuda y error ligados con `aria-describedby`, resumen de errores con `role="alert"` al que se mueve el foco, éxito con `role="status"`. Con JavaScript se envía con `fetch` al mismo origen (`credentials: same-origin`) y se muestran los mensajes del editor; sin JavaScript queda el envío nativo a la misma `accion`.
 
-**Pendiente (F7.6):** el formulario del panel debe imponer las mismas reglas al guardar (`accion` propia y `POST`); hoy la defensa está solo en el sitio. Verificado con navegador real: errores, envío correcto, axe WCAG 2.1 A/AA sin violaciones y acción ajena sin formulario.
+**Resuelto en F7.6d:** el formulario del panel impone las mismas reglas al guardar (`accion` propia y `POST`); hoy la defensa está solo en el sitio. Verificado con navegador real: errores, envío correcto, axe WCAG 2.1 A/AA sin violaciones y acción ajena sin formulario.

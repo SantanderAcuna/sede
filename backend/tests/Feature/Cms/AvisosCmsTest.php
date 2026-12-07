@@ -159,6 +159,10 @@ final class AvisosCmsTest extends TestCase
         $this->actingAs($soloVer)->patchJson("/api/v1/panel/cms/avisos/{$uuid}", ['mensaje' => 'x'])->assertForbidden();
         $this->actingAs($soloVer)->postJson("/api/v1/panel/cms/avisos/{$uuid}/retirar", ['motivo' => 'x'])->assertForbidden();
         $this->actingAs($soloVer)->postJson("/api/v1/panel/cms/avisos/{$uuid}/reactivar")->assertForbidden();
+    }
+
+    public function test_sin_sesion_no_se_ven_los_avisos_del_panel(): void
+    {
         $this->getJson($this->rutaAvisos())->assertUnauthorized();
     }
 

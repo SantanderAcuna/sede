@@ -17,6 +17,7 @@ import MediosSubidaView from '../src/views/admin/contenido/MediosSubidaView.vue'
 import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '../src/plugins/avisos'
 import { conSesion } from './ayudas/sesion'
+import { violacionesDeAxe } from './ayudas/axe'
 
 const subir = vi.mocked(api.subirMedio)
 const cms = vi.mocked(apiCms)
@@ -27,6 +28,7 @@ const medio = (nombre: string): MedioAdmin => ({
   nombre,
   tipo: { codigo: 'imagen', nombre: 'Imagen' },
   alt_defecto: null,
+  es_decorativo: false,
   credito: null,
   licencia: null,
   ancho_px: null,
@@ -59,10 +61,23 @@ async function montar(tipo: 'imagen' | 'documento' = 'imagen') {
 }
 
 async function elegir(vista: ReturnType<typeof mount>, ...nombres: string[]): Promise<void> {
+  return elegirYDescribir(vista, true, ...nombres)
+}
+
+async function elegirSinDescribir(vista: ReturnType<typeof mount>, ...nombres: string[]): Promise<void> {
+  return elegirYDescribir(vista, false, ...nombres)
+}
+
+async function elegirYDescribir(vista: ReturnType<typeof mount>, conTexto: boolean, ...nombres: string[]): Promise<void> {
   const archivos = nombres.map((nombre) => new File([new Uint8Array(1024)], nombre))
   const campo = vista.get('#subida-archivos')
   Object.defineProperty(campo.element, 'files', { value: archivos, configurable: true })
   await campo.trigger('change')
+  await flushPromises()
+  // Una imagen no se sube sin texto alternativo (A-1): lo común es describir cada una, salvo en las pruebas que miran justo esa regla.
+  if (conTexto) {
+    for (const area of vista.findAll('textarea')) if ((area.element as HTMLTextAreaElement).value === '') await area.setValue('Descripción de prueba')
+  }
 }
 
 beforeEach(() => {
@@ -116,13 +131,48 @@ describe('la vista', () => {
 describe('la cola', () => {
   it('varios archivos entran juntos, cada uno con su nombre propuesto y su texto alternativo', async () => {
     const vista = await montar()
-    await elegir(vista, 'escudo.png', 'plaza.jpg')
+    await elegirSinDescribir(vista, 'escudo.png', 'plaza.jpg')
     const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
     expect(filas).toHaveLength(2)
     expect(filas[0]!.text()).toContain('escudo.png')
     expect((filas[0]!.find('input[type="text"]').element as HTMLInputElement).value).toBe('escudo')
     expect(filas[0]!.find('textarea').exists()).toBe(true)
-    expect(filas[0]!.text()).toContain('texto alternativo para quien no la ve')
+    expect(filas[0]!.text()).toContain('Describa la imagen o márquela como decorativa.')
+  })
+
+  it('la cola con «Imagen decorativa» y el aviso de texto faltante cumple axe (WCAG 2.2 AA)', async () => {
+    const vista = await montar()
+    await elegirSinDescribir(vista, 'escudo.png', 'adorno.png')
+    await vista.findAll('ul[aria-label="Cola de subida"] input[type="checkbox"]')[1]!.setValue(true)
+    expect(await violacionesDeAxe(document.body)).toEqual([])
+  })
+
+  it('cada imagen ofrece «Imagen decorativa»; un documento no', async () => {
+    const imagenes = await montar('imagen')
+    await elegirSinDescribir(imagenes, 'escudo.png')
+    expect(imagenes.findAll('ul[aria-label="Cola de subida"] input[type="checkbox"]')).toHaveLength(1)
+    expect(imagenes.get('ul[aria-label="Cola de subida"]').text()).toContain('Imagen decorativa')
+    imagenes.unmount()
+    const documentos = await montar('documento')
+    await elegirSinDescribir(documentos, 'acta.pdf')
+    expect(documentos.get('ul[aria-label="Cola de subida"]').text()).not.toContain('Imagen decorativa')
+  })
+
+  it('una imagen sin texto alternativo ni marca no se envía: lo dice en su fila y no sube nada; con la marca sí, sin texto', async () => {
+    const vista = await montar()
+    subir.mockImplementation(async (_sitio, datos) => medio(String(datos.get('nombre'))))
+    await elegirSinDescribir(vista, 'escudo.png', 'adorno.png')
+    const filas = vista.findAll('ul[aria-label="Cola de subida"] > li')
+    await filas[1]!.get('input[type="checkbox"]').setValue(true)
+    expect((filas[1]!.get('textarea').element as HTMLTextAreaElement).disabled).toBe(true)
+    await botonDeSubir(vista).trigger('click')
+    await flushPromises()
+
+    expect(subir).toHaveBeenCalledTimes(1)
+    expect(subir.mock.calls[0]![1].get('nombre')).toBe('adorno')
+    expect(subir.mock.calls[0]![1].has('alt_defecto')).toBe(false)
+    expect(subir.mock.calls[0]![1].get('es_decorativo')).toBe('1')
+    expect(vista.findAll('ul[aria-label="Cola de subida"] > li')[0]!.text()).toContain('Describa la imagen o márquela como decorativa.')
   })
 
   it('un archivo de otro tipo entra como «No se enviará», con su motivo, y no se sube', async () => {

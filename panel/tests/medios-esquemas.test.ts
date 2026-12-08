@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 
 import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, ORDENES_DE_MEDIOS, TIPOS_DE_MEDIO, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
 
-const ficha = { nombre: 'Escudo', alt_defecto: '', credito: '', licencia: '', es_publico: true }
+const ficha = { nombre: 'Escudo', alt_defecto: '', es_decorativo: false, credito: '', licencia: '', es_publico: true }
 
 describe('esquemaDeFicha', () => {
   it('acepta la ficha con campos vacíos: nombre y texto alternativo son opcionales', () => {
@@ -70,8 +70,8 @@ describe('esquemaDeLote', () => {
       licencia: '',
       es_publico: true,
       archivos: [
-        { id: 1, nombre: 'a', alt_defecto: '' },
-        { id: 2, nombre: 'b'.repeat(251), alt_defecto: '' },
+        { id: 1, nombre: 'a', alt_defecto: '', es_decorativo: false },
+        { id: 2, nombre: 'b'.repeat(251), alt_defecto: '', es_decorativo: false },
       ],
     }
     const resultado = esquemaDeLote.safeParse(lote)

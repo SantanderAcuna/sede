@@ -25,6 +25,7 @@ import MediosListaView from '../src/views/admin/contenido/MediosListaView.vue'
 import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '../src/plugins/avisos'
 import { conSesion } from './ayudas/sesion'
+import { violacionesDeAxe } from './ayudas/axe'
 
 const m = vi.mocked(api)
 const cms = vi.mocked(apiCms)
@@ -35,6 +36,7 @@ const medio = (uuid: string, extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
   nombre: `Medio ${uuid}`,
   tipo: { codigo: 'imagen', nombre: 'Imagen' },
   alt_defecto: 'Descripción',
+  es_decorativo: false,
   credito: null,
   licencia: null,
   ancho_px: 100,
@@ -253,7 +255,7 @@ describe('lista', () => {
 })
 
 describe('ficha', () => {
-  const conUsos = (uuid: string, usos = [] as { tabla: string; columna: string; cantidad: number }[]) => ({ ...medio(uuid), usos })
+  const conUsos = (uuid: string, usos = [] as { tabla: string; columna: string; cantidad: number }[], extra: Partial<MedioAdmin> = {}) => ({ ...medio(uuid, extra), usos })
 
   it('abre la ficha con sus datos y dónde se usa, y guarda lo editado', async () => {
     const vista = montar()
@@ -271,6 +273,55 @@ describe('ficha', () => {
     expect(m.actualizarMedio).toHaveBeenCalledWith('uno', expect.objectContaining({ nombre: 'Nombre nuevo', es_publico: true }))
     expect(ficha.text()).toContain('Ficha guardada.')
     expect(toast.success).toHaveBeenCalledWith('Ficha guardada.')
+  })
+
+  it('una imagen anterior a la regla se marca «Sin texto alternativo» en la lista y en la ficha, y no se puede guardar así', async () => {
+    const vista = montar()
+    m.listarMedios.mockResolvedValue(pagina([medio('vieja', { alt_defecto: null }), medio('nueva'), medio('adorno', { alt_defecto: null, es_decorativo: true })]))
+    m.obtenerMedio.mockResolvedValue(conUsos('vieja', [], { alt_defecto: null }))
+    m.actualizarMedio.mockResolvedValue(medio('vieja'))
+    await flushPromises()
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    const filas = vista.findAll('ul[aria-label="Archivos de la mediateca"] > li')
+    expect(filas.map((fila) => fila.text().includes('Sin texto alternativo'))).toEqual([true, false, false])
+
+    await filas[0]!.get('button').trigger('click')
+    await flushPromises()
+    const ficha = vista.get('section[aria-labelledby="medio-ficha"]')
+    expect(ficha.text()).toContain('Sin texto alternativo')
+    await ficha.get('form').trigger('submit')
+    await flushPromises()
+    expect(m.actualizarMedio).not.toHaveBeenCalled()
+    expect(ficha.text()).toContain('Describa la imagen o márquela como decorativa.')
+
+    await ficha.get('input[type="checkbox"][aria-describedby="ficha-decorativa-ayuda"]').setValue(true)
+    expect((ficha.get('textarea').element as HTMLTextAreaElement).disabled).toBe(true)
+    await ficha.get('form').trigger('submit')
+    await flushPromises()
+    expect(m.actualizarMedio).toHaveBeenCalledWith('vieja', expect.objectContaining({ alt_defecto: null, es_decorativo: true }))
+  })
+
+  it('la ficha de una imagen sin texto alternativo, con su casilla y su marca, cumple axe (WCAG 2.2 AA)', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('vieja', [], { alt_defecto: null }))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    await vista.get('section[aria-labelledby="medio-ficha"] form').trigger('submit')
+    await flushPromises()
+    expect(await violacionesDeAxe(document.body)).toEqual([])
+  })
+
+  it('un documento no ofrece «Imagen decorativa» ni se marca sin texto alternativo', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('dos', [], { tipo: { codigo: 'documento', nombre: 'Documento' }, alt_defecto: null }))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[1]!.trigger('click')
+    await flushPromises()
+    const ficha = vista.get('section[aria-labelledby="medio-ficha"]')
+    expect(ficha.text()).not.toContain('Imagen decorativa')
+    expect(ficha.text()).not.toContain('Sin texto alternativo')
   })
 
   it('al guardar el botón vuelve a estar disponible y recupera el foco que perdió al deshabilitarse', async () => {

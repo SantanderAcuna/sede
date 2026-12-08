@@ -26,6 +26,8 @@ export interface MedioAdmin {
   nombre: string
   tipo: TipoDeMedio
   alt_defecto: string | null
+  /** La imagen es decorativa: su texto alternativo va vacío a propósito (WCAG 1.1.1). */
+  es_decorativo: boolean
   credito: string | null
   licencia: string | null
   ancho_px: number | null
@@ -62,6 +64,7 @@ export interface FiltrosDeMedios {
 export interface CuerpoDeFicha {
   nombre: string | null
   alt_defecto: string | null
+  es_decorativo: boolean
   credito: string | null
   licencia: string | null
   es_publico: boolean

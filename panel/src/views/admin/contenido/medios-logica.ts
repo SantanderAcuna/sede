@@ -11,6 +11,7 @@ export type { MedioAdmin, UsoDeMedio, CuerpoDeFicha } from '@/api/medios'
 export interface FormularioDeFicha {
   nombre: string
   alt_defecto: string
+  es_decorativo: boolean
   credito: string
   licencia: string
   es_publico: boolean
@@ -77,6 +78,7 @@ export function formularioDeFicha(medio: MedioAdmin): FormularioDeFicha {
   return {
     nombre: medio.nombre,
     alt_defecto: medio.alt_defecto ?? '',
+    es_decorativo: medio.es_decorativo,
     credito: medio.credito ?? '',
     licencia: medio.licencia ?? '',
     es_publico: medio.es_publico,
@@ -92,7 +94,8 @@ function textoONulo(valor: string): string | null {
 export function cuerpoDeFicha(formulario: FormularioDeFicha): CuerpoDeFicha {
   return {
     nombre: textoONulo(formulario.nombre),
-    alt_defecto: textoONulo(formulario.alt_defecto),
+    alt_defecto: formulario.es_decorativo ? null : textoONulo(formulario.alt_defecto),
+    es_decorativo: formulario.es_decorativo,
     credito: textoONulo(formulario.credito),
     licencia: textoONulo(formulario.licencia),
     es_publico: formulario.es_publico,
@@ -104,17 +107,32 @@ export function datosDeSubida(archivo: File, formulario: FormularioDeFicha): For
   const datos = new FormData()
   datos.append('archivo', archivo)
   for (const campo of ['nombre', 'alt_defecto', 'credito', 'licencia'] as const) {
-    const valor = textoONulo(formulario[campo])
+    const valor = campo === 'alt_defecto' && formulario.es_decorativo ? null : textoONulo(formulario[campo])
     if (valor !== null) datos.append(campo, valor)
   }
+  datos.append('es_decorativo', formulario.es_decorativo ? '1' : '0')
   datos.append('es_publico', formulario.es_publico ? '1' : '0')
   return datos
 }
 
-/** Advertencia (no bloqueo) cuando una imagen no tiene texto alternativo, que quien no la ve necesita. */
-export function adviertePorAlt(tipoCodigo: string, alt: string): string {
-  if (tipoCodigo !== 'imagen' || alt.trim() !== '') return ''
-  return 'Describa la imagen en el texto alternativo para quien no la ve; déjelo vacío solo si es decorativa.'
+export const MENSAJE_SIN_ALT = 'Describa la imagen o márquela como decorativa.'
+
+/**
+ * El error cuando una imagen quedaría sin texto alternativo y sin marcarse decorativa (WCAG 1.1.1); es la misma regla que aplica el servidor.
+ *
+ * @param tipoCodigo El tipo del medio: solo las imágenes lo necesitan, los documentos no.
+ * @param alt Lo que hay escrito en el texto alternativo.
+ * @param decorativo Si la imagen se marcó como decorativa.
+ * @returns El mensaje para mostrar bajo el campo, o `''` si cumple.
+ */
+export function errorPorAlt(tipoCodigo: string, alt: string, decorativo: boolean): string {
+  if (tipoCodigo !== 'imagen' || decorativo || alt.trim() !== '') return ''
+  return MENSAJE_SIN_ALT
+}
+
+/** Una imagen anterior a la regla: ni tiene texto alternativo ni se declaró decorativa. La lista y la ficha la marcan. */
+export function sinTextoAlternativo(medio: Pick<MedioAdmin, 'tipo' | 'alt_defecto' | 'es_decorativo'>): boolean {
+  return errorPorAlt(medio.tipo.codigo, medio.alt_defecto ?? '', medio.es_decorativo) !== ''
 }
 
 /** La dirección para mostrar el medio en el panel: solo una imagen pública, que es lo que el sitio sirve sin sesión. */

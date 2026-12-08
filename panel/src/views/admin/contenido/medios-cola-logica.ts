@@ -74,7 +74,14 @@ export function resumenDeCola(cola: readonly ElementoDeCola[]): ResumenDeCola {
  */
 export function fichaDeElemento(lote: LoteDeFormulario, id: number): FormularioDeFicha {
   const propio = lote.archivos.find((archivo) => archivo.id === id)
-  return { nombre: propio?.nombre ?? '', alt_defecto: propio?.alt_defecto ?? '', credito: lote.credito, licencia: lote.licencia, es_publico: lote.es_publico }
+  return {
+    nombre: propio?.nombre ?? '',
+    alt_defecto: propio?.alt_defecto ?? '',
+    es_decorativo: propio?.es_decorativo ?? false,
+    credito: lote.credito,
+    licencia: lote.licencia,
+    es_publico: lote.es_publico,
+  }
 }
 
 /** Una frase con el estado de la cola, para anunciarla a quien usa lector de pantalla. */

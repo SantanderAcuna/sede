@@ -70,13 +70,13 @@ describe('fichaDeElemento', () => {
     licencia: 'CC-BY',
     es_publico: false,
     archivos: [
-      { id: 7, nombre: 'Escudo', alt_defecto: 'El escudo' },
-      { id: 9, nombre: 'Plaza', alt_defecto: '' },
+      { id: 7, nombre: 'Escudo', alt_defecto: 'El escudo', es_decorativo: false },
+      { id: 9, nombre: 'Plaza', alt_defecto: '', es_decorativo: true },
     ],
   }
 
   it('junta lo propio del archivo (por su id) con lo común del lote', () => {
-    expect(fichaDeElemento(lote, 9)).toEqual({ nombre: 'Plaza', alt_defecto: '', credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false })
+    expect(fichaDeElemento(lote, 9)).toEqual({ nombre: 'Plaza', alt_defecto: '', es_decorativo: true, credito: 'Alcaldía', licencia: 'CC-BY', es_publico: false })
     expect(fichaDeElemento(lote, 7).alt_defecto).toBe('El escudo')
   })
 

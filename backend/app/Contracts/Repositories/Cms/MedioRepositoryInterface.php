@@ -34,6 +34,21 @@ interface MedioRepositoryInterface
     public function crear(array $campos): Medio;
 
     /**
+     * Registra una variante del medio; si ya hay una con ese sufijo, la reemplaza.
+     *
+     * @param  array<string, mixed>  $campos  `sufijo`, `ruta`, `formato`, `ancho_px`, `alto_px` y `bytes`.
+     */
+    public function agregarVariante(Medio $medio, array $campos): void;
+
+    /**
+     * Imágenes activas que todavía no tienen ninguna variante, de las más antiguas a las más nuevas.
+     *
+     * @param  int  $limite  Cuántas devolver como máximo.
+     * @return list<Medio>
+     */
+    public function imagenesSinVariantes(int $limite): array;
+
+    /**
      * @param  array<string, mixed>  $campos  Solo las columnas que cambian.
      */
     public function actualizar(Medio $medio, array $campos): Medio;

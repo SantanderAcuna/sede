@@ -12,13 +12,14 @@ Fase F7.8 de `docs/sdd/specs/f7-cms-editorial.md`: «Páginas fijas del sitio a 
 | Noticias, carrusel (`banners`) y políticas | Pasan a F7.8: son páginas y bloques del CMS, así que su migración depende de ese trabajo | F7.8 |
 | Avisos | No había avisos heredados: ninguna tabla de `public` los guardaba. Los del CMS (F7.6b) nacieron nuevos | Nada que migrar |
 
-Para promover a staging, F7.7c y F7.7d van juntos (ver la sección F7.7d del documento de F7.5).
+F7.7c y F7.7d debían promoverse juntos. F7.7c llegó primero a staging (#996) y F7.7d después (#1006, 2026-12-07); staging ya tiene los dos. Producción no se ha tocado.
 
 ## 2. Cómo se sirve hoy una página del sitio
 
 - El sitio (Nuxt) tiene una ruta comodín, `sitio/app/pages/[...ruta].vue` (F7.4b). Atiende cualquier dirección que ninguna otra página estática atienda: pregunta al CMS por `GET /cms/principal/paginas/{slug}`, dibuja los bloques si existe, redirige con 301 si la dirección es anterior y responde 404 o 503 reales si no.
 - Por eso mover una página fija al CMS tiene un mecanismo claro: se crea y publica la página en el CMS con sus bloques, se compara contra la versión actual, y solo entonces se borra su archivo `.vue` para que la ruta comodín la sirva. El riesgo que la especificación ya nombra es que cada página se compara **antes** de retirar el código.
-- Tipos de bloque disponibles hoy en el catálogo: `hero`, `texto_rico`, `imagen`, `video`, `galeria`, `enlace`, `acordeon`, `lista`, `aviso`, `documento`, `formulario`, `separador`.
+- Tipos de bloque disponibles hoy en el catálogo: `hero`, `texto_rico`, `imagen`, `video`, `galeria`, `enlace`, `acordeon`, `lista`, `aviso`, `documento`, `formulario`, `separador` y `tabla`.
+- **Las tablas van en el bloque `tabla`, no en `texto_rico`** (el saneador las descarta): leyenda obligatoria, de 2 a 8 columnas, de 1 a 100 filas, celdas de texto plano, primera columna como encabezado de fila y orden por columna opcionales. El sitio lo dibuja con `TablaOrdenableGovco`.
 
 ## 3. Diagnóstico de las páginas del sitio
 
@@ -28,34 +29,37 @@ Medido sobre `sitio/app/pages` (34 archivos, unas 8 700 líneas): líneas, llama
 
 | Página | Líneas | API | Observación |
 |---|---:|---:|---|
-| `normativa` | 734 | 0 | Contenido editorial en código; usa componentes de filtro por tipo de norma |
-| `pqrsd` | 403 | 0 | Texto institucional con una tabla ordenable |
-| `accesibilidad` | 436 | 3 | Declaración de accesibilidad: texto largo; la API solo aporta datos sueltos |
+| `normativa` | 734 | 0 | Texto fijo (criterios de publicación) más un visor con filtros por tipo; las listas de normas y proyectos están vacías en el código |
+| `pqrsd` | 403 | 0 | Texto institucional con una tabla ordenable (`TablaOrdenableGovco`) |
+| `accesibilidad` | 436 | 3 | Declaración de accesibilidad: texto largo con una tabla; la API solo aporta datos de la entidad |
 | `atencion` | 247 | 3 | Canales y sedes; mezcla texto fijo con datos de la entidad |
-| `participa/index` | 55 | 0 | Índice de las seis opciones de participación |
-| `participa/[slug]` | 76 | 0 | Detalle de cada opción |
-| `politicas/index` | 52 | 0 | Índice de políticas del sitio |
-| `servicios`, `portales` | 17 c/u | 0 | Marcadores «Sección en preparación» (`SeccionEnPreparacion`): no tienen contenido que migrar; basta con crearlas en el CMS |
+| `participa/index` | 55 | 0 | Índice de las seis opciones; la lista sale de `config/sitemap.ts` |
+| `participa/[slug]` | 76 | 0 | Marcador «Sección en preparación»; los seis títulos y propósitos están en el archivo y un slug desconocido responde 404 |
+| `politicas/index` | 52 | 1 | Las cinco obligatorias salen de `config/sitemap.ts`; las propias, de `GET /politicas` (`usePoliticasPropias`) |
+| `politicas/[slug]` | 274 | sí | El texto de cada política viene de la API, pero los propósitos de las cinco obligatorias (`PROPOSITOS`) están en código |
+| `servicios`, `portales` | 17 c/u | 0 | Marcadores «Sección en preparación» (`SeccionEnPreparacion`): solo título y propósito |
 
 ### 3.2 No se migran a páginas del CMS: son módulos con datos o flujos
 
 | Página | Por qué |
 |---|---|
 | `index` (portada) | Compone módulos dinámicos (noticias, trámites, banners); se resuelve con bloques de lista y carrusel de F7.8, no se copia |
-| `tramites/*`, `dependencias/*`, `funcionarios`, `transparencia/*`, `sedes`, `noticias/*`, `politicas/[slug]` | Leen módulos propios; en F7.9 reciben flujo editorial. Sus listados llegan como bloques de lista y documento |
+| `tramites/*`, `dependencias/*`, `funcionarios`, `transparencia/*`, `sedes`, `noticias/*` | Leen módulos propios; en F7.9 reciben flujo editorial. Sus listados llegan como bloques de lista y documento |
 | `realizar-una-peticion` (2 034 líneas), `seguimiento`, `verificar/[codigo]`, `buscar`, `mapa-del-sitio` | Flujos de aplicación o herramientas; no son contenido editorial |
 
-## 4. Orden propuesto de los cortes de F7.8
+## 4. Orden de los cortes de F7.8 (corregido el 2026-12-07)
 
-1. **Preparación del renderizado:** confirmar que `BloqueCms` dibuja los bloques que necesitan las candidatas (acordeón, lista, tabla, documento) y definir qué falta, sin crear tipos nuevos si el catálogo alcanza.
-2. **Páginas más simples primero:** `servicios`, `portales`, `participa` y `politicas/index`, con su comparación antes/después.
-3. **Páginas largas:** `accesibilidad`, `atencion`, `pqrsd`, `normativa`, una por corte.
-4. **Mapa del sitio:** pasa a leer `cms.v_mapa_sitio` y se comprueba su equivalencia; entonces `SitemapController` deja de leer `public.menus`.
-5. **Micrositios por dependencia:** un sitio del CMS por dependencia, con su menú y su página de inicio.
-6. **Cierre:** ninguna página con contenido en código; solo entonces se retiran las tablas de `public` que ya nada lee.
+1. **Preparación del renderizado (hecha el 2026-12-07):** se agregó el bloque `tabla`. Antes del corte 3 falta comprobar que las celdas de `accesibilidad` y `pqrsd` caben en texto plano (sin enlaces ni formato).
+2. **`servicios` y `portales`:** crear y publicar las páginas en el CMS, comparar y borrar sus `.vue`. El aviso «en preparación» (`role="status"`) también debe conservarse.
+3. **Páginas largas, una por corte:** `accesibilidad`, `atencion`, `pqrsd` y `normativa`. En `normativa` el visor con filtros es funcionalidad, no texto: hay que decidir qué pasa al CMS y qué sigue en código.
+4. **`participa` y políticas, tras decidir la fuente única:** `config/sitemap.ts` alimenta el menú principal, el pie, `sitemap.xml`, el mapa del sitio, la búsqueda y los metadatos. Copiar esas listas al CMS sin decidirlo crea dos fuentes (D-31). La decisión cubre también `PROPOSITOS` de `politicas/[slug]` y el listado dinámico de `politicas/index`.
+5. **Mapa del sitio:** pasa a leer `cms.v_mapa_sitio` y se comprueba su equivalencia; entonces `SitemapController` deja de leer `public.menus`.
+6. **Micrositios por dependencia:** un sitio del CMS por dependencia, con su menú y su página de inicio.
+7. **Cierre:** ninguna página con contenido en código; solo entonces se retiran las tablas de `public` que ya nada lee.
 
 ## 5. Riesgos y reglas del corte
 
+- La página debe estar publicada en el CMS de cada entorno antes de que llegue allí el borrado de su `.vue`; si no, esa dirección responde 404.
 - Cada página se compara contra la versión actual antes de borrar su `.vue` (lo que ve la ciudadanía cambia): texto, jerarquía de encabezados, enlaces y la accesibilidad (axe) tienen que quedar iguales o mejores.
 - La dirección de cada página migrada no puede cambiar; si cambia, se crea una redirección (F7.6c) para no romper enlaces.
 - Los textos legales se migran tal cual están, sin reescribirlos.

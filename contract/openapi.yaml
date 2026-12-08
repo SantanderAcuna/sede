@@ -2094,6 +2094,33 @@ paths:
           $ref: '#/components/responses/NoEncontrado'
       security: []
 
+  /cms/medios/{uuid}/variantes/{sufijo}:
+    get:
+      tags: [CMS · Lectura pública]
+      operationId: cmsPublicoVarianteDeMedio
+      summary: Variante responsiva de un medio público
+      description: La imagen del medio a un ancho menor, en WebP (`320w`, `768w` o `1280w`; solo las que son más angostas que el original). 404 si el medio no es público o está retirado, o si no tiene esa variante.
+      x-status: implemented
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+        - name: sufijo
+          in: path
+          required: true
+          description: 'Ancho con `w`, por ejemplo `768w`.'
+          schema: { type: string, pattern: '^[0-9]{2,5}w$' }
+      responses:
+        '200':
+          description: La imagen en WebP
+          content:
+            image/webp:
+              schema: { type: string, format: binary }
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security: []
+
   /transparencia/buscar:
     get:
       tags: [Transparencia, Buscar]
@@ -9104,7 +9131,7 @@ components:
         type: { type: string, const: bloque }
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla]
         region: { type: string, description: 'Código de la región, por ejemplo principal.' }
         orden: { type: integer, minimum: 0 }
         visible: { type: boolean }
@@ -9121,7 +9148,7 @@ components:
       properties:
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla]
         region: { type: string, maxLength: 40 }
         orden: { type: [integer, 'null'], minimum: 0, maximum: 5000, description: 'Posición en la región; vacío lo deja al final.' }
         visible: { type: boolean }
@@ -9129,7 +9156,7 @@ components:
         ancla: { type: [string, 'null'], maxLength: 80, pattern: '^[a-z0-9-]+$' }
         contenido:
           type: object
-          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo.'
+          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo. Tabla: leyenda, columnas (2 a 8 títulos), filas (1 a 100, una celda de texto por columna), encabezado_de_fila y ordenable.'
           additionalProperties: true
 
     CmsBloquesOrden:
@@ -9388,6 +9415,18 @@ components:
         alto_px: { type: [integer, 'null'] }
         idioma: { type: [string, 'null'] }
         es_publico: { type: boolean }
+        variantes:
+          type: array
+          description: 'Variantes responsivas de una imagen (más angostas que el original, en WebP), de la más angosta a la más ancha. Vacía en documentos, GIF e imágenes pequeñas.'
+          items:
+            type: object
+            required: [sufijo, formato]
+            properties:
+              sufijo: { type: string, description: 'Ancho con `w`, como en `srcset`: `320w`.' }
+              formato: { type: string }
+              ancho_px: { type: [integer, 'null'] }
+              alto_px: { type: [integer, 'null'] }
+              bytes: { type: [integer, 'null'] }
         retirado_en: { type: [string, 'null'], format: date-time, description: 'Cuándo se retiró; `null` si está activo. Un medio retirado no se sirve al público.' }
         motivo_retiro: { type: [string, 'null'], description: Por qué se retiró. }
         archivo:
@@ -9459,7 +9498,7 @@ components:
                 orden: { type: integer }
                 ancla: { type: [string, 'null'] }
                 clase_css: { type: [string, 'null'] }
-                contenido: { type: object, additionalProperties: true }
+                contenido: { type: object, additionalProperties: true, description: 'Lo que dice el tipo de bloque. Los bloques con un medio traen `url` y, si el medio es una imagen con variantes, `srcset` (las variantes más el original, cada una con su ancho) para el atributo `srcset` de `<img>`; sin variantes no traen la clave.' }
 
     CmsMapaNodo:
       type: object

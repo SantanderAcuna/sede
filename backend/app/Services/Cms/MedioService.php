@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Cms;
 
 use App\Contracts\Repositories\Cms\MedioRepositoryInterface;
+use App\Contracts\Services\Cms\GeneradorDeVariantesInterface;
 use App\Contracts\Services\Cms\MedioServiceInterface;
 use App\Contracts\Services\FilesMediaServiceInterface;
 use App\Exceptions\Cms\EstadoDeMedioInvalido;
@@ -17,6 +18,7 @@ use App\Support\Cms\FiltrosDeMedios;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Throwable;
 
@@ -40,6 +42,7 @@ final class MedioService implements MedioServiceInterface
     public function __construct(
         private readonly MedioRepositoryInterface $repositorio,
         private readonly FilesMediaServiceInterface $archivos,
+        private readonly GeneradorDeVariantesInterface $variantes,
     ) {}
 
     /**
@@ -90,7 +93,7 @@ final class MedioService implements MedioServiceInterface
         );
 
         try {
-            return DB::transaction(fn (): Medio => $this->repositorio->crear([
+            $medio = DB::transaction(fn (): Medio => $this->repositorio->crear([
                 'sitio_id' => $sitio->id,
                 'tipo_medio_id' => $tipo?->id,
                 'file_media_uuid' => $guardado->uuid,
@@ -107,6 +110,57 @@ final class MedioService implements MedioServiceInterface
 
             throw $error;
         }
+
+        $this->intentarVariantes($medio, $contenido);
+
+        return $this->repositorio->conRelaciones($medio);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function generarVariantes(Medio $medio): int
+    {
+        $archivo = $medio->archivo;
+        $contenido = Storage::disk($archivo->disk)->get($archivo->path);
+
+        return is_string($contenido) ? $this->crearVariantes($medio, $contenido) : 0;
+    }
+
+    /**
+     * Genera las variantes sin poner en riesgo la subida: el original ya está guardado y se sirve solo si algo falla aquí.
+     */
+    private function intentarVariantes(Medio $medio, string $contenido): void
+    {
+        try {
+            $this->crearVariantes($medio, $contenido);
+        } catch (Throwable $error) {
+            report($error);
+        }
+    }
+
+    /**
+     * Genera y guarda las variantes de una imagen, en el mismo disco que su original.
+     *
+     * @return int Cuántas variantes quedaron guardadas; 0 si el medio no es una imagen o no hace falta ninguna.
+     */
+    private function crearVariantes(Medio $medio, string $contenido): int
+    {
+        if ($medio->tipo->codigo !== self::TIPO_IMAGEN || $medio->ancho_px === null || $medio->alto_px === null) {
+            return 0;
+        }
+
+        $variantes = $this->variantes->generar($contenido, $medio->archivo->mime_type, $medio->ancho_px, $medio->alto_px);
+        foreach ($variantes as $variante) {
+            $ruta = "file_media/variantes/{$medio->uuid}/{$variante->sufijo}.{$variante->formato}";
+            Storage::disk($medio->archivo->disk)->put($ruta, $variante->contenido);
+            $this->repositorio->agregarVariante($medio, [
+                'sufijo' => $variante->sufijo, 'ruta' => $ruta, 'formato' => $variante->formato,
+                'ancho_px' => $variante->ancho, 'alto_px' => $variante->alto, 'bytes' => $variante->bytes(),
+            ]);
+        }
+
+        return count($variantes);
     }
 
     /**

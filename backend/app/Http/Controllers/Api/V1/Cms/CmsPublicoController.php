@@ -89,6 +89,13 @@ final class CmsPublicoController extends Controller
         return $respuesta;
     }
 
+    public function varianteDeMedio(string $uuid, string $sufijo): Response
+    {
+        $variante = $this->lectura->varianteDeMedio($uuid, $sufijo);
+
+        return RespuestaDeImagen::desdeDisco((string) $variante->disco, (string) $variante->ruta, 'image/'.$variante->formato, (int) $variante->bytes, "{$uuid}/{$sufijo}", self::CACHE_DE_ARCHIVOS);
+    }
+
     private function idioma(Request $peticion): string
     {
         $datos = $peticion->validate(['idioma' => ['sometimes', 'string', 'regex:/^[a-z]{2,3}(-[A-Za-z]{2,4})?$/']]);

@@ -176,6 +176,7 @@ const TIPOS_DE_BLOQUE: Readonly<Record<string, string>> = {
   documento: 'Documento',
   formulario: 'Formulario',
   separador: 'Separador',
+  tabla: 'Tabla',
 }
 
 /** El nombre de una región de la página; un código desconocido se muestra tal cual. */

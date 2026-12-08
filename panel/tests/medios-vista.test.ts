@@ -316,6 +316,33 @@ describe('ficha', () => {
     expect(await violacionesDeAxe(document.body)).toEqual([])
   })
 
+  it('la ficha de una imagen lista sus variantes y dice si no tiene; un documento no habla de variantes', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(
+      conUsos('uno', [], {
+        variantes: [
+          { sufijo: '320w', formato: 'webp', ancho_px: 320, alto_px: 200, bytes: 1000 },
+          { sufijo: '768w', formato: 'webp', ancho_px: 768, alto_px: 480, bytes: 4000 },
+        ],
+      }),
+    )
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).toContain('Variantes:320 px, 768 px')
+
+    m.obtenerMedio.mockResolvedValue(conUsos('uno', [], { variantes: [] }))
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[1]!.trigger('click')
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).toContain('Variantes:ninguna')
+
+    m.obtenerMedio.mockResolvedValue(conUsos('dos', [], { tipo: { codigo: 'documento', nombre: 'Documento' } }))
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[1]!.trigger('click')
+    await flushPromises()
+    expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).not.toContain('Variantes')
+  })
+
   it('un documento no ofrece «Imagen decorativa» ni se marca sin texto alternativo', async () => {
     const vista = montar()
     m.obtenerMedio.mockResolvedValue(conUsos('dos', [], { tipo: { codigo: 'documento', nombre: 'Documento' }, alt_defecto: null }))

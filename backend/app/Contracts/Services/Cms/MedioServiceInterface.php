@@ -49,6 +49,15 @@ interface MedioServiceInterface
     public function crear(Sitio $sitio, UploadedFile $archivo, array $campos, User $usuario): Medio;
 
     /**
+     * Genera las variantes responsivas de una imagen que todavía no las tiene (o las rehace).
+     *
+     * Lo usa la subida y el comando que completa las imágenes anteriores a las variantes.
+     *
+     * @return int Cuántas variantes quedaron guardadas; 0 si no es una imagen o no hace falta ninguna.
+     */
+    public function generarVariantes(Medio $medio): int;
+
+    /**
      * Cambia la ficha; el archivo no se reemplaza.
      *
      * @param  array<string, mixed>  $campos  Solo lo que cambia.

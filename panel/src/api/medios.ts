@@ -20,6 +20,15 @@ export interface ArchivoDeMedio {
   hash_sha256: string | null
 }
 
+/** Una variante responsiva de una imagen: la misma imagen más angosta y en WebP. */
+export interface VarianteDeMedio {
+  sufijo: string
+  formato: string
+  ancho_px: number | null
+  alto_px: number | null
+  bytes: number | null
+}
+
 export interface MedioAdmin {
   uuid: string
   type: 'medio'
@@ -37,6 +46,8 @@ export interface MedioAdmin {
   /** Cuándo se retiró; `null` si está activo. Un medio retirado no se sirve al público. */
   retirado_en: string | null
   motivo_retiro: string | null
+  /** Solo las imágenes grandes tienen variantes; vacía en documentos, GIF e imágenes pequeñas. */
+  variantes?: VarianteDeMedio[]
   archivo: ArchivoDeMedio
   created_at: string | null
   updated_at: string | null

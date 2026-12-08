@@ -34,6 +34,33 @@ describe('BloqueCms', () => {
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
+  it('imagen con variantes ofrece srcset y sizes; sin variantes o con un srcset ajeno, no', async () => {
+    const SRCSET = `${MEDIO.replace('/archivo', '/variantes/320w')} 320w, ${MEDIO.replace('/archivo', '/variantes/768w')} 768w, ${MEDIO} 1600w`
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo', srcset: SRCSET })
+    expect(montado.find('img').attributes('srcset')).toBe(SRCSET)
+    expect(montado.find('img').attributes('sizes')).toBe('(min-width: 1200px) 1140px, 100vw')
+    expect(montado.find('img').attributes('src')).toBe(MEDIO)
+    expect(await violacionesAxe(montado.element)).toEqual([])
+    montado.unmount()
+
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo' })
+    expect(montado.find('img').attributes('srcset')).toBeUndefined()
+    expect(montado.find('img').attributes('sizes')).toBeUndefined()
+    montado.unmount()
+
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo', srcset: 'https://otro.sitio/x.png 320w, javascript:alert(1) 2x' })
+    expect(montado.find('img').attributes('srcset')).toBeUndefined()
+  })
+
+  it('la galería usa el srcset de cada foto con sus propios tamaños', () => {
+    const SRCSET = `${MEDIO.replace('/archivo', '/variantes/320w')} 320w, ${MEDIO} 900w`
+    montado = montar('galeria', { items: [{ url: MEDIO, alt: 'Uno', srcset: SRCSET }, { url: MEDIO, alt: 'Dos' }] })
+    const imagenes = montado.findAll('img')
+    expect(imagenes[0]!.attributes('srcset')).toBe(SRCSET)
+    expect(imagenes[0]!.attributes('sizes')).toBe('(min-width: 768px) 33vw, 100vw')
+    expect(imagenes[1]!.attributes('srcset')).toBeUndefined()
+  })
+
   it('imagen usa el texto alternativo y un decorativo lo deja vacío', async () => {
     montado = montar('imagen', { url: MEDIO, alt: 'Escudo', es_decorativo: false, pie: 'El escudo' })
     expect(montado.find('img').attributes('alt')).toBe('Escudo')
@@ -153,6 +180,31 @@ describe('BloqueCms', () => {
     expect(montado.find('a').attributes('href')).toBe('/api/v1/transparencia/documentos/plan/archivo')
     expect(montado.text()).toContain('Plan de acción (PDF, 2,5 MB)')
     expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('tabla tiene leyenda, títulos de columna, encabezado de fila y una región que se puede desplazar con teclado', async () => {
+    montado = montar('tabla', { leyenda: 'Términos', columnas: ['Petición', 'Días'], filas: [['Consulta', '30'], ['<b>Información</b>', '10']], encabezado_de_fila: true, ordenable: true })
+
+    expect(montado.find('caption').text()).toBe('Términos')
+    expect(montado.findAll('thead th[scope="col"]').map((th) => th.text())).toEqual(['Petición', 'Días'])
+    expect(montado.find('tbody th[scope="row"]').text()).toBe('Consulta')
+    expect(montado.find('tbody b').exists()).toBe(false)
+    const region = montado.find('.tabla-govco[role="region"]')
+    expect(region.attributes()).toMatchObject({ tabindex: '0', 'aria-label': 'Términos' })
+
+    await montado.findAll('thead button')[1]!.trigger('click')
+    expect(montado.findAll('tbody tr td').map((td) => td.text())).toEqual(['10', '30'])
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('una tabla no ordenable no ofrece botones, y sin columnas no pinta nada', () => {
+    montado = montar('tabla', { leyenda: 'L', columnas: ['A', 'B'], filas: [['1', '2']], encabezado_de_fila: false, ordenable: false })
+    expect(montado.find('button').exists()).toBe(false)
+    expect(montado.find('tbody th').exists()).toBe(false)
+    montado.unmount()
+
+    montado = montar('tabla', { leyenda: 'L', columnas: [], filas: [] })
+    expect(montado.html()).toBe('<!--v-if-->')
   })
 
   it('separador es una línea; un tipo desconocido y un formulario sin campos no pintan nada', () => {

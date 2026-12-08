@@ -102,6 +102,48 @@ final class LecturaPublicaCmsTest extends TestCase
         }
     }
 
+    public function test_una_tabla_publicada_se_lee_con_sus_columnas_y_filas_en_orden(): void
+    {
+        $contenido = [
+            'leyenda' => 'Términos de respuesta', 'columnas' => ['Petición', 'Término'], 'encabezado_de_fila' => true, 'ordenable' => false,
+            'filas' => [['Información', '10 días'], ['Consulta', '30 días']],
+        ];
+        $this->publicar($this->paginaPublicada('terminos', 'seccion', 'Términos'), [['tipo' => 'tabla', 'region' => 'principal', 'contenido' => $contenido]]);
+
+        $bloque = DB::table('cms.v_bloques_publicados')->where('tipo_bloque', 'tabla')->first();
+
+        $this->assertNotNull($bloque);
+        $this->assertEquals($contenido, json_decode((string) $bloque->contenido, true));
+    }
+
+    public function test_un_bloque_de_imagen_trae_srcset_con_sus_variantes_y_el_original_y_sin_variantes_no_trae_la_clave(): void
+    {
+        $conVariantes = $this->medioPublico();
+        DB::update('UPDATE cms.medio SET ancho_px = 1600, alto_px = 1000 WHERE uuid = ?', [$conVariantes]);
+        foreach ([[320, '320w'], [768, '768w']] as [$ancho, $sufijo]) {
+            DB::insert("INSERT INTO cms.medio_variante (medio_id, sufijo, ruta, formato, ancho_px, alto_px, bytes) SELECT id, ?, ?, 'webp', ?, 100, 10 FROM cms.medio WHERE uuid = ?", [$sufijo, "file_media/variantes/{$conVariantes}/{$sufijo}.webp", $ancho, $conVariantes]);
+        }
+        $this->publicar($this->pagina, [
+            ['tipo' => 'imagen', 'region' => 'principal', 'contenido' => ['medio_uuid' => $conVariantes, 'alt' => 'Escudo']],
+            ['tipo' => 'galeria', 'region' => 'lateral', 'contenido' => ['items' => [['medio_uuid' => $conVariantes, 'alt' => 'Uno']]]],
+        ]);
+
+        $esperado = "/api/v1/cms/medios/{$conVariantes}/variantes/320w 320w, /api/v1/cms/medios/{$conVariantes}/variantes/768w 768w, /api/v1/cms/medios/{$conVariantes}/archivo 1600w";
+        $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()
+            ->assertJsonPath('data.regiones.principal.0.contenido.srcset', $esperado)
+            ->assertJsonPath('data.regiones.lateral.0.contenido.items.0.srcset', $esperado);
+    }
+
+    public function test_un_medio_sin_variantes_no_trae_la_clave_srcset(): void
+    {
+        $medio = $this->medioPublico();
+        $this->publicar($this->pagina, [['tipo' => 'imagen', 'region' => 'principal', 'contenido' => ['medio_uuid' => $medio, 'alt' => 'Escudo']]]);
+
+        $contenido = $this->getJson(self::BASE.'/paginas/transparencia')->assertOk()->json('data.regiones.principal.0.contenido');
+        $this->assertArrayNotHasKey('srcset', $contenido);
+        $this->assertSame("/api/v1/cms/medios/{$medio}/archivo", $contenido['url']);
+    }
+
     public function test_lo_que_no_esta_publicado_no_se_lee(): void
     {
         $this->publicar($this->pagina, [], 'aprobado');

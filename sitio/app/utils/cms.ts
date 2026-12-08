@@ -54,6 +54,21 @@ export function urlSegura(valor: unknown): string | null {
   }
 }
 
+/** Una entrada de `srcset` de la API: una ruta de medios del propio sitio (archivo o variante) y su ancho en píxeles. */
+const ENTRADA_DE_SRCSET = /^\/api\/v1\/cms\/medios\/[0-9a-f-]{36}\/(?:archivo|variantes\/\d{2,5}w) \d{1,5}w$/i
+
+/**
+ * El `srcset` que entrega la API para una imagen con variantes, o `null` si falta o no tiene la forma esperada.
+ *
+ * Solo se aceptan rutas de medios del propio sitio, cada una con su ancho; cualquier otra cosa se descarta y la imagen se muestra con su
+ * dirección normal.
+ */
+export function srcsetSeguro(valor: unknown): string | null {
+  if (typeof valor !== 'string') return null
+  const entradas = valor.split(',').map((entrada) => entrada.trim())
+  return entradas.length > 0 && entradas.every((entrada) => ENTRADA_DE_SRCSET.test(entrada)) ? entradas.join(', ') : null
+}
+
 /** La región pedida de una página, siempre como lista (vacía si la página no tiene bloques allí). */
 export function bloquesDeRegion(pagina: PaginaCms, region: RegionCms): BloqueCms[] {
   return pagina.regiones[region] ?? []

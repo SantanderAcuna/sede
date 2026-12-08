@@ -15,10 +15,12 @@ import { computed, reactive } from 'vue'
 
 import FormularioCms from '~/components/FormularioCms.vue'
 import AcordeonGovco from '~/components/govco/AcordeonGovco.vue'
+import TablaOrdenableGovco from '~/components/govco/TablaOrdenableGovco.vue'
 import { pesoLegible } from '~/utils/dependencia'
-import { claseDeAviso, embedDeVideo, rolDeAviso, texto, urlSegura, type BloqueCms } from '~/utils/cms'
+import { claseDeAviso, embedDeVideo, rolDeAviso, srcsetSeguro, texto, urlSegura, type BloqueCms } from '~/utils/cms'
 import { formularioSeguro } from '~/utils/formulario-cms'
 import { fechaLarga } from '~/utils/noticias'
+import { tablaDeBloque } from '~/utils/tabla-ordenable'
 
 interface ItemLista {
   titulo: string
@@ -36,9 +38,15 @@ interface ItemAcordeon {
 
 interface ItemGaleria {
   url: string
+  srcset?: string | null
   alt: string | null
   pie: string | null
 }
+
+/** Cuánto ocupa la imagen según la pantalla, para que el navegador elija la variante: el contenedor mide como mucho 1140 px. */
+const TAMANOS_DE_IMAGEN = '(min-width: 1200px) 1140px, 100vw'
+/** En la galería hay tres columnas desde pantallas medianas. */
+const TAMANOS_DE_GALERIA = '(min-width: 768px) 33vw, 100vw'
 
 const props = defineProps<{ bloque: BloqueCms }>()
 
@@ -46,6 +54,7 @@ const contenido = computed(() => props.bloque.contenido)
 const tipo = computed(() => props.bloque.tipo)
 
 const url = computed(() => urlSegura(contenido.value.url))
+const srcset = computed(() => srcsetSeguro(contenido.value.srcset))
 const enlaceDeMedio = computed(() => urlSegura(contenido.value.enlace_url))
 const titulo = computed(() => texto(contenido.value.titulo))
 
@@ -89,6 +98,8 @@ function alternar(indice: number, abierto: boolean): void {
   abiertos[indice] = abierto
 }
 
+const tabla = computed(() => (tipo.value === 'tabla' ? tablaDeBloque(contenido.value) : null))
+
 const etiquetaDeDocumento = computed(() => {
   const partes = [texto(contenido.value.formato)?.toUpperCase() ?? null, (typeof contenido.value.peso_bytes === 'number' ? pesoLegible(contenido.value.peso_bytes) : null)]
   return partes.filter((parte): parte is string => parte !== null).join(', ')
@@ -104,7 +115,7 @@ function fecha(iso: string | null): string {
 
   <figure v-else-if="esMedio && url" :id="bloque.ancla ?? undefined" :class="['mb-4', bloque.clase_css]">
     <component :is="enlaceDeMedio ? 'a' : 'div'" :href="enlaceDeMedio ?? undefined">
-      <img :src="url" :alt="altDelMedio" class="img-fluid" loading="lazy" decoding="async">
+      <img :src="url" :srcset="srcset ?? undefined" :sizes="srcset ? TAMANOS_DE_IMAGEN : undefined" :alt="altDelMedio" class="img-fluid" loading="lazy" decoding="async">
     </component>
     <figcaption v-if="texto(contenido.pie)">{{ contenido.pie }}</figcaption>
   </figure>
@@ -129,7 +140,7 @@ function fecha(iso: string | null): string {
     <ul class="list-unstyled row g-3">
       <li v-for="(item, indice) in itemsDeGaleria" :key="indice" class="col-12 col-md-4">
         <figure class="mb-0">
-          <img :src="urlSegura(item.url) ?? undefined" :alt="item.alt ?? ''" class="img-fluid" loading="lazy" decoding="async">
+          <img :src="urlSegura(item.url) ?? undefined" :srcset="srcsetSeguro(item.srcset) ?? undefined" :sizes="srcsetSeguro(item.srcset) ? TAMANOS_DE_GALERIA : undefined" :alt="item.alt ?? ''" class="img-fluid" loading="lazy" decoding="async">
           <figcaption v-if="item.pie">{{ item.pie }}</figcaption>
         </figure>
       </li>
@@ -182,4 +193,7 @@ function fecha(iso: string | null): string {
   <FormularioCms v-else-if="tipo === 'formulario' && formulario" :id="bloque.ancla ?? undefined" :class="bloque.clase_css" :formulario="formulario" />
 
   <hr v-else-if="tipo === 'separador'" :id="bloque.ancla ?? undefined" :class="bloque.clase_css">
+
+  <!-- Los atributos caen en `.tabla-govco`, que es quien desplaza: enfocable para moverla con el teclado (WCAG 2.1.1) -->
+  <TablaOrdenableGovco v-else-if="tabla" :id="bloque.ancla ?? undefined" :class="['mb-3', bloque.clase_css]" role="region" tabindex="0" :aria-label="tabla.leyenda" :leyenda="tabla.leyenda" :columnas="tabla.columnas" :filas="tabla.filas" :columna-encabezado-fila="tabla.columnaEncabezadoFila" />
 </template>

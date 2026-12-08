@@ -10,7 +10,7 @@ use App\Contracts\Cms\SubtipoDeBloque;
  * Qué subtipo guarda cada tipo de bloque.
  *
  * `hero` e `imagen` comparten el subtipo de medio (una imagen con texto alternativo y un enlace opcional); `separador` no
- * tiene contenido. Los otros nueve tipos tienen su propio subtipo.
+ * tiene contenido. Los otros diez tipos tienen su propio subtipo.
  */
 final class CatalogoDeSubtipos
 {
@@ -33,6 +33,7 @@ final class CatalogoDeSubtipos
             'documento' => new SubtipoDocumento,
             'formulario' => new SubtipoFormulario,
             'separador' => new SubtipoSeparador,
+            'tabla' => new SubtipoTabla,
         ];
     }
 
@@ -43,7 +44,7 @@ final class CatalogoDeSubtipos
     }
 
     /**
-     * @return list<string> Códigos de los doce tipos de bloque.
+     * @return list<string> Códigos de los trece tipos de bloque.
      */
     public function codigos(): array
     {

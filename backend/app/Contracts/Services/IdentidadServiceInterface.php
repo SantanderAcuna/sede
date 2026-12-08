@@ -27,7 +27,7 @@ interface IdentidadServiceInterface
      * Obtiene el árbol de menú.
      *
      * @param  string|null  $rol  Filtrar por rol (sitio, panel, admin). Null = menú público.
-     * @return iterable<MenuResource>
+     * @return iterable<MenuResource|array<string, mixed>>
      */
     public function obtenerMenu(?string $rol = null, ?string $ubicacion = 'principal'): iterable;
 }

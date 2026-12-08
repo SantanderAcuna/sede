@@ -48,9 +48,13 @@ export interface MedioConUsos extends MedioAdmin {
   usos: UsoDeMedio[]
 }
 
+/** Cómo se ordena la lista; el servidor rechaza cualquier otro valor (ver `OrdenDeMedios` en el backend). */
+export type OrdenDeMedios = 'recientes' | 'antiguos' | 'nombre' | 'nombre_desc'
+
 export interface FiltrosDeMedios {
   q?: string
   tipo?: string
+  orden?: OrdenDeMedios
   pagina?: number
   porPagina?: number
 }
@@ -65,7 +69,7 @@ export interface CuerpoDeFicha {
 
 export async function listarMedios(sitioUuid: string, filtros: FiltrosDeMedios = {}): Promise<{ data: MedioAdmin[]; meta: PageMeta }> {
   const respuesta = await http.get<PaginatedEnvelope<MedioAdmin>>(`/panel/cms/sitios/${sitioUuid}/medios`, {
-    params: { q: filtros.q || undefined, tipo: filtros.tipo || undefined, page: filtros.pagina, por_pagina: filtros.porPagina },
+    params: { q: filtros.q || undefined, tipo: filtros.tipo || undefined, orden: filtros.orden, page: filtros.pagina, por_pagina: filtros.porPagina },
   })
   const pagina = desenvolverPagina(respuesta.data)
   return { data: pagina.datos, meta: pagina.meta }

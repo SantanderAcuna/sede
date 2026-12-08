@@ -12,8 +12,8 @@ vi.mock('../src/api/client', () => ({
   desenvolverPagina: vi.fn(),
 }))
 
-import { http } from '../src/api/client'
-import { subirMedio } from '../src/api/medios'
+import { desenvolverPagina, http } from '../src/api/client'
+import { listarMedios, subirMedio } from '../src/api/medios'
 
 const m = vi.mocked(http)
 
@@ -55,5 +55,14 @@ describe('subirMedio', () => {
     await subirMedio('sitio-1', new FormData())
     const alProgreso = (m.post.mock.calls[0]![2] as { onUploadProgress: (e: { loaded: number; total: number }) => void }).onUploadProgress
     expect(() => alProgreso({ loaded: 1, total: 2 })).not.toThrow()
+  })
+})
+
+describe('listarMedios', () => {
+  it('manda el orden elegido al servidor y no manda lo que está vacío', async () => {
+    m.get.mockResolvedValue({ data: {} })
+    vi.mocked(desenvolverPagina).mockReturnValue({ datos: [], meta: { current_page: 1, from: 1, last_page: 1, path: '/x', per_page: 10, to: 1, total: 0 }, enlaces: {} } as never)
+    await listarMedios('sitio-1', { q: '', tipo: '', orden: 'nombre_desc', pagina: 2, porPagina: 10 })
+    expect(m.get).toHaveBeenCalledWith('/panel/cms/sitios/sitio-1/medios', { params: { q: undefined, tipo: undefined, orden: 'nombre_desc', page: 2, por_pagina: 10 } })
   })
 })

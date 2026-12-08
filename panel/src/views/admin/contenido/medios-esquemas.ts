@@ -17,6 +17,14 @@ export const LIMITES_DE_FICHA = { nombre: 250, alt_defecto: 1000, credito: 300, 
  */
 export const TIPOS_DE_MEDIO = ['imagen', 'documento'] as const
 
+/** Los órdenes que acepta la API de la lista, con el nombre que ve la persona; el primero es el orden por omisión. */
+export const ORDENES_DE_MEDIOS = [
+  { codigo: 'recientes', etiqueta: 'Más recientes primero' },
+  { codigo: 'antiguos', etiqueta: 'Más antiguos primero' },
+  { codigo: 'nombre', etiqueta: 'Nombre (A a Z)' },
+  { codigo: 'nombre_desc', etiqueta: 'Nombre (Z a A)' },
+] as const
+
 /** Lo máximo que se acepta al buscar por nombre o texto alternativo. */
 export const LIMITE_DE_BUSQUEDA = 250
 
@@ -36,6 +44,7 @@ export const esquemaDeFicha = z.object({ nombre, alt_defecto: altDefecto, credit
 export const esquemaDeBusqueda = z.object({
   q: texto(LIMITE_DE_BUSQUEDA, 'La búsqueda'),
   tipo: z.enum(['', ...TIPOS_DE_MEDIO], { error: 'Elija uno de los tipos de la lista.' }),
+  orden: z.enum(['recientes', 'antiguos', 'nombre', 'nombre_desc'], { error: 'Elija uno de los órdenes de la lista.' }),
 })
 
 /** Un archivo de la cola de subida: lo único que la persona puede escribir de cada uno. */

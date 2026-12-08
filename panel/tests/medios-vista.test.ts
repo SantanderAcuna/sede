@@ -79,7 +79,7 @@ describe('lista', () => {
   it('muestra cada archivo con su tipo, tamaño y visibilidad, y la vista previa solo de la imagen pública', async () => {
     const vista = montar()
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', pagina: 1, porPagina: 10 })
     const filas = vista.findAll('ul[aria-label="Archivos de la mediateca"] > li')
     expect(filas).toHaveLength(2)
     expect(filas[0]!.text()).toContain('Medio uno')
@@ -112,7 +112,44 @@ describe('lista', () => {
     await vista.get('#medios-buscar').setValue('escudo')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'recientes', pagina: 1, porPagina: 10 })
+  })
+
+  it('se puede ordenar la lista: el selector ofrece los cuatro órdenes de la API y pide desde la primera página', async () => {
+    const vista = montar()
+    await flushPromises()
+    expect(vista.findAll('#medios-orden option').map((opcion) => [opcion.attributes('value'), opcion.text()])).toEqual([
+      ['recientes', 'Más recientes primero'],
+      ['antiguos', 'Más antiguos primero'],
+      ['nombre', 'Nombre (A a Z)'],
+      ['nombre_desc', 'Nombre (Z a A)'],
+    ])
+    expect(vista.get('label[for="medios-orden"]').text()).toBe('Ordenar por')
+
+    m.listarMedios.mockResolvedValue(pagina([medio('uno')], { current: 1, last: 3, total: 30 }))
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    await vista
+      .findAll('nav button')
+      .find((b) => b.text() === 'Siguiente')!
+      .trigger('click')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', expect.objectContaining({ pagina: 2, orden: 'recientes' }))
+
+    await vista.get('#medios-orden').setValue('nombre')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'nombre', pagina: 1, porPagina: 10 })
+  })
+
+  it('el orden elegido se conserva al paginar y al buscar', async () => {
+    const vista = montar()
+    await flushPromises()
+    await vista.get('#medios-orden').setValue('antiguos')
+    await flushPromises()
+    await vista.get('#medios-buscar').setValue('escudo')
+    await vista.get('form[role="search"]').trigger('submit')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'antiguos', pagina: 1, porPagina: 10 })
   })
 
   it('el filtro de tipo solo ofrece lo que el servidor puede guardar: todos, imagen y documento', async () => {
@@ -138,7 +175,7 @@ describe('lista', () => {
     await flushPromises()
     await vista.get('#medios-por-pagina').setValue('25')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', pagina: 1, porPagina: 25 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', pagina: 1, porPagina: 25 })
   })
 
   it('cada fila tiene su botón para editar la ficha, con el nombre del archivo', async () => {
@@ -170,7 +207,7 @@ describe('lista', () => {
     await vista.get('#medios-tipo').setValue('documento')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', orden: 'recientes', pagina: 1, porPagina: 10 })
   })
 
   it('distingue «no hay archivos» de «ninguno coincide»', async () => {

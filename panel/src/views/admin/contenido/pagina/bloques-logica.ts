@@ -104,10 +104,13 @@ const LARGO_MAXIMO_DE_CELDA = 1000
 const PATRON_DE_URL = /^https?:\/\/\S+$/i
 
 /** Los tipos que se editan; el formulario llega con la gestión de formularios (F7.6). */
-const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento', 'tabla'])
+const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento', 'tabla', 'contactos_entidad'])
+
+/** Los tipos donde el sitio reemplaza las variables de la entidad. */
+export const TIPOS_CON_VARIABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'tabla'])
 
 /** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
-export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'tabla', 'separador']
+export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'tabla', 'contactos_entidad', 'separador']
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -694,6 +697,8 @@ export function resumenDeBloque(bloque: BloqueDetalle): string {
       return texto(c.titulo) || 'Lista de contenidos'
     case 'separador':
       return 'Línea separadora'
+    case 'contactos_entidad':
+      return 'Teléfonos y correos de la entidad'
     case 'imagen':
     case 'hero': {
       if (c.es_decorativo === true) return bloque.tipo === 'hero' ? 'Portada decorativa' : 'Imagen decorativa'

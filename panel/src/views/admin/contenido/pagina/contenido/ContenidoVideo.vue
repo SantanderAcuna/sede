@@ -54,8 +54,8 @@ const CLASE_CASILLA = 'h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring
         type="textarea"
         :rows="3"
         label="Guion o transcripción"
-        :required="!valor.tiene_subtitulos"
-        :hint="valor.tiene_subtitulos ? 'Recomendado además de los subtítulos.' : 'Obligatorio si el video no tiene subtítulos.'"
+        required
+        hint="Obligatorio: lo necesita quien no puede ver ni oír el video."
         :error="errores.guion_texto"
       />
       <FormField v-model="valor.lengua_senas_url" label="Video en lengua de señas (opcional)" :error="errores.lengua_senas_url" />

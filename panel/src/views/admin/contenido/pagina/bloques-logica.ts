@@ -555,7 +555,7 @@ export function esquemaDeContenido(tipo: string) {
           if (externa !== '' && !PATRON_DE_URL.test(externa)) agregar('url_externa', 'Escriba una dirección completa que empiece por https://.')
           if (video.tiene_subtitulos && video.subtitulos_url.trim() === '') agregar('subtitulos_url', 'Indique la dirección de los subtítulos.')
           if (video.tiene_audiodescripcion && video.audiodescripcion_url.trim() === '') agregar('audiodescripcion_url', 'Indique la dirección de la audiodescripción.')
-          if (!video.tiene_subtitulos && video.guion_texto.trim() === '') agregar('guion_texto', MENSAJE_SIN_SUBTITULOS_NI_GUION)
+          if (video.guion_texto.trim() === '') agregar('guion_texto', MENSAJE_SIN_GUION)
         })
     case 'tabla':
       return esquemaDeTabla
@@ -607,20 +607,17 @@ export function erroresDeEsquema(resultado: { success: boolean; error?: { issues
   return errores
 }
 
-/** Lo que el servidor exige a todo video (WCAG 1.2.1 y 1.2.2): subtítulos o, al menos, un guion en texto. */
-export const MENSAJE_SIN_SUBTITULOS_NI_GUION = 'El video lleva subtítulos o, al menos, un guion en texto.'
+/** Lo que el servidor exige a todo video (WCAG 1.2.1 y 1.2.8): su guion o transcripción en texto. Los subtítulos son opcionales. */
+export const MENSAJE_SIN_GUION = 'El video lleva su guion o transcripción en texto.'
 
 /**
- * Avisos de accesibilidad de un video que no impiden guardarlo: lo que le falta para llegar a WCAG 2.2 AA.
+ * Avisos de accesibilidad de un video que no impiden guardarlo: lo que le falta para llegar a WCAG 2.2 AA (el guion ya se exige al guardar).
  *
  * @param video Lo que hay en el formulario del bloque.
  * @returns Una frase por cada ayuda que falta; vacío si el video está completo.
  */
-export function avisosDeVideo(video: Pick<ContenidoDeVideo, 'tiene_subtitulos' | 'guion_texto' | 'tiene_audiodescripcion' | 'lengua_senas_url'>): string[] {
+export function avisosDeVideo(video: Pick<ContenidoDeVideo, 'tiene_audiodescripcion'>): string[] {
   const avisos: string[] = []
-  if (video.tiene_subtitulos && video.guion_texto.trim() === '') {
-    avisos.push('Agregue también el guion o transcripción: lo necesita quien no puede ver ni oír el video (WCAG 1.2.1 y 1.2.8).')
-  }
   if (!video.tiene_audiodescripcion) {
     avisos.push('Sin audiodescripción: el video institucional la necesita en el nivel AA (WCAG 1.2.5), salvo que el audio ya diga todo lo que se ve.')
   }

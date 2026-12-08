@@ -30,7 +30,7 @@ import {
   validarComunes,
   validarContenido,
   avisosDeVideo,
-  MENSAJE_SIN_SUBTITULOS_NI_GUION,
+  MENSAJE_SIN_GUION,
   type BloqueDetalle,
   erroresDeEsquema,
   esquemaDeBloque,
@@ -440,23 +440,21 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
     expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'no es una dirección', guion_texto: 'Guion' })).toHaveProperty('url_externa')
     expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc', guion_texto: 'Guion' })).toEqual({})
     const sin = validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1', tiene_subtitulos: true, tiene_audiodescripcion: true, duracion_seg: '0' })
-    expect(Object.keys(sin).sort()).toEqual(['audiodescripcion_url', 'duracion_seg', 'subtitulos_url'])
+    expect(Object.keys(sin).sort()).toEqual(['audiodescripcion_url', 'duracion_seg', 'guion_texto', 'subtitulos_url'])
   })
 
-  it('un video sin subtítulos ni guion se rechaza, igual que en el servidor; con cualquiera de los dos pasa', () => {
+  it('un video sin guion se rechaza, con o sin subtítulos, igual que en el servidor; con guion pasa aunque no tenga subtítulos', () => {
     const base = { ...contenidoInicial('video'), medio_uuid: 'u1' }
-    expect(validarContenido('video', base)).toEqual({ guion_texto: MENSAJE_SIN_SUBTITULOS_NI_GUION })
-    expect(validarContenido('video', { ...base, guion_texto: '   ' })).toEqual({ guion_texto: MENSAJE_SIN_SUBTITULOS_NI_GUION })
+    expect(validarContenido('video', base)).toEqual({ guion_texto: MENSAJE_SIN_GUION })
+    expect(validarContenido('video', { ...base, guion_texto: '   ' })).toEqual({ guion_texto: MENSAJE_SIN_GUION })
+    expect(validarContenido('video', { ...base, tiene_subtitulos: true, subtitulos_url: 'https://x.org/a.vtt' })).toEqual({ guion_texto: MENSAJE_SIN_GUION })
     expect(validarContenido('video', { ...base, guion_texto: 'Texto' })).toEqual({})
-    expect(validarContenido('video', { ...base, tiene_subtitulos: true, subtitulos_url: 'https://x.org/a.vtt' })).toEqual({})
+    expect(validarContenido('video', { ...base, tiene_subtitulos: true, subtitulos_url: 'https://x.org/a.vtt', guion_texto: 'Texto' })).toEqual({})
   })
 
-  it('los avisos de un video dicen lo que falta para AA: transcripción con subtítulos y audiodescripción', () => {
-    const completo = { tiene_subtitulos: true, guion_texto: 'Texto', tiene_audiodescripcion: true, lengua_senas_url: '' }
-    expect(avisosDeVideo(completo)).toEqual([])
-    expect(avisosDeVideo({ ...completo, guion_texto: ' ' })).toEqual([expect.stringContaining('Agregue también el guion')])
-    expect(avisosDeVideo({ ...completo, tiene_audiodescripcion: false })).toEqual([expect.stringContaining('Sin audiodescripción')])
-    expect(avisosDeVideo({ ...completo, tiene_subtitulos: false, guion_texto: 'Texto' })).toEqual([])
+  it('el aviso de un video es la audiodescripción faltante; con ella no hay avisos', () => {
+    expect(avisosDeVideo({ tiene_audiodescripcion: true })).toEqual([])
+    expect(avisosDeVideo({ tiene_audiodescripcion: false })).toEqual([expect.stringContaining('Sin audiodescripción')])
   })
 
   it('el video nunca envía autoplay verdadero', () => {

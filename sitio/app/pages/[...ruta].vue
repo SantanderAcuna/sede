@@ -23,6 +23,7 @@ import SeccionEnPreparacion from '~/components/SeccionEnPreparacion.vue'
 import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion'
 import { seccionDeRespaldo } from '~/config/secciones-en-preparacion'
 import { bloquesDeRegion, conHtmlSaneado, esPaginaRetirada, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
+import { conDatosDeEntidad, usaDatosDeEntidad, type EntidadPublica } from '~/utils/entidad-en-pagina'
 
 /** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
@@ -48,7 +49,10 @@ const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, asyn
   slugRedirigido = slugCanonicoDeRespuesta(respuesta)
   if (slugRedirigido !== null) return null
   const { sanitizarHtmlDeNoticia } = await import('~/utils/sanitizar-html')
-  return conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
+  const saneada = conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
+  if (!usaDatosDeEntidad(saneada)) return saneada
+  const entidad = await api.leer<{ data?: EntidadPublica }>('/entidad', { timeout: 3000 }).catch(() => null)
+  return conDatosDeEntidad(saneada, entidad?.data ?? null)
 })
 
 if (slugRedirigido !== null) {

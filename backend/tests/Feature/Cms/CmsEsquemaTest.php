@@ -334,4 +334,9 @@ final class CmsEsquemaTest extends TestCase
 
         $this->assertSame(2, $this->cuenta('SELECT count(*) AS n FROM cms.v_mapa_sitio'));
     }
+
+    public function test_la_pagina_de_accesibilidad_no_cita_un_fundamento_sin_respaldo(): void
+    {
+        $this->assertSame('Pendiente de revisión jurídica', DB::table('cms.tipo_pagina')->where('codigo', 'accesibilidad')->value('fuente_legal'));
+    }
 }

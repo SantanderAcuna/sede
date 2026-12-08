@@ -119,6 +119,7 @@ const ESTADOS_QUE_RETIRAN_LA_COPIA = new Set([301, 410])
 const RUTAS_SIN_PARAMETROS = [
   /^\/identidad\/footer$/,
   /^\/banners$/,
+  /^\/entidad$/,
   new RegExp(`^/(?:tramites|noticias|politicas)/${ESPACIO}$`),
 ]
 

@@ -17,6 +17,7 @@ import FormularioCms from '~/components/FormularioCms.vue'
 import AcordeonGovco from '~/components/govco/AcordeonGovco.vue'
 import TablaOrdenableGovco from '~/components/govco/TablaOrdenableGovco.vue'
 import { pesoLegible } from '~/utils/dependencia'
+import type { ContactoDeEntidad } from '~/utils/entidad-en-pagina'
 import { claseDeAviso, embedDeVideo, rolDeAviso, srcsetSeguro, texto, urlSegura, type BloqueCms } from '~/utils/cms'
 import { formularioSeguro } from '~/utils/formulario-cms'
 import { fechaLarga } from '~/utils/noticias'
@@ -97,6 +98,8 @@ function alternar(indice: number, abierto: boolean): void {
   }
   abiertos[indice] = abierto
 }
+
+const contactos = computed(() => (Array.isArray(contenido.value.contactos) ? (contenido.value.contactos as ContactoDeEntidad[]) : []))
 
 const tabla = computed(() => (tipo.value === 'tabla' ? tablaDeBloque(contenido.value) : null))
 
@@ -191,6 +194,17 @@ function fecha(iso: string | null): string {
   </p>
 
   <FormularioCms v-else-if="tipo === 'formulario' && formulario" :id="bloque.ancla ?? undefined" :class="bloque.clase_css" :formulario="formulario" />
+
+  <div v-else-if="tipo === 'contactos_entidad'" :id="bloque.ancla ?? undefined" :class="['mb-3', bloque.clase_css]">
+    <ul v-if="contactos.length > 0">
+      <li v-for="contacto in contactos" :key="contacto.valor" class="text-break">
+        {{ contacto.etiqueta }}:
+        <a v-if="contacto.clase === 'correo'" :href="`mailto:${contacto.valor}`">{{ contacto.valor }}</a>
+        <template v-else>{{ contacto.valor }}</template>
+      </li>
+    </ul>
+    <p v-else>No fue posible cargar los canales de contacto.</p>
+  </div>
 
   <hr v-else-if="tipo === 'separador'" :id="bloque.ancla ?? undefined" :class="bloque.clase_css">
 

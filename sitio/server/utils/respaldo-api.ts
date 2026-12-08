@@ -185,6 +185,20 @@ function cabecera(respuesta: RespuestaApi, nombre: string): string | undefined {
   return undefined
 }
 
+/**
+ * Si la respuesta es la propia API diciendo que la página ya no está ahí. El estado no basta: un proxy o un servicio a
+ * medio desplegar también responden 404, y borrar la copia entonces la quitaría justo antes de necesitarla.
+ */
+function retiraLaPagina(respuesta: RespuestaApi): boolean {
+  if (!ESTADOS_QUE_RETIRAN_LA_COPIA.has(respuesta.estado)) return false
+  try {
+    const sobre = JSON.parse(respuesta.cuerpo) as { success?: unknown; data?: { slug_canonico?: unknown } | null } | null
+    return respuesta.estado === 301 ? typeof sobre?.data?.slug_canonico === 'string' : sobre?.success === false
+  } catch {
+    return false
+  }
+}
+
 function sePuedeGuardar(
   peticion: PeticionRespaldable,
   respuesta: RespuestaApi,
@@ -240,6 +254,19 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
   let lentoHasta = 0
   const ultimaEscritura = new Map<string, number>()
   const escrituras = new Set<Promise<void>>()
+  const ultimaPorClave = new Map<string, Promise<void>>()
+
+  /** Escribe en el orden en que se pidió para cada clave: un retiro lento no puede pisar una copia posterior. */
+  function encolar(clave: string, tarea: () => Promise<void>): void {
+    const anterior = ultimaPorClave.get(clave)
+    const escritura = anterior === undefined ? tarea() : anterior.then(tarea)
+    ultimaPorClave.set(clave, escritura)
+    escrituras.add(escritura)
+    void escritura.finally(() => {
+      escrituras.delete(escritura)
+      if (ultimaPorClave.get(clave) === escritura) ultimaPorClave.delete(clave)
+    })
+  }
 
   async function leerRespaldo(clave: string): Promise<EntradaRespaldo | null> {
     try {
@@ -277,16 +304,14 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
     if (ultimaEscritura.size >= CLAVES_RECORDADAS_MAX) ultimaEscritura.clear()
     ultimaEscritura.set(clave, t)
 
-    const escritura = (async () => {
+    encolar(clave, async () => {
       try {
         await almacen.guardar(clave, entrada, EDAD_MAXIMA_MS / 1000)
       } catch {
         // El almacén es una ayuda: si falla, la respuesta ya salió, y la próxima visita reintenta.
         ultimaEscritura.delete(clave)
       }
-    })()
-    escrituras.add(escritura)
-    void escritura.finally(() => escrituras.delete(escritura))
+    })
   }
 
   /**
@@ -295,7 +320,7 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
    */
   function retirarCopia(clave: string): void {
     ultimaEscritura.delete(clave)
-    const escritura = (async () => {
+    encolar(clave, async () => {
       try {
         const entrada = await almacen.leer(clave)
         if (entrada === null || entrada.cuerpo === '') return
@@ -303,9 +328,7 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
       } catch {
         // Sin almacén tampoco hay copia que servir.
       }
-    })()
-    escrituras.add(escritura)
-    void escritura.finally(() => escrituras.delete(escritura))
+    })
   }
 
   function registrarFallo(): void {
@@ -399,7 +422,7 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
       abiertoHasta = 0
       lentoHasta = 0
     }
-    if (ESTADOS_QUE_RETIRAN_LA_COPIA.has(respuesta.estado) && PAGINA_DEL_CMS.test(peticion.ruta)) retirarCopia(clave)
+    if (PAGINA_DEL_CMS.test(peticion.ruta) && retiraLaPagina(respuesta)) retirarCopia(clave)
     // Guardar la copia es una ayuda: un fallo inesperado aquí no debe afectar a la respuesta de la API.
     try {
       if (sePuedeGuardar(peticion, respuesta, opciones)) {

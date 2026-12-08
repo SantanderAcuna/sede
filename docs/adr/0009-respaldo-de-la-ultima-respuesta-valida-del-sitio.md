@@ -29,7 +29,7 @@ Tres hechos condicionan el diseño:
 6. **`REDIS_SITIO_PASSWORD` es un secreto obligatorio** del servidor (`/etc/sede/<entorno>.secretos.env`, ADR-0019). Sin ella el despliegue se detiene antes de tocar nada. Añadirla obliga a editar `despliegue-remoto.sh`, regenerar su huella y **reinstalarlo a mano** en el servidor.
 7. **El sitio no depende de Redis para arrancar.** `sitio` no declara `depends_on: redis`: el respaldo falla abierto (ADR-0018).
 
-**Páginas del CMS (F7.8, 2026-12-08, decisión de José).** La lista blanca incluye `/cms/principal/paginas/{slug}` en `es-CO`. A diferencia del resto, un 301, 404 o 410 anula la copia (se sobrescribe vacía; el almacén no borra): una página retirada no debe reaparecer en una caída. Solo se escribe si había copia. **Límite:** si nadie visita la página entre el retiro y la caída, la copia anterior puede servirse hasta cumplir 24 h.
+**Páginas del CMS (F7.8, 2026-12-08, decisión de José).** La lista blanca incluye `/cms/principal/paginas/{slug}` en `es-CO`. A diferencia del resto, un 301, 404 o 410 **de la propia API** (su sobre, no el de un proxy) anula la copia (se sobrescribe vacía; el almacén no borra; las escrituras de una clave van en orden): una página retirada no debe reaparecer en una caída. Solo se escribe si había copia. **Límite:** si nadie visita la página entre el retiro y la caída, la copia anterior puede servirse hasta cumplir 24 h. Si la API responde su propio 404 por un CMS vacío o a medio migrar, también anula la copia: desde el sitio no se distingue de un retiro.
 
 ## Consecuencias
 

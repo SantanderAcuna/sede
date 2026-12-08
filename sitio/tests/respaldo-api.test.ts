@@ -804,8 +804,15 @@ describe('respaldo de las páginas del CMS', () => {
     expect(resultado?.cuerpo).toContain('Publicada')
   })
 
+  /** Lo que contesta la propia API cuando la página no está (sobre `ApiResponse`) o cambió de dirección. */
+  const deLaPropiaApi = (estado: number): RespuestaApi => ({
+    estado,
+    cabeceras: { 'content-type': 'application/json' },
+    cuerpo: JSON.stringify(estado === 301 ? { success: true, data: { slug_canonico: 'otra' } } : { success: false, data: null }),
+  })
+
   it.each([404, 410, 301])('si la API responde %i, la copia deja de servirse', async (estado) => {
-    const m = montar([ok({ data: { titulo: 'Retirada' } }), conEstado(estado), conEstado(500)])
+    const m = montar([ok({ data: { titulo: 'Retirada' } }), deLaPropiaApi(estado), conEstado(500)])
     await m.pedir(RUTA, IDIOMA)
     await m.respaldo.esperarEscrituras()
     await m.pedir(RUTA, IDIOMA)
@@ -814,6 +821,55 @@ describe('respaldo de las páginas del CMS', () => {
     const resultado = await m.pedir(RUTA, IDIOMA)
 
     expect(resultado).toMatchObject({ origen: 'api', estado: 500 })
+  })
+
+  // Un proxy o un servicio a medio desplegar también responden 404: eso no es un retiro editorial.
+  it.each(['<html>404 Not Found</html>', '{}', ''])('un 404 que no es de la API (%j) conserva la copia', async (cuerpo) => {
+    const m = montar([ok({ data: { titulo: 'Vigente' } }), { estado: 404, cabeceras: {}, cuerpo }, conEstado(500)])
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+
+    expect(await m.pedir(RUTA, IDIOMA)).toMatchObject({ origen: 'respaldo' })
+  })
+
+  it('una página retirada y vuelta a publicar recupera su copia', async () => {
+    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(404), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
+    for (let i = 0; i < 3; i++) {
+      await m.pedir(RUTA, IDIOMA)
+      await m.respaldo.esperarEscrituras()
+    }
+
+    const resultado = await m.pedir(RUTA, IDIOMA)
+
+    expect(resultado).toMatchObject({ origen: 'respaldo' })
+    expect(resultado?.cuerpo).toContain('Segunda')
+  })
+
+  // Republicar mientras el retiro anterior aún está leyendo el almacén: la copia nueva no puede quedar vacía.
+  it('un retiro lento no borra la copia que llega después', async () => {
+    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(404), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+    const leer = m.almacen.leer.bind(m.almacen)
+    let soltar = (): void => {}
+    const freno = new Promise<void>((resolver) => { soltar = resolver })
+    vi.spyOn(m.almacen, 'leer').mockImplementationOnce(async (clave) => {
+      const antes = await leer(clave)
+      await freno
+      return antes
+    })
+    await m.pedir(RUTA, IDIOMA)
+    await m.pedir(RUTA, IDIOMA)
+    await new Promise((resolver) => setTimeout(resolver, 0))
+    soltar()
+    await m.respaldo.esperarEscrituras()
+
+    const resultado = await m.pedir(RUTA, IDIOMA)
+
+    expect(resultado).toMatchObject({ origen: 'respaldo' })
+    expect(resultado?.cuerpo).toContain('Segunda')
   })
 
   it('un 404 de una dirección que nunca se guardó no escribe nada en el almacén', async () => {

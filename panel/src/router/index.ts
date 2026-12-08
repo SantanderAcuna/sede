@@ -203,6 +203,13 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Editar página', permiso: PERMISO_POR_RUTA['/contenido/paginas'] },
       },
       {
+        // Sin entrada en el menú lateral hasta que la lectura del sitio pase al CMS (F7.7): lo que se edite aquí aún no se ve en el sitio.
+        path: 'contenido/menus/sitio',
+        name: 'panel.menus-sitio',
+        component: () => import('@/views/admin/contenido/MenusSitioView.vue'),
+        meta: { requiereSesion: true, titulo: 'Menús del sitio', permiso: PERMISO_POR_RUTA['/contenido/menus/sitio'] },
+      },
+      {
         path: 'contenido/avisos',
         name: 'panel.avisos',
         component: () => import('@/views/admin/contenido/AvisosListaView.vue'),

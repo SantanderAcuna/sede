@@ -111,6 +111,11 @@ const ESPACIO = '[a-z0-9][a-z0-9-]{0,199}'
 /** El enum cerrado que valida el backend (`in:tramites,opa,consultas`): acota las claves posibles. */
 const TIPOS_DE_TRAMITE = new Set(['tramites', 'opa', 'consultas'])
 const RUTAS_LISTA = new Set(['/tramites', '/noticias', '/politicas'])
+/** Páginas publicadas del CMS del sitio principal; solo en el idioma que el sitio pide, para acotar las claves. */
+const PAGINA_DEL_CMS = new RegExp(`^/cms/principal/paginas/${ESPACIO}$`)
+const IDIOMA_DEL_CMS = 'es-CO'
+/** Con estas respuestas la página ya no está en esa dirección y su copia no puede volver a mostrarse. */
+const ESTADOS_QUE_RETIRAN_LA_COPIA = new Set([301, 404, 410])
 const RUTAS_SIN_PARAMETROS = [
   /^\/identidad\/footer$/,
   /^\/banners$/,
@@ -134,12 +139,14 @@ export function claveDeRespaldo(ruta: string, query: Record<string, string>): st
   if (ruta === '/tramites') permitidos = ['page', 'per_page', 'type']
   else if (RUTAS_LISTA.has(ruta)) permitidos = ['page', 'per_page']
   else if (RUTAS_SIN_PARAMETROS.some(r => r.test(ruta))) permitidos = []
+  else if (PAGINA_DEL_CMS.test(ruta)) permitidos = ['idioma']
   else return null
 
   if (nombres.some(n => !permitidos.includes(n))) return null
   if (query.page !== undefined && enteroEnRango(query.page, PAGINA_MAXIMA) === null) return null
   if (query.per_page !== undefined && enteroEnRango(query.per_page, 100) === null) return null
   if (query.type !== undefined && !TIPOS_DE_TRAMITE.has(query.type)) return null
+  if (query.idioma !== undefined && query.idioma !== IDIOMA_DEL_CMS) return null
 
   const parametros = nombres.sort().map(n => `${n}=${query[n]}`).join('&')
   return `sitio:respaldo:${ruta}${parametros ? `?${parametros}` : ''}`
@@ -237,7 +244,7 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
   async function leerRespaldo(clave: string): Promise<EntradaRespaldo | null> {
     try {
       const entrada = await almacen.leer(clave)
-      if (entrada === null) return null
+      if (entrada === null || entrada.cuerpo === '') return null
       return ahora() - entrada.guardadoEn <= EDAD_MAXIMA_MS ? entrada : null
     } catch {
       return null
@@ -276,6 +283,25 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
       } catch {
         // El almacén es una ayuda: si falla, la respuesta ya salió, y la próxima visita reintenta.
         ultimaEscritura.delete(clave)
+      }
+    })()
+    escrituras.add(escritura)
+    void escritura.finally(() => escrituras.delete(escritura))
+  }
+
+  /**
+   * Anula la copia de una página retirada escribiendo una entrada vacía (el almacén solo lee y guarda). Solo si había
+   * copia: así las direcciones inventadas no escriben nada.
+   */
+  function retirarCopia(clave: string): void {
+    ultimaEscritura.delete(clave)
+    const escritura = (async () => {
+      try {
+        const entrada = await almacen.leer(clave)
+        if (entrada === null || entrada.cuerpo === '') return
+        await almacen.guardar(clave, { cuerpo: '', tipo: entrada.tipo, guardadoEn: ahora() }, EDAD_MAXIMA_MS / 1000)
+      } catch {
+        // Sin almacén tampoco hay copia que servir.
       }
     })()
     escrituras.add(escritura)
@@ -373,6 +399,7 @@ export function crearRespaldo(opciones: OpcionesRespaldo) {
       abiertoHasta = 0
       lentoHasta = 0
     }
+    if (ESTADOS_QUE_RETIRAN_LA_COPIA.has(respuesta.estado) && PAGINA_DEL_CMS.test(peticion.ruta)) retirarCopia(clave)
     // Guardar la copia es una ayuda: un fallo inesperado aquí no debe afectar a la respuesta de la API.
     try {
       if (sePuedeGuardar(peticion, respuesta, opciones)) {

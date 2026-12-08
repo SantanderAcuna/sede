@@ -9,6 +9,8 @@
 #   /                          el sitio responde 200
 #   /health                    la API responde 200 a través de nginx
 #   /api/v1/tramites?per_page=1  200: la API llega a PHP y a la base por la ruta pública
+#   /api/v1/cms/principal/paginas/servicios  200: el CMS entrega una página publicada. El sitio muestra un
+#                              respaldo con 200 si falla, así que solo aquí se nota.
 #   NO ve si el sitio está sirviendo COPIAS por una API caída. La cabecera `X-Sede-Respaldo`
 #   (ADR 0009) la pone la ruta interna del sitio al renderizar; las peticiones de un visitante a
 #   `/api/v1` no pasan por ella (nginx las manda directo a PHP), así que desde fuera no puede
@@ -40,7 +42,7 @@ ESPERA="${ESPERA:-30}"
 TOPE="${TOPE:-15}"
 INFORME="${INFORME:-}"
 
-RUTAS=("/health" "/" "/api/v1/tramites?per_page=1")
+RUTAS=("/health" "/" "/api/v1/tramites?per_page=1" "/api/v1/cms/principal/paginas/servicios")
 T="$(mktemp -d)"; trap 'rm -rf "$T"' EXIT
 
 # Una petición. Devuelve «codigo segundos desafio» (desafio=1 si el borde la desafió). El token entra por la

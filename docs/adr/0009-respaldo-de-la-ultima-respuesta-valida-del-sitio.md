@@ -29,6 +29,8 @@ Tres hechos condicionan el diseño:
 6. **`REDIS_SITIO_PASSWORD` es un secreto obligatorio** del servidor (`/etc/sede/<entorno>.secretos.env`, ADR-0019). Sin ella el despliegue se detiene antes de tocar nada. Añadirla obliga a editar `despliegue-remoto.sh`, regenerar su huella y **reinstalarlo a mano** en el servidor.
 7. **El sitio no depende de Redis para arrancar.** `sitio` no declara `depends_on: redis`: el respaldo falla abierto (ADR-0018).
 
+**Páginas del CMS (F7.8, 2026-12-08, decisión de José).** La lista blanca incluye `/cms/principal/paginas/{slug}` en `es-CO`. A diferencia del resto, un 301, 404 o 410 anula la copia (se sobrescribe vacía; el almacén no borra): una página retirada no debe reaparecer en una caída. Solo se escribe si había copia. **Límite:** si nadie visita la página entre el retiro y la caída, la copia anterior puede servirse hasta cumplir 24 h.
+
 ## Consecuencias
 
 - **Un sitio comprometido** puede leer y escribir copias (`sitio:*`) y nada más: ni sesiones, ni colas, ni `FLUSHALL`, ni `CONFIG`, ni scripts, ni PostgreSQL. Puede **envenenar sus propias copias**: si controla el proceso, controla también lo que el proceso sirve, así que, por razonamiento, esta decisión no amplía lo que ya podía hacer con lo que sirve.

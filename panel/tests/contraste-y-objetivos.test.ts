@@ -10,7 +10,7 @@ import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
 
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn() }))
-vi.mock('../src/api/medios', () => ({ listarMedios: vi.fn(), obtenerMedio: vi.fn(), actualizarMedio: vi.fn(), eliminarMedio: vi.fn(), subirMedio: vi.fn() }))
+vi.mock('../src/api/medios', () => ({ listarMedios: vi.fn(), obtenerMedio: vi.fn(), actualizarMedio: vi.fn(), retirarMedio: vi.fn(), reactivarMedio: vi.fn(), subirMedio: vi.fn() }))
 vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import * as apiCms from '../src/api/cms'
@@ -121,6 +121,8 @@ describe('controles de la lista de la Mediateca (M-6)', () => {
           alto_px: 1,
           idioma: null,
           es_publico: true,
+          retirado_en: null,
+          motivo_retiro: null,
           archivo: { uuid: 'a', nombre_original: 'e.png', mime: 'image/png', bytes: 1, hash_sha256: null },
           created_at: null,
           updated_at: null,

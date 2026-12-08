@@ -15,7 +15,8 @@ vi.mock('../src/api/medios', () => ({
   obtenerMedio: vi.fn(),
   subirMedio: vi.fn(),
   actualizarMedio: vi.fn(),
-  eliminarMedio: vi.fn(),
+  retirarMedio: vi.fn(),
+  reactivarMedio: vi.fn(),
 }))
 
 import * as apiCms from '../src/api/cms'
@@ -43,6 +44,8 @@ const medio = (uuid: string, extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
   alto_px: 80,
   idioma: null,
   es_publico: true,
+  retirado_en: null,
+  motivo_retiro: null,
   archivo: { uuid: `a-${uuid}`, nombre_original: `${uuid}.png`, mime: 'image/png', bytes: 2048, hash_sha256: null },
   created_at: '2026-12-01T10:00:00-05:00',
   updated_at: null,
@@ -81,7 +84,7 @@ describe('lista', () => {
   it('muestra cada archivo con su tipo, tamaño y visibilidad, y la vista previa solo de la imagen pública', async () => {
     const vista = montar()
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', retirados: false, pagina: 1, porPagina: 10 })
     const filas = vista.findAll('ul[aria-label="Archivos de la mediateca"] > li')
     expect(filas).toHaveLength(2)
     expect(filas[0]!.text()).toContain('Medio uno')
@@ -114,7 +117,7 @@ describe('lista', () => {
     await vista.get('#medios-buscar').setValue('escudo')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'recientes', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'recientes', retirados: false, pagina: 1, porPagina: 10 })
   })
 
   it('se puede ordenar la lista: el selector ofrece los cuatro órdenes de la API y pide desde la primera página', async () => {
@@ -140,7 +143,7 @@ describe('lista', () => {
 
     await vista.get('#medios-orden').setValue('nombre')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'nombre', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'nombre', retirados: false, pagina: 1, porPagina: 10 })
   })
 
   it('el orden elegido se conserva al paginar y al buscar', async () => {
@@ -151,7 +154,7 @@ describe('lista', () => {
     await vista.get('#medios-buscar').setValue('escudo')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'antiguos', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', orden: 'antiguos', retirados: false, pagina: 1, porPagina: 10 })
   })
 
   it('el filtro de tipo solo ofrece lo que el servidor puede guardar: todos, imagen y documento', async () => {
@@ -177,7 +180,7 @@ describe('lista', () => {
     await flushPromises()
     await vista.get('#medios-por-pagina').setValue('25')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', pagina: 1, porPagina: 25 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: '', tipo: '', orden: 'recientes', retirados: false, pagina: 1, porPagina: 25 })
   })
 
   it('cada fila tiene su botón para editar la ficha, con el nombre del archivo', async () => {
@@ -209,7 +212,7 @@ describe('lista', () => {
     await vista.get('#medios-tipo').setValue('documento')
     await vista.get('form[role="search"]').trigger('submit')
     await flushPromises()
-    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', orden: 'recientes', pagina: 1, porPagina: 10 })
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: 'documento', orden: 'recientes', retirados: false, pagina: 1, porPagina: 10 })
   })
 
   it('distingue «no hay archivos» de «ninguno coincide»', async () => {
@@ -392,24 +395,101 @@ describe('ficha', () => {
     expect(toast.error).toHaveBeenCalledWith('No se pudo guardar la ficha.', OPCIONES_DE_ERROR)
   })
 
-  it('eliminar pide confirmación y, si el medio está en uso, muestra el mensaje del servidor', async () => {
-    const vista = montar()
-    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
-    m.eliminarMedio.mockRejectedValue(new AxiosError('x', '409', undefined, undefined, { status: 409, data: { message: 'El medio se usa en 1 lugar(es) y no se puede eliminar.' } } as AxiosResponse))
+  /** Abre la ficha de «uno» y pulsa «Retirar el medio»; deja el diálogo abierto. */
+  async function abrirDialogoDeRetiro(vista: ReturnType<typeof montar>): Promise<void> {
     await flushPromises()
     await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
     await flushPromises()
     await vista
       .findAll('section[aria-labelledby="medio-ficha"] button')
-      .find((b) => b.text() === 'Eliminar el medio')!
+      .find((b) => b.text() === 'Retirar el medio')!
       .trigger('click')
-    expect(document.body.textContent).toContain('¿Eliminar este medio?')
-    expect(m.eliminarMedio).not.toHaveBeenCalled()
-
-    ;[...document.body.querySelectorAll('button')].find((b) => b.textContent?.includes('Sí, eliminar'))!.click()
     await flushPromises()
-    expect(m.eliminarMedio).toHaveBeenCalledWith('uno')
-    expect(document.body.textContent).toContain('no se puede eliminar')
+  }
+
+  const confirmarRetiro = async (): Promise<void> => {
+    ;[...document.body.querySelectorAll('button')].find((b) => b.textContent?.includes('Sí, retirar'))!.click()
+    await flushPromises()
+  }
+
+  it('retirar pide un motivo: sin motivo no se envía y lo explica; con motivo retira, avisa y cierra la ficha', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    m.retirarMedio.mockResolvedValue(medio('uno'))
+    await abrirDialogoDeRetiro(vista)
+    expect(document.body.textContent).toContain('¿Retirar este medio?')
+    expect(document.body.textContent).toContain('se conservan y se puede reactivar')
+    expect(m.retirarMedio).not.toHaveBeenCalled()
+
+    await confirmarRetiro()
+    expect(m.retirarMedio).not.toHaveBeenCalled()
+    expect(document.body.textContent).toContain('Escriba por qué se retira el medio')
+
+    const campo = document.body.querySelector('[role="dialog"] textarea') as HTMLTextAreaElement
+    campo.value = '  Imagen reemplazada  '
+    campo.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await confirmarRetiro()
+    expect(m.retirarMedio).toHaveBeenCalledWith('uno', 'Imagen reemplazada')
+    expect(toast.success).toHaveBeenCalledWith('«Medio uno» se retiró de la mediateca. Se puede reactivar.')
+    expect(vista.find('section[aria-labelledby="medio-ficha"]').exists()).toBe(false)
+  })
+
+  it('el diálogo de retiro, con su campo de motivo y su error, cumple axe (WCAG 2.2 AA)', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    await abrirDialogoDeRetiro(vista)
+    await confirmarRetiro()
+    expect(document.body.textContent).toContain('Escriba por qué se retira el medio')
+    expect(await violacionesDeAxe(document.body)).toEqual([])
+  })
+
+  it('si el medio está en uso muestra el mensaje del servidor dentro del diálogo y no cierra', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    m.retirarMedio.mockRejectedValue(new AxiosError('x', '409', undefined, undefined, { status: 409, data: { message: 'El medio se usa en 1 lugar(es) y no se puede retirar.' } } as AxiosResponse))
+    await abrirDialogoDeRetiro(vista)
+    const campo = document.body.querySelector('[role="dialog"] textarea') as HTMLTextAreaElement
+    campo.value = 'Probar'
+    campo.dispatchEvent(new Event('input'))
+    await flushPromises()
+    await confirmarRetiro()
+    expect(document.body.textContent).toContain('no se puede retirar')
+    expect(vista.find('section[aria-labelledby="medio-ficha"]').exists()).toBe(true)
+  })
+
+  it('un medio retirado muestra su motivo y se reactiva con un botón; ya no ofrece retirar', async () => {
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue(conUsos('uno', [], { retirado_en: '2026-12-01T10:00:00-05:00', motivo_retiro: 'Duplicada' }))
+    m.reactivarMedio.mockResolvedValue(medio('uno'))
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    const ficha = vista.get('section[aria-labelledby="medio-ficha"]')
+    expect(ficha.text()).toContain('Este medio está retirado')
+    expect(ficha.text()).toContain('Motivo: Duplicada')
+    expect(ficha.text()).not.toContain('Retirar el medio')
+
+    m.obtenerMedio.mockResolvedValue(conUsos('uno'))
+    await ficha
+      .findAll('button')
+      .find((b) => b.text() === 'Reactivar el medio')!
+      .trigger('click')
+    await flushPromises()
+    expect(m.reactivarMedio).toHaveBeenCalledWith('uno')
+    expect(toast.success).toHaveBeenCalledWith('«Medio uno» volvió a la mediateca.')
+    expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).not.toContain('Este medio está retirado')
+  })
+
+  it('el filtro «Mostrar» pide los retirados al servidor desde la primera página y la lista los marca', async () => {
+    const vista = montar()
+    await flushPromises()
+    m.listarMedios.mockResolvedValue(pagina([medio('viejo', { retirado_en: '2026-12-01T10:00:00-05:00', motivo_retiro: 'Duplicada' })]))
+    await vista.get('#medios-estado').setValue('retirados')
+    await flushPromises()
+    expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', expect.objectContaining({ retirados: true, pagina: 1 }))
+    expect(vista.get('ul[aria-label="Archivos de la mediateca"]').text()).toContain('Retirado')
+    expect(vista.findAll('#medios-estado option').map((o) => o.text())).toEqual(['Activos', 'Retirados'])
   })
 
   it('cerrar la ficha la quita', async () => {
@@ -427,7 +507,7 @@ describe('ficha', () => {
 })
 
 describe('permisos', () => {
-  it('solo con archivos.ver no hay botones de editar o eliminar en la ficha', async () => {
+  it('solo con archivos.ver no hay botones de editar o retirar en la ficha', async () => {
     conSesion(['archivos.ver'])
     const vista = montar()
     m.obtenerMedio.mockResolvedValue({ ...medio('uno'), usos: [] })
@@ -436,7 +516,7 @@ describe('permisos', () => {
     await flushPromises()
     const texto = vista.get('section[aria-labelledby="medio-ficha"]').text()
     expect(texto).not.toContain('Guardar la ficha')
-    expect(texto).not.toContain('Eliminar el medio')
+    expect(texto).not.toContain('Retirar el medio')
     expect(texto).toContain('Solo lectura')
   })
 })

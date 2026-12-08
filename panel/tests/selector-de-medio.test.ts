@@ -18,7 +18,7 @@ const m = vi.mocked(api)
 
 const medio = (uuid: string, extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
   uuid, type: 'medio', nombre: `Medio ${uuid}`, tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: 'Alt', es_decorativo: false, credito: null, licencia: null,
-  ancho_px: 10, alto_px: 10, idioma: null, es_publico: true,
+  ancho_px: 10, alto_px: 10, idioma: null, es_publico: true, retirado_en: null, motivo_retiro: null,
   archivo: { uuid: `a-${uuid}`, nombre_original: `${uuid}.png`, mime: 'image/png', bytes: 100, hash_sha256: null },
   created_at: null, updated_at: null, ...extra,
 })

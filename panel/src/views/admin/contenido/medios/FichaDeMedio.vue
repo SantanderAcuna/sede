@@ -1,13 +1,14 @@
 <script setup lang="ts">
 /**
- * La ficha de un medio: sus datos editables, dónde se usa y su eliminación.
+ * La ficha de un medio: sus datos editables, dónde se usa y su retiro.
  *
- * El archivo no se cambia: otro archivo es otro medio. Un medio en uso no se elimina; el servidor lo dice y aquí se
- * muestra su mensaje. Quien no puede editar o eliminar ve la ficha sin esos botones.
+ * El archivo no se cambia: otro archivo es otro medio. Un medio no se borra: se retira con un motivo (deja de servirse al público,
+ * pero la ficha y el archivo se conservan) y se puede reactivar. Un medio en uso no se retira; el servidor lo dice y aquí se
+ * muestra su mensaje. Quien no puede editar o retirar ve la ficha sin esos botones.
  */
 import { useForm, useStore } from '@tanstack/vue-form'
 import { computed, nextTick, onMounted, ref } from 'vue'
-import { actualizarMedio, eliminarMedio, obtenerMedio } from '@/api/medios'
+import { actualizarMedio, obtenerMedio, reactivarMedio, retirarMedio } from '@/api/medios'
 import type { MedioConUsos } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
 import BaseBadge from '@/components/base/BaseBadge.vue'
@@ -17,7 +18,7 @@ import FormField from '@/components/base/FormField.vue'
 import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
-import { esquemaDeFicha, mensajeDeCampo, type FichaDeFormulario } from '../medios-esquemas'
+import { esquemaDeFicha, esquemaDeRetiro, mensajeDeCampo, type FichaDeFormulario } from '../medios-esquemas'
 import { bytesLegibles, errorPorAlt, sinTextoAlternativo, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
 
 const props = defineProps<{ uuid: string; puedeEditar: boolean; puedeEliminar: boolean }>()
@@ -97,24 +98,56 @@ async function guardarFicha(valores: FichaDeFormulario): Promise<void> {
   }
 }
 
-const confirmando = ref(false)
-const eliminando = ref(false)
-const errorAlEliminar = ref<string | null>(null)
+const retirando = ref(false)
+const enCursoElRetiro = ref(false)
+const errorAlRetirar = ref<string | null>(null)
+const formRetiro = useForm({
+  defaultValues: { motivo_retiro: '' },
+  validators: { onSubmit: esquemaDeRetiro },
+  onSubmit: async ({ value }) => {
+    await retirar(value.motivo_retiro.trim())
+  },
+})
 
-async function eliminar(): Promise<void> {
-  eliminando.value = true
-  errorAlEliminar.value = null
+/** Abre el diálogo con el motivo vacío y sin el error de un intento anterior. */
+function pedirMotivo(): void {
+  formRetiro.reset()
+  errorAlRetirar.value = null
+  retirando.value = true
+}
+
+async function retirar(motivo: string): Promise<void> {
+  enCursoElRetiro.value = true
+  errorAlRetirar.value = null
   try {
     const nombre = medio.value?.nombre ?? 'El archivo'
-    await eliminarMedio(props.uuid)
-    confirmando.value = false
-    toast.success(`«${nombre}» se eliminó de la mediateca.`)
+    await retirarMedio(props.uuid, motivo)
+    retirando.value = false
+    toast.success(`«${nombre}» se retiró de la mediateca. Se puede reactivar.`)
     emit('cambio')
     emit('cerrar')
   } catch (e) {
-    errorAlEliminar.value = mensajeDeError(e, 'No se pudo eliminar el medio.')
+    errorAlRetirar.value = mensajeDeError(e, 'No se pudo retirar el medio.')
   } finally {
-    eliminando.value = false
+    enCursoElRetiro.value = false
+  }
+}
+
+const reactivando = ref(false)
+const errorAlReactivar = ref<string | null>(null)
+
+async function reactivar(): Promise<void> {
+  reactivando.value = true
+  errorAlReactivar.value = null
+  try {
+    await reactivarMedio(props.uuid)
+    toast.success(`«${medio.value?.nombre ?? 'El archivo'}» volvió a la mediateca.`)
+    emit('cambio')
+    await cargar()
+  } catch (e) {
+    errorAlReactivar.value = mensajeDeError(e, 'No se pudo reactivar el medio.')
+  } finally {
+    reactivando.value = false
   }
 }
 </script>
@@ -166,6 +199,12 @@ async function eliminar(): Promise<void> {
             <dd class="inline">{{ resumenDeUsos(medio.usos) }}</dd>
           </div>
         </dl>
+      </div>
+
+      <div v-if="medio.retirado_en" class="rounded-lg border border-border-strong bg-surface-alt p-3 text-sm text-text" role="status">
+        <p class="font-medium">Este medio está retirado: no se muestra al público.</p>
+        <p>Motivo: {{ medio.motivo_retiro }}</p>
+        <p v-if="errorAlReactivar" class="mt-2 text-state-red-text" role="alert">{{ errorAlReactivar }}</p>
       </div>
 
       <form class="space-y-4" novalidate @submit.prevent.stop="form.handleSubmit()">
@@ -265,13 +304,27 @@ async function eliminar(): Promise<void> {
         <p v-if="aviso" class="rounded-lg border border-state-green bg-state-green-bg p-3 text-sm text-state-green-text">{{ aviso }}</p>
         <div class="flex flex-wrap gap-2">
           <BaseButton v-if="puedeEditar" ref="botonGuardar" class="min-h-11" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
-          <BaseButton v-if="puedeEliminar" class="min-h-11" variant="outline" @click="confirmando = true">Eliminar el medio</BaseButton>
+          <BaseButton v-if="puedeEliminar && !medio.retirado_en" class="min-h-11" variant="outline" @click="pedirMotivo">Retirar el medio</BaseButton>
+          <BaseButton v-if="puedeEliminar && medio.retirado_en" class="min-h-11" variant="outline" :loading="reactivando" :disabled="reactivando" @click="reactivar">Reactivar el medio</BaseButton>
         </div>
         <p v-if="!puedeEditar" class="text-sm text-text-muted">Solo lectura: no tiene permiso para editar la mediateca.</p>
       </form>
 
-      <ConfirmModal v-model="confirmando" title="¿Eliminar este medio?" confirmar="Sí, eliminar" :cargando="eliminando" :error="errorAlEliminar" @confirmar="eliminar">
-        <p>«{{ medio.nombre }}» se elimina de la mediateca. Si se usa en alguna página o noticia, el sistema no lo permite.</p>
+      <ConfirmModal v-model="retirando" title="¿Retirar este medio?" confirmar="Sí, retirar" :cargando="enCursoElRetiro" :error="errorAlRetirar" @confirmar="formRetiro.handleSubmit()">
+        <p>«{{ medio.nombre }}» deja de mostrarse al público. No se borra: la ficha y el archivo se conservan y se puede reactivar. Si se usa en alguna página o noticia, el sistema no lo permite.</p>
+        <formRetiro.Field name="motivo_retiro">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              type="textarea"
+              :rows="3"
+              label="Motivo del retiro"
+              :error="mensajeDeCampo(field.state.meta.errors)"
+              @update:model-value="(valor) => field.handleChange(valor ?? '')"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formRetiro.Field>
       </ConfirmModal>
     </template>
   </section>

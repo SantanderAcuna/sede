@@ -3,7 +3,18 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, ORDENES_DE_MEDIOS, TIPOS_DE_MEDIO, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
+import {
+  LIMITES_DE_FICHA,
+  LIMITE_DE_BUSQUEDA,
+  LIMITES_DE_MOTIVO,
+  ORDENES_DE_MEDIOS,
+  esquemaDeRetiro,
+  TIPOS_DE_MEDIO,
+  esquemaDeBusqueda,
+  esquemaDeFicha,
+  esquemaDeLote,
+  mensajeDeCampo,
+} from '../src/views/admin/contenido/medios-esquemas'
 
 const ficha = { nombre: 'Escudo', alt_defecto: '', es_decorativo: false, credito: '', licencia: '', es_publico: true }
 
@@ -33,16 +44,16 @@ describe('esquemaDeBusqueda', () => {
   it('acepta búsqueda vacía y los tipos que el servidor puede guardar hoy: imagen y documento', () => {
     expect([...TIPOS_DE_MEDIO]).toEqual(['imagen', 'documento'])
     for (const tipo of ['', 'imagen', 'documento']) {
-      expect(esquemaDeBusqueda.safeParse({ q: '', tipo, orden: 'recientes' }).success).toBe(true)
+      expect(esquemaDeBusqueda.safeParse({ q: '', tipo, orden: 'recientes', estado: 'activos' }).success).toBe(true)
     }
   })
 
   it('rechaza un tipo que no está en la lista y una búsqueda demasiado larga', () => {
     for (const ajeno of ['exe', 'video', 'audio', 'svg']) {
-      const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: ajeno, orden: 'recientes' })
+      const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: ajeno, orden: 'recientes', estado: 'activos' })
       expect(tipo.error?.issues[0]?.message, ajeno).toBe('Elija uno de los tipos de la lista.')
     }
-    const larga = esquemaDeBusqueda.safeParse({ q: 'a'.repeat(LIMITE_DE_BUSQUEDA + 1), tipo: '', orden: 'recientes' })
+    const larga = esquemaDeBusqueda.safeParse({ q: 'a'.repeat(LIMITE_DE_BUSQUEDA + 1), tipo: '', orden: 'recientes', estado: 'activos' })
     expect(larga.error?.issues[0]?.message).toBe(`La búsqueda no puede pasar de ${LIMITE_DE_BUSQUEDA} caracteres.`)
   })
 })
@@ -50,16 +61,33 @@ describe('esquemaDeBusqueda', () => {
 describe('orden de la búsqueda', () => {
   it('acepta los cuatro órdenes de la API y rechaza cualquier otro', () => {
     for (const orden of ORDENES_DE_MEDIOS.map((o) => o.codigo)) {
-      expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden }).success, orden).toBe(true)
+      expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden, estado: 'activos' }).success, orden).toBe(true)
     }
     for (const ajeno of ['', 'precio', 'RECIENTES', 'created_at']) {
-      const resultado = esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden: ajeno })
+      const resultado = esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden: ajeno, estado: 'activos' })
       expect(resultado.error?.issues[0]?.message, ajeno).toBe('Elija uno de los órdenes de la lista.')
     }
   })
 
   it('el primer orden de la lista es el de omisión de la API: recientes', () => {
     expect(ORDENES_DE_MEDIOS[0].codigo).toBe('recientes')
+  })
+})
+
+describe('estado de la búsqueda y motivo del retiro', () => {
+  it('«estado» acepta activos y retirados, y nada más', () => {
+    for (const estado of ['activos', 'retirados']) expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden: 'recientes', estado }).success, estado).toBe(true)
+    for (const ajeno of ['', 'todos', 'RETIRADOS']) {
+      expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden: 'recientes', estado: ajeno }).error?.issues[0]?.message, ajeno).toBe('Elija activos o retirados.')
+    }
+  })
+
+  it('el motivo del retiro se recorta, pide al menos 3 caracteres y admite hasta 500', () => {
+    expect(esquemaDeRetiro.safeParse({ motivo_retiro: '  Duplicada  ' }).data).toEqual({ motivo_retiro: 'Duplicada' })
+    for (const corto of ['', '  ', 'ab'])
+      expect(esquemaDeRetiro.safeParse({ motivo_retiro: corto }).error?.issues[0]?.message, corto).toBe('Escriba por qué se retira el medio (al menos 3 caracteres).')
+    expect(esquemaDeRetiro.safeParse({ motivo_retiro: 'x'.repeat(LIMITES_DE_MOTIVO.maximo) }).success).toBe(true)
+    expect(esquemaDeRetiro.safeParse({ motivo_retiro: 'x'.repeat(LIMITES_DE_MOTIVO.maximo + 1) }).error?.issues[0]?.message).toBe('El motivo admite hasta 500 caracteres.')
   })
 })
 

@@ -13,7 +13,7 @@ vi.mock('../src/api/client', () => ({
 }))
 
 import { desenvolverPagina, http } from '../src/api/client'
-import { listarMedios, subirMedio } from '../src/api/medios'
+import { listarMedios, reactivarMedio, retirarMedio, subirMedio } from '../src/api/medios'
 
 const m = vi.mocked(http)
 
@@ -64,5 +64,22 @@ describe('listarMedios', () => {
     vi.mocked(desenvolverPagina).mockReturnValue({ datos: [], meta: { current_page: 1, from: 1, last_page: 1, path: '/x', per_page: 10, to: 1, total: 0 }, enlaces: {} } as never)
     await listarMedios('sitio-1', { q: '', tipo: '', orden: 'nombre_desc', pagina: 2, porPagina: 10 })
     expect(m.get).toHaveBeenCalledWith('/panel/cms/sitios/sitio-1/medios', { params: { q: undefined, tipo: undefined, orden: 'nombre_desc', page: 2, por_pagina: 10 } })
+  })
+})
+
+describe('retirar y reactivar', () => {
+  it('retira con el motivo y reactiva sin cuerpo; el listado pide los retirados solo si se piden', async () => {
+    m.post.mockResolvedValue({ data: { data: { uuid: 'u' } } })
+    await retirarMedio('u', 'Duplicada')
+    expect(m.post).toHaveBeenCalledWith('/panel/cms/medios/u/retirar', { motivo_retiro: 'Duplicada' })
+    await reactivarMedio('u')
+    expect(m.post).toHaveBeenLastCalledWith('/panel/cms/medios/u/reactivar')
+
+    m.get.mockResolvedValue({ data: {} })
+    vi.mocked(desenvolverPagina).mockReturnValue({ datos: [], meta: { current_page: 1, from: 1, last_page: 1, path: '/x', per_page: 10, to: 1, total: 0 }, enlaces: {} } as never)
+    await listarMedios('s', { retirados: true })
+    expect(m.get).toHaveBeenLastCalledWith('/panel/cms/sitios/s/medios', { params: expect.objectContaining({ retirados: true }) })
+    await listarMedios('s', {})
+    expect(m.get).toHaveBeenLastCalledWith('/panel/cms/sitios/s/medios', { params: expect.objectContaining({ retirados: undefined }) })
   })
 })

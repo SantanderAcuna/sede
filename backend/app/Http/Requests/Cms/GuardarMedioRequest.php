@@ -26,6 +26,7 @@ final class GuardarMedioRequest extends FormRequest
             'archivo' => $alta ? ['required', 'file', 'max:'.self::MAXIMO_KB, new TipoDeArchivoPermitido] : ['prohibited'],
             'nombre' => ['sometimes', 'nullable', 'string', 'max:250'],
             'alt_defecto' => ['sometimes', 'nullable', 'string', 'max:1000'],
+            'es_decorativo' => ['sometimes', 'boolean'],
             'credito' => ['sometimes', 'nullable', 'string', 'max:300'],
             'licencia' => ['sometimes', 'nullable', 'string', 'max:120'],
             'idioma' => ['sometimes', 'nullable', 'string', 'max:40'],

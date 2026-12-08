@@ -29,11 +29,13 @@ use Throwable;
  */
 final class MedioService implements MedioServiceInterface
 {
-    private const FICHA_EDITABLE = ['nombre', 'alt_defecto', 'credito', 'licencia', 'es_publico'];
+    private const FICHA_EDITABLE = ['nombre', 'alt_defecto', 'es_decorativo', 'credito', 'licencia', 'es_publico'];
 
     private const TIPO_POR_PREFIJO_DE_MIME = ['image/' => 'imagen', 'video/' => 'video', 'audio/' => 'audio'];
 
     private const TIPO_DE_DOCUMENTO = 'documento';
+
+    private const TIPO_IMAGEN = 'imagen';
 
     public function __construct(
         private readonly MedioRepositoryInterface $repositorio,
@@ -76,6 +78,7 @@ final class MedioService implements MedioServiceInterface
         $tipo = $this->repositorio->tipoPorCodigo($codigoDeTipo);
         $idiomaId = $this->idiomaId($campos['idioma'] ?? null);
         $dimensiones = $codigoDeTipo === 'imagen' ? getimagesizefromstring($contenido) : false;
+        $campos = $this->conTextoAlternativo($codigoDeTipo, $campos, null);
 
         $guardado = $this->archivos->upload(
             $archivo,
@@ -108,6 +111,7 @@ final class MedioService implements MedioServiceInterface
      */
     public function actualizar(Medio $medio, array $campos, User $usuario): Medio
     {
+        $campos = $this->conTextoAlternativo($medio->tipo->codigo, $campos, $medio);
         $cambios = array_intersect_key($campos, array_flip(self::FICHA_EDITABLE)) + ['updated_by' => $usuario->id];
         if (array_key_exists('idioma', $campos)) {
             $cambios['idioma_id'] = $this->idiomaId($campos['idioma']);
@@ -131,6 +135,39 @@ final class MedioService implements MedioServiceInterface
         } catch (ArchivoEnUso) {
             // Otro lugar del sistema (una noticia, una política…) usa el archivo: se queda; solo se quitó su ficha del CMS.
         }
+    }
+
+    /**
+     * Aplica la regla del texto alternativo a una imagen y devuelve los campos ya normalizados.
+     *
+     * Una imagen necesita texto alternativo o ser decorativa (WCAG 1.1.1); los documentos no lo necesitan. La regla se evalúa sobre
+     * lo que la ficha QUEDARÍA siendo —lo que llega mezclado con lo que ya tiene—, así que al editar una imagen antigua sin texto
+     * alternativo hay que resolverlo. Si es decorativa, el texto alternativo se borra: declarar las dos cosas a la vez no tiene sentido.
+     *
+     * @param  array<string, mixed>  $campos  Lo que llegó en la petición (ya validado en forma).
+     * @param  Medio|null  $actual  La ficha que se edita; `null` al crear.
+     * @return array<string, mixed> Los mismos campos, con `alt_defecto` limpio y `es_decorativo` coherente.
+     *
+     * @throws ValidationException Si es una imagen y quedaría sin texto alternativo y sin marcarse decorativa.
+     */
+    private function conTextoAlternativo(string $codigoDeTipo, array $campos, ?Medio $actual): array
+    {
+        if ($codigoDeTipo !== self::TIPO_IMAGEN) {
+            return $campos;
+        }
+
+        $decorativa = (bool) ($campos['es_decorativo'] ?? ($actual === null ? false : $actual->es_decorativo));
+        $alt = array_key_exists('alt_defecto', $campos) ? $campos['alt_defecto'] : $actual?->alt_defecto;
+        $alt = is_string($alt) ? trim($alt) : '';
+
+        if ($decorativa) {
+            return ['es_decorativo' => true, 'alt_defecto' => null] + $campos;
+        }
+        if ($alt === '') {
+            throw ValidationException::withMessages(['alt_defecto' => ['Describe la imagen o márcala como decorativa.']]);
+        }
+
+        return ['es_decorativo' => false, 'alt_defecto' => $alt] + $campos;
     }
 
     private function codigoDeTipo(string $mime): string

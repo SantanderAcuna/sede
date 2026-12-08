@@ -17,7 +17,8 @@ import { describe, expect, it } from 'vitest'
 
 import {
   MAXIMO_BYTES,
-  adviertePorAlt,
+  errorPorAlt,
+  sinTextoAlternativo,
   bytesLegibles,
   cuerpoDeFicha,
   datosDeSubida,
@@ -30,7 +31,7 @@ import {
 } from '../src/views/admin/contenido/medios-logica'
 
 const medio = (extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
-  uuid: 'm1', type: 'medio', nombre: 'Escudo', tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: null, credito: null,
+  uuid: 'm1', type: 'medio', nombre: 'Escudo', tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: null, es_decorativo: false, credito: null,
   licencia: null, ancho_px: 100, alto_px: 100, idioma: null, es_publico: true,
   archivo: { uuid: 'a1', nombre_original: 'escudo.png', mime: 'image/png', bytes: 2048, hash_sha256: 'x' },
   created_at: null, updated_at: null, ...extra,
@@ -68,13 +69,13 @@ describe('bytesLegibles (MD-2)', () => {
 describe('ficha (MD-3)', () => {
   it('pasa al formulario sin nulos', () => {
     expect(formularioDeFicha(medio({ alt_defecto: null, credito: 'Prensa', licencia: null }))).toEqual({
-      nombre: 'Escudo', alt_defecto: '', credito: 'Prensa', licencia: '', es_publico: true,
+      nombre: 'Escudo', alt_defecto: '', es_decorativo: false, credito: 'Prensa', licencia: '', es_publico: true,
     })
   })
 
   it('el cuerpo envía null en lo vacío y recorta espacios', () => {
-    expect(cuerpoDeFicha({ nombre: '  Escudo  ', alt_defecto: '  ', credito: '', licencia: 'CC BY', es_publico: false })).toEqual({
-      nombre: 'Escudo', alt_defecto: null, credito: null, licencia: 'CC BY', es_publico: false,
+    expect(cuerpoDeFicha({ nombre: '  Escudo  ', alt_defecto: '  ', es_decorativo: false, credito: '', licencia: 'CC BY', es_publico: false })).toEqual({
+      nombre: 'Escudo', alt_defecto: null, es_decorativo: false, credito: null, licencia: 'CC BY', es_publico: false,
     })
   })
 })
@@ -82,7 +83,7 @@ describe('ficha (MD-3)', () => {
 describe('datosDeSubida (MD-4)', () => {
   it('lleva el archivo y solo los campos llenos', () => {
     const archivo = new File(['x'], 'escudo.png', { type: 'image/png' })
-    const datos = datosDeSubida(archivo, { nombre: 'Escudo', alt_defecto: 'Escudo de la ciudad', credito: '', licencia: '', es_publico: true })
+    const datos = datosDeSubida(archivo, { nombre: 'Escudo', alt_defecto: 'Escudo de la ciudad', es_decorativo: false, credito: '', licencia: '', es_publico: true })
     expect(datos.get('archivo')).toBeInstanceOf(File)
     expect(datos.get('nombre')).toBe('Escudo')
     expect(datos.get('alt_defecto')).toBe('Escudo de la ciudad')
@@ -92,19 +93,36 @@ describe('datosDeSubida (MD-4)', () => {
   })
 
   it('un medio no público viaja con es_publico en 0', () => {
-    const datos = datosDeSubida(new File(['x'], 'a.pdf'), { nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: false })
+    const datos = datosDeSubida(new File(['x'], 'a.pdf'), { nombre: '', alt_defecto: '', es_decorativo: false, credito: '', licencia: '', es_publico: false })
     expect(datos.get('es_publico')).toBe('0')
     expect(datos.has('nombre')).toBe(false)
   })
 })
 
-describe('adviertePorAlt (MD-5)', () => {
-  it('una imagen sin alt avisa; con alt o de otro tipo, no', () => {
-    expect(adviertePorAlt('imagen', '')).toContain('texto alternativo')
-    expect(adviertePorAlt('imagen', '   ')).toContain('texto alternativo')
-    expect(adviertePorAlt('imagen', 'Escudo')).toBe('')
-    expect(adviertePorAlt('documento', '')).toBe('')
-    expect(adviertePorAlt('video', '')).toBe('')
+describe('texto alternativo obligatorio (A-1)', () => {
+  it('una imagen sin texto y sin marcar como decorativa da el error; con texto, decorativa u otro tipo, no', () => {
+    expect(errorPorAlt('imagen', '', false)).toBe('Describa la imagen o márquela como decorativa.')
+    expect(errorPorAlt('imagen', '   ', false)).toBe('Describa la imagen o márquela como decorativa.')
+    expect(errorPorAlt('imagen', 'Escudo', false)).toBe('')
+    expect(errorPorAlt('imagen', '', true)).toBe('')
+    expect(errorPorAlt('documento', '', false)).toBe('')
+    expect(errorPorAlt('video', '', false)).toBe('')
+  })
+
+  it('una imagen anterior a la regla (sin texto y sin decorativa) se marca; las demás no', () => {
+    const imagen = { tipo: { codigo: 'imagen', nombre: 'Imagen' } }
+    expect(sinTextoAlternativo({ ...imagen, alt_defecto: null, es_decorativo: false })).toBe(true)
+    expect(sinTextoAlternativo({ ...imagen, alt_defecto: '  ', es_decorativo: false })).toBe(true)
+    expect(sinTextoAlternativo({ ...imagen, alt_defecto: 'Escudo', es_decorativo: false })).toBe(false)
+    expect(sinTextoAlternativo({ ...imagen, alt_defecto: null, es_decorativo: true })).toBe(false)
+    expect(sinTextoAlternativo({ tipo: { codigo: 'documento', nombre: 'Documento' }, alt_defecto: null, es_decorativo: false })).toBe(false)
+  })
+
+  it('decorativa viaja sin texto alternativo, aunque haya algo escrito, y se envía la marca', () => {
+    expect(cuerpoDeFicha({ nombre: 'a', alt_defecto: 'Adorno', es_decorativo: true, credito: '', licencia: '', es_publico: true })).toMatchObject({ alt_defecto: null, es_decorativo: true })
+    const datos = datosDeSubida(new File(['x'], 'a.png'), { nombre: '', alt_defecto: 'Adorno', es_decorativo: true, credito: '', licencia: '', es_publico: true })
+    expect(datos.has('alt_defecto')).toBe(false)
+    expect(datos.get('es_decorativo')).toBe('1')
   })
 })
 

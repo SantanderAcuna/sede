@@ -20,7 +20,7 @@ import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import { erroresDeValidacion } from './pagina-editor-logica'
 import { elementoDeCola, fichaDeElemento, frasePorResumen, nombreSugerido, porEnviar, resumenDeCola, type ElementoDeCola } from './medios-cola-logica'
 import { esquemaDeLote, mensajeDeCampo, type LoteDeFormulario } from './medios-esquemas'
-import { EXTENSIONES_DE_DOCUMENTO, EXTENSIONES_DE_IMAGEN, MAXIMO_BYTES, adviertePorAlt, bytesLegibles, datosDeSubida } from './medios-logica'
+import { EXTENSIONES_DE_DOCUMENTO, EXTENSIONES_DE_IMAGEN, MAXIMO_BYTES, bytesLegibles, datosDeSubida, errorPorAlt } from './medios-logica'
 import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
 
 /**
@@ -76,7 +76,7 @@ function agregar(archivos: FileList | File[] | null | undefined): void {
   for (const archivo of Array.from(archivos ?? [])) {
     const elemento = elementoDeCola(siguienteId++, archivo, extensiones.value)
     cola.value.push(elemento)
-    form.pushFieldValue('archivos', { id: elemento.id, nombre: nombreSugerido(archivo), alt_defecto: '' })
+    form.pushFieldValue('archivos', { id: elemento.id, nombre: nombreSugerido(archivo), alt_defecto: '', es_decorativo: false })
   }
 }
 
@@ -121,11 +121,18 @@ function plural(cantidad: number, singular: string, plural: string): string {
 }
 
 async function enviar(elemento: ElementoDeCola): Promise<void> {
+  const ficha = fichaDeElemento(form.state.values, elemento.id)
+  const faltaAlt = errorPorAlt(props.tipo, ficha.alt_defecto, ficha.es_decorativo)
+  if (faltaAlt !== '') {
+    elemento.estado = 'error'
+    elemento.mensaje = faltaAlt
+    return
+  }
   elemento.estado = 'subiendo'
   elemento.progreso = 0
   elemento.mensaje = ''
   try {
-    await subirMedio(sitioUuid.value, datosDeSubida(elemento.archivo, fichaDeElemento(form.state.values, elemento.id)), (porcentaje) => {
+    await subirMedio(sitioUuid.value, datosDeSubida(elemento.archivo, ficha), (porcentaje) => {
       elemento.progreso = porcentaje
     })
     elemento.estado = 'subido'
@@ -317,18 +324,33 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
                     label="Texto alternativo"
                     :hint="ayudaDelTextoAlternativo"
                     :error="mensajeDeCampo(field.state.meta.errors)"
-                    :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
+                    :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido' || (esImagen && archivosEscritos[indice]?.es_decorativo === true)"
                     @update:model-value="(valor) => field.handleChange(valor ?? '')"
                     @blur="field.handleBlur"
                   />
                 </template>
               </form.Field>
             </div>
+            <form.Field v-if="esImagen" :key="`decorativa-${elemento.id}-${indice}`" :name="`archivos[${indice}].es_decorativo`">
+              <template #default="{ field }">
+                <label class="flex items-start gap-2 text-sm text-text">
+                  <input
+                    :checked="field.state.value"
+                    type="checkbox"
+                    class="mt-0.5 h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue"
+                    :disabled="elemento.estado === 'subiendo' || elemento.estado === 'subido'"
+                    @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+                    @blur="field.handleBlur"
+                  />
+                  <span>Imagen decorativa <span class="block text-xs text-text-muted">No aporta información: se sube sin texto alternativo y el lector de pantalla la omite.</span></span>
+                </label>
+              </template>
+            </form.Field>
             <p
-              v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '')"
+              v-if="esImagen && elemento.estado === 'pendiente' && errorPorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '', archivosEscritos[indice]?.es_decorativo ?? false)"
               class="rounded-lg border border-state-yellow bg-state-yellow-bg p-3 text-sm text-state-yellow-text"
             >
-              {{ adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '') }}
+              {{ errorPorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '', archivosEscritos[indice]?.es_decorativo ?? false) }}
             </p>
 
             <div v-if="elemento.estado === 'subiendo'" class="space-y-1">
@@ -337,7 +359,9 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
             </div>
             <p v-if="elemento.mensaje" class="text-sm text-state-red-text" role="alert">{{ elemento.mensaje }}</p>
 
-            <BaseButton v-if="elemento.estado !== 'subiendo'" class="min-h-11" variant="outline" size="sm" :aria-label="`Quitar ${elemento.archivo.name} de la lista`" @click="quitar(elemento.id)">Quitar</BaseButton>
+            <BaseButton v-if="elemento.estado !== 'subiendo'" class="min-h-11" variant="outline" size="sm" :aria-label="`Quitar ${elemento.archivo.name} de la lista`" @click="quitar(elemento.id)"
+              >Quitar</BaseButton
+            >
           </li>
         </ul>
 

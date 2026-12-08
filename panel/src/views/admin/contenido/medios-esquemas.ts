@@ -38,7 +38,7 @@ const credito = texto(LIMITES_DE_FICHA.credito, 'El crédito')
 const licencia = texto(LIMITES_DE_FICHA.licencia, 'La licencia')
 
 /** La ficha de un medio: la que se edita en «Todos los archivos». */
-export const esquemaDeFicha = z.object({ nombre, alt_defecto: altDefecto, credito, licencia, es_publico: z.boolean() })
+export const esquemaDeFicha = z.object({ nombre, alt_defecto: altDefecto, es_decorativo: z.boolean(), credito, licencia, es_publico: z.boolean() })
 
 /** Los filtros de la lista. */
 export const esquemaDeBusqueda = z.object({
@@ -48,7 +48,7 @@ export const esquemaDeBusqueda = z.object({
 })
 
 /** Un archivo de la cola de subida: lo único que la persona puede escribir de cada uno. */
-export const esquemaDeArchivoEnCola = z.object({ id: z.number(), nombre, alt_defecto: altDefecto })
+export const esquemaDeArchivoEnCola = z.object({ id: z.number(), nombre, alt_defecto: altDefecto, es_decorativo: z.boolean() })
 
 /** Una subida de varios archivos: lo común del lote y lo propio de cada archivo. */
 export const esquemaDeLote = z.object({ credito, licencia, es_publico: z.boolean(), archivos: z.array(esquemaDeArchivoEnCola) })

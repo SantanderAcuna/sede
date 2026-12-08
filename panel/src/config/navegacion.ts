@@ -77,7 +77,7 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
       pendiente('identidad-menu-destacado', 'Menú destacado'),
       // Fuera del Excel: gestionan el sitio público.
       modulo('Páginas', '/contenido/paginas', 'pen-to-square'),
-      modulo('Menús', '/contenido/menus', 'bars-staggered'),
+      modulo('Menús del sitio', '/contenido/menus/sitio', 'bars-staggered'),
       modulo('Avisos', '/contenido/avisos', 'bullhorn'),
       modulo('Redirecciones', '/contenido/redirecciones', 'right-left'),
       modulo('Formularios', '/contenido/formularios', 'file-lines'),

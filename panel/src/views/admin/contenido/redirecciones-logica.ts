@@ -5,6 +5,7 @@
  * (contenido eliminado) no tiene destino. El servidor valida de nuevo y además impide repetidos y ciclos; aquí se valida
  * antes de enviar para decir el problema junto a su campo.
  */
+import { z } from 'zod'
 import type { CuerpoDeRedireccion, RedireccionAdmin, TipoDeRedireccion } from '@/api/redirecciones'
 
 const MAXIMO_DE_LA_DIRECCION = 1000
@@ -37,22 +38,40 @@ export function llevaDestino(tipo: TipoDeRedireccion): boolean {
   return tipo !== '410'
 }
 
-/** Valida el formulario y devuelve un mensaje por campo con problema; vacío si todo está bien. */
-export function validar(formulario: FormularioDeRedireccion): Record<string, string> {
-  const errores: Record<string, string> = {}
-  const origen = formulario.origen.trim()
-  const destino = formulario.destino.trim()
-  if (origen === '') errores.origen = 'Escriba la dirección que se redirige.'
-  else if (origen.length > MAXIMO_DE_LA_DIRECCION || !PATRON_DE_ORIGEN.test(origen)) {
-    errores.origen = 'Debe ser una ruta del sitio que empiece por «/», sin espacios, «?» ni «#».'
-  }
-  if (!llevaDestino(formulario.tipo)) return errores
-  if (destino === '') errores.destino = 'Escriba a dónde se redirige.'
-  else if (destino.length > MAXIMO_DE_LA_DIRECCION || !PATRON_DE_DESTINO.test(destino)) {
-    errores.destino = 'Escriba una ruta del sitio que empiece por «/» o una dirección completa (https://…).'
-  } else if (destino === origen) errores.destino = 'El destino no puede ser igual al origen.'
-  return errores
-}
+const CODIGOS_DE_TIPO = TIPOS.map((t) => t.valor) as [TipoDeRedireccion, ...TipoDeRedireccion[]]
+
+/** Las reglas del formulario de una redirección, declaradas una vez; TanStack Form las aplica por Standard Schema. */
+export const esquemaDeRedireccion = z
+  .object({
+    tipo: z.enum(CODIGOS_DE_TIPO),
+    origen: z
+      .string()
+      .trim()
+      .min(1, 'Escriba la dirección que se redirige.')
+      .max(MAXIMO_DE_LA_DIRECCION, 'La dirección es demasiado larga.')
+      .regex(PATRON_DE_ORIGEN, 'Debe ser una ruta del sitio que empiece por «/», sin espacios, «?» ni «#».'),
+    destino: z.string().trim().max(MAXIMO_DE_LA_DIRECCION, 'La dirección es demasiado larga.'),
+    es_activa: z.boolean(),
+  })
+  .superRefine((redireccion, contexto) => {
+    if (!llevaDestino(redireccion.tipo)) return
+    if (redireccion.destino === '') {
+      contexto.addIssue({ code: 'custom', path: ['destino'], message: 'Escriba a dónde se redirige.' })
+    } else if (!PATRON_DE_DESTINO.test(redireccion.destino)) {
+      contexto.addIssue({ code: 'custom', path: ['destino'], message: 'Escriba una ruta del sitio que empiece por «/» o una dirección completa (https://…).' })
+    } else if (redireccion.destino === redireccion.origen) {
+      contexto.addIssue({ code: 'custom', path: ['destino'], message: 'El destino no puede ser igual al origen.' })
+    }
+  })
+
+/** Los filtros de la lista: texto a buscar, tipo y estado; el vacío es «todos». */
+export const esquemaDeBusqueda = z.object({
+  q: z.string().max(MAXIMO_DE_LA_DIRECCION, 'La búsqueda es demasiado larga.'),
+  tipo: z.enum(['', ...CODIGOS_DE_TIPO], { error: 'Elija uno de los tipos de la lista.' }),
+  activa: z.enum(['', '0', '1'], { error: 'Elija uno de los estados de la lista.' }),
+})
+
+export type FiltrosDeBusqueda = z.infer<typeof esquemaDeBusqueda>
 
 /** El cuerpo que se envía; en una 410 no viaja destino. */
 export function cuerpoDe(formulario: FormularioDeRedireccion): CuerpoDeRedireccion {

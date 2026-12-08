@@ -3,43 +3,62 @@
  */
 import { describe, expect, it } from 'vitest'
 import type { RedireccionAdmin } from '../src/api/redirecciones'
-import { cuerpoDe, etiquetaDeTipo, formularioDe, formularioVacio, llevaDestino, validar } from '../src/views/admin/contenido/redirecciones-logica'
+import { cuerpoDe, esquemaDeBusqueda, esquemaDeRedireccion, etiquetaDeTipo, formularioDe, formularioVacio, llevaDestino } from '../src/views/admin/contenido/redirecciones-logica'
 
 const redireccion = (extra: Partial<RedireccionAdmin> = {}): RedireccionAdmin => ({
-  uuid: 'r1', type: 'redireccion', tipo: { codigo: '301', nombre: 'Redirección permanente (301)' }, origen: '/viejo', destino: '/nuevo', es_activa: true,
-  created_at: null, updated_at: null, ...extra,
+  uuid: 'r1',
+  type: 'redireccion',
+  tipo: { codigo: '301', nombre: 'Redirección permanente (301)' },
+  origen: '/viejo',
+  destino: '/nuevo',
+  es_activa: true,
+  created_at: null,
+  updated_at: null,
+  ...extra,
 })
 
-describe('validar', () => {
+const mensajes = (resultado: { success: boolean; error?: { issues: { message: string; path: PropertyKey[] }[] } }): Record<string, string> =>
+  resultado.success ? {} : Object.fromEntries((resultado.error?.issues ?? []).map((i) => [String(i.path[0]), i.message]).reverse())
+
+describe('esquemaDeRedireccion', () => {
   const completo = { ...formularioVacio(), origen: '/viejo', destino: '/nuevo' }
 
   it('un formulario vacío pide origen y destino', () => {
-    expect(validar(formularioVacio())).toEqual({ origen: 'Escriba la dirección que se redirige.', destino: 'Escriba a dónde se redirige.' })
+    expect(mensajes(esquemaDeRedireccion.safeParse(formularioVacio()))).toEqual({ origen: 'Escriba la dirección que se redirige.', destino: 'Escriba a dónde se redirige.' })
   })
 
   it('una redirección completa es válida', () => {
-    expect(validar(completo)).toEqual({})
+    expect(esquemaDeRedireccion.safeParse(completo).success).toBe(true)
   })
 
   it('el origen solo admite rutas del sitio sin consulta ni ancla', () => {
-    for (const bueno of ['/viejo', '/a/b/c', '/']) expect(validar({ ...completo, origen: bueno }).origen).toBeUndefined()
+    for (const bueno of ['/viejo', '/a/b/c', '/']) expect(esquemaDeRedireccion.safeParse({ ...completo, origen: bueno }).success, bueno).toBe(true)
     for (const malo of ['viejo', '//otro.sitio', '/con espacio', '/con?x=1', '/con#a', 'https://otro.co/x']) {
-      expect(validar({ ...completo, origen: malo }).origen).toBeDefined()
+      expect(esquemaDeRedireccion.safeParse({ ...completo, origen: malo }).success, malo).toBe(false)
     }
   })
 
   it('el destino admite una ruta del sitio o una dirección completa y rechaza el resto', () => {
-    for (const bueno of ['/nuevo', 'https://www.gov.co/x', 'http://x.co']) expect(validar({ ...completo, destino: bueno }).destino).toBeUndefined()
-    for (const malo of ['nuevo', '//otro.sitio', 'javascript:alert(1)', 'ftp://x.co']) expect(validar({ ...completo, destino: malo }).destino).toBeDefined()
+    for (const bueno of ['/nuevo', 'https://www.gov.co/x', 'http://x.co']) expect(esquemaDeRedireccion.safeParse({ ...completo, destino: bueno }).success, bueno).toBe(true)
+    for (const malo of ['nuevo', '//otro.sitio', 'javascript:alert(1)', 'ftp://x.co']) expect(esquemaDeRedireccion.safeParse({ ...completo, destino: malo }).success, malo).toBe(false)
   })
 
   it('el destino no puede ser igual al origen', () => {
-    expect(validar({ ...completo, destino: '/viejo' }).destino).toContain('igual al origen')
+    expect(mensajes(esquemaDeRedireccion.safeParse({ ...completo, destino: '/viejo' })).destino).toContain('igual al origen')
   })
 
   it('una 410 no pide ni valida el destino', () => {
-    expect(validar({ ...formularioVacio(), tipo: '410', origen: '/eliminado', destino: 'basura' })).toEqual({})
-    expect(validar({ ...formularioVacio(), tipo: '410' })).toEqual({ origen: 'Escriba la dirección que se redirige.' })
+    expect(esquemaDeRedireccion.safeParse({ ...formularioVacio(), tipo: '410', origen: '/eliminado', destino: 'basura' }).success).toBe(true)
+    expect(mensajes(esquemaDeRedireccion.safeParse({ ...formularioVacio(), tipo: '410' }))).toEqual({ origen: 'Escriba la dirección que se redirige.' })
+  })
+})
+
+describe('esquemaDeBusqueda', () => {
+  it('acepta los filtros de la lista y rechaza un tipo o un estado que no existen', () => {
+    expect(esquemaDeBusqueda.safeParse({ q: 'viejo', tipo: '301', activa: '1' }).success).toBe(true)
+    expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', activa: '' }).success).toBe(true)
+    expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '307', activa: '' }).success).toBe(false)
+    expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', activa: 'si' }).success).toBe(false)
   })
 })
 

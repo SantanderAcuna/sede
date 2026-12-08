@@ -9,8 +9,13 @@ import { z } from 'zod'
 /** Los límites de largo de cada campo de la ficha de un medio. */
 export const LIMITES_DE_FICHA = { nombre: 250, alt_defecto: 1000, credito: 300, licencia: 120 } as const
 
-/** Los tipos por los que se filtra la lista; el vacío es «todos». */
-export const TIPOS_DE_MEDIO = ['imagen', 'documento', 'video', 'audio', 'icono', 'svg'] as const
+/**
+ * Los tipos por los que se filtra la lista; el vacío es «todos».
+ *
+ * Son los que el servidor puede guardar hoy: acepta imágenes y documentos (`TiposDeArchivo`), y el tipo sale del contenido del
+ * archivo. Cuando acepte video o audio se agregan aquí; ofrecer un tipo que no puede existir daría un filtro que nunca encuentra nada.
+ */
+export const TIPOS_DE_MEDIO = ['imagen', 'documento'] as const
 
 /** Lo máximo que se acepta al buscar por nombre o texto alternativo. */
 export const LIMITE_DE_BUSQUEDA = 250

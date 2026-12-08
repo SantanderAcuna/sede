@@ -5,6 +5,7 @@
  * (`datetime-local`) y viajan como fecha completa con su zona. El servidor valida de nuevo; aquí se valida antes de enviar
  * para decir el problema junto a su campo.
  */
+import { z } from 'zod'
 import type { AvisoAdmin, CuerpoDeAviso, EstadoDeAviso, UbicacionDeAviso } from '@/api/avisos'
 
 export const MAXIMO_DEL_MENSAJE = 500
@@ -79,24 +80,35 @@ export function aIso(local: string): string | null {
   return Number.isNaN(fecha.getTime()) ? null : fecha.toISOString()
 }
 
-/** Valida el formulario y devuelve un mensaje por campo con problema; vacío si todo está bien. */
-export function validar(formulario: FormularioDeAviso): Record<string, string> {
-  const errores: Record<string, string> = {}
-  const mensaje = formulario.mensaje.trim()
-  const destino = formulario.url_destino.trim()
-  if (formulario.tipo === '') errores.tipo = 'Elija el tipo de aviso.'
-  if (mensaje === '') errores.mensaje = 'Escriba el mensaje del aviso.'
-  else if (mensaje.length > MAXIMO_DEL_MENSAJE) errores.mensaje = `El mensaje no puede pasar de ${MAXIMO_DEL_MENSAJE} caracteres.`
-  if (destino !== '' && (destino.length > MAXIMO_DEL_DESTINO || !PATRON_DE_DESTINO.test(destino))) {
-    errores.url_destino = 'Escriba una dirección completa (https://…) o una ruta del sitio que empiece por «/».'
-  }
-  const desde = aIso(formulario.vigente_desde)
-  const hasta = aIso(formulario.vigente_hasta)
-  if (formulario.vigente_desde.trim() !== '' && desde === null) errores.vigente_desde = 'Escriba una fecha válida.'
-  if (formulario.vigente_hasta.trim() !== '' && hasta === null) errores.vigente_hasta = 'Escriba una fecha válida.'
-  if (desde !== null && hasta !== null && hasta < desde) errores.vigente_hasta = 'La vigencia final no puede ser anterior a la inicial.'
-  return errores
-}
+const CODIGOS_DE_UBICACION = UBICACIONES.map((u) => u.valor) as [UbicacionDeAviso, ...UbicacionDeAviso[]]
+
+/** Las reglas del formulario de un aviso, declaradas una vez; TanStack Form las aplica por Standard Schema. */
+export const esquemaDeAviso = z
+  .object({
+    tipo: z.string().min(1, 'Elija el tipo de aviso.'),
+    mensaje: z.string().trim().min(1, 'Escriba el mensaje del aviso.').max(MAXIMO_DEL_MENSAJE, `El mensaje no puede pasar de ${MAXIMO_DEL_MENSAJE} caracteres.`),
+    url_destino: z
+      .string()
+      .trim()
+      .max(MAXIMO_DEL_DESTINO, 'Escriba una dirección completa (https://…) o una ruta del sitio que empiece por «/».')
+      .refine((destino) => destino === '' || PATRON_DE_DESTINO.test(destino), 'Escriba una dirección completa (https://…) o una ruta del sitio que empiece por «/».'),
+    ubicacion: z.enum(CODIGOS_DE_UBICACION),
+    vigente_desde: z.string().refine((valor) => valor.trim() === '' || aIso(valor) !== null, 'Escriba una fecha válida.'),
+    vigente_hasta: z.string().refine((valor) => valor.trim() === '' || aIso(valor) !== null, 'Escriba una fecha válida.'),
+    es_visible: z.boolean(),
+  })
+  .superRefine((aviso, contexto) => {
+    const desde = aIso(aviso.vigente_desde)
+    const hasta = aIso(aviso.vigente_hasta)
+    if (desde !== null && hasta !== null && hasta < desde) {
+      contexto.addIssue({ code: 'custom', path: ['vigente_hasta'], message: 'La vigencia final no puede ser anterior a la inicial.' })
+    }
+  })
+
+/** El motivo del retiro de un aviso: obligatorio, para que quede constancia. */
+export const esquemaDeRetiro = z.object({
+  motivo: z.string().trim().min(1, 'Escriba el motivo del retiro.').max(500, 'El motivo no puede pasar de 500 caracteres.'),
+})
 
 /** El cuerpo que se envía; texto vacío viaja como `null` para que el servidor lo quite. */
 export function cuerpoDe(formulario: FormularioDeAviso): CuerpoDeAviso {

@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
+import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, TIPOS_DE_MEDIO, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
 
 const ficha = { nombre: 'Escudo', alt_defecto: '', credito: '', licencia: '', es_publico: true }
 
@@ -30,15 +30,18 @@ describe('esquemaDeFicha', () => {
 })
 
 describe('esquemaDeBusqueda', () => {
-  it('acepta búsqueda vacía y cualquiera de los tipos del filtro', () => {
-    for (const tipo of ['', 'imagen', 'documento', 'video', 'audio', 'icono', 'svg']) {
+  it('acepta búsqueda vacía y los tipos que el servidor puede guardar hoy: imagen y documento', () => {
+    expect([...TIPOS_DE_MEDIO]).toEqual(['imagen', 'documento'])
+    for (const tipo of ['', 'imagen', 'documento']) {
       expect(esquemaDeBusqueda.safeParse({ q: '', tipo }).success).toBe(true)
     }
   })
 
   it('rechaza un tipo que no está en la lista y una búsqueda demasiado larga', () => {
-    const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: 'exe' })
-    expect(tipo.error?.issues[0]?.message).toBe('Elija uno de los tipos de la lista.')
+    for (const ajeno of ['exe', 'video', 'audio', 'svg']) {
+      const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: ajeno })
+      expect(tipo.error?.issues[0]?.message, ajeno).toBe('Elija uno de los tipos de la lista.')
+    }
     const larga = esquemaDeBusqueda.safeParse({ q: 'a'.repeat(LIMITE_DE_BUSQUEDA + 1), tipo: '' })
     expect(larga.error?.issues[0]?.message).toBe(`La búsqueda no puede pasar de ${LIMITE_DE_BUSQUEDA} caracteres.`)
   })

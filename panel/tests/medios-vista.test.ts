@@ -115,6 +115,14 @@ describe('lista', () => {
     expect(m.listarMedios).toHaveBeenLastCalledWith('sitio-1', { q: 'escudo', tipo: '', pagina: 1, porPagina: 10 })
   })
 
+  it('el filtro de tipo solo ofrece lo que el servidor puede guardar: todos, imagen y documento', async () => {
+    const vista = montar()
+    await flushPromises()
+    expect(vista.findAll('#medios-tipo option').map((opcion) => opcion.text())).toEqual(['Todos', 'Imagen', 'Documento'])
+    expect(vista.get('header').text()).toContain('las imágenes y los documentos')
+    expect(vista.get('header').text()).not.toMatch(/video|audio/i)
+  })
+
   it('la paginación se ve siempre, aunque haya una sola página, con el total', async () => {
     const vista = montar()
     await flushPromises()
@@ -243,6 +251,22 @@ describe('ficha', () => {
     expect(guardar.attributes('disabled')).toBeUndefined()
     expect(guardar.attributes('aria-busy')).toBeUndefined()
     expect(document.activeElement).toBe(guardar.element)
+  })
+
+  it('muestra la huella SHA-256 del archivo cuando el servidor la entrega, y nada cuando no', async () => {
+    const huella = 'a'.repeat(64)
+    const vista = montar()
+    m.obtenerMedio.mockResolvedValue({ ...conUsos('uno'), archivo: { ...medio('uno').archivo, hash_sha256: huella } })
+    await flushPromises()
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[0]!.trigger('click')
+    await flushPromises()
+    expect(vista.get('section[aria-labelledby="medio-ficha"] [data-huella]').text()).toBe(huella)
+    expect(vista.get('section[aria-labelledby="medio-ficha"]').text()).toContain('Huella SHA-256:')
+
+    m.obtenerMedio.mockResolvedValue(conUsos('dos'))
+    await vista.findAll('ul[aria-label="Archivos de la mediateca"] button')[1]!.trigger('click')
+    await flushPromises()
+    expect(vista.find('section[aria-labelledby="medio-ficha"] [data-huella]').exists()).toBe(false)
   })
 
   it('un nombre demasiado largo se explica en el campo y no se guarda hasta corregirlo', async () => {

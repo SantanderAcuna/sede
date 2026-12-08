@@ -30,10 +30,22 @@ import {
   validarComunes,
   validarContenido,
   type BloqueDetalle,
+  erroresDeEsquema,
+  esquemaDeBloque,
+  esquemaDeNuevoBloque,
+  moverPregunta,
 } from '../src/views/admin/contenido/pagina/bloques-logica'
 
 const bloque = (extra: Partial<BloqueDetalle> = {}): BloqueDetalle => ({
-  uuid: 'b1', tipo: 'texto_rico', region: 'principal', orden: 1, visible: true, clase_css: null, ancla: null, contenido: {}, ...extra,
+  uuid: 'b1',
+  tipo: 'texto_rico',
+  region: 'principal',
+  orden: 1,
+  visible: true,
+  clase_css: null,
+  ancla: null,
+  contenido: {},
+  ...extra,
 })
 
 describe('esEditable (BL-1)', () => {
@@ -70,41 +82,88 @@ describe('contenidoInicial (BL-2)', () => {
 describe('contenido: de la API al formulario y de vuelta (BL-3)', () => {
   it('el aviso pasa sin nulos y la vigencia a fecha local', () => {
     const formulario = contenidoDeFormulario('aviso', {
-      tipo_aviso: 'urgente', mensaje: 'Cierre', vigente_desde: null, vigente_hasta: '2027-03-04T09:30:00-05:00', url_destino: null,
+      tipo_aviso: 'urgente',
+      mensaje: 'Cierre',
+      vigente_desde: null,
+      vigente_hasta: '2027-03-04T09:30:00-05:00',
+      url_destino: null,
     })
     expect(formulario).toMatchObject({ tipo_aviso: 'urgente', mensaje: 'Cierre', vigente_desde: '', url_destino: '' })
     expect(String(formulario.vigente_hasta)).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
   })
 
   it('el cuerpo del aviso no envía lo vacío y manda la vigencia en ISO', () => {
-    const cuerpo = cuerpoDeBloque('aviso', 'superior', {
-      tipo_aviso: 'informacion', mensaje: '  Texto  ', vigente_desde: '', vigente_hasta: '2027-03-04T09:30', url_destino: '',
-    }, { visible: true, clase_css: '', ancla: '' }, null)
+    const cuerpo = cuerpoDeBloque(
+      'aviso',
+      'superior',
+      {
+        tipo_aviso: 'informacion',
+        mensaje: '  Texto  ',
+        vigente_desde: '',
+        vigente_hasta: '2027-03-04T09:30',
+        url_destino: '',
+      },
+      { visible: true, clase_css: '', ancla: '' },
+      null,
+    )
     expect(cuerpo).toEqual({
-      tipo: 'aviso', region: 'superior', visible: true, clase_css: null, ancla: null,
+      tipo: 'aviso',
+      region: 'superior',
+      visible: true,
+      clase_css: null,
+      ancla: null,
       contenido: { tipo_aviso: 'informacion', mensaje: 'Texto', vigente_desde: null, vigente_hasta: new Date(2027, 2, 4, 9, 30).toISOString(), url_destino: null },
     })
   })
 
   it('el enlace envía null en lo que se dejó vacío', () => {
-    const cuerpo = cuerpoDeBloque('enlace', 'principal', {
-      tipo_enlace: 'boton', etiqueta: 'Ir', url: '', pagina_destino_uuid: '', target: '_blank', descripcion: '',
-    }, { visible: true, clase_css: '', ancla: '' }, null)
+    const cuerpo = cuerpoDeBloque(
+      'enlace',
+      'principal',
+      {
+        tipo_enlace: 'boton',
+        etiqueta: 'Ir',
+        url: '',
+        pagina_destino_uuid: '',
+        target: '_blank',
+        descripcion: '',
+      },
+      { visible: true, clase_css: '', ancla: '' },
+      null,
+    )
     expect(cuerpo.contenido).toEqual({ tipo_enlace: 'boton', etiqueta: 'Ir', url: null, pagina_destino_uuid: null, target: '_blank', descripcion: null })
   })
 
   it('la lista envía el límite como número', () => {
-    const cuerpo = cuerpoDeBloque('lista', 'principal', {
-      titulo: '', tipo_pagina: '', categoria_noticia: 'prensa', limite: '8', orden: 'titulo', pagina_ver_mas_uuid: '',
-    }, { visible: true, clase_css: '', ancla: '' }, null)
+    const cuerpo = cuerpoDeBloque(
+      'lista',
+      'principal',
+      {
+        titulo: '',
+        tipo_pagina: '',
+        categoria_noticia: 'prensa',
+        limite: '8',
+        orden: 'titulo',
+        pagina_ver_mas_uuid: '',
+      },
+      { visible: true, clase_css: '', ancla: '' },
+      null,
+    )
     expect(cuerpo.contenido).toEqual({ titulo: null, tipo_pagina: null, categoria_noticia: 'prensa', limite: 8, orden: 'titulo', pagina_ver_mas_uuid: null })
   })
 
   it('el acordeón conserva sus preguntas y recorta los títulos', () => {
-    const cuerpo = cuerpoDeBloque('acordeon', 'principal', {
-      titulo: '', permite_multiples_abiertos: false,
-      items: [{ titulo: ' Primera ', contenido_html: '<p>Uno</p>', abierto_por_defecto: true }],
-    }, { visible: true, clase_css: '', ancla: '' }, null)
+    const cuerpo = cuerpoDeBloque(
+      'acordeon',
+      'principal',
+      {
+        titulo: '',
+        permite_multiples_abiertos: false,
+        items: [{ titulo: ' Primera ', contenido_html: '<p>Uno</p>', abierto_por_defecto: true }],
+      },
+      { visible: true, clase_css: '', ancla: '' },
+      null,
+    )
     expect(cuerpo.contenido).toEqual({ titulo: null, permite_multiples_abiertos: false, items: [{ titulo: 'Primera', contenido_html: '<p>Uno</p>', abierto_por_defecto: true }] })
   })
 
@@ -128,9 +187,15 @@ describe('validarContenido (BL-4)', () => {
 
   it('el aviso exige tipo y mensaje, y una vigencia coherente', () => {
     expect(Object.keys(validarContenido('aviso', { tipo_aviso: '', mensaje: '', vigente_desde: '', vigente_hasta: '', url_destino: '' })).sort()).toEqual(['mensaje', 'tipo_aviso'])
-    expect(validarContenido('aviso', {
-      tipo_aviso: 'informacion', mensaje: 'x', vigente_desde: '2027-03-05T09:00', vigente_hasta: '2027-03-04T09:00', url_destino: '',
-    })).toHaveProperty('vigente_hasta')
+    expect(
+      validarContenido('aviso', {
+        tipo_aviso: 'informacion',
+        mensaje: 'x',
+        vigente_desde: '2027-03-05T09:00',
+        vigente_hasta: '2027-03-04T09:00',
+        url_destino: '',
+      }),
+    ).toHaveProperty('vigente_hasta')
   })
 
   it('el enlace exige tipo, etiqueta y un destino (dirección o página)', () => {
@@ -143,8 +208,12 @@ describe('validarContenido (BL-4)', () => {
   it('el acordeón exige al menos una pregunta con título y respuesta', () => {
     expect(validarContenido('acordeon', { titulo: '', permite_multiples_abiertos: true, items: [] })).toHaveProperty('items')
     const errores = validarContenido('acordeon', {
-      titulo: '', permite_multiples_abiertos: true,
-      items: [{ titulo: '', contenido_html: '', abierto_por_defecto: false }, { titulo: 'Ok', contenido_html: '<p>x</p>', abierto_por_defecto: false }],
+      titulo: '',
+      permite_multiples_abiertos: true,
+      items: [
+        { titulo: '', contenido_html: '', abierto_por_defecto: false },
+        { titulo: 'Ok', contenido_html: '<p>x</p>', abierto_por_defecto: false },
+      ],
     })
     expect(Object.keys(errores).sort()).toEqual(['items.0.contenido_html', 'items.0.titulo'])
   })
@@ -180,13 +249,19 @@ describe('validarComunes (BL-5)', () => {
 })
 
 describe('erroresDeBloque (BL-6)', () => {
-  const error422 = (errors: Record<string, string[]>) =>
-    new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
+  const error422 = (errors: Record<string, string[]>) => new AxiosError('x', '422', undefined, undefined, { status: 422, data: { message: 'Error de validación.', errors } } as AxiosResponse)
 
   it('quita el prefijo contenido. y conserva el resto', () => {
-    expect(erroresDeBloque(error422({
-      'contenido.mensaje': ['Obligatorio.'], 'contenido.items.0.titulo': ['Falta.'], ancla: ['Inválida.'], region: ['No existe.'],
-    }))).toEqual({ mensaje: 'Obligatorio.', 'items.0.titulo': 'Falta.', ancla: 'Inválida.', region: 'No existe.' })
+    expect(
+      erroresDeBloque(
+        error422({
+          'contenido.mensaje': ['Obligatorio.'],
+          'contenido.items.0.titulo': ['Falta.'],
+          ancla: ['Inválida.'],
+          region: ['No existe.'],
+        }),
+      ),
+    ).toEqual({ mensaje: 'Obligatorio.', 'items.0.titulo': 'Falta.', ancla: 'Inválida.', region: 'No existe.' })
   })
 
   it('un error que no es de validación no da errores por campo', () => {
@@ -263,18 +338,36 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
   })
 
   it('la galería nueva no comparte la lista de imágenes con otra', () => {
-    expect((contenidoInicial('galeria').items as unknown[])).not.toBe(contenidoInicial('galeria').items)
+    expect(contenidoInicial('galeria').items as unknown[]).not.toBe(contenidoInicial('galeria').items)
   })
 
   it('de la API al formulario sin nulos', () => {
-    expect(contenidoDeFormulario('imagen', { medio_uuid: 'u1', alt: null, es_decorativo: true, pie: null, enlace_url: null, permite_control_reproduccion: false }))
-      .toEqual({ medio_uuid: 'u1', es_decorativo: true, alt: '', pie: '', enlace_url: '' })
-    expect(contenidoDeFormulario('galeria', { titulo: null, columnas: 4, items: [{ medio_uuid: 'u1', alt: 'A', pie: null }] }))
-      .toEqual({ titulo: '', columnas: '4', items: [{ medio_uuid: 'u1', alt: 'A', pie: '' }] })
-    expect(contenidoDeFormulario('video', { medio_uuid: null, url_externa: 'https://youtu.be/abc', proveedor: 'youtube', duracion_seg: 90, autoplay: true }))
-      .toMatchObject({ medio_uuid: '', url_externa: 'https://youtu.be/abc', proveedor: 'youtube', duracion_seg: '90', autoplay: true })
-    expect(contenidoDeFormulario('documento', { documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: 2048, es_accesible: true }))
-      .toEqual({ documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: '2048', es_accesible: true })
+    expect(contenidoDeFormulario('imagen', { medio_uuid: 'u1', alt: null, es_decorativo: true, pie: null, enlace_url: null, permite_control_reproduccion: false })).toEqual({
+      medio_uuid: 'u1',
+      es_decorativo: true,
+      alt: '',
+      pie: '',
+      enlace_url: '',
+    })
+    expect(contenidoDeFormulario('galeria', { titulo: null, columnas: 4, items: [{ medio_uuid: 'u1', alt: 'A', pie: null }] })).toEqual({
+      titulo: '',
+      columnas: '4',
+      items: [{ medio_uuid: 'u1', alt: 'A', pie: '' }],
+    })
+    expect(contenidoDeFormulario('video', { medio_uuid: null, url_externa: 'https://youtu.be/abc', proveedor: 'youtube', duracion_seg: 90, autoplay: true })).toMatchObject({
+      medio_uuid: '',
+      url_externa: 'https://youtu.be/abc',
+      proveedor: 'youtube',
+      duracion_seg: '90',
+      autoplay: true,
+    })
+    expect(contenidoDeFormulario('documento', { documento_uuid: 'd1', etiqueta: 'Plan', formato: 'pdf', peso_bytes: 2048, es_accesible: true })).toEqual({
+      documento_uuid: 'd1',
+      etiqueta: 'Plan',
+      formato: 'pdf',
+      peso_bytes: '2048',
+      es_accesible: true,
+    })
   })
 
   it('el cuerpo de una imagen decorativa no envía alt y el de una con alt, sí', () => {
@@ -290,10 +383,29 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
   })
 
   it('el cuerpo del video envía null en lo vacío y números donde corresponde', () => {
-    const cuerpo = cuerpoDeBloque('video', 'principal', {
-      ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc', proveedor: 'youtube', tiene_subtitulos: true, subtitulos_url: '/s.vtt', duracion_seg: '90',
-    }, comunes, null)
-    expect(cuerpo.contenido).toMatchObject({ medio_uuid: null, url_externa: 'https://youtu.be/abc', proveedor: 'youtube', tiene_subtitulos: true, subtitulos_url: '/s.vtt', audiodescripcion_url: null, duracion_seg: 90 })
+    const cuerpo = cuerpoDeBloque(
+      'video',
+      'principal',
+      {
+        ...contenidoInicial('video'),
+        url_externa: 'https://youtu.be/abc',
+        proveedor: 'youtube',
+        tiene_subtitulos: true,
+        subtitulos_url: '/s.vtt',
+        duracion_seg: '90',
+      },
+      comunes,
+      null,
+    )
+    expect(cuerpo.contenido).toMatchObject({
+      medio_uuid: null,
+      url_externa: 'https://youtu.be/abc',
+      proveedor: 'youtube',
+      tiene_subtitulos: true,
+      subtitulos_url: '/s.vtt',
+      audiodescripcion_url: null,
+      duracion_seg: 90,
+    })
   })
 
   it('el cuerpo del documento envía el peso como número', () => {
@@ -309,7 +421,14 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
 
   it('la galería exige imágenes, cada una con su archivo y su descripción, y columnas entre 1 y 6', () => {
     expect(validarContenido('galeria', { titulo: '', columnas: '3', items: [] })).toHaveProperty('items')
-    const errores = validarContenido('galeria', { titulo: '', columnas: '9', items: [{ medio_uuid: '', alt: '', pie: '' }, { medio_uuid: 'u2', alt: 'B', pie: '' }] })
+    const errores = validarContenido('galeria', {
+      titulo: '',
+      columnas: '9',
+      items: [
+        { medio_uuid: '', alt: '', pie: '' },
+        { medio_uuid: 'u2', alt: 'B', pie: '' },
+      ],
+    })
     expect(Object.keys(errores).sort()).toEqual(['columnas', 'items.0.alt', 'items.0.medio_uuid'])
   })
 
@@ -347,5 +466,55 @@ describe('datosDeDocumento', () => {
   it('un documento sin archivo no tiene formato ni peso', () => {
     expect(datosDeDocumento({ titulo: 'Enlace externo', archivo: null })).toEqual({ etiqueta: 'Enlace externo', formato: '', peso_bytes: '' })
     expect(datosDeDocumento({ titulo: 'Sin extensión', archivo: { nombre: 'archivo', tamano_bytes: 5 } }).formato).toBe('')
+  })
+})
+
+describe('esquemas de Zod de los bloques', () => {
+  it('el esquema del bloque junta región, opciones comunes y contenido, con la ruta de cada error', () => {
+    const resultado = esquemaDeBloque('galeria').safeParse({
+      region: 'principal',
+      comunes: { visible: true, clase_css: '', ancla: '' },
+      contenido: { columnas: '3', items: [{ medio_uuid: '', alt: '', pie: '' }] },
+    })
+    expect(erroresDeEsquema(resultado)).toEqual({
+      'contenido.items.0.medio_uuid': 'Elija la imagen.',
+      'contenido.items.0.alt': 'Describa la imagen.',
+    })
+  })
+
+  it('una región vacía y una clase CSS inválida se señalan en su campo', () => {
+    const resultado = esquemaDeBloque('separador').safeParse({ region: '', comunes: { visible: true, clase_css: '<x>', ancla: 'Mal Ancla' }, contenido: {} })
+    expect(Object.keys(erroresDeEsquema(resultado)).sort()).toEqual(['comunes.ancla', 'comunes.clase_css', 'region'])
+  })
+
+  it('de cada ruta gana el primer mensaje', () => {
+    expect(
+      erroresDeEsquema({
+        success: false,
+        error: {
+          issues: [
+            { message: 'uno', path: ['a', 0] },
+            { message: 'dos', path: ['a', 0] },
+          ],
+        },
+      }),
+    ).toEqual({ 'a.0': 'uno' })
+    expect(erroresDeEsquema({ success: true })).toEqual({})
+  })
+
+  it('agregar un bloque exige un tipo de la lista y una región conocida', () => {
+    expect(esquemaDeNuevoBloque.safeParse({ tipo: 'aviso', region: 'lateral' }).success).toBe(true)
+    expect(esquemaDeNuevoBloque.safeParse({ tipo: '', region: 'principal' }).success).toBe(false)
+    expect(esquemaDeNuevoBloque.safeParse({ tipo: 'formulario', region: 'principal' }).success).toBe(false)
+    expect(esquemaDeNuevoBloque.safeParse({ tipo: 'aviso', region: 'inventada' }).success).toBe(false)
+  })
+
+  it('mover una pregunta no se sale de los extremos y no modifica la lista', () => {
+    const lista = ['a', 'b', 'c']
+    expect(moverPregunta(lista, 1, -1)).toEqual(['b', 'a', 'c'])
+    expect(moverPregunta(lista, 1, 1)).toEqual(['a', 'c', 'b'])
+    expect(moverPregunta(lista, 0, -1)).toEqual(lista)
+    expect(moverPregunta(lista, 2, 1)).toEqual(lista)
+    expect(lista).toEqual(['a', 'b', 'c'])
   })
 })

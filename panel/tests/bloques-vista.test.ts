@@ -10,6 +10,7 @@ import { AxiosError, type AxiosResponse } from 'axios'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { defineComponent, h } from 'vue'
 
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../src/api/cms', () => ({
   listarBloques: vi.fn(),
   listarPaginas: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock('../src/api/cms', () => ({
   ordenarBloques: vi.fn(),
 }))
 
+import { toast } from 'vue3-toastify'
 import * as api from '../src/api/cms'
 import type { BloqueDetalle } from '../src/api/cms'
 import BloquesEditor from '../src/views/admin/contenido/pagina/BloquesEditor.vue'
@@ -30,23 +32,37 @@ const EditorTextoSimulado = defineComponent({
   props: { modelValue: { type: String, default: '' }, label: { type: String, default: '' }, error: { type: String, default: '' } },
   emits: ['update:modelValue'],
   setup(props, { emit }) {
-    return () => h('div', [
-      h('label', { for: `et-${props.label}` }, props.label),
-      h('textarea', { id: `et-${props.label}`, 'data-editor': props.label, value: props.modelValue, onInput: (e: Event) => emit('update:modelValue', (e.target as HTMLTextAreaElement).value) }),
-      props.error ? h('p', props.error) : null,
-    ])
+    return () =>
+      h('div', [
+        h('label', { for: `et-${props.label}` }, props.label),
+        h('textarea', { id: `et-${props.label}`, 'data-editor': props.label, value: props.modelValue, onInput: (e: Event) => emit('update:modelValue', (e.target as HTMLTextAreaElement).value) }),
+        props.error ? h('p', props.error) : null,
+      ])
   },
 })
 
 const bloque = (uuid: string, tipo: string, region: string, orden: number, contenido: Record<string, unknown> = {}, extra: Partial<BloqueDetalle> = {}): BloqueDetalle => ({
-  uuid, tipo, region, orden, visible: true, clase_css: null, ancla: null, contenido, ...extra,
+  uuid,
+  tipo,
+  region,
+  orden,
+  visible: true,
+  clase_css: null,
+  ancla: null,
+  contenido,
+  ...extra,
 })
 
 const CATALOGOS = {
-  tipos_bloque: [], regiones: [],
-  tipos_aviso: [{ codigo: 'informacion', nombre: 'Información' }, { codigo: 'urgente', nombre: 'Urgente' }],
+  tipos_bloque: [],
+  regiones: [],
+  tipos_aviso: [
+    { codigo: 'informacion', nombre: 'Información' },
+    { codigo: 'urgente', nombre: 'Urgente' },
+  ],
   tipos_enlace: [{ codigo: 'boton', nombre: 'Botón' }],
-  categorias_noticia: [{ codigo: 'prensa', nombre: 'Prensa' }], tipos_pagina: [{ codigo: 'seccion', nombre: 'Sección' }],
+  categorias_noticia: [{ codigo: 'prensa', nombre: 'Prensa' }],
+  tipos_pagina: [{ codigo: 'seccion', nombre: 'Sección' }],
 }
 
 function error422(errors: Record<string, string[]>): AxiosError {
@@ -73,7 +89,10 @@ function montar(editable = true, bloques = BLOQUES) {
 
 let vistaActual: ReturnType<typeof montar> | undefined
 
-beforeEach(() => Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset()))
+beforeEach(() => {
+  Object.values(m).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
+  vi.mocked(toast.success).mockReset()
+})
 afterEach(() => {
   vistaActual?.unmount()
   vistaActual = undefined
@@ -136,6 +155,7 @@ describe('alta (BL-4)', () => {
     await vista.get('#bloque-tipo-nuevo').setValue(tipo)
     await vista.get('#bloque-region-nueva').setValue(region)
     await vista.get('form[aria-label="Agregar un bloque"]').trigger('submit')
+    await flushPromises()
   }
 
   it('«Agregar» exige elegir un tipo', async () => {
@@ -156,6 +176,7 @@ describe('alta (BL-4)', () => {
     const vista = await listo()
     await comenzar(vista, 'aviso')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(m.crearBloque).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Elija el tipo de aviso.')
     expect(vista.text()).toContain('Escriba el mensaje.')
@@ -172,11 +193,15 @@ describe('alta (BL-4)', () => {
     await flushPromises()
 
     expect(m.crearBloque).toHaveBeenCalledWith('v1', {
-      tipo: 'aviso', region: 'superior', visible: true, clase_css: null, ancla: null,
+      tipo: 'aviso',
+      region: 'superior',
+      visible: true,
+      clase_css: null,
+      ancla: null,
       contenido: { tipo_aviso: 'urgente', mensaje: 'Cierre por obras', vigente_desde: null, vigente_hasta: null, url_destino: null },
     })
     expect(m.listarBloques).toHaveBeenCalledTimes(2)
-    expect(vista.text()).toContain('Bloque agregado.')
+    expect(toast.success).toHaveBeenCalledWith('Bloque agregado.')
   })
 
   it('el texto enriquecido exige contenido y se envía tal cual', async () => {
@@ -185,6 +210,7 @@ describe('alta (BL-4)', () => {
     const vista = await listo()
     await comenzar(vista, 'texto_rico')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(vista.text()).toContain('Escriba el texto.')
 
     await vista.get('[data-editor="Texto"]').setValue('<p>Hola</p>')
@@ -201,12 +227,16 @@ describe('alta (BL-4)', () => {
     await vista.get('#enlace-tipo').setValue('boton')
     await vista.get('input[type="text"]').setValue('Ir a trámites')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(vista.text()).toContain('Indique una dirección o elija una página de destino.')
 
     await vista.findAll('input[type="text"]')[1]!.setValue('/tramites')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
     await flushPromises()
-    expect(m.crearBloque).toHaveBeenCalledWith('v1', expect.objectContaining({ contenido: expect.objectContaining({ etiqueta: 'Ir a trámites', url: '/tramites', pagina_destino_uuid: null, target: '_self' }) }))
+    expect(m.crearBloque).toHaveBeenCalledWith(
+      'v1',
+      expect.objectContaining({ contenido: expect.objectContaining({ etiqueta: 'Ir a trámites', url: '/tramites', pagina_destino_uuid: null, target: '_self' }) }),
+    )
   })
 
   it('el acordeón agrega, sube y quita preguntas', async () => {
@@ -214,16 +244,25 @@ describe('alta (BL-4)', () => {
     const vista = await listo()
     await comenzar(vista, 'acordeon')
     expect(vista.findAll('fieldset')).toHaveLength(1)
-    await vista.findAll('button').find((b) => b.text() === 'Agregar una pregunta')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Agregar una pregunta')!
+      .trigger('click')
     expect(vista.findAll('fieldset')).toHaveLength(2)
 
     const preguntas = vista.findAll('fieldset input[type="text"]')
     await preguntas[0]!.setValue('Primera')
     await preguntas[1]!.setValue('Segunda')
-    await vista.findAll('button').find((b) => b.attributes('aria-label') === 'Subir la pregunta 2')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.attributes('aria-label') === 'Subir la pregunta 2')!
+      .trigger('click')
     expect((vista.findAll('fieldset input[type="text"]')[0]!.element as HTMLInputElement).value).toBe('Segunda')
 
-    await vista.findAll('button').find((b) => b.attributes('aria-label') === 'Quitar la pregunta 1')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.attributes('aria-label') === 'Quitar la pregunta 1')!
+      .trigger('click')
     expect(vista.findAll('fieldset')).toHaveLength(1)
   })
 
@@ -233,6 +272,7 @@ describe('alta (BL-4)', () => {
     await comenzar(vista, 'acordeon')
     await vista.get('fieldset input[type="text"]').setValue('Solo la pregunta')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(m.crearBloque).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Escriba la respuesta.')
   })
@@ -244,6 +284,7 @@ describe('alta (BL-4)', () => {
     await comenzar(vista, 'lista')
     await vista.get('input[type="number"]').setValue('99')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(vista.text()).toContain('entre 1 y 50')
     await vista.get('input[type="number"]').setValue('8')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
@@ -267,6 +308,7 @@ describe('alta (BL-4)', () => {
     await comenzar(vista, 'separador')
     await vista.get('details input[type="text"]').setValue('<script>')
     await vista.get('form[aria-label^="Nuevo bloque"]').trigger('submit')
+    await flushPromises()
     expect(m.crearBloque).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Use solo letras sin tildes')
   })
@@ -298,7 +340,10 @@ describe('alta (BL-4)', () => {
     vistaActual = montar()
     const vista = await listo()
     await comenzar(vista, 'aviso')
-    await vista.findAll('button').find((b) => b.text() === 'Cancelar')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Cancelar')!
+      .trigger('click')
     expect(vista.find('form[aria-label^="Nuevo bloque"]').exists()).toBe(false)
     expect(m.crearBloque).not.toHaveBeenCalled()
   })
@@ -322,14 +367,17 @@ describe('edición', () => {
     expect(cuerpo).not.toHaveProperty('tipo')
     expect(cuerpo).not.toHaveProperty('region')
     expect(cuerpo.contenido).toMatchObject({ tipo_aviso: 'informacion', mensaje: 'Mensaje nuevo' })
-    expect(vista.text()).toContain('Bloque guardado.')
+    expect(toast.success).toHaveBeenCalledWith('Bloque guardado.')
   })
 
   it('cambiar de región la envía', async () => {
     vistaActual = montar()
     m.actualizarBloque.mockResolvedValue(bloque('b3', 'separador', 'inferior', 1))
     const vista = await listo()
-    await vista.findAll('li button').find((b) => b.attributes('aria-label')?.startsWith('Editar el bloque Separador'))!.trigger('click')
+    await vista
+      .findAll('li button')
+      .find((b) => b.attributes('aria-label')?.startsWith('Editar el bloque Separador'))!
+      .trigger('click')
     await vista.get('#bloque-region').setValue('inferior')
     await vista.get('form[aria-label^="Editar bloque"]').trigger('submit')
     await flushPromises()
@@ -346,7 +394,7 @@ describe('orden (BL-7)', () => {
     await bajar.trigger('click')
     await flushPromises()
     expect(m.ordenarBloques).toHaveBeenCalledWith('v1', 'principal', ['b2', 'b1'])
-    expect(vista.text()).toContain('Orden guardado.')
+    expect(toast.success).toHaveBeenCalledWith('Orden guardado.')
   })
 
   it('los extremos de cada región no se mueven hacia afuera', async () => {
@@ -362,7 +410,10 @@ describe('orden (BL-7)', () => {
     vistaActual = montar()
     m.ordenarBloques.mockRejectedValue(new Error('Sin conexión'))
     const vista = await listo()
-    await vista.findAll('li button').find((b) => b.attributes('aria-label')?.startsWith('Bajar el bloque Texto enriquecido'))!.trigger('click')
+    await vista
+      .findAll('li button')
+      .find((b) => b.attributes('aria-label')?.startsWith('Bajar el bloque Texto enriquecido'))!
+      .trigger('click')
     await flushPromises()
     expect(vista.get('[role="alert"]').text()).toContain('No se pudo cambiar el orden.')
   })
@@ -373,7 +424,10 @@ describe('borrado', () => {
     vistaActual = montar()
     m.eliminarBloque.mockResolvedValue(undefined)
     const vista = await listo()
-    await vista.findAll('li button').find((b) => b.attributes('aria-label')?.startsWith('Eliminar el bloque Aviso'))!.trigger('click')
+    await vista
+      .findAll('li button')
+      .find((b) => b.attributes('aria-label')?.startsWith('Eliminar el bloque Aviso'))!
+      .trigger('click')
     expect(document.body.textContent).toContain('¿Eliminar este bloque?')
     expect(m.eliminarBloque).not.toHaveBeenCalled()
 
@@ -381,7 +435,7 @@ describe('borrado', () => {
     confirmar.click()
     await flushPromises()
     expect(m.eliminarBloque).toHaveBeenCalledWith('b2')
-    expect(vista.text()).toContain('Bloque eliminado.')
+    expect(toast.success).toHaveBeenCalledWith('Bloque eliminado.')
   })
 })
 
@@ -395,7 +449,10 @@ describe('apoyo', () => {
     expect(vista.text()).toContain('No se pudieron cargar los tipos de aviso')
 
     m.obtenerCatalogosDeBloques.mockResolvedValue(CATALOGOS)
-    await vista.findAll('button').find((b) => b.text() === 'Reintentar')!.trigger('click')
+    await vista
+      .findAll('button')
+      .find((b) => b.text() === 'Reintentar')!
+      .trigger('click')
     await flushPromises()
     expect(vista.text()).not.toContain('No se pudieron cargar los tipos de aviso')
   })

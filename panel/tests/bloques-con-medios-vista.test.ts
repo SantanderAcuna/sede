@@ -5,7 +5,7 @@
  * el diálogo (que tiene sus propias pruebas). Se comprueba la validación junto a cada campo, el cuerpo que se envía, el
  * texto alternativo que se copia al elegir y la lista de la galería.
  */
-import { mount } from '@vue/test-utils'
+import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
 import BloqueFormulario from '../src/views/admin/contenido/pagina/BloqueFormulario.vue'
@@ -17,13 +17,22 @@ const SelectorSimulado = defineComponent({
   emits: ['update:modelValue', 'elegido'],
   setup(props, { emit }) {
     const esDocumento = props.label === 'Documento'
-    const elegido = esDocumento
-      ? { uuid: 'doc-1', titulo: 'Plan de acción', archivo: { nombre: 'plan.pdf', tamano_bytes: 2048 } }
-      : { uuid: 'medio-1', alt_defecto: 'Fachada de la alcaldía' }
-    return () => h('div', { 'data-selector': props.label }, [
-      h('button', { type: 'button', onClick: () => { emit('update:modelValue', elegido.uuid); emit('elegido', elegido) } }, `Elegir ${props.label}`),
-      props.error ? h('p', props.error) : null,
-    ])
+    const elegido = esDocumento ? { uuid: 'doc-1', titulo: 'Plan de acción', archivo: { nombre: 'plan.pdf', tamano_bytes: 2048 } } : { uuid: 'medio-1', alt_defecto: 'Fachada de la alcaldía' }
+    return () =>
+      h('div', { 'data-selector': props.label }, [
+        h(
+          'button',
+          {
+            type: 'button',
+            onClick: () => {
+              emit('update:modelValue', elegido.uuid)
+              emit('elegido', elegido)
+            },
+          },
+          `Elegir ${props.label}`,
+        ),
+        props.error ? h('p', props.error) : null,
+      ])
   },
 })
 
@@ -32,7 +41,13 @@ function montar(tipo: string, contenido: Record<string, unknown> = contenidoInic
   vistaActual = mount(BloqueFormulario, {
     attachTo: document.body,
     props: {
-      tipo, sitioUuid: 'sitio-1', modo: 'crear', catalogos: null, paginas: [], guardando: false, errores: {},
+      tipo,
+      sitioUuid: 'sitio-1',
+      modo: 'crear',
+      catalogos: null,
+      paginas: [],
+      guardando: false,
+      errores: {},
       inicial: { region: 'principal', comunes: { visible: true, clase_css: '', ancla: '' }, contenido },
     },
     global: { stubs: { SelectorDeMedio: SelectorSimulado, SelectorDeDocumento: SelectorSimulado } },
@@ -45,7 +60,10 @@ afterEach(() => {
   vistaActual = undefined
 })
 
-const enviar = (vista: ReturnType<typeof montar>) => vista.get('form').trigger('submit')
+const enviar = async (vista: ReturnType<typeof montar>) => {
+  await vista.get('form').trigger('submit')
+  await flushPromises()
+}
 const guardado = (vista: ReturnType<typeof montar>) => (vista.emitted('guardar')?.[0]?.[0] ?? null) as { contenido: Record<string, unknown> } | null
 
 describe('imagen y portada', () => {
@@ -64,6 +82,17 @@ describe('imagen y portada', () => {
     expect(guardado(vista)?.contenido).toMatchObject({ medio_uuid: 'medio-1', alt: 'Fachada de la alcaldía', es_decorativo: false })
   })
 
+  it('tras un intento con errores, corregir y volver a enviar sí envía (el formulario no queda inválido)', async () => {
+    const vista = montar('imagen')
+    await enviar(vista)
+    expect(vista.emitted('guardar')).toBeUndefined()
+    expect(vista.text()).toContain('Elija la imagen')
+
+    await vista.get('button[type="button"]').trigger('click')
+    await enviar(vista)
+    expect(guardado(vista)?.contenido).toMatchObject({ medio_uuid: 'medio-1', alt: 'Fachada de la alcaldía' })
+  })
+
   it('una imagen decorativa no pide texto alternativo', async () => {
     const vista = montar('imagen')
     await vista.get('button[type="button"]').trigger('click')
@@ -79,7 +108,11 @@ describe('galería', () => {
     const vista = montar('galeria')
     expect(vista.text()).toContain('Imagen 1')
     expect(vista.text()).not.toContain('Imagen 2')
-    const agregar = () => vista.findAll('button').find((b) => b.text() === 'Agregar una imagen')!.trigger('click')
+    const agregar = () =>
+      vista
+        .findAll('button')
+        .find((b) => b.text() === 'Agregar una imagen')!
+        .trigger('click')
     await agregar()
     expect(vista.text()).toContain('Imagen 2')
     await enviar(vista)

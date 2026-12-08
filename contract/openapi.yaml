@@ -1886,6 +1886,8 @@ paths:
           description: El slug es una ruta anterior; `Location` apunta a la canónica.
           headers:
             Location: { schema: { type: string } }
+        '410':
+          description: La dirección fue pública y ya no lo es (versión retirada o página desactivada). Un borrador o una dirección desconocida responden 404.
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '422':

@@ -115,7 +115,7 @@ const RUTAS_LISTA = new Set(['/tramites', '/noticias', '/politicas'])
 const PAGINA_DEL_CMS = new RegExp(`^/cms/principal/paginas/${ESPACIO}$`)
 const IDIOMA_DEL_CMS = 'es-CO'
 /** Con estas respuestas la página ya no está en esa dirección y su copia no puede volver a mostrarse. */
-const ESTADOS_QUE_RETIRAN_LA_COPIA = new Set([301, 404, 410])
+const ESTADOS_QUE_RETIRAN_LA_COPIA = new Set([301, 410])
 const RUTAS_SIN_PARAMETROS = [
   /^\/identidad\/footer$/,
   /^\/banners$/,
@@ -186,8 +186,8 @@ function cabecera(respuesta: RespuestaApi, nombre: string): string | undefined {
 }
 
 /**
- * Si la respuesta es la propia API diciendo que la página ya no está ahí. El estado no basta: un proxy o un servicio a
- * medio desplegar también responden 404, y borrar la copia entonces la quitaría justo antes de necesitarla.
+ * Si la respuesta es la propia API diciendo que la página se retiró (410) o cambió de dirección (301). Un 404 no cuenta:
+ * la API lo da también con el CMS vacío o a medio migrar, y borrar la copia entonces la quitaría justo antes de necesitarla.
  */
 function retiraLaPagina(respuesta: RespuestaApi): boolean {
   if (!ESTADOS_QUE_RETIRAN_LA_COPIA.has(respuesta.estado)) return false

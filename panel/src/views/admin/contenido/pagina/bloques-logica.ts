@@ -230,9 +230,7 @@ export function contenidoDeFormulario(tipo: string, contenido: Record<string, un
       return {
         leyenda: texto(contenido.leyenda),
         columnas: titulos.map((titulo: unknown, i: number): ColumnaDeTabla => ({ id: `c${i}`, titulo: texto(titulo) })),
-        filas: (Array.isArray(contenido.filas) ? contenido.filas : []).map((fila: unknown) =>
-          Object.fromEntries(titulos.map((_, i) => [`c${i}`, texto(Array.isArray(fila) ? fila[i] : '')])),
-        ),
+        filas: (Array.isArray(contenido.filas) ? contenido.filas : []).map((fila: unknown) => Object.fromEntries(titulos.map((_, i) => [`c${i}`, texto(Array.isArray(fila) ? fila[i] : '')]))),
         encabezado_de_fila: contenido.encabezado_de_fila !== false,
         ordenable: contenido.ordenable === true,
       }
@@ -372,7 +370,8 @@ function contenidoDeEnvio(tipo: string, f: ContenidoDeFormulario): Record<string
         audiodescripcion_url: textoONulo(f.audiodescripcion_url),
         guion_texto: textoONulo(f.guion_texto),
         lengua_senas_url: textoONulo(f.lengua_senas_url),
-        autoplay: f.autoplay === true,
+        // El servidor no admite un video que se reproduzca solo (WCAG 1.4.2, 2.2.2): nunca se envía verdadero.
+        autoplay: false,
         duracion_seg: textoONulo(f.duracion_seg) === null ? null : Number.parseInt(texto(f.duracion_seg), 10),
       }
     case 'documento':
@@ -544,6 +543,7 @@ export function esquemaDeContenido(tipo: string) {
           subtitulos_url: cadena,
           tiene_audiodescripcion: z.boolean(),
           audiodescripcion_url: cadena,
+          guion_texto: cadena,
           duracion_seg: z
             .string()
             .refine((valor) => valor.trim() === '' || (/^\d+$/.test(valor.trim()) && Number.parseInt(valor, 10) >= 1), 'La duración debe ser un número de segundos mayor que cero.'),
@@ -555,6 +555,7 @@ export function esquemaDeContenido(tipo: string) {
           if (externa !== '' && !PATRON_DE_URL.test(externa)) agregar('url_externa', 'Escriba una dirección completa que empiece por https://.')
           if (video.tiene_subtitulos && video.subtitulos_url.trim() === '') agregar('subtitulos_url', 'Indique la dirección de los subtítulos.')
           if (video.tiene_audiodescripcion && video.audiodescripcion_url.trim() === '') agregar('audiodescripcion_url', 'Indique la dirección de la audiodescripción.')
+          if (!video.tiene_subtitulos && video.guion_texto.trim() === '') agregar('guion_texto', MENSAJE_SIN_SUBTITULOS_NI_GUION)
         })
     case 'tabla':
       return esquemaDeTabla
@@ -604,6 +605,26 @@ export function erroresDeEsquema(resultado: { success: boolean; error?: { issues
     if (errores[ruta] === undefined) errores[ruta] = problema.message
   }
   return errores
+}
+
+/** Lo que el servidor exige a todo video (WCAG 1.2.1 y 1.2.2): subtítulos o, al menos, un guion en texto. */
+export const MENSAJE_SIN_SUBTITULOS_NI_GUION = 'El video lleva subtítulos o, al menos, un guion en texto.'
+
+/**
+ * Avisos de accesibilidad de un video que no impiden guardarlo: lo que le falta para llegar a WCAG 2.2 AA.
+ *
+ * @param video Lo que hay en el formulario del bloque.
+ * @returns Una frase por cada ayuda que falta; vacío si el video está completo.
+ */
+export function avisosDeVideo(video: Pick<ContenidoDeVideo, 'tiene_subtitulos' | 'guion_texto' | 'tiene_audiodescripcion' | 'lengua_senas_url'>): string[] {
+  const avisos: string[] = []
+  if (video.tiene_subtitulos && video.guion_texto.trim() === '') {
+    avisos.push('Agregue también el guion o transcripción: lo necesita quien no puede ver ni oír el video (WCAG 1.2.1 y 1.2.8).')
+  }
+  if (!video.tiene_audiodescripcion) {
+    avisos.push('Sin audiodescripción: el video institucional la necesita en el nivel AA (WCAG 1.2.5), salvo que el audio ya diga todo lo que se ve.')
+  }
+  return avisos
 }
 
 /** Las reglas de cada tipo aplicadas a un contenido, como mensajes por campo. */

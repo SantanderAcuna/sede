@@ -29,6 +29,8 @@ import {
   resumenDeBloque,
   validarComunes,
   validarContenido,
+  avisosDeVideo,
+  MENSAJE_SIN_SUBTITULOS_NI_GUION,
   type BloqueDetalle,
   erroresDeEsquema,
   esquemaDeBloque,
@@ -434,11 +436,32 @@ describe('tipos con medios y documentos (F7.5c3)', () => {
 
   it('el video exige un archivo o una dirección, y la dirección de lo que declara', () => {
     expect(validarContenido('video', contenidoInicial('video'))).toHaveProperty('origen')
-    expect(validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1' })).toEqual({})
-    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'no es una dirección' })).toHaveProperty('url_externa')
-    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc' })).toEqual({})
+    expect(validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1', guion_texto: 'Guion' })).toEqual({})
+    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'no es una dirección', guion_texto: 'Guion' })).toHaveProperty('url_externa')
+    expect(validarContenido('video', { ...contenidoInicial('video'), url_externa: 'https://youtu.be/abc', guion_texto: 'Guion' })).toEqual({})
     const sin = validarContenido('video', { ...contenidoInicial('video'), medio_uuid: 'u1', tiene_subtitulos: true, tiene_audiodescripcion: true, duracion_seg: '0' })
     expect(Object.keys(sin).sort()).toEqual(['audiodescripcion_url', 'duracion_seg', 'subtitulos_url'])
+  })
+
+  it('un video sin subtítulos ni guion se rechaza, igual que en el servidor; con cualquiera de los dos pasa', () => {
+    const base = { ...contenidoInicial('video'), medio_uuid: 'u1' }
+    expect(validarContenido('video', base)).toEqual({ guion_texto: MENSAJE_SIN_SUBTITULOS_NI_GUION })
+    expect(validarContenido('video', { ...base, guion_texto: '   ' })).toEqual({ guion_texto: MENSAJE_SIN_SUBTITULOS_NI_GUION })
+    expect(validarContenido('video', { ...base, guion_texto: 'Texto' })).toEqual({})
+    expect(validarContenido('video', { ...base, tiene_subtitulos: true, subtitulos_url: 'https://x.org/a.vtt' })).toEqual({})
+  })
+
+  it('los avisos de un video dicen lo que falta para AA: transcripción con subtítulos y audiodescripción', () => {
+    const completo = { tiene_subtitulos: true, guion_texto: 'Texto', tiene_audiodescripcion: true, lengua_senas_url: '' }
+    expect(avisosDeVideo(completo)).toEqual([])
+    expect(avisosDeVideo({ ...completo, guion_texto: ' ' })).toEqual([expect.stringContaining('Agregue también el guion')])
+    expect(avisosDeVideo({ ...completo, tiene_audiodescripcion: false })).toEqual([expect.stringContaining('Sin audiodescripción')])
+    expect(avisosDeVideo({ ...completo, tiene_subtitulos: false, guion_texto: 'Texto' })).toEqual([])
+  })
+
+  it('el video nunca envía autoplay verdadero', () => {
+    const cuerpo = cuerpoDeBloque('video', 'principal', { ...contenidoInicial('video'), autoplay: true }, { visible: true, clase_css: '', ancla: '' }, null, true)
+    expect(cuerpo.contenido).toMatchObject({ autoplay: false })
   })
 
   it('el documento exige elegirlo y su texto', () => {

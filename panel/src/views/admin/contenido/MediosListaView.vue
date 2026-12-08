@@ -19,7 +19,7 @@ import EmptyState from '@/components/feedback/EmptyState.vue'
 import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import FichaDeMedio from './medios/FichaDeMedio.vue'
 import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
-import { esquemaDeBusqueda, mensajeDeCampo, TIPOS_DE_MEDIO, type BusquedaDeFormulario } from './medios-esquemas'
+import { esquemaDeBusqueda, mensajeDeCampo, ORDENES_DE_MEDIOS, TIPOS_DE_MEDIO, type BusquedaDeFormulario } from './medios-esquemas'
 import { bytesLegibles, etiquetaDeTipoDeMedio, urlDeVistaPrevia } from './medios-logica'
 
 const { puedeEditar, puedeEliminar } = usePermisosDeModulo('archivos')
@@ -33,8 +33,8 @@ const meta = ref<PageMeta | null>(null)
 const cargando = ref(false)
 const error = ref<string | null>(null)
 /** Los filtros que ya se aplicaron a la lista; lo que se escribe en el formulario solo cuenta al buscar. */
-const filtros = ref<BusquedaDeFormulario>({ q: '', tipo: '' })
-const valoresDeBusqueda: BusquedaDeFormulario = { q: '', tipo: '' }
+const filtros = ref<BusquedaDeFormulario>({ q: '', tipo: '', orden: 'recientes' })
+const valoresDeBusqueda: BusquedaDeFormulario = { q: '', tipo: '', orden: 'recientes' }
 const formularioDeBusqueda = useForm({
   defaultValues: valoresDeBusqueda,
   validators: { onChange: esquemaDeBusqueda, onSubmit: esquemaDeBusqueda },
@@ -59,7 +59,7 @@ async function cargarMedios(): Promise<void> {
   cargando.value = true
   error.value = null
   try {
-    const recibidos = await listarMedios(sitioUuid.value, { q: filtros.value.q.trim(), tipo: filtros.value.tipo, pagina: pagina.value, porPagina: porPagina.value })
+    const recibidos = await listarMedios(sitioUuid.value, { q: filtros.value.q.trim(), tipo: filtros.value.tipo, orden: filtros.value.orden, pagina: pagina.value, porPagina: porPagina.value })
     if (peticion !== ultimaPeticion) return
     medios.value = recibidos.data
     meta.value = recibidos.meta
@@ -183,6 +183,26 @@ function fecha(iso: string | null): string {
               </div>
             </template>
           </formularioDeBusqueda.Field>
+          <formularioDeBusqueda.Field name="orden">
+            <template #default="{ field }">
+              <div class="sm:w-56">
+                <label for="medios-orden" class="text-sm font-medium text-text">Ordenar por</label>
+                <select
+                  id="medios-orden"
+                  :value="field.state.value"
+                  class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+                  @change="
+                    (evento) => {
+                      field.handleChange((evento.target as HTMLSelectElement).value as BusquedaDeFormulario['orden'])
+                      formularioDeBusqueda.handleSubmit()
+                    }
+                  "
+                >
+                  <option v-for="orden in ORDENES_DE_MEDIOS" :key="orden.codigo" :value="orden.codigo">{{ orden.etiqueta }}</option>
+                </select>
+              </div>
+            </template>
+          </formularioDeBusqueda.Field>
           <BaseButton type="submit" variant="outline" class="min-h-11 sm:mt-[1.625rem]">Buscar</BaseButton>
         </form>
 
@@ -210,7 +230,9 @@ function fecha(iso: string | null): string {
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
               <span class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ bytesLegibles(medio.archivo.bytes) }} · {{ fecha(medio.created_at) }}</span>
             </div>
-            <BaseButton class="min-h-11" variant="outline" size="sm" :aria-label="`Editar la ficha de ${medio.nombre}`" :aria-expanded="abierto === medio.uuid" @click="abrirFicha(medio.uuid)">Editar</BaseButton>
+            <BaseButton class="min-h-11" variant="outline" size="sm" :aria-label="`Editar la ficha de ${medio.nombre}`" :aria-expanded="abierto === medio.uuid" @click="abrirFicha(medio.uuid)"
+              >Editar</BaseButton
+            >
           </li>
         </ul>
 

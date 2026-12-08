@@ -150,7 +150,8 @@ final class LecturaPublicaCmsTest extends TestCase
         $this->getJson(self::BASE.'/paginas/transparencia')->assertNotFound();
 
         $this->getJson('/api/v1/cms/no-existe/paginas/transparencia')->assertNotFound();
-        $this->getJson(self::BASE.'/paginas/otra-pagina')->assertNotFound();
+        // El sitio solo anula su copia de respaldo con este sobre (ADR 0009).
+        $this->getJson(self::BASE.'/paginas/otra-pagina')->assertNotFound()->assertJsonPath('success', false);
         $this->getJson(self::BASE.'/paginas/transparencia?idioma=en-US')->assertNotFound();
     }
 

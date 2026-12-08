@@ -9313,13 +9313,14 @@ components:
 
     CmsMedio:
       type: object
-      required: [uuid, type, nombre, tipo, es_publico, archivo]
+      required: [uuid, type, nombre, tipo, es_decorativo, es_publico, archivo]
       properties:
         uuid: { type: string, format: uuid }
         type: { type: string, const: medio }
         nombre: { type: string }
         tipo: { $ref: '#/components/schemas/CmsCatalogoItem' }
-        alt_defecto: { type: [string, 'null'], description: Texto alternativo que se propone al usar el medio en un bloque. }
+        alt_defecto: { type: [string, 'null'], description: 'Texto alternativo que se propone al usar el medio en un bloque. Una imagen sin él y sin `es_decorativo` es una imagen anterior a la regla: el panel la marca «Sin texto alternativo».' }
+        es_decorativo: { type: boolean, description: 'La imagen es decorativa: su texto alternativo va vacío a propósito (WCAG 1.1.1) y `alt_defecto` es `null`.' }
         credito: { type: [string, 'null'] }
         licencia: { type: [string, 'null'] }
         ancho_px: { type: [integer, 'null'] }
@@ -9354,11 +9355,12 @@ components:
 
     CmsMedioEntrada:
       type: object
-      description: En la subida `archivo` es obligatorio; en la edición solo cambia lo que se envía y el archivo no se envía.
+      description: En la subida `archivo` es obligatorio; en la edición solo cambia lo que se envía y el archivo no se envía. Una imagen debe quedar con `alt_defecto` o con `es_decorativo` verdadero, al crearla y al editarla (422 en `alt_defecto` si no); los documentos no lo necesitan.
       properties:
         archivo: { type: string, format: binary, description: 'Imagen, PDF, Office, OpenDocument, ZIP, RAR o datos abiertos (CSV, JSON, XML), de hasta 20 MB.' }
         nombre: { type: [string, 'null'], maxLength: 250 }
         alt_defecto: { type: [string, 'null'], maxLength: 1000 }
+        es_decorativo: { type: boolean, description: 'Marca la imagen como decorativa. Si es verdadero, `alt_defecto` se guarda vacío aunque se envíe.' }
         credito: { type: [string, 'null'], maxLength: 300 }
         licencia: { type: [string, 'null'], maxLength: 120 }
         idioma: { type: [string, 'null'], maxLength: 40 }

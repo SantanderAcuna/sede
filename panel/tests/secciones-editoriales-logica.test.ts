@@ -4,7 +4,7 @@
 import { describe, expect, it } from 'vitest'
 import type { PaginaAdmin } from '../src/api/cms'
 import type { SeccionEditorial } from '../src/api/usuarios'
-import { nombreDeSeccion, opcionesDeSeccion, validarOtorgamiento, yaTieneElRol } from '../src/views/admin/usuarios/secciones-editoriales-logica'
+import { nombreDeSeccion, opcionesDeSeccion, esquemaDeOtorgamiento, yaTieneElRol } from '../src/views/admin/usuarios/secciones-editoriales-logica'
 
 const pagina = (uuid: string, clave: string, titulo: string | null): PaginaAdmin => ({ uuid, clave, version_actual: titulo === null ? null : { titulo } } as unknown as PaginaAdmin)
 const seccion = (id: number, paginaUuid: string, rol: string): SeccionEditorial => ({
@@ -30,17 +30,28 @@ describe('nombreDeSeccion', () => {
   })
 })
 
-describe('validarOtorgamiento', () => {
+describe('esquemaDeOtorgamiento', () => {
   const otorgadas = [seccion(1, 'p1', 'editor')]
+  const mensajes = (resultado: { success: boolean; error?: { issues: { message: string; path: PropertyKey[] }[] } }): Record<string, string> =>
+    resultado.success ? {} : Object.fromEntries((resultado.error?.issues ?? []).map((i) => [String(i.path[0]), i.message]))
 
   it('exige sección y rol', () => {
-    expect(validarOtorgamiento([], '', '')).toEqual({ pagina_uuid: 'Elija la sección.', rol: 'Elija el rol editorial.' })
+    expect(mensajes(esquemaDeOtorgamiento(() => []).safeParse({ pagina_uuid: '', rol: '' }))).toEqual({ pagina_uuid: 'Elija la sección.', rol: 'Elija el rol editorial.' })
   })
 
   it('rechaza el mismo rol en la misma sección pero no en otra ni con otro rol', () => {
+    const esquema = esquemaDeOtorgamiento(() => otorgadas)
     expect(yaTieneElRol(otorgadas, 'p1', 'editor')).toBe(true)
-    expect(validarOtorgamiento(otorgadas, 'p1', 'editor').rol).toBe('La persona ya tiene ese rol en esa sección.')
-    expect(validarOtorgamiento(otorgadas, 'p2', 'editor')).toEqual({})
-    expect(validarOtorgamiento(otorgadas, 'p1', 'revisor')).toEqual({})
+    expect(mensajes(esquema.safeParse({ pagina_uuid: 'p1', rol: 'editor' })).rol).toBe('La persona ya tiene ese rol en esa sección.')
+    expect(esquema.safeParse({ pagina_uuid: 'p2', rol: 'editor' }).success).toBe(true)
+    expect(esquema.safeParse({ pagina_uuid: 'p1', rol: 'revisor' }).success).toBe(true)
+  })
+
+  it('lee las secciones cuando se valida, no cuando se crea el esquema', () => {
+    let actuales: SeccionEditorial[] = []
+    const esquema = esquemaDeOtorgamiento(() => actuales)
+    expect(esquema.safeParse({ pagina_uuid: 'p1', rol: 'editor' }).success).toBe(true)
+    actuales = otorgadas
+    expect(esquema.safeParse({ pagina_uuid: 'p1', rol: 'editor' }).success).toBe(false)
   })
 })

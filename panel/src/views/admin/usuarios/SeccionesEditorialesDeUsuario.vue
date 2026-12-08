@@ -8,21 +8,18 @@
  * páginas (`paginas.ver`); sin ese permiso la lista de lo ya otorgado se ve, pero no se puede otorgar.
  */
 import { computed, onMounted, ref } from 'vue'
+import { useForm } from '@tanstack/vue-form'
+import { toast } from 'vue3-toastify'
 import { listarPaginas, listarSitios } from '@/api/cms'
 import { mensajeDeError } from '@/api/client'
-import {
-  listarRolesEditoriales,
-  listarSeccionesEditoriales,
-  otorgarSeccionEditorial,
-  revocarSeccionEditorial,
-  type RolEditorial,
-  type SeccionEditorial,
-} from '@/api/usuarios'
+import { listarRolesEditoriales, listarSeccionesEditoriales, otorgarSeccionEditorial, revocarSeccionEditorial, type RolEditorial, type SeccionEditorial } from '@/api/usuarios'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
+import { useErrorDeCampo } from '@/composables/useErrorDeCampo'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { useSesionStore } from '@/stores/sesion'
 import { erroresDeValidacion } from '../contenido/pagina-editor-logica'
-import { nombreDeSeccion, opcionesDeSeccion, validarOtorgamiento, type OpcionDeSeccion } from './secciones-editoriales-logica'
+import { esquemaDeOtorgamiento, nombreDeSeccion, opcionesDeSeccion, type OpcionDeSeccion } from './secciones-editoriales-logica'
 
 const props = defineProps<{ usuarioUuid: string; puedeEditar: boolean }>()
 
@@ -35,12 +32,15 @@ const opciones = ref<OpcionDeSeccion[]>([])
 const cargando = ref(true)
 const errorDeCarga = ref<string | null>(null)
 
-const paginaElegida = ref('')
-const rolElegido = ref('')
-const errores = ref<Record<string, string>>({})
 const otorgando = ref(false)
-const errorAlOtorgar = ref<string | null>(null)
-const aviso = ref('')
+const erroresDelServidor = ref<Record<string, string>>({})
+const { errorDe, marcarIntento, reiniciar } = useErrorDeCampo(() => erroresDelServidor.value)
+
+const formulario = useForm({
+  defaultValues: { pagina_uuid: '', rol: '' },
+  validators: { onChange: esquemaDeOtorgamiento(() => secciones.value), onSubmit: esquemaDeOtorgamiento(() => secciones.value) },
+  onSubmit: ({ value }) => otorgar(value),
+})
 
 const porRevocar = ref<SeccionEditorial | null>(null)
 const revocando = ref(false)
@@ -76,24 +76,26 @@ async function cargar(): Promise<void> {
   }
 }
 
-async function otorgar(): Promise<void> {
-  errorAlOtorgar.value = null
-  aviso.value = ''
-  errores.value = validarOtorgamiento(secciones.value, paginaElegida.value, rolElegido.value)
-  if (Object.keys(errores.value).length > 0) return
+async function otorgar(valores: { pagina_uuid: string; rol: string }): Promise<void> {
   otorgando.value = true
+  erroresDelServidor.value = {}
   try {
-    await otorgarSeccionEditorial(props.usuarioUuid, paginaElegida.value, rolElegido.value)
-    paginaElegida.value = ''
-    rolElegido.value = ''
-    aviso.value = 'Rol editorial otorgado.'
+    await otorgarSeccionEditorial(props.usuarioUuid, valores.pagina_uuid, valores.rol)
+    formulario.reset()
+    reiniciar()
+    toast.success('Rol editorial otorgado.')
     secciones.value = await listarSeccionesEditoriales(props.usuarioUuid)
   } catch (e) {
-    errores.value = erroresDeValidacion(e)
-    errorAlOtorgar.value = Object.keys(errores.value).length > 0 ? null : mensajeDeError(e, 'No se pudo otorgar el rol editorial.')
+    erroresDelServidor.value = erroresDeValidacion(e)
+    if (Object.keys(erroresDelServidor.value).length === 0) toast.error(mensajeDeError(e, 'No se pudo otorgar el rol editorial.'), OPCIONES_DE_ERROR)
   } finally {
     otorgando.value = false
   }
+}
+
+function enviar(): void {
+  marcarIntento()
+  void formulario.handleSubmit()
 }
 
 async function revocar(): Promise<void> {
@@ -101,11 +103,10 @@ async function revocar(): Promise<void> {
   if (seccion === null) return
   revocando.value = true
   errorAlRevocar.value = null
-  aviso.value = ''
   try {
     await revocarSeccionEditorial(props.usuarioUuid, seccion.id)
     porRevocar.value = null
-    aviso.value = 'Rol editorial revocado.'
+    toast.success('Rol editorial revocado.')
     secciones.value = await listarSeccionesEditoriales(props.usuarioUuid)
   } catch (e) {
     errorAlRevocar.value = mensajeDeError(e, 'No se pudo revocar el rol editorial.')
@@ -122,12 +123,11 @@ onMounted(cargar)
     <div>
       <h2 id="u-secciones-h" class="font-medium text-slate-900">Roles editoriales por sección</h2>
       <p class="mt-1 text-sm text-slate-600">
-        Dicen quién puede editar, revisar, aprobar o administrar el contenido de una sección del sitio y de todo lo que cuelga de ella.
-        Las cuentas con rol <strong>admin</strong> administran el contenido de todo el sitio sin necesitar uno.
+        Dicen quién puede editar, revisar, aprobar o administrar el contenido de una sección del sitio y de todo lo que cuelga de ella. Las cuentas con rol <strong>admin</strong> administran el
+        contenido de todo el sitio sin necesitar uno.
       </p>
     </div>
 
-    <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-900" role="status">{{ aviso }}</p>
     <p v-if="cargando" class="text-sm text-slate-600" role="status">Cargando…</p>
     <div v-else-if="errorDeCarga" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">
       {{ errorDeCarga }}
@@ -144,40 +144,65 @@ onMounted(cargar)
               {{ seccion.rol.nombre }}<template v-if="seccion.otorgado_por"> · otorgado por {{ seccion.otorgado_por }}</template>
             </span>
           </span>
-          <BaseButton v-if="puedeEditar" variant="outline" size="sm" :aria-label="`Revocar ${seccion.rol.nombre} en ${nombreDeSeccion(seccion, opciones)}`" @click="porRevocar = seccion">Revocar</BaseButton>
+          <BaseButton v-if="puedeEditar" variant="outline" size="sm" :aria-label="`Revocar ${seccion.rol.nombre} en ${nombreDeSeccion(seccion, opciones)}`" @click="porRevocar = seccion"
+            >Revocar</BaseButton
+          >
         </li>
       </ul>
 
-      <form v-if="puedeEditar" class="space-y-3 rounded-lg bg-slate-50 p-4" novalidate aria-label="Otorgar un rol editorial" @submit.prevent="otorgar">
+      <form v-if="puedeEditar" class="space-y-3 rounded-lg bg-slate-50 p-4" novalidate aria-label="Otorgar un rol editorial" @submit.prevent="enviar">
         <h3 class="text-sm font-semibold text-slate-900">Otorgar un rol editorial</h3>
         <p v-if="!puedeVerPaginas" class="text-sm text-amber-800" role="status">Para elegir la sección necesita el permiso «Ver» en Páginas del sitio.</p>
         <div v-else class="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label for="seccion-pagina" class="text-sm font-medium text-slate-700">Sección</label>
-            <select id="seccion-pagina" v-model="paginaElegida" :class="CLASE_SELECT" :aria-invalid="errores.pagina_uuid ? 'true' : undefined">
-              <option value="">Seleccione…</option>
-              <option v-for="opcion in opciones" :key="opcion.uuid" :value="opcion.uuid">{{ opcion.etiqueta }}</option>
-            </select>
-            <p v-if="errores.pagina_uuid" class="mt-1 text-sm text-red-700">{{ errores.pagina_uuid }}</p>
-          </div>
-          <div>
-            <label for="seccion-rol" class="text-sm font-medium text-slate-700">Rol editorial</label>
-            <select id="seccion-rol" v-model="rolElegido" :class="CLASE_SELECT" :aria-invalid="errores.rol ? 'true' : undefined">
-              <option value="">Seleccione…</option>
-              <option v-for="rol in roles" :key="rol.codigo" :value="rol.codigo">{{ rol.nombre }}</option>
-            </select>
-            <p v-if="errores.rol" class="mt-1 text-sm text-red-700">{{ errores.rol }}</p>
-          </div>
+          <formulario.Field name="pagina_uuid">
+            <template #default="{ field }">
+              <div>
+                <label for="seccion-pagina" class="text-sm font-medium text-slate-700">Sección</label>
+                <select
+                  id="seccion-pagina"
+                  :value="field.state.value"
+                  :class="CLASE_SELECT"
+                  :aria-invalid="errorDe('pagina_uuid', field.state.meta.errors, field.state.meta.isTouched) ? 'true' : undefined"
+                  @change="(evento) => field.handleChange((evento.target as HTMLSelectElement).value)"
+                  @blur="field.handleBlur"
+                >
+                  <option value="">Seleccione…</option>
+                  <option v-for="opcion in opciones" :key="opcion.uuid" :value="opcion.uuid">{{ opcion.etiqueta }}</option>
+                </select>
+                <p v-if="errorDe('pagina_uuid', field.state.meta.errors, field.state.meta.isTouched)" class="mt-1 text-sm text-red-700">
+                  {{ errorDe('pagina_uuid', field.state.meta.errors, field.state.meta.isTouched) }}
+                </p>
+              </div>
+            </template>
+          </formulario.Field>
+          <formulario.Field name="rol">
+            <template #default="{ field }">
+              <div>
+                <label for="seccion-rol" class="text-sm font-medium text-slate-700">Rol editorial</label>
+                <select
+                  id="seccion-rol"
+                  :value="field.state.value"
+                  :class="CLASE_SELECT"
+                  :aria-invalid="errorDe('rol', field.state.meta.errors, field.state.meta.isTouched) ? 'true' : undefined"
+                  @change="(evento) => field.handleChange((evento.target as HTMLSelectElement).value)"
+                  @blur="field.handleBlur"
+                >
+                  <option value="">Seleccione…</option>
+                  <option v-for="rol in roles" :key="rol.codigo" :value="rol.codigo">{{ rol.nombre }}</option>
+                </select>
+                <p v-if="errorDe('rol', field.state.meta.errors, field.state.meta.isTouched)" class="mt-1 text-sm text-red-700">
+                  {{ errorDe('rol', field.state.meta.errors, field.state.meta.isTouched) }}
+                </p>
+              </div>
+            </template>
+          </formulario.Field>
         </div>
-        <p v-if="errorAlOtorgar" class="text-sm text-red-700" role="alert">{{ errorAlOtorgar }}</p>
         <BaseButton v-if="puedeVerPaginas" type="submit" :loading="otorgando" :disabled="otorgando">Otorgar el rol</BaseButton>
       </form>
     </template>
 
     <ConfirmModal v-model="dialogoAbierto" title="¿Revocar este rol editorial?" confirmar="Sí, revocar" :cargando="revocando" :error="errorAlRevocar" @confirmar="revocar">
-      <p v-if="porRevocar" class="text-sm text-slate-700">
-        La persona dejará de ser «{{ porRevocar.rol.nombre }}» en «{{ nombreDeSeccion(porRevocar, opciones) }}» y en todo lo que cuelga de ella.
-      </p>
+      <p v-if="porRevocar" class="text-sm text-slate-700">La persona dejará de ser «{{ porRevocar.rol.nombre }}» en «{{ nombreDeSeccion(porRevocar, opciones) }}» y en todo lo que cuelga de ella.</p>
     </ConfirmModal>
   </section>
 </template>

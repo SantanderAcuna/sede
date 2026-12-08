@@ -6,6 +6,8 @@
  * para no romper enlaces. La canónica no se elimina: primero se marca otra. Quien no puede editar solo las ve.
  */
 import { computed, ref } from 'vue'
+import { useForm } from '@tanstack/vue-form'
+import { toast } from 'vue3-toastify'
 import { actualizarRuta, crearRuta, eliminarRuta } from '@/api/cms'
 import type { PaginaAdmin, RutaAdmin } from '@/api/cms'
 import { mensajeDeError } from '@/api/client'
@@ -13,54 +15,59 @@ import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import ConfirmModal from '@/components/base/ConfirmModal.vue'
 import FormField from '@/components/base/FormField.vue'
+import { useErrorDeCampo } from '@/composables/useErrorDeCampo'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { IDIOMA_POR_OMISION } from '../paginas-logica'
-import { erroresDeValidacion, mensajeDeSlug } from '../pagina-editor-logica'
+import { erroresDeValidacion, esquemaDeNuevaRuta } from '../pagina-editor-logica'
 
 const props = defineProps<{ pagina: PaginaAdmin; puedeEditar: boolean }>()
 const emit = defineEmits<{ cambio: [] }>()
 
-const slug = ref('')
-const esCanonica = ref(false)
 const creando = ref(false)
 /** La dirección cuyo cambio de canónica está en vuelo: mientras tanto sus botones no responden. */
 const marcando = ref<string | null>(null)
-const error = ref<string | null>(null)
-const aviso = ref<string | null>(null)
-const errorDeSlug = ref('')
+const erroresDelServidor = ref<Record<string, string>>({})
+const { errorDe, marcarIntento, reiniciar } = useErrorDeCampo(() => erroresDelServidor.value)
 
 const rutas = computed(() => [...props.pagina.rutas].sort((a, b) => Number(b.es_canonica) - Number(a.es_canonica)))
 
-async function agregar(): Promise<void> {
-  errorDeSlug.value = mensajeDeSlug(slug.value)
-  if (errorDeSlug.value !== '') return
+const formulario = useForm({
+  defaultValues: { slug: '', es_canonica: false },
+  validators: { onChange: esquemaDeNuevaRuta, onSubmit: esquemaDeNuevaRuta },
+  onSubmit: ({ value }) => agregar(value),
+})
+
+async function agregar(valores: { slug: string; es_canonica: boolean }): Promise<void> {
   creando.value = true
-  error.value = null
-  aviso.value = null
+  erroresDelServidor.value = {}
   try {
-    await crearRuta(props.pagina.uuid, { idioma: IDIOMA_POR_OMISION, slug: slug.value.trim(), es_canonica: esCanonica.value })
-    aviso.value = 'Dirección agregada.'
-    slug.value = ''
-    esCanonica.value = false
+    await crearRuta(props.pagina.uuid, { idioma: IDIOMA_POR_OMISION, slug: valores.slug.trim(), es_canonica: valores.es_canonica })
+    toast.success('Dirección agregada.')
+    formulario.reset()
+    reiniciar()
     emit('cambio')
   } catch (e) {
-    errorDeSlug.value = erroresDeValidacion(e).slug ?? ''
-    error.value = errorDeSlug.value === '' ? mensajeDeError(e, 'No se pudo agregar la dirección.') : null
+    erroresDelServidor.value = erroresDeValidacion(e)
+    if (erroresDelServidor.value.slug === undefined) toast.error(mensajeDeError(e, 'No se pudo agregar la dirección.'), OPCIONES_DE_ERROR)
   } finally {
     creando.value = false
   }
 }
 
+function enviar(): void {
+  marcarIntento()
+  void formulario.handleSubmit()
+}
+
 async function marcarCanonica(ruta: RutaAdmin): Promise<void> {
   if (marcando.value !== null) return
   marcando.value = ruta.uuid
-  error.value = null
-  aviso.value = null
   try {
     await actualizarRuta(ruta.uuid, { idioma: ruta.idioma, slug: ruta.slug, es_canonica: true })
-    aviso.value = `«${ruta.slug}» es ahora la dirección canónica.`
+    toast.success(`«${ruta.slug}» es ahora la dirección canónica.`)
     emit('cambio')
   } catch (e) {
-    error.value = mensajeDeError(e, 'No se pudo cambiar la dirección canónica.')
+    toast.error(mensajeDeError(e, 'No se pudo cambiar la dirección canónica.'), OPCIONES_DE_ERROR)
   } finally {
     marcando.value = null
   }
@@ -71,7 +78,12 @@ const eliminando = ref(false)
 const errorAlEliminar = ref<string | null>(null)
 const dialogoAbierto = computed({
   get: () => porEliminar.value !== null,
-  set: (abierto) => { if (!abierto) { porEliminar.value = null; errorAlEliminar.value = null } },
+  set: (abierto) => {
+    if (!abierto) {
+      porEliminar.value = null
+      errorAlEliminar.value = null
+    }
+  },
 })
 
 async function confirmarEliminar(): Promise<void> {
@@ -81,7 +93,7 @@ async function confirmarEliminar(): Promise<void> {
   try {
     await eliminarRuta(porEliminar.value.uuid)
     porEliminar.value = null
-    aviso.value = 'Dirección eliminada.'
+    toast.success('Dirección eliminada.')
     emit('cambio')
   } catch (e) {
     errorAlEliminar.value = mensajeDeError(e, 'No se pudo eliminar la dirección.')
@@ -94,9 +106,7 @@ async function confirmarEliminar(): Promise<void> {
 <template>
   <section aria-labelledby="pagina-rutas" class="space-y-4 rounded-xl bg-white p-5 ring-1 ring-slate-200">
     <h2 id="pagina-rutas" class="text-base font-semibold text-slate-900">Direcciones</h2>
-    <p class="text-sm text-slate-600">
-      La dirección canónica es la que se publica. Las demás redirigen a ella, para no romper los enlaces ya compartidos.
-    </p>
+    <p class="text-sm text-slate-600">La dirección canónica es la que se publica. Las demás redirigen a ella, para no romper los enlaces ya compartidos.</p>
 
     <p v-if="rutas.length === 0" class="text-sm text-slate-600">Esta página aún no tiene ninguna dirección.</p>
     <ul v-else class="divide-y divide-slate-200 rounded-lg ring-1 ring-slate-200">
@@ -113,17 +123,35 @@ async function confirmarEliminar(): Promise<void> {
       </li>
     </ul>
 
-    <form v-if="puedeEditar" class="space-y-3" @submit.prevent="agregar">
-      <FormField v-model="slug" label="Nueva dirección" placeholder="atencion-ciudadana" hint="Minúsculas sin tildes, números y guiones. Se publica como /direccion." :error="errorDeSlug" />
-      <label class="flex items-center gap-2 text-sm text-slate-800">
-        <input v-model="esCanonica" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring-gov-blue">
-        Hacerla la dirección canónica (las anteriores redirigirán a ella)
-      </label>
+    <form v-if="puedeEditar" class="space-y-3" novalidate @submit.prevent="enviar">
+      <formulario.Field name="slug">
+        <template #default="{ field }">
+          <FormField
+            :model-value="field.state.value"
+            label="Nueva dirección"
+            placeholder="atencion-ciudadana"
+            hint="Minúsculas sin tildes, números y guiones. Se publica como /direccion."
+            :error="errorDe('slug', field.state.meta.errors, field.state.meta.isTouched)"
+            @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+            @blur="field.handleBlur"
+          />
+        </template>
+      </formulario.Field>
+      <formulario.Field name="es_canonica">
+        <template #default="{ field }">
+          <label class="flex items-center gap-2 text-sm text-slate-800">
+            <input
+              :checked="field.state.value"
+              type="checkbox"
+              class="h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring-gov-blue"
+              @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+            />
+            Hacerla la dirección canónica (las anteriores redirigirán a ella)
+          </label>
+        </template>
+      </formulario.Field>
       <BaseButton type="submit" variant="outline" :loading="creando" :disabled="creando">Agregar dirección</BaseButton>
     </form>
-
-    <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
-    <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
 
     <ConfirmModal v-model="dialogoAbierto" title="¿Eliminar esta dirección?" confirmar="Sí, eliminar" :cargando="eliminando" :error="errorAlEliminar" @confirmar="confirmarEliminar">
       <p>

@@ -5,6 +5,7 @@
  * no viene (una versión, una ruta), se declara ausente.
  */
 
+import { z } from 'zod'
 import type { PaginaAdmin } from '@/api/cms'
 
 export type { CatalogoItem, PaginaAdmin, RutaAdmin, SitioCms, VersionResumen } from '@/api/cms'
@@ -111,3 +112,40 @@ export function direccionPublica(pagina: PaginaAdmin): string | null {
   if (ruta === undefined) return null
   return pagina.es_inicio ? '/' : `/${ruta.slug}`
 }
+
+/** El orden más alto que acepta el servidor (`smallint`). */
+export const ORDEN_MAXIMO_DE_PAGINA = 32767
+
+/** Los datos de una página que se editan: opciones de publicación y orden entre hermanas. */
+export const esquemaDeDatosDePagina = z.object({
+  activa: z.boolean(),
+  visible_mapa_sitio: z.boolean(),
+  requiere_autenticacion: z.boolean(),
+  es_inicio: z.boolean(),
+  orden: z
+    .string()
+    .trim()
+    .regex(/^\d+$/, 'El orden es un número entero desde 0.')
+    .refine((valor) => Number.parseInt(valor, 10) <= ORDEN_MAXIMO_DE_PAGINA, `El orden no puede pasar de ${ORDEN_MAXIMO_DE_PAGINA}.`),
+})
+
+export type ValoresDeDatosDePagina = z.infer<typeof esquemaDeDatosDePagina>
+
+export function valoresDeDatosDePagina(pagina: PaginaAdmin): ValoresDeDatosDePagina {
+  return {
+    activa: pagina.activa,
+    visible_mapa_sitio: pagina.visible_mapa_sitio,
+    requiere_autenticacion: pagina.requiere_autenticacion,
+    es_inicio: pagina.es_inicio,
+    orden: String(pagina.orden),
+  }
+}
+
+/** El título más largo que acepta el servidor para una versión. */
+export const TITULO_MAXIMO_DE_VERSION = 250
+
+/** El título de una versión nueva y si copia el contenido de la elegida. */
+export const esquemaDeNuevaVersion = z.object({
+  titulo: z.string().trim().min(1, 'Escriba el título de la versión.').max(TITULO_MAXIMO_DE_VERSION, `El título no puede pasar de ${TITULO_MAXIMO_DE_VERSION} caracteres.`),
+  copiar: z.boolean(),
+})

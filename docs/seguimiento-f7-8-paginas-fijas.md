@@ -50,7 +50,7 @@ Medido sobre `sitio/app/pages` (34 archivos, unas 8 700 líneas): líneas, llama
 ## 4. Orden de los cortes de F7.8 (corregido el 2026-12-07)
 
 1. **Preparación del renderizado (hecha el 2026-12-07):** se agregó el bloque `tabla`. Antes del corte 3 falta comprobar que las celdas de `accesibilidad` y `pqrsd` caben en texto plano (sin enlaces ni formato).
-2. **`servicios` y `portales`:** crear y publicar las páginas en el CMS, comparar y borrar sus `.vue`. El aviso «en preparación» (`role="status"`) también debe conservarse.
+2. **`servicios` y `portales` (hecho el 2026-12-08):** las crea y publica `cms:migrar-paginas` (lo llama `SedeSeeder` en cada despliegue; no pisa lo editado). Las publica el sistema, sin autor ni aprobador registrados. Si la API falla o la página no está publicada, el sitio muestra el respaldo de `config/secciones-en-preparacion.ts` con 200: esas direcciones no responden 404 ni 503. Quedan fuera del mapa del sitio mientras estén vacías. Cambio de aspecto autorizado por José: aviso a ancho completo y «Volver a la portada» como enlace.
 3. **Páginas largas, una por corte:** `accesibilidad`, `atencion`, `pqrsd` y `normativa`. En `normativa` el visor con filtros es funcionalidad, no texto: hay que decidir qué pasa al CMS y qué sigue en código.
 4. **`participa` y políticas, tras decidir la fuente única:** `config/sitemap.ts` alimenta el menú principal, el pie, `sitemap.xml`, el mapa del sitio, la búsqueda y los metadatos. Copiar esas listas al CMS sin decidirlo crea dos fuentes (D-31). La decisión cubre también `PROPOSITOS` de `politicas/[slug]` y el listado dinámico de `politicas/index`.
 5. **Mapa del sitio:** pasa a leer `cms.v_mapa_sitio` y se comprueba su equivalencia; entonces `SitemapController` deja de leer `public.menus`.

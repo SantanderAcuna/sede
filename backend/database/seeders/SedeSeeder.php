@@ -72,6 +72,8 @@ final class SedeSeeder extends Seeder
         // Los roles Spatie existen antes de sembrar el menú: `menu_role` los referencia.
         $this->call(MenuSeeder::class);
         $this->call(MenuTransparenciaSeeder::class);
+        // Copia el menú del sitio al CMS la primera vez y comprueba que equivale al anterior; después no pisa lo editado.
+        Artisan::call('cms:migrar-menu');
         $this->call(SuperAdminSeeder::class);
 
         $this->sembrarDatosDePruebaEnStaging();

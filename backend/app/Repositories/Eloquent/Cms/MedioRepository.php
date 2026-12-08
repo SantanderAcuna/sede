@@ -38,6 +38,8 @@ final class MedioRepository implements MedioRepositoryInterface
             $consulta->whereHas('tipo', fn ($q) => $q->where('codigo', $filtros->tipo));
         }
 
+        $filtros->retirados ? $consulta->whereNotNull('retirado_en') : $consulta->whereNull('retirado_en');
+
         return $this->ordenar($consulta, $filtros->orden)->paginate($porPagina);
     }
 
@@ -85,11 +87,6 @@ final class MedioRepository implements MedioRepositoryInterface
         $medio->update($campos);
 
         return $this->conRelaciones($medio->refresh());
-    }
-
-    public function eliminar(Medio $medio): void
-    {
-        $medio->delete();
     }
 
     /**

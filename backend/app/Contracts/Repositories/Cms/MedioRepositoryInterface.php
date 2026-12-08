@@ -38,8 +38,6 @@ interface MedioRepositoryInterface
      */
     public function actualizar(Medio $medio, array $campos): Medio;
 
-    public function eliminar(Medio $medio): void;
-
     /**
      * Dónde se usa el medio: cada tabla y columna que lo referencia con cuántas filas.
      *

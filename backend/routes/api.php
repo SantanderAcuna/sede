@@ -511,8 +511,10 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('medios.show')->middleware('can:archivos.ver');
                 Route::patch('/medios/{medio:uuid}', [CmsMedioController::class, 'update'])
                     ->name('medios.update')->middleware('can:archivos.editar');
-                Route::delete('/medios/{medio:uuid}', [CmsMedioController::class, 'destroy'])
-                    ->name('medios.destroy')->middleware('can:archivos.eliminar');
+                Route::post('/medios/{medio:uuid}/retirar', [CmsMedioController::class, 'retirar'])
+                    ->name('medios.retirar')->middleware('can:archivos.eliminar');
+                Route::post('/medios/{medio:uuid}/reactivar', [CmsMedioController::class, 'reactivar'])
+                    ->name('medios.reactivar')->middleware('can:archivos.eliminar');
                 Route::post('/paginas/{pagina:uuid}/rutas', [CmsRutaPaginaController::class, 'store'])
                     ->name('rutas.store')->middleware('can:paginas.editar');
                 Route::patch('/rutas/{ruta:uuid}', [CmsRutaPaginaController::class, 'update'])

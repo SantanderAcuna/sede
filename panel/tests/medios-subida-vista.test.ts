@@ -35,6 +35,8 @@ const medio = (nombre: string): MedioAdmin => ({
   alto_px: null,
   idioma: null,
   es_publico: true,
+  retirado_en: null,
+  motivo_retiro: null,
   archivo: { uuid: `a-${nombre}`, nombre_original: nombre, mime: 'image/png', bytes: 10, hash_sha256: null },
   created_at: null,
   updated_at: null,

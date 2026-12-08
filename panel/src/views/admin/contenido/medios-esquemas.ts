@@ -45,6 +45,17 @@ export const esquemaDeBusqueda = z.object({
   q: texto(LIMITE_DE_BUSQUEDA, 'La búsqueda'),
   tipo: z.enum(['', ...TIPOS_DE_MEDIO], { error: 'Elija uno de los tipos de la lista.' }),
   orden: z.enum(['recientes', 'antiguos', 'nombre', 'nombre_desc'], { error: 'Elija uno de los órdenes de la lista.' }),
+  estado: z.enum(['activos', 'retirados'], { error: 'Elija activos o retirados.' }),
+})
+
+/** El diálogo de retiro: el motivo es obligatorio (el servidor pide entre 3 y 500 caracteres). */
+export const LIMITES_DE_MOTIVO = { minimo: 3, maximo: 500 } as const
+export const esquemaDeRetiro = z.object({
+  motivo_retiro: z
+    .string()
+    .trim()
+    .min(LIMITES_DE_MOTIVO.minimo, 'Escriba por qué se retira el medio (al menos 3 caracteres).')
+    .max(LIMITES_DE_MOTIVO.maximo, `El motivo admite hasta ${LIMITES_DE_MOTIVO.maximo} caracteres.`),
 })
 
 /** Un archivo de la cola de subida: lo único que la persona puede escribir de cada uno. */
@@ -54,6 +65,7 @@ export const esquemaDeArchivoEnCola = z.object({ id: z.number(), nombre, alt_def
 export const esquemaDeLote = z.object({ credito, licencia, es_publico: z.boolean(), archivos: z.array(esquemaDeArchivoEnCola) })
 
 export type FichaDeFormulario = z.infer<typeof esquemaDeFicha>
+export type RetiroDeFormulario = z.infer<typeof esquemaDeRetiro>
 export type BusquedaDeFormulario = z.infer<typeof esquemaDeBusqueda>
 export type LoteDeFormulario = z.infer<typeof esquemaDeLote>
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Services\Cms;
 
+use App\Exceptions\Cms\EstadoDeMedioInvalido;
 use App\Exceptions\Cms\MedioEnUso;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
@@ -57,9 +58,19 @@ interface MedioServiceInterface
     public function actualizar(Medio $medio, array $campos, User $usuario): Medio;
 
     /**
-     * Elimina la ficha y, si ningún otro lugar del sistema usa el archivo, también el archivo.
+     * Retira el medio: deja de servirse al público, pero la ficha y el archivo se conservan y se puede reactivar.
+     *
+     * @param  string  $motivo  Por qué se retira; queda en la ficha.
      *
      * @throws MedioEnUso Si una página, un bloque, una noticia o el tema del sitio lo usan.
+     * @throws EstadoDeMedioInvalido Si ya estaba retirado.
      */
-    public function eliminar(Medio $medio): void;
+    public function retirar(Medio $medio, string $motivo, User $usuario): Medio;
+
+    /**
+     * Devuelve un medio retirado a la mediateca activa; vuelve a servirse si es público.
+     *
+     * @throws EstadoDeMedioInvalido Si no estaba retirado.
+     */
+    public function reactivar(Medio $medio, User $usuario): Medio;
 }

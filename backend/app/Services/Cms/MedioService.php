@@ -7,7 +7,7 @@ namespace App\Services\Cms;
 use App\Contracts\Repositories\Cms\MedioRepositoryInterface;
 use App\Contracts\Services\Cms\MedioServiceInterface;
 use App\Contracts\Services\FilesMediaServiceInterface;
-use App\Exceptions\ArchivoEnUso;
+use App\Exceptions\Cms\EstadoDeMedioInvalido;
 use App\Exceptions\Cms\MedioEnUso;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
@@ -71,7 +71,10 @@ final class MedioService implements MedioServiceInterface
         $contenido = (string) $archivo->getContent();
         $existente = $this->repositorio->deSitioPorHash($sitio, hash('sha256', $contenido));
         if ($existente !== null) {
-            throw ValidationException::withMessages(['archivo' => ["Este archivo ya está en la mediateca como «{$existente->nombre}»."]]);
+            $donde = $existente->retirado_en === null ? 'en la mediateca' : 'en la mediateca, retirado,';
+            $salida = $existente->retirado_en === null ? '' : ' Reactívalo en lugar de subirlo otra vez.';
+
+            throw ValidationException::withMessages(['archivo' => ["Este archivo ya está {$donde} como «{$existente->nombre}».{$salida}"]]);
         }
 
         $codigoDeTipo = $this->codigoDeTipo((string) $archivo->getMimeType());
@@ -120,21 +123,33 @@ final class MedioService implements MedioServiceInterface
         return $this->repositorio->actualizar($medio, $cambios);
     }
 
-    public function eliminar(Medio $medio): void
+    /**
+     * {@inheritDoc}
+     */
+    public function retirar(Medio $medio, string $motivo, User $usuario): Medio
     {
+        if ($medio->retirado_en !== null) {
+            throw EstadoDeMedioInvalido::yaRetirado();
+        }
+
         $usos = array_sum(array_column($this->repositorio->usosDe($medio), 'cantidad'));
         if ($usos > 0) {
             throw new MedioEnUso($usos);
         }
 
-        $archivoUuid = $medio->file_media_uuid;
-        DB::transaction(fn () => $this->repositorio->eliminar($medio));
+        return $this->repositorio->actualizar($medio, ['retirado_en' => now(), 'motivo_retiro' => trim($motivo), 'updated_by' => $usuario->id]);
+    }
 
-        try {
-            $this->archivos->delete($archivoUuid);
-        } catch (ArchivoEnUso) {
-            // Otro lugar del sistema (una noticia, una política…) usa el archivo: se queda; solo se quitó su ficha del CMS.
+    /**
+     * {@inheritDoc}
+     */
+    public function reactivar(Medio $medio, User $usuario): Medio
+    {
+        if ($medio->retirado_en === null) {
+            throw EstadoDeMedioInvalido::noRetirado();
         }
+
+        return $this->repositorio->actualizar($medio, ['retirado_en' => null, 'motivo_retiro' => null, 'updated_by' => $usuario->id]);
     }
 
     /**

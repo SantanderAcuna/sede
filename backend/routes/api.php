@@ -292,6 +292,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->middleware('throttle:busqueda');
 
         // CMS: lectura pública de lo publicado, por clave de sitio (`principal` o el slug de un micrositio).
+        Route::get('/cms/medios/{uuid}/variantes/{sufijo}', [CmsPublicoController::class, 'varianteDeMedio'])
+            ->name('cms-publico.medio-variante')
+            ->whereUuid('uuid')
+            ->where('sufijo', '[0-9]{2,5}w')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:imagenes-publicas');
         Route::get('/cms/medios/{uuid}/archivo', [CmsPublicoController::class, 'archivoDeMedio'])
             ->name('cms-publico.medio')
             ->whereUuid('uuid')

@@ -72,4 +72,19 @@ interface LecturaPublicaRepositoryInterface
 
     /** El archivo del medio público con ese uuid (a través de `v_medio_publico`), o `null` si no existe o no es público. */
     public function archivoDeMedio(string $uuid): ?FileMedia;
+
+    /**
+     * La variante de un medio público: dónde está guardada y qué mide; `null` si el medio no es público o no tiene esa variante.
+     *
+     * @param  string  $sufijo  Ancho con `w`, como `320w`.
+     */
+    public function varianteDeMedio(string $uuid, string $sufijo): ?stdClass;
+
+    /**
+     * Las variantes de varios medios públicos de una vez, de la más angosta a la más ancha.
+     *
+     * @param  list<string>  $uuids  Los uuid de los medios; los que no son públicos o no tienen variantes no aparecen.
+     * @return array<string, list<stdClass>> Por uuid de medio: filas con `ancho_original` (el del medio), `sufijo` y `ancho_px`.
+     */
+    public function variantesDeMedios(array $uuids): array;
 }

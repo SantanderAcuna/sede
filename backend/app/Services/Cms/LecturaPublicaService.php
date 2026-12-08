@@ -22,6 +22,8 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
 {
     private const RUTA_DE_MEDIOS = '/api/v1/cms/medios/%s/archivo';
 
+    private const RUTA_DE_VARIANTES = '/api/v1/cms/medios/%s/variantes/%s';
+
     private const RUTA_DE_DOCUMENTOS = '/api/v1/transparencia/documentos/%s/archivo';
 
     private const TIPO_AVISO = 'aviso';
@@ -169,6 +171,11 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
         return $this->repositorio->archivoDeMedio($uuid) ?? throw new ModelNotFoundException;
     }
 
+    public function varianteDeMedio(string $uuid, string $sufijo): stdClass
+    {
+        return $this->repositorio->varianteDeMedio($uuid, $sufijo) ?? throw new ModelNotFoundException;
+    }
+
     private function sitioId(string $clave): int
     {
         $sitio = $this->repositorio->sitio($clave) ?? throw new ModelNotFoundException;
@@ -184,11 +191,15 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
     private function regiones(int $versionId, int $sitioId, string $idioma): array
     {
         $regiones = [];
-        foreach ($this->repositorio->bloques($versionId) as $bloque) {
-            $contenido = $this->contenidoDelBloque((string) $bloque->tipo_bloque, $this->decodificar($bloque->contenido), $sitioId, $idioma);
+        $bloques = $this->repositorio->bloques($versionId);
+        $contenidos = array_map(fn (stdClass $bloque): array => $this->decodificar($bloque->contenido), $bloques);
+        $variantes = $this->repositorio->variantesDeMedios($this->uuidsDeMedios($contenidos));
+        foreach ($bloques as $indice => $bloque) {
+            $contenido = $this->contenidoDelBloque((string) $bloque->tipo_bloque, $contenidos[$indice], $sitioId, $idioma);
             if ($contenido === null) {
                 continue;
             }
+            $contenido = $this->conSrcset($contenido, $variantes);
             $regiones[(string) $bloque->region][] = [
                 'tipo' => (string) $bloque->tipo_bloque,
                 'orden' => (int) $bloque->orden,
@@ -199,6 +210,95 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
         }
 
         return $regiones;
+    }
+
+    /**
+     * Los uuid de los medios que usan los bloques, sin repetir, para pedir sus variantes en una sola consulta.
+     *
+     * @param  list<array<string, mixed>>  $contenidos
+     * @return list<string>
+     */
+    private function uuidsDeMedios(array $contenidos): array
+    {
+        $uuids = [];
+        foreach ($contenidos as $contenido) {
+            $candidatos = [$contenido['medio_uuid'] ?? null];
+            foreach (is_array($contenido['items'] ?? null) ? $contenido['items'] : [] as $item) {
+                $candidatos[] = is_array($item) ? ($item['medio_uuid'] ?? null) : null;
+            }
+            foreach ($candidatos as $candidato) {
+                if (is_string($candidato)) {
+                    $uuids[$candidato] = $candidato;
+                }
+            }
+        }
+
+        return array_values($uuids);
+    }
+
+    /**
+     * Agrega `srcset` al bloque y a sus ítems cuyo medio tiene variantes: las variantes más el original, cada una con su ancho.
+     *
+     * @param  array<string, mixed>  $contenido
+     * @param  array<string, list<stdClass>>  $variantes  Las variantes por uuid de medio.
+     * @return array<string, mixed>
+     */
+    private function conSrcset(array $contenido, array $variantes): array
+    {
+        if (isset($contenido['medio_uuid']) && is_string($contenido['medio_uuid'])) {
+            $contenido = $this->conSrcsetDe($contenido, $contenido['medio_uuid'], $variantes);
+        }
+        if (isset($contenido['items']) && is_array($contenido['items'])) {
+            $contenido['items'] = array_map(function (mixed $item) use ($variantes): mixed {
+                if (is_array($item) && isset($item['medio_uuid']) && is_string($item['medio_uuid'])) {
+                    return $this->conSrcsetDe($item, $item['medio_uuid'], $variantes);
+                }
+
+                return $item;
+            }, $contenido['items']);
+        }
+
+        return $contenido;
+    }
+
+    /**
+     * Agrega `srcset` a un contenido o ítem si su medio tiene variantes; si no, lo deja igual (el sitio usa solo el original).
+     *
+     * @param  array<mixed>  $contenido
+     * @param  array<string, list<stdClass>>  $variantes
+     * @return array<mixed>
+     */
+    private function conSrcsetDe(array $contenido, string $uuid, array $variantes): array
+    {
+        $srcset = $this->srcsetDe($uuid, $variantes);
+        if ($srcset !== null) {
+            $contenido['srcset'] = $srcset;
+        }
+
+        return $contenido;
+    }
+
+    /**
+     * El valor de `srcset` de un medio, o `null` si no tiene variantes (el sitio usa entonces solo el original).
+     *
+     * @param  array<string, list<stdClass>>  $variantes
+     */
+    private function srcsetDe(string $uuid, array $variantes): ?string
+    {
+        $propias = $variantes[$uuid] ?? [];
+        if ($propias === []) {
+            return null;
+        }
+
+        $candidatas = array_map(
+            fn (stdClass $fila): string => sprintf(self::RUTA_DE_VARIANTES, $uuid, $fila->sufijo).' '.$fila->ancho_px.'w',
+            $propias,
+        );
+        if ($propias[0]->ancho_original !== null) {
+            $candidatas[] = sprintf(self::RUTA_DE_MEDIOS, $uuid).' '.$propias[0]->ancho_original.'w';
+        }
+
+        return implode(', ', $candidatas);
     }
 
     /**

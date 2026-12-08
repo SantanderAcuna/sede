@@ -29,6 +29,13 @@ final class MedioResource extends JsonResource
             'es_publico' => $this->es_publico,
             'retirado_en' => $this->retirado_en?->toIso8601String(),
             'motivo_retiro' => $this->motivo_retiro,
+            'variantes' => $this->variantes->map(static fn ($variante): array => [
+                'sufijo' => $variante->sufijo,
+                'formato' => $variante->formato,
+                'ancho_px' => $variante->ancho_px,
+                'alto_px' => $variante->alto_px,
+                'bytes' => $variante->bytes,
+            ])->all(),
             'archivo' => [
                 'uuid' => $this->archivo->uuid,
                 'nombre_original' => $this->archivo->original_filename,

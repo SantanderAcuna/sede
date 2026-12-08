@@ -42,7 +42,7 @@ final class RolesBaseDeDatos
         'cms' => [
             'v_pagina_publicada', 'v_mapa_sitio', 'v_menu_publicado', 'v_pie_publicado', 'v_entidad_publicada',
             'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico',
-            'v_ruta_publica', 'v_avisos_vigentes', 'v_redirecciones_activas',
+            'v_ruta_publica', 'v_avisos_vigentes', 'v_redirecciones_activas', 'v_medio_variante_publica',
         ],
     ];
 

@@ -86,6 +86,8 @@ final class MigracionDePaginasFijasTest extends TestCase
         $pagina = $this->getJson('/api/v1/cms/principal/paginas/accesibilidad')->assertOk()->json('data');
         $bloques = $pagina['regiones']['principal'];
         $this->assertSame('Declaración de accesibilidad', $pagina['titulo']);
+        $this->assertNull($pagina['resumen']);
+        $this->assertStringStartsWith('Estado de accesibilidad', $pagina['seo']['descripcion']);
         $this->assertSame(
             ['texto_rico', 'tabla', 'aviso', 'texto_rico', 'contactos_entidad', 'texto_rico', 'enlace', 'enlace'],
             array_column($bloques, 'tipo'),

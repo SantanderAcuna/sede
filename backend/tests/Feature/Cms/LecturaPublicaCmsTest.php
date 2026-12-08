@@ -114,6 +114,7 @@ final class LecturaPublicaCmsTest extends TestCase
 
         $this->assertNotNull($bloque);
         $this->assertEquals($contenido, json_decode((string) $bloque->contenido, true));
+    }
 
     public function test_un_bloque_de_imagen_trae_srcset_con_sus_variantes_y_el_original_y_sin_variantes_no_trae_la_clave(): void
     {

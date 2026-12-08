@@ -8,6 +8,7 @@ import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 vi.mock('../src/api/cms', () => ({
   obtenerPagina: vi.fn(),
   actualizarPagina: vi.fn(),
@@ -29,6 +30,7 @@ vi.mock('../src/api/cms', () => ({
 }))
 
 import { AxiosError, type AxiosResponse } from 'axios'
+import { toast } from 'vue3-toastify'
 import * as api from '../src/api/cms'
 import type { PaginaAdmin, VersionDetalle } from '../src/api/cms'
 import PaginaEditorView from '../src/views/admin/contenido/PaginaEditorView.vue'
@@ -150,7 +152,7 @@ describe('versión: solo un borrador se edita (ED-1)', () => {
     await flushPromises()
 
     expect(m.actualizarVersion).toHaveBeenCalledWith('v1', expect.objectContaining({ titulo: 'Nuevo título', resumen: null }))
-    expect(vistaActual.text()).toContain('Versión guardada.')
+    expect(toast.success).toHaveBeenCalledWith('Versión guardada.')
   })
 
   it('una versión publicada no se edita y lo explica', async () => {
@@ -302,7 +304,7 @@ describe('consistencia de la interfaz', () => {
     await seccion.get('input[type="text"]').setValue('Segunda')
     await seccion.get('form').trigger('submit')
     await flushPromises()
-    expect(seccion.get('[role="status"]').text()).toBe('Versión creada en borrador.')
+    expect(toast.success).toHaveBeenCalledWith('Versión creada en borrador.')
   })
 
   it('desmarcar la portada avisa de que el sitio quedará sin portada', async () => {

@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\V1\Cms\CmsBloqueController;
 use App\Http\Controllers\Api\V1\Cms\CmsCatalogoController;
 use App\Http\Controllers\Api\V1\Cms\CmsFormularioController;
 use App\Http\Controllers\Api\V1\Cms\CmsMedioController;
+use App\Http\Controllers\Api\V1\Cms\CmsMenuController;
 use App\Http\Controllers\Api\V1\Cms\CmsPaginaController;
 use App\Http\Controllers\Api\V1\Cms\CmsPublicoController;
 use App\Http\Controllers\Api\V1\Cms\CmsRedireccionController;
@@ -488,6 +489,20 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                     ->name('avisos.retirar')->middleware('can:avisos.publicar');
                 Route::post('/avisos/{aviso:uuid}/reactivar', [CmsAvisoController::class, 'reactivar'])
                     ->name('avisos.reactivar')->middleware('can:avisos.publicar');
+                Route::get('/sitios/{sitio:uuid}/menus', [CmsMenuController::class, 'index'])
+                    ->name('menus.index')->middleware('can:menus.ver');
+                Route::post('/sitios/{sitio:uuid}/menus', [CmsMenuController::class, 'store'])
+                    ->name('menus.store')->middleware('can:menus.crear');
+                Route::get('/menus/{menu:uuid}', [CmsMenuController::class, 'show'])
+                    ->name('menus.show')->middleware('can:menus.ver');
+                Route::patch('/menus/{menu:uuid}', [CmsMenuController::class, 'update'])
+                    ->name('menus.update')->middleware('can:menus.editar');
+                Route::post('/menus/{menu:uuid}/items', [CmsMenuController::class, 'storeItem'])
+                    ->name('menus.items.store')->middleware('can:menus.crear');
+                Route::patch('/menu-items/{item:uuid}', [CmsMenuController::class, 'updateItem'])
+                    ->name('menus.items.update')->middleware('can:menus.editar');
+                Route::delete('/menu-items/{item:uuid}', [CmsMenuController::class, 'destroyItem'])
+                    ->name('menus.items.destroy')->middleware('can:menus.eliminar');
                 Route::get('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'index'])
                     ->name('medios.index')->middleware('can:archivos.ver');
                 Route::post('/sitios/{sitio:uuid}/medios', [CmsMedioController::class, 'store'])

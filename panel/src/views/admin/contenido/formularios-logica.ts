@@ -85,10 +85,9 @@ export const esquemaDeCampo = z
     opciones: z.array(esquemaDeOpcion).max(MAXIMO_DE_OPCIONES, `No puede pasar de ${MAXIMO_DE_OPCIONES} opciones.`),
   })
   .superRefine((campo, contexto) => {
-    if (campo.tipo !== TIPO_SELECCION) {
-      if (campo.opciones.length > 0) contexto.addIssue({ code: 'custom', path: ['opciones'], message: 'Solo una selección lleva opciones.' })
-      return
-    }
+    // Solo una selección lleva opciones. Si la persona cambió el tipo y quedaron opciones, no se envían (`cuerpoDeCampo`):
+    // no es un error, y no habría dónde mostrarlo porque el campo de opciones solo existe en la selección.
+    if (campo.tipo !== TIPO_SELECCION) return
     if (campo.opciones.length === 0) {
       contexto.addIssue({ code: 'custom', path: ['opciones'], message: 'Agregue al menos una opción para la selección.' })
       return

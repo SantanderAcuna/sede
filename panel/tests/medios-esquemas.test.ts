@@ -3,7 +3,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, TIPOS_DE_MEDIO, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
+import { LIMITES_DE_FICHA, LIMITE_DE_BUSQUEDA, ORDENES_DE_MEDIOS, TIPOS_DE_MEDIO, esquemaDeBusqueda, esquemaDeFicha, esquemaDeLote, mensajeDeCampo } from '../src/views/admin/contenido/medios-esquemas'
 
 const ficha = { nombre: 'Escudo', alt_defecto: '', credito: '', licencia: '', es_publico: true }
 
@@ -33,17 +33,33 @@ describe('esquemaDeBusqueda', () => {
   it('acepta búsqueda vacía y los tipos que el servidor puede guardar hoy: imagen y documento', () => {
     expect([...TIPOS_DE_MEDIO]).toEqual(['imagen', 'documento'])
     for (const tipo of ['', 'imagen', 'documento']) {
-      expect(esquemaDeBusqueda.safeParse({ q: '', tipo }).success).toBe(true)
+      expect(esquemaDeBusqueda.safeParse({ q: '', tipo, orden: 'recientes' }).success).toBe(true)
     }
   })
 
   it('rechaza un tipo que no está en la lista y una búsqueda demasiado larga', () => {
     for (const ajeno of ['exe', 'video', 'audio', 'svg']) {
-      const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: ajeno })
+      const tipo = esquemaDeBusqueda.safeParse({ q: '', tipo: ajeno, orden: 'recientes' })
       expect(tipo.error?.issues[0]?.message, ajeno).toBe('Elija uno de los tipos de la lista.')
     }
-    const larga = esquemaDeBusqueda.safeParse({ q: 'a'.repeat(LIMITE_DE_BUSQUEDA + 1), tipo: '' })
+    const larga = esquemaDeBusqueda.safeParse({ q: 'a'.repeat(LIMITE_DE_BUSQUEDA + 1), tipo: '', orden: 'recientes' })
     expect(larga.error?.issues[0]?.message).toBe(`La búsqueda no puede pasar de ${LIMITE_DE_BUSQUEDA} caracteres.`)
+  })
+})
+
+describe('orden de la búsqueda', () => {
+  it('acepta los cuatro órdenes de la API y rechaza cualquier otro', () => {
+    for (const orden of ORDENES_DE_MEDIOS.map((o) => o.codigo)) {
+      expect(esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden }).success, orden).toBe(true)
+    }
+    for (const ajeno of ['', 'precio', 'RECIENTES', 'created_at']) {
+      const resultado = esquemaDeBusqueda.safeParse({ q: '', tipo: '', orden: ajeno })
+      expect(resultado.error?.issues[0]?.message, ajeno).toBe('Elija uno de los órdenes de la lista.')
+    }
+  })
+
+  it('el primer orden de la lista es el de omisión de la API: recientes', () => {
+    expect(ORDENES_DE_MEDIOS[0].codigo).toBe('recientes')
   })
 })
 

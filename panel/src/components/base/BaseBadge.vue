@@ -13,10 +13,10 @@ const props = withDefaults(defineProps<{ variant?: Variant; size?: Size; dot?: b
 const cls = computed(() => {
   const v: Record<Variant, string> = {
     neutral: 'bg-slate-100 text-slate-700 ring-slate-200',
-    info:    'bg-blue-50 text-blue-700 ring-blue-200',
-    success: 'bg-emerald-50 text-emerald-700 ring-emerald-200',
-    warning: 'bg-amber-50 text-amber-800 ring-amber-200',
-    danger:  'bg-red-50 text-red-700 ring-red-200',
+    info:    'bg-blue-50 text-blue-800 ring-blue-200',
+    success: 'bg-emerald-50 text-emerald-800 ring-emerald-200',
+    warning: 'bg-amber-50 text-amber-900 ring-amber-200',
+    danger:  'bg-red-50 text-red-800 ring-red-200',
     gov:     'bg-gov-blue-light text-gov-blue-dark ring-gov-blue/20',
   };
   const s: Record<Size, string> = {

@@ -34,7 +34,7 @@ const describedBy = computed(() => {
 });
 
 const inputCls = computed(() => [
-  'w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400',
+  'min-h-11 w-full rounded-lg border bg-white px-3 py-2 text-sm text-slate-900 placeholder-slate-400',
   'transition-colors focus:outline-none focus:ring-2',
   props.error
     ? 'border-red-300 focus:border-red-500 focus:ring-red-200'
@@ -83,8 +83,8 @@ function onInput(e: Event) {
       @blur="emit('blur')"
     />
 
-    <p v-if="hint && !error" :id="`${id}-hint`" class="text-xs text-slate-500">{{ hint }}</p>
-    <p v-if="error" :id="`${id}-error`" class="text-xs text-red-600 flex items-center gap-1" role="alert">
+    <p v-if="hint && !error" :id="`${id}-hint`" class="text-xs text-slate-600">{{ hint }}</p>
+    <p v-if="error" :id="`${id}-error`" class="text-xs text-state-red-text flex items-center gap-1" role="alert">
       <FaIcon icon='triangle-exclamation' class="h-3 w-3" />
       {{ error }}
     </p>

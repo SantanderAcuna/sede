@@ -191,9 +191,9 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
 
     <p v-if="cargando" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border" role="status">Cargando la mediateca…</p>
     <div v-else-if="error" class="rounded-xl border border-state-red/30 bg-state-red-bg p-5" role="alert">
-      <p class="font-medium text-red-800">No se pudo cargar la mediateca</p>
-      <p class="mt-1 text-sm text-red-800">{{ error }}</p>
-      <BaseButton class="mt-3" variant="outline" size="sm" @click="cargarSitio">Reintentar</BaseButton>
+      <p class="font-medium text-state-red-text">No se pudo cargar la mediateca</p>
+      <p class="mt-1 text-sm text-state-red-text">{{ error }}</p>
+      <BaseButton class="mt-3 min-h-11" variant="outline" size="sm" @click="cargarSitio">Reintentar</BaseButton>
     </div>
     <p v-else-if="sitioUuid === ''" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border">Aún no hay un sitio: cuando se registre en el CMS podrá subir archivos aquí.</p>
 
@@ -218,7 +218,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
             type="file"
             multiple
             :accept="accept"
-            class="mt-1.5 block w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
+            class="mt-1.5 block min-h-11 w-full text-sm text-text file:mr-3 file:rounded-lg file:border-0 file:bg-gov-blue file:px-4 file:py-2 file:text-sm file:font-medium file:text-white"
             aria-describedby="subida-ayuda"
             @change="alElegir"
           />
@@ -281,7 +281,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
           </p>
           <div class="flex flex-wrap items-center gap-3">
             <RouterLink to="/contenido/medios" class="font-medium text-gov-blue underline">Ver en Todos los archivos</RouterLink>
-            <BaseButton v-if="resultado.subidos > 0" variant="outline" size="sm" @click="subirMas">Subir más archivos</BaseButton>
+            <BaseButton v-if="resultado.subidos > 0" class="min-h-11" variant="outline" size="sm" @click="subirMas">Subir más archivos</BaseButton>
           </div>
         </div>
 
@@ -326,7 +326,7 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
             </div>
             <p
               v-if="esImagen && elemento.estado === 'pendiente' && adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '')"
-              class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900"
+              class="rounded-lg border border-state-yellow bg-state-yellow-bg p-3 text-sm text-state-yellow-text"
             >
               {{ adviertePorAlt('imagen', archivosEscritos[indice]?.alt_defecto ?? '') }}
             </p>
@@ -335,15 +335,15 @@ const ETIQUETA_DE_ESTADO: Readonly<Record<ElementoDeCola['estado'], string>> = {
               <progress class="h-2 w-full" :value="elemento.progreso" max="100" :aria-label="`Avance de ${elemento.archivo.name}`">{{ elemento.progreso }}%</progress>
               <p class="text-xs text-text-muted">{{ elemento.progreso < 100 ? `Enviando… ${elemento.progreso} %` : 'Enviado. Esperando respuesta del servidor…' }}</p>
             </div>
-            <p v-if="elemento.mensaje" class="text-sm text-red-800" role="alert">{{ elemento.mensaje }}</p>
+            <p v-if="elemento.mensaje" class="text-sm text-state-red-text" role="alert">{{ elemento.mensaje }}</p>
 
-            <BaseButton v-if="elemento.estado !== 'subiendo'" variant="outline" size="sm" :aria-label="`Quitar ${elemento.archivo.name} de la lista`" @click="quitar(elemento.id)">Quitar</BaseButton>
+            <BaseButton v-if="elemento.estado !== 'subiendo'" class="min-h-11" variant="outline" size="sm" :aria-label="`Quitar ${elemento.archivo.name} de la lista`" @click="quitar(elemento.id)">Quitar</BaseButton>
           </li>
         </ul>
 
         <div v-if="hayPorEnviar || subiendo" class="flex flex-wrap items-center gap-3">
-          <BaseButton :loading="subiendo" :disabled="subiendo" @click="form.handleSubmit()">{{ textoDelBoton }}</BaseButton>
-          <BaseButton v-if="resumen.subidos > 0 && !subiendo" variant="outline" @click="quitarSubidos">Quitar los ya subidos</BaseButton>
+          <BaseButton class="min-h-11" :loading="subiendo" :disabled="subiendo" @click="form.handleSubmit()">{{ textoDelBoton }}</BaseButton>
+          <BaseButton v-if="resumen.subidos > 0 && !subiendo" class="min-h-11" variant="outline" @click="quitarSubidos">Quitar los ya subidos</BaseButton>
         </div>
       </section>
     </template>

@@ -6,103 +6,98 @@
  * (`transiciones_disponibles`, según el estado y su rol editorial en la sección): el panel no decide quién puede qué.
  * Algunos pasos exigen un motivo (el servidor lo dice al intentarlo) y programar exige una fecha futura.
  */
-import { reactive, ref, watch } from 'vue'
+import { ref, watch } from 'vue'
+import { useForm } from '@tanstack/vue-form'
+import { toast } from 'vue3-toastify'
 import { actualizarVersion, transicionarVersion } from '@/api/cms'
 import type { VersionDetalle } from '@/api/cms'
 import { mensajeDeError } from '@/api/client'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
+import { useErrorDeCampo } from '@/composables/useErrorDeCampo'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { etiquetaDeEstado, variantDeEstado } from '../paginas-logica'
-import {
-  OPCIONES_ROBOTS,
-  accionDeTransicion,
-  cuerpoDeVersion,
-  erroresDeValidacion,
-  esBorrador,
-  fechaLocalAIso,
-  requiereFecha,
-  versionDeFormulario,
-} from '../pagina-editor-logica'
+import { OPCIONES_ROBOTS, accionDeTransicion, cuerpoDeVersion, erroresDeValidacion, esBorrador, esquemaDeVersion, fechaLocalAIso, requiereFecha, versionDeFormulario } from '../pagina-editor-logica'
+import PasoDeVersion from './PasoDeVersion.vue'
 
 const props = defineProps<{ version: VersionDetalle; puedeEditar: boolean }>()
 const emit = defineEmits<{ cambio: [version: VersionDetalle] }>()
 
-const formulario = reactive(versionDeFormulario(props.version))
 const guardando = ref(false)
-const error = ref<string | null>(null)
-const aviso = ref<string | null>(null)
 const errores = ref<Record<string, string>>({})
+const { errorDe, marcarIntento, reiniciar } = useErrorDeCampo(() => errores.value)
+
+const formulario = useForm({
+  defaultValues: versionDeFormulario(props.version),
+  validators: { onChange: esquemaDeVersion, onSubmit: esquemaDeVersion },
+  onSubmit: ({ value }) => guardar(value),
+})
 
 const destino = ref<string | null>(null)
-const motivo = ref('')
-const programada = ref('')
 const pasando = ref(false)
 const errorDelPaso = ref<string | null>(null)
 const erroresDelPaso = ref<Record<string, string>>({})
 
 // Otra versión: se parte de cero. La misma versión con datos nuevos (tras guardar o pasar de estado): se actualiza el
-// formulario con lo que devolvió el servidor, pero los avisos de lo que acaba de pasar se conservan.
+// formulario con lo que devolvió el servidor.
 watch(
   () => props.version.uuid,
   () => {
     destino.value = null
-    motivo.value = ''
-    programada.value = ''
-    error.value = null
-    aviso.value = null
     errores.value = {}
+    reiniciar()
     errorDelPaso.value = null
     erroresDelPaso.value = {}
   },
 )
 
-watch(() => props.version, (version) => Object.assign(formulario, versionDeFormulario(version)))
+watch(
+  () => props.version,
+  (version) => formulario.reset(versionDeFormulario(version)),
+)
 
 const formatoDeFechaYHora = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeStyle: 'short' })
 function fechaYHora(iso: string | null): string {
   return iso === null ? '—' : formatoDeFechaYHora.format(new Date(iso))
 }
 
-async function guardar(): Promise<void> {
+async function guardar(valores: ReturnType<typeof versionDeFormulario>): Promise<void> {
   guardando.value = true
-  error.value = null
-  aviso.value = null
   errores.value = {}
   try {
-    const guardada = await actualizarVersion(props.version.uuid, cuerpoDeVersion(formulario))
-    aviso.value = 'Versión guardada.'
+    const guardada = await actualizarVersion(props.version.uuid, cuerpoDeVersion(valores))
+    toast.success('Versión guardada.')
     emit('cambio', guardada)
   } catch (e) {
     errores.value = erroresDeValidacion(e)
-    error.value = mensajeDeError(e, 'No se pudo guardar la versión.')
+    toast.error(mensajeDeError(e, 'No se pudo guardar la versión.'), OPCIONES_DE_ERROR)
   } finally {
     guardando.value = false
   }
 }
 
+function enviar(): void {
+  marcarIntento()
+  void formulario.handleSubmit()
+}
+
 function elegirPaso(codigo: string): void {
   destino.value = destino.value === codigo ? null : codigo
-  motivo.value = ''
-  programada.value = ''
   errorDelPaso.value = null
   erroresDelPaso.value = {}
 }
 
-async function confirmarPaso(): Promise<void> {
+async function confirmarPaso(paso: { motivo: string; programada: string }): Promise<void> {
   if (destino.value === null) return
-  const iso = requiereFecha(destino.value) ? fechaLocalAIso(programada.value) : null
-  if (requiereFecha(destino.value) && iso === null) {
-    erroresDelPaso.value = { programada_para: 'Escriba una fecha y hora futuras.' }
-    return
-  }
+  const iso = requiereFecha(destino.value) ? fechaLocalAIso(paso.programada) : null
   pasando.value = true
   errorDelPaso.value = null
   erroresDelPaso.value = {}
   try {
     const actualizada = await transicionarVersion(props.version.uuid, {
       estado: destino.value,
-      motivo: motivo.value.trim() === '' ? null : motivo.value.trim(),
+      motivo: paso.motivo.trim() === '' ? null : paso.motivo.trim(),
       programada_para: iso,
     })
     destino.value = null
@@ -124,37 +119,126 @@ async function confirmarPaso(): Promise<void> {
     </div>
 
     <dl class="grid gap-x-6 gap-y-1 text-sm text-slate-700 sm:grid-cols-2">
-      <div v-if="version.publicada_en"><dt class="inline font-medium">Publicada: </dt><dd class="inline">{{ fechaYHora(version.publicada_en) }}</dd></div>
-      <div v-if="version.programada_para"><dt class="inline font-medium">Programada para: </dt><dd class="inline">{{ fechaYHora(version.programada_para) }}</dd></div>
-      <div v-if="version.retirado_en"><dt class="inline font-medium">Retirada: </dt><dd class="inline">{{ fechaYHora(version.retirado_en) }}</dd></div>
-      <div v-if="version.motivo_retiro"><dt class="inline font-medium">Motivo del retiro: </dt><dd class="inline">{{ version.motivo_retiro }}</dd></div>
+      <div v-if="version.publicada_en">
+        <dt class="inline font-medium">Publicada:</dt>
+        <dd class="inline">{{ fechaYHora(version.publicada_en) }}</dd>
+      </div>
+      <div v-if="version.programada_para">
+        <dt class="inline font-medium">Programada para:</dt>
+        <dd class="inline">{{ fechaYHora(version.programada_para) }}</dd>
+      </div>
+      <div v-if="version.retirado_en">
+        <dt class="inline font-medium">Retirada:</dt>
+        <dd class="inline">{{ fechaYHora(version.retirado_en) }}</dd>
+      </div>
+      <div v-if="version.motivo_retiro">
+        <dt class="inline font-medium">Motivo del retiro:</dt>
+        <dd class="inline">{{ version.motivo_retiro }}</dd>
+      </div>
     </dl>
 
     <p v-if="!esBorrador(version)" class="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-700">
       Esta versión no está en borrador, así que no se edita. Para cambiar su contenido cree una versión nueva copiando esta.
     </p>
 
-    <form class="space-y-4" novalidate @submit.prevent="guardar">
+    <form class="space-y-4" novalidate @submit.prevent="enviar">
       <fieldset :disabled="!puedeEditar || !esBorrador(version) || guardando" class="space-y-4">
         <legend class="sr-only">Contenido de la versión</legend>
-        <FormField v-model="formulario.titulo" label="Título" required :error="errores.titulo" />
-        <FormField v-model="formulario.resumen" type="textarea" :rows="3" label="Resumen" hint="Aparece bajo el título y es la descripción por omisión." :error="errores.resumen" />
+        <formulario.Field name="titulo">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              label="Título"
+              required
+              :error="errorDe('titulo', field.state.meta.errors, field.state.meta.isTouched)"
+              @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formulario.Field>
+        <formulario.Field name="resumen">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              type="textarea"
+              :rows="3"
+              label="Resumen"
+              hint="Aparece bajo el título y es la descripción por omisión."
+              :error="errorDe('resumen', field.state.meta.errors, field.state.meta.isTouched)"
+              @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formulario.Field>
         <div class="grid gap-4 sm:grid-cols-2">
-          <FormField v-model="formulario.seo_titulo" label="Título para buscadores" :error="errores.seo_titulo" />
-          <div>
-            <label for="version-robots" class="text-sm font-medium text-slate-700">Indexación</label>
-            <select id="version-robots" v-model="formulario.seo_robots" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue">
-              <option v-for="opcion in OPCIONES_ROBOTS" :key="opcion.valor" :value="opcion.valor">{{ opcion.etiqueta }}</option>
-            </select>
-          </div>
+          <formulario.Field name="seo_titulo">
+            <template #default="{ field }">
+              <FormField
+                :model-value="field.state.value"
+                label="Título para buscadores"
+                :error="errorDe('seo_titulo', field.state.meta.errors, field.state.meta.isTouched)"
+                @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+                @blur="field.handleBlur"
+              />
+            </template>
+          </formulario.Field>
+          <formulario.Field name="seo_robots">
+            <template #default="{ field }">
+              <div>
+                <label for="version-robots" class="text-sm font-medium text-slate-700">Indexación</label>
+                <select
+                  id="version-robots"
+                  :value="field.state.value"
+                  class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue"
+                  @change="(evento) => field.handleChange((evento.target as HTMLSelectElement).value)"
+                >
+                  <option v-for="opcion in OPCIONES_ROBOTS" :key="opcion.valor" :value="opcion.valor">{{ opcion.etiqueta }}</option>
+                </select>
+              </div>
+            </template>
+          </formulario.Field>
         </div>
-        <FormField v-model="formulario.seo_descripcion" type="textarea" :rows="2" label="Descripción para buscadores" :error="errores.seo_descripcion" />
-        <FormField v-model="formulario.seo_canonical" label="Dirección canónica externa (opcional)" placeholder="https://" :error="errores.seo_canonical" />
-        <FormField v-model="formulario.motivo_cambio" type="textarea" :rows="2" label="Motivo del cambio" hint="Queda en el historial de la versión." :error="errores.motivo_cambio" />
+        <formulario.Field name="seo_descripcion">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              type="textarea"
+              :rows="2"
+              label="Descripción para buscadores"
+              :error="errorDe('seo_descripcion', field.state.meta.errors, field.state.meta.isTouched)"
+              @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formulario.Field>
+        <formulario.Field name="seo_canonical">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              label="Dirección canónica externa (opcional)"
+              placeholder="https://"
+              :error="errorDe('seo_canonical', field.state.meta.errors, field.state.meta.isTouched)"
+              @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formulario.Field>
+        <formulario.Field name="motivo_cambio">
+          <template #default="{ field }">
+            <FormField
+              :model-value="field.state.value"
+              type="textarea"
+              :rows="2"
+              label="Motivo del cambio"
+              hint="Queda en el historial de la versión."
+              :error="errorDe('motivo_cambio', field.state.meta.errors, field.state.meta.isTouched)"
+              @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+              @blur="field.handleBlur"
+            />
+          </template>
+        </formulario.Field>
       </fieldset>
 
-      <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
-      <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
       <BaseButton v-if="puedeEditar && esBorrador(version)" type="submit" :loading="guardando" :disabled="guardando">Guardar la versión</BaseButton>
     </form>
 
@@ -165,32 +249,22 @@ async function confirmarPaso(): Promise<void> {
         No tiene ningún paso disponible para esta versión: depende de su estado y de su rol editorial en esta sección.
       </p>
       <div v-else class="flex flex-wrap gap-2">
-        <BaseButton
-          v-for="paso in version.transiciones_disponibles"
-          :key="paso"
-          variant="outline"
-          size="sm"
-          :aria-pressed="destino === paso"
-          @click="elegirPaso(paso)"
-        >
+        <BaseButton v-for="paso in version.transiciones_disponibles" :key="paso" variant="outline" size="sm" :aria-pressed="destino === paso" @click="elegirPaso(paso)">
           {{ accionDeTransicion(paso) }}
         </BaseButton>
       </div>
 
-      <form v-if="destino !== null" class="space-y-3 rounded-lg bg-slate-50 p-4" @submit.prevent="confirmarPaso">
-        <p class="text-sm font-medium text-slate-900">{{ accionDeTransicion(destino) }}</p>
-        <div v-if="requiereFecha(destino)">
-          <label for="version-programada" class="text-sm font-medium text-slate-700">Fecha y hora de publicación</label>
-          <input id="version-programada" v-model="programada" type="datetime-local" class="mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3 text-sm focus:border-gov-blue focus:outline-none focus-visible:ring-2 focus-visible:ring-gov-blue sm:w-64" :aria-invalid="erroresDelPaso.programada_para ? 'true' : undefined" :aria-describedby="erroresDelPaso.programada_para ? 'version-programada-error' : undefined">
-          <p v-if="erroresDelPaso.programada_para" id="version-programada-error" class="mt-1 text-sm text-red-700">{{ erroresDelPaso.programada_para }}</p>
-        </div>
-        <FormField v-model="motivo" type="textarea" :rows="2" label="Motivo" hint="Algunos cambios de estado lo exigen; si hace falta, el sistema se lo pedirá." :error="erroresDelPaso.motivo ?? erroresDelPaso.estado" />
-        <p v-if="errorDelPaso" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ errorDelPaso }}</p>
-        <div class="flex gap-2">
-          <BaseButton type="submit" :loading="pasando" :disabled="pasando">Confirmar</BaseButton>
-          <BaseButton variant="outline" :disabled="pasando" @click="elegirPaso(destino)">Cancelar</BaseButton>
-        </div>
-      </form>
+      <PasoDeVersion
+        v-if="destino !== null"
+        :key="destino"
+        :titulo="accionDeTransicion(destino)"
+        :programa="requiereFecha(destino)"
+        :pasando="pasando"
+        :errores-del-servidor="erroresDelPaso"
+        :error-del-paso="errorDelPaso"
+        @confirmar="confirmarPaso"
+        @cancelar="elegirPaso(destino)"
+      />
     </div>
   </section>
 </template>

@@ -53,11 +53,13 @@ final class CmsSitioSeederTest extends TestCase
         $this->assertSame('Nombre elegido por la persona editora', Sitio::query()->firstOrFail()->nombre);
     }
 
-    public function test_con_el_sitio_sembrado_la_lectura_publica_responde_vacia_y_no_404(): void
+    public function test_con_el_sitio_sembrado_el_mapa_responde_vacio_y_el_menu_trae_el_migrado(): void
     {
         $this->seed(SedeSeeder::class);
 
+        // Aún no hay páginas publicadas: el mapa responde vacío y no 404.
         $this->getJson('/api/v1/cms/principal/mapa')->assertOk()->assertJsonPath('data', []);
-        $this->getJson('/api/v1/cms/principal/menus/principal')->assertOk()->assertJsonPath('data', []);
+        // El despliegue copia el menú del sitio al CMS (F7.7): el menú principal ya no está vacío.
+        $this->getJson('/api/v1/cms/principal/menus/principal')->assertOk()->assertJsonPath('data.0.etiqueta', 'Inicio');
     }
 }

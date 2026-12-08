@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Repositories\Eloquent\Cms;
 
 use App\Contracts\Repositories\Cms\MedioRepositoryInterface;
+use App\Enums\OrdenDeMedios;
 use App\Models\Cms\Idioma;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
 use App\Models\Cms\TipoMedio;
+use App\Support\Cms\FiltrosDeMedios;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -23,19 +26,35 @@ final class MedioRepository implements MedioRepositoryInterface
     /**
      * {@inheritDoc}
      */
-    public function deSitio(Sitio $sitio, ?string $texto, ?string $tipo, int $porPagina): LengthAwarePaginator
+    public function deSitio(Sitio $sitio, FiltrosDeMedios $filtros, int $porPagina): LengthAwarePaginator
     {
         $consulta = Medio::query()->with(self::RELACIONES)->where('sitio_id', $sitio->id);
 
-        if ($texto !== null && $texto !== '') {
-            $patron = '%'.addcslashes($texto, '\\%_').'%';
+        if ($filtros->texto !== null && $filtros->texto !== '') {
+            $patron = '%'.addcslashes($filtros->texto, '\\%_').'%';
             $consulta->where(fn ($q) => $q->where('nombre', 'ilike', $patron)->orWhere('alt_defecto', 'ilike', $patron));
         }
-        if ($tipo !== null && $tipo !== '') {
-            $consulta->whereHas('tipo', fn ($q) => $q->where('codigo', $tipo));
+        if ($filtros->tipo !== null && $filtros->tipo !== '') {
+            $consulta->whereHas('tipo', fn ($q) => $q->where('codigo', $filtros->tipo));
         }
 
-        return $consulta->orderByDesc('created_at')->orderByDesc('id')->paginate($porPagina);
+        return $this->ordenar($consulta, $filtros->orden)->paginate($porPagina);
+    }
+
+    /**
+     * Aplica el orden elegido; todos desempatan por `id` para que la paginación sea estable.
+     *
+     * @param  Builder<Medio>  $consulta
+     * @return Builder<Medio>
+     */
+    private function ordenar(Builder $consulta, OrdenDeMedios $orden): Builder
+    {
+        return match ($orden) {
+            OrdenDeMedios::RECIENTES => $consulta->orderByDesc('created_at')->orderByDesc('id'),
+            OrdenDeMedios::ANTIGUOS => $consulta->orderBy('created_at')->orderBy('id'),
+            OrdenDeMedios::NOMBRE => $consulta->orderByRaw('lower(nombre) asc')->orderBy('id'),
+            OrdenDeMedios::NOMBRE_DESCENDENTE => $consulta->orderByRaw('lower(nombre) desc')->orderByDesc('id'),
+        };
     }
 
     public function conRelaciones(Medio $medio): Medio

@@ -124,7 +124,7 @@ const gruposVisibles = computed(() =>
   grupos
     .map((grupo) => ({
       ...grupo,
-      items: grupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta))),
+      items: grupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta)) && sesion.tienePermiso(item.permiso)),
     }))
     .filter((grupo) => grupo.items.length > 0),
 )
@@ -437,11 +437,11 @@ const migas = computed(() => {
           casos: no haber entrado y haber entrado sin permiso para ningún
           módulo. Un mensaje único mentiría en uno de los dos.
         -->
-        <p v-if="gruposVisibles.length === 0 && !sesion.iniciada" class="px-4 py-6 text-xs text-slate-500">
+        <p v-if="gruposVisibles.length === 0 && !sesion.iniciada" class="px-4 py-6 text-xs text-slate-600">
           No hay módulos disponibles: no hay una sesión iniciada. El menú se mostrará cuando el
           módulo de identidad esté conectado.
         </p>
-        <p v-else-if="gruposVisibles.length === 0" class="px-4 py-6 text-xs text-slate-500">
+        <p v-else-if="gruposVisibles.length === 0" class="px-4 py-6 text-xs text-slate-600">
           Su cuenta no tiene permiso para ningún módulo del panel. Si cree que es un error,
           contacte con la entidad.
         </p>
@@ -454,7 +454,7 @@ const migas = computed(() => {
           <button
             v-if="menuExpandido && grupo.items.length > 1"
             type="button"
-            class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-500 hover:text-slate-700"
+            class="w-full flex items-center justify-between gap-2 px-2 py-1.5 text-left text-[11px] font-semibold uppercase tracking-wider text-slate-600 hover:text-slate-700"
             :aria-expanded="grupoAbierto(grupo.id)"
             :aria-controls="`grupo-${grupo.id}`"
             @click="alternarGrupo(grupo.id)"
@@ -482,7 +482,7 @@ const migas = computed(() => {
                 <FaIcon :icon="item.icono" :class="['w-4 h-4 shrink-0 transition-colors', estaActiva(item.ruta) ? 'text-gov-blue' : 'text-slate-400 group-hover:text-gov-blue']" aria-hidden="true" />
                 <!-- El nombre se parte en varias líneas: las subsecciones de la matriz son largas y cortadas no se entienden. -->
                 <span v-if="menuExpandido" class="min-w-0 flex-1 leading-snug">{{ item.label }}</span>
-                <span v-if="menuExpandido && item.enConstruccion" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-600">Pendiente</span>
+                <span v-if="menuExpandido && item.enConstruccion" class="shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-normal text-slate-700">Pendiente</span>
               </RouterLink>
             </li>
           </ul>
@@ -510,7 +510,7 @@ const migas = computed(() => {
            el control no tendría efecto y se oculta. -->
       <button
         type="button"
-        class="hidden lg:flex h-10 border-t border-slate-200 text-xs text-slate-500 hover:bg-slate-50 items-center justify-center gap-2"
+        class="hidden lg:flex h-10 border-t border-slate-200 text-xs text-slate-600 hover:bg-slate-50 items-center justify-center gap-2"
         :aria-expanded="!interfaz.plegado"
         :aria-label="menuExpandido ? 'Colapsar el menú' : 'Expandir el menú'"
         @click="alternarMenu()"
@@ -547,7 +547,7 @@ const migas = computed(() => {
           <FaIcon :icon="menuMovilAbierto ? 'xmark' : 'bars'" class="h-5 w-5" aria-hidden="true" />
         </button>
 
-        <nav class="hidden sm:flex items-center gap-1 text-sm text-slate-500 min-w-0" aria-label="Migas de pan">
+        <nav class="hidden sm:flex items-center gap-1 text-sm text-slate-600 min-w-0" aria-label="Migas de pan">
           <!-- El último nivel es la página actual: no se enlaza a sí mismo y se
                marca con `aria-current="page"`. -->
           <template v-if="migas.length === 0">
@@ -572,7 +572,7 @@ const migas = computed(() => {
 
         <button
           type="button"
-          class="hidden md:flex items-center gap-2 px-3 h-9 rounded-lg ring-1 ring-slate-200 text-sm text-slate-500 hover:bg-slate-50"
+          class="hidden md:flex items-center gap-2 px-3 h-9 rounded-lg ring-1 ring-slate-200 text-sm text-slate-600 hover:bg-slate-50"
           @click="paleta?.open()"
         >
           <svg class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
@@ -583,7 +583,7 @@ const migas = computed(() => {
             />
           </svg>
           Buscar…
-          <kbd class="ml-2 text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 rounded text-slate-600">⌘K</kbd>
+          <kbd class="ml-2 text-[10px] font-mono px-1.5 py-0.5 bg-slate-100 rounded text-slate-700">⌘K</kbd>
         </button>
 
         <!--
@@ -625,7 +625,7 @@ const migas = computed(() => {
               <p class="text-sm font-semibold text-slate-900 truncate">
                 {{ sesion.usuario?.nombre }}
               </p>
-              <p class="text-[11px] text-slate-500 truncate">
+              <p class="text-[11px] text-slate-600 truncate">
                 {{ sesion.usuario?.email }}
               </p>
             </div>

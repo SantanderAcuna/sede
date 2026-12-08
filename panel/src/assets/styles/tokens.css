@@ -37,6 +37,11 @@
   --color-state-red:      #DC2626;
   --color-state-blue:     #0943B5;
   --color-state-gray:     #64748B;
+  /* Texto sobre los fondos de estado, con contraste AAA (WCAG 1.4.6, 7:1): verde 8,85:1 sobre `green-bg`, amarillo
+     8,15:1 sobre `yellow-bg` y rojo 8,20:1 sobre `red-bg`. El tono -800 de Tailwind daba 6,8:1 sobre el fondo rojo. */
+  --color-state-green-text:  #064E3B;
+  --color-state-yellow-text: #78350F;
+  --color-state-red-text:    #7F1D1D;
   --color-state-green-bg: #DCFCE7;
   --color-state-yellow-bg:#FEF3C7;
   --color-state-red-bg:   #FEE2E2;

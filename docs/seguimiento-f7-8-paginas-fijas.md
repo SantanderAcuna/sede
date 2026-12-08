@@ -59,6 +59,11 @@ Medido sobre `sitio/app/pages` (34 archivos, unas 8 700 líneas): líneas, llama
 
 ## 5. Riesgos y reglas del corte
 
+- Con la API caída, una página del CMS muestra su última copia (ADR 0009); el texto «en preparación» queda solo si no hay copia. Vale para lo que renderiza el servidor del sitio, no para la navegación dentro del navegador.
+- La sonda consulta `/api/v1/cms/principal/paginas/servicios`; actúa cuando el cambio llegue a `main`. Si `servicios` cambia de dirección o se retira, hay que cambiar la ruta de la sonda.
+- `servicios` y `portales` se publicaron sin autor ni aprobador: cuando tengan contenido real, una persona aprueba la versión nueva desde el panel (decisión de José, 2026-12-08).
+- Verificación pendiente para el cierre de F7.8: `captura-visual.mjs`, lector de pantalla, matriz 1712 y `gentle-sdd-verify`.
+
 - La página debe estar publicada en el CMS de cada entorno antes de que llegue allí el borrado de su `.vue`; si no, esa dirección responde 404.
 - Cada página se compara contra la versión actual antes de borrar su `.vue` (lo que ve la ciudadanía cambia): texto, jerarquía de encabezados, enlaces y la accesibilidad (axe) tienen que quedar iguales o mejores.
 - La dirección de cada página migrada no puede cambiar; si cambia, se crea una redirección (F7.6c) para no romper enlaces.

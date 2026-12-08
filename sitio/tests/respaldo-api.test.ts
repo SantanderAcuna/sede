@@ -777,3 +777,52 @@ describe('los errores de la API llevan su nombre explícito (el paquete minifica
     expect(error.name).toBe(nombre)
   })
 })
+
+/**
+ * F7.8 · Las páginas del CMS entran en el respaldo (ADR 0009): con la API caída se ve lo último publicado y no el texto
+ * «en preparación» del código. Una página que se retira o cambia de dirección no puede reaparecer desde la copia.
+ */
+describe('respaldo de las páginas del CMS', () => {
+  const RUTA = '/cms/principal/paginas/servicios'
+  const IDIOMA = { idioma: 'es-CO' }
+
+  it('respalda la página en el idioma publicado y nada más', () => {
+    expect(claveDeRespaldo(RUTA, IDIOMA)).toBe(`sitio:respaldo:${RUTA}?idioma=es-CO`)
+    expect(claveDeRespaldo(RUTA, { idioma: 'xx' })).toBeNull()
+    expect(claveDeRespaldo(RUTA, { idioma: 'es-CO', vista: 'previa' })).toBeNull()
+    expect(claveDeRespaldo('/cms/otro-sitio/paginas/servicios', IDIOMA)).toBeNull()
+  })
+
+  it('con la API caída sirve lo último publicado', async () => {
+    const m = montar([ok({ data: { titulo: 'Publicada' } }), conEstado(500)])
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+
+    const resultado = await m.pedir(RUTA, IDIOMA)
+
+    expect(resultado).toMatchObject({ origen: 'respaldo', estado: 200 })
+    expect(resultado?.cuerpo).toContain('Publicada')
+  })
+
+  it.each([404, 410, 301])('si la API responde %i, la copia deja de servirse', async (estado) => {
+    const m = montar([ok({ data: { titulo: 'Retirada' } }), conEstado(estado), conEstado(500)])
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+
+    const resultado = await m.pedir(RUTA, IDIOMA)
+
+    expect(resultado).toMatchObject({ origen: 'api', estado: 500 })
+  })
+
+  it('un 404 de una dirección que nunca se guardó no escribe nada en el almacén', async () => {
+    const m = montar([conEstado(404)])
+    const guardar = vi.spyOn(m.almacen, 'guardar')
+
+    await m.pedir('/cms/principal/paginas/inventada', IDIOMA)
+    await m.respaldo.esperarEscrituras()
+
+    expect(guardar).not.toHaveBeenCalled()
+  })
+})

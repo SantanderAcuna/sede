@@ -26,6 +26,9 @@ interface LecturaPublicaRepositoryInterface
     /** Cómo se conoce ese slug en el sitio: ruta canónica o anterior, con el slug canónico al que lleva; `null` si no es de ninguna página publicada. */
     public function ruta(int $sitioId, string $idioma, string $slug): ?stdClass;
 
+    /** Si ese slug fue público en el sitio y ya no lo es. Un borrador o una dirección desconocida no cuentan. */
+    public function estaRetirada(int $sitioId, string $idioma, string $slug): bool;
+
     /**
      * Los bloques visibles de una versión publicada, por región y orden.
      *

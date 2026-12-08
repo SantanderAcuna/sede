@@ -36,6 +36,13 @@ final class LecturaPublicaRepository implements LecturaPublicaRepositoryInterfac
             ->first();
     }
 
+    public function estaRetirada(int $sitioId, string $idioma, string $slug): bool
+    {
+        return DB::table('cms.v_ruta_retirada')
+            ->where('sitio_id', $sitioId)->where('idioma', $idioma)->where('slug', $slug)
+            ->exists();
+    }
+
     /**
      * {@inheritDoc}
      */

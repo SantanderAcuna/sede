@@ -811,7 +811,7 @@ describe('respaldo de las páginas del CMS', () => {
     cuerpo: JSON.stringify(estado === 301 ? { success: true, data: { slug_canonico: 'otra' } } : { success: false, data: null }),
   })
 
-  it.each([404, 410, 301])('si la API responde %i, la copia deja de servirse', async (estado) => {
+  it.each([410, 301])('si la API responde %i, la copia deja de servirse', async (estado) => {
     const m = montar([ok({ data: { titulo: 'Retirada' } }), deLaPropiaApi(estado), conEstado(500)])
     await m.pedir(RUTA, IDIOMA)
     await m.respaldo.esperarEscrituras()
@@ -835,7 +835,7 @@ describe('respaldo de las páginas del CMS', () => {
   })
 
   it('una página retirada y vuelta a publicar recupera su copia', async () => {
-    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(404), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
+    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(410), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
     for (let i = 0; i < 3; i++) {
       await m.pedir(RUTA, IDIOMA)
       await m.respaldo.esperarEscrituras()
@@ -849,7 +849,7 @@ describe('respaldo de las páginas del CMS', () => {
 
   // Republicar mientras el retiro anterior aún está leyendo el almacén: la copia nueva no puede quedar vacía.
   it('un retiro lento no borra la copia que llega después', async () => {
-    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(404), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
+    const m = montar([ok({ data: { titulo: 'Primera' } }), deLaPropiaApi(410), ok({ data: { titulo: 'Segunda' } }), conEstado(500)])
     await m.pedir(RUTA, IDIOMA)
     await m.respaldo.esperarEscrituras()
     const leer = m.almacen.leer.bind(m.almacen)
@@ -870,6 +870,17 @@ describe('respaldo de las páginas del CMS', () => {
 
     expect(resultado).toMatchObject({ origen: 'respaldo' })
     expect(resultado?.cuerpo).toContain('Segunda')
+  })
+
+  // La API responde 404 cuando no encuentra nada, también con el CMS vacío o a medio migrar: eso no es un retiro.
+  it('un 404 de la propia API conserva la copia', async () => {
+    const m = montar([ok({ data: { titulo: 'Vigente' } }), deLaPropiaApi(404), conEstado(500)])
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+    await m.pedir(RUTA, IDIOMA)
+    await m.respaldo.esperarEscrituras()
+
+    expect(await m.pedir(RUTA, IDIOMA)).toMatchObject({ origen: 'respaldo' })
   })
 
   it('un 404 de una dirección que nunca se guardó no escribe nada en el almacén', async () => {

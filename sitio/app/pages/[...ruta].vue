@@ -22,7 +22,7 @@ import BloqueCms from '~/components/BloqueCms.vue'
 import SeccionEnPreparacion from '~/components/SeccionEnPreparacion.vue'
 import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion'
 import { seccionDeRespaldo } from '~/config/secciones-en-preparacion'
-import { bloquesDeRegion, conHtmlSaneado, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
+import { bloquesDeRegion, conHtmlSaneado, esPaginaRetirada, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
 
 /** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
@@ -38,10 +38,12 @@ let slugRedirigido: string | null = null
 
 const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, async () => {
   if (!SLUG_VALIDO.test(slug)) return null
-  const respuesta = await api.leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, {
-    query: { idioma: IDIOMA },
-    timeout: 3000,
-  })
+  const respuesta = await api
+    .leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, { query: { idioma: IDIOMA }, timeout: 3000 })
+    .catch((fallo: unknown) => {
+      if (esPaginaRetirada(fallo)) return null
+      throw fallo
+    })
   if (respuesta === null) return null
   slugRedirigido = slugCanonicoDeRespuesta(respuesta)
   if (slugRedirigido !== null) return null

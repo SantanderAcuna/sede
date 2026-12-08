@@ -167,3 +167,8 @@ export function slugCanonicoDeRespuesta(respuesta: { data?: unknown }): string |
   const slug = datos.slug_canonico
   return typeof slug === 'string' && SLUG_DE_PAGINA.test(slug) ? slug : null
 }
+
+/** Si el fallo es el 410 con el que la API marca una página retirada: para el visitante es como si no existiera. */
+export function esPaginaRetirada(fallo: unknown): boolean {
+  return typeof fallo === 'object' && fallo !== null && (fallo as { statusCode?: unknown }).statusCode === 410
+}

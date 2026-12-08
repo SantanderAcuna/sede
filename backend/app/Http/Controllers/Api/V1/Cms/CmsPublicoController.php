@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api\V1\Cms;
 
 use App\Contracts\Services\Cms\LecturaPublicaServiceInterface;
 use App\Exceptions\Cms\PaginaMovida;
+use App\Exceptions\Cms\PaginaRetirada;
 use App\Http\Controllers\Controller;
 use App\Support\Api\ApiResponse;
 use App\Support\Api\RespuestaDeImagen;
@@ -43,6 +44,8 @@ final class CmsPublicoController extends Controller
             return ApiResponse::ok(['slug_canonico' => $movida->slugCanonico], $movida->getMessage())
                 ->setStatusCode(Response::HTTP_MOVED_PERMANENTLY)
                 ->header('Location', $destino);
+        } catch (PaginaRetirada $retirada) {
+            return ApiResponse::error($retirada->getMessage(), Response::HTTP_GONE);
         }
     }
 

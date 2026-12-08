@@ -7,6 +7,7 @@ namespace App\Services\Cms;
 use App\Contracts\Repositories\Cms\LecturaPublicaRepositoryInterface;
 use App\Contracts\Services\Cms\LecturaPublicaServiceInterface;
 use App\Exceptions\Cms\PaginaMovida;
+use App\Exceptions\Cms\PaginaRetirada;
 use App\Models\FileMedia;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Carbon;
@@ -48,6 +49,9 @@ final class LecturaPublicaService implements LecturaPublicaServiceInterface
             $ruta = $this->repositorio->ruta($sitioId, $idioma, $slug);
             if ($ruta !== null && (string) $ruta->slug_canonico !== $slug) {
                 throw new PaginaMovida((string) $ruta->slug_canonico);
+            }
+            if ($this->repositorio->estaRetirada($sitioId, $idioma, $slug)) {
+                throw new PaginaRetirada;
             }
 
             throw new ModelNotFoundException;

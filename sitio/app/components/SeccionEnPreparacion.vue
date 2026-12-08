@@ -14,6 +14,8 @@ defineProps<{
   titulo: string
   /** Qué publicará esta sección cuando esté lista. */
   proposito: string
+  aviso?: string
+  enlace?: { a: string; texto: string }
 }>()
 </script>
 
@@ -31,10 +33,13 @@ defineProps<{
 
         <div class="alerta-preparacion" role="status">
           <p class="mb-0">
-            Esta sección está en preparación. Su contenido se publicará cuando esté
-            integrado con los sistemas de la Entidad.
+            {{ aviso ?? 'Esta sección está en preparación. Su contenido se publicará cuando esté integrado con los sistemas de la Entidad.' }}
           </p>
         </div>
+
+        <p v-if="enlace" class="mt-4 mb-0">
+          <NuxtLink :to="enlace.a">{{ enlace.texto }}</NuxtLink>
+        </p>
 
         <p class="mt-4 mb-0">
           <NuxtLink class="btn btn-outline-primary" to="/">Volver a la portada</NuxtLink>

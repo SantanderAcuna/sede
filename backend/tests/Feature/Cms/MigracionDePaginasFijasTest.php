@@ -76,4 +76,27 @@ final class MigracionDePaginasFijasTest extends TestCase
 
         $this->assertSame(0, $this->paginas());
     }
+
+    public function test_publica_la_declaracion_de_accesibilidad_sin_citas_sin_respaldo(): void
+    {
+        $this->sembrarElSitio();
+
+        $this->assertSame(0, Artisan::call('cms:migrar-paginas'));
+
+        $pagina = $this->getJson('/api/v1/cms/principal/paginas/accesibilidad')->assertOk()->json('data');
+        $bloques = $pagina['regiones']['principal'];
+        $this->assertSame('Declaración de accesibilidad', $pagina['titulo']);
+        $this->assertSame(
+            ['texto_rico', 'tabla', 'aviso', 'texto_rico', 'contactos_entidad', 'texto_rico', 'enlace', 'enlace'],
+            array_column($bloques, 'tipo'),
+        );
+        $todo = json_encode($pagina, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('{entidad.nombre}', $todo);
+        $this->assertStringContainsString('WCAG 2.2', $todo);
+        $this->assertStringContainsString('Procuraduría', $todo);
+        foreach (['numeral 9.3', 'mínimos', 'Decreto Ley 2106', 'credentials', 'Nombre, cargo'] as $sinRespaldo) {
+            $this->assertStringNotContainsString($sinRespaldo, $todo);
+        }
+        $this->assertCount(13, $bloques[1]['contenido']['filas']);
+    }
 }

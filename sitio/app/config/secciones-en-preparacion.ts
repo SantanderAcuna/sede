@@ -7,6 +7,9 @@
 export interface SeccionEnPreparacionDeRespaldo {
   titulo: string
   proposito: string
+  /** Reemplaza el aviso de «en preparación» cuando la sección sí tiene contenido y lo que falla es cargarlo. */
+  aviso?: string
+  enlace?: { a: string; texto: string }
 }
 
 const SECCIONES = new Map<string, SeccionEnPreparacionDeRespaldo>([
@@ -19,6 +22,16 @@ const SECCIONES = new Map<string, SeccionEnPreparacionDeRespaldo>([
     },
   ],
   ['portales', { titulo: 'Portales de programas transversales', proposito: 'Portales de los programas transversales a cargo de la Entidad.' }],
+  [
+    'accesibilidad',
+    {
+      titulo: 'Declaración de accesibilidad',
+      proposito:
+        'Si encuentra una barrera de accesibilidad, repórtela a la Entidad por cualquiera de sus canales de atención e indique qué página estaba usando, qué intentaba hacer y con qué navegador o producto de apoyo.',
+      aviso: 'No fue posible cargar la declaración de accesibilidad. Vuelva a intentarlo más tarde.',
+      enlace: { a: '/atencion', texto: 'Canales de atención y sedes' },
+    },
+  ],
 ])
 
 /** La sección de respaldo de ese slug, o `null` si la dirección no es una sección obligatoria. */

@@ -18,9 +18,13 @@ Delivery: ask-on-risk. Runners: `sitio` and `panel` → `npx vitest run`, type c
 
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
-| T1 | S1-S4 | inline | in progress | |
-| T2 | S5-S7 | inline, after T1 | pending | |
+| T1 | S1-S4 | inline | done | commit 67a83d2; backend 1777 passed (4 skipped), site 1369, panel 1730 |
+| T2 | S5-S7 | inline, after T1 | done (S7 pending a person) | real seeded page: 200, no raw braces, no horizontal overflow at 320/1280, table reachable by Tab; fallback with API down: 200; visual diff against develop: only /accesibilidad |
 
 ## Log
 
 - L1 (2026-12-08): user replied «AUTORIZADO» to the plan of the third cut with three adjustments (S4, S5 wording, S7). Earlier choices: sidebar «No aplica», `/design-sync` «Omitir», fallback «Respaldo mínimo», «CMS ahora».
+- L2 (2026-12-08): the sentence citing «artículo 14 del Decreto Ley 2106» for the AA deadline was replaced by article 3 of Res. 1519: article 14 does not state a level or a date.
+- L3 (2026-12-08): pending human work (S7): screen reader test with two readers and people with disabilities; no conformity is declared until then.
+- L4 (2026-12-08): open for the user: at 320 px the Kit table block scrolls vertically inside its own box.
+- L5 (2026-12-08): the accessibility, mobile and 404 gate failures seen locally with the simulated API are identical on `develop`.

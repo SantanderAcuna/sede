@@ -18,6 +18,7 @@ import { describe, expect, it } from 'vitest'
 import {
   MAXIMO_BYTES,
   errorPorAlt,
+  resumenDeVariantes,
   sinTextoAlternativo,
   bytesLegibles,
   cuerpoDeFicha,
@@ -31,10 +32,24 @@ import {
 } from '../src/views/admin/contenido/medios-logica'
 
 const medio = (extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
-  uuid: 'm1', type: 'medio', nombre: 'Escudo', tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: null, es_decorativo: false, credito: null,
-  licencia: null, ancho_px: 100, alto_px: 100, idioma: null, es_publico: true, retirado_en: null, motivo_retiro: null,
+  uuid: 'm1',
+  type: 'medio',
+  nombre: 'Escudo',
+  tipo: { codigo: 'imagen', nombre: 'Imagen' },
+  alt_defecto: null,
+  es_decorativo: false,
+  credito: null,
+  licencia: null,
+  ancho_px: 100,
+  alto_px: 100,
+  idioma: null,
+  es_publico: true,
+  retirado_en: null,
+  motivo_retiro: null,
   archivo: { uuid: 'a1', nombre_original: 'escudo.png', mime: 'image/png', bytes: 2048, hash_sha256: 'x' },
-  created_at: null, updated_at: null, ...extra,
+  created_at: null,
+  updated_at: null,
+  ...extra,
 })
 
 describe('mensajeDeArchivo (MD-1)', () => {
@@ -69,13 +84,23 @@ describe('bytesLegibles (MD-2)', () => {
 describe('ficha (MD-3)', () => {
   it('pasa al formulario sin nulos', () => {
     expect(formularioDeFicha(medio({ alt_defecto: null, credito: 'Prensa', licencia: null }))).toEqual({
-      nombre: 'Escudo', alt_defecto: '', es_decorativo: false, credito: 'Prensa', licencia: '', es_publico: true,
+      nombre: 'Escudo',
+      alt_defecto: '',
+      es_decorativo: false,
+      credito: 'Prensa',
+      licencia: '',
+      es_publico: true,
     })
   })
 
   it('el cuerpo envía null en lo vacío y recorta espacios', () => {
     expect(cuerpoDeFicha({ nombre: '  Escudo  ', alt_defecto: '  ', es_decorativo: false, credito: '', licencia: 'CC BY', es_publico: false })).toEqual({
-      nombre: 'Escudo', alt_defecto: null, es_decorativo: false, credito: null, licencia: 'CC BY', es_publico: false,
+      nombre: 'Escudo',
+      alt_defecto: null,
+      es_decorativo: false,
+      credito: null,
+      licencia: 'CC BY',
+      es_publico: false,
     })
   })
 })
@@ -96,6 +121,13 @@ describe('datosDeSubida (MD-4)', () => {
     const datos = datosDeSubida(new File(['x'], 'a.pdf'), { nombre: '', alt_defecto: '', es_decorativo: false, credito: '', licencia: '', es_publico: false })
     expect(datos.get('es_publico')).toBe('0')
     expect(datos.has('nombre')).toBe(false)
+  })
+})
+
+describe('variantes responsivas (A-3)', () => {
+  it('se resumen por su ancho; sin variantes explica por qué', () => {
+    expect(resumenDeVariantes([{ sufijo: '320w' }, { sufijo: '768w' }, { sufijo: '1280w' }])).toBe('320 px, 768 px, 1280 px')
+    expect(resumenDeVariantes([])).toContain('ninguna')
   })
 })
 
@@ -131,11 +163,7 @@ describe('urlDeVistaPrevia (MD-6)', () => {
     expect(urlDeVistaPrevia(medio())).toBe('/api/v1/cms/medios/m1/archivo')
   })
 
-  it.each([
-    [{ es_publico: false }],
-    [{ tipo: { codigo: 'documento', nombre: 'Documento' } }],
-    [{ tipo: { codigo: 'video', nombre: 'Video' } }],
-  ])('%j no tiene vista previa', (extra) => {
+  it.each([[{ es_publico: false }], [{ tipo: { codigo: 'documento', nombre: 'Documento' } }], [{ tipo: { codigo: 'video', nombre: 'Video' } }]])('%j no tiene vista previa', (extra) => {
     expect(urlDeVistaPrevia(medio(extra))).toBeNull()
   })
 
@@ -147,14 +175,24 @@ describe('urlDeVistaPrevia (MD-6)', () => {
 describe('resumenDeUsos (MD-7)', () => {
   it('sin usos lo dice; con usos suma los lugares', () => {
     expect(resumenDeUsos([])).toBe('No se usa en ningún lugar.')
-    expect(resumenDeUsos([{ tabla: 'bloque_medio', columna: 'medio_id', cantidad: 2 }, { tabla: 'noticia', columna: 'imagen_medio_id', cantidad: 1 }])).toBe('Se usa en 3 lugares.')
+    expect(
+      resumenDeUsos([
+        { tabla: 'bloque_medio', columna: 'medio_id', cantidad: 2 },
+        { tabla: 'noticia', columna: 'imagen_medio_id', cantidad: 1 },
+      ]),
+    ).toBe('Se usa en 3 lugares.')
     expect(resumenDeUsos([{ tabla: 'bloque_medio', columna: 'medio_id', cantidad: 1 }])).toBe('Se usa en 1 lugar.')
   })
 })
 
 describe('etiquetaDeTipoDeMedio (MD-8)', () => {
   it.each([
-    ['imagen', 'Imagen'], ['video', 'Video'], ['audio', 'Audio'], ['documento', 'Documento'], ['icono', 'Icono'], ['svg', 'Gráfico vectorial'],
+    ['imagen', 'Imagen'],
+    ['video', 'Video'],
+    ['audio', 'Audio'],
+    ['documento', 'Documento'],
+    ['icono', 'Icono'],
+    ['svg', 'Gráfico vectorial'],
   ])('%s es «%s»', (codigo, nombre) => {
     expect(etiquetaDeTipoDeMedio(codigo)).toBe(nombre)
   })

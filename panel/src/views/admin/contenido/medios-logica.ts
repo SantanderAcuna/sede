@@ -4,7 +4,7 @@
  * El servidor decide qué archivos acepta y valida; aquí se evita el viaje con lo que se puede comprobar antes (tipo y
  * tamaño del archivo), se pasa entre la ficha de la API y el formulario y se arma lo que se envía.
  */
-import type { MedioAdmin, UsoDeMedio, CuerpoDeFicha } from '@/api/medios'
+import type { MedioAdmin, UsoDeMedio, CuerpoDeFicha, VarianteDeMedio } from '@/api/medios'
 
 export type { MedioAdmin, UsoDeMedio, CuerpoDeFicha } from '@/api/medios'
 
@@ -128,6 +128,12 @@ export const MENSAJE_SIN_ALT = 'Describa la imagen o márquela como decorativa.'
 export function errorPorAlt(tipoCodigo: string, alt: string, decorativo: boolean): string {
   if (tipoCodigo !== 'imagen' || decorativo || alt.trim() !== '') return ''
   return MENSAJE_SIN_ALT
+}
+
+/** Las variantes de una imagen en una frase: sus anchos, o por qué no hay ninguna. */
+export function resumenDeVariantes(variantes: readonly Pick<VarianteDeMedio, 'sufijo'>[]): string {
+  if (variantes.length === 0) return 'ninguna (la imagen es pequeña o no se pudo procesar)'
+  return variantes.map((variante) => variante.sufijo.replace('w', ' px')).join(', ')
 }
 
 /** Una imagen anterior a la regla: ni tiene texto alternativo ni se declaró decorativa. La lista y la ficha la marcan. */

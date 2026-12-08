@@ -291,6 +291,23 @@ describe('editor de campos', () => {
     expect(toast.success).toHaveBeenCalledWith('Campo agregado.')
   })
 
+  it('un error de selección sin opciones no bloquea el envío si luego se cambia el tipo', async () => {
+    a.agregarCampo.mockResolvedValue(campo(9))
+    const vista = await montar(FormularioEditorView, `/formularios/${UUID}`)
+    await boton(vista, 'Agregar un campo').trigger('click')
+    await vista.get('#campo-tipo').setValue('seleccion')
+    await escribir(vista, 'Nombre técnico', 'asunto')
+    await escribir(vista, 'Etiqueta', 'Asunto')
+    await vista.get('form[aria-label="Nuevo campo"]').trigger('submit')
+    await flushPromises()
+    expect(vista.text()).toContain('Agregue al menos una opción para la selección.')
+
+    await vista.get('#campo-tipo').setValue('texto')
+    await vista.get('form[aria-label="Nuevo campo"]').trigger('submit')
+    await flushPromises()
+    expect(a.agregarCampo).toHaveBeenCalledWith(UUID, expect.objectContaining({ tipo: 'texto', nombre: 'asunto', opciones: [] }))
+  })
+
   it('un patrón inseguro lo rechaza el esquema', async () => {
     const vista = await montar(FormularioEditorView, `/formularios/${UUID}`)
     await boton(vista, 'Agregar un campo').trigger('click')

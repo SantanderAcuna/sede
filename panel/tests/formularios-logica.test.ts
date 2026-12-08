@@ -73,7 +73,8 @@ describe('esquemaDeCampo', () => {
       ),
     ).toEqual(['Los valores de las opciones no se pueden repetir.'])
     expect(esquemaDeCampo.safeParse({ ...seleccion, opciones: [{ valor: 'a', etiqueta: 'A' }] }).success).toBe(true)
-    expect(mensajes(esquemaDeCampo.safeParse({ ...campoValido, opciones: [{ valor: 'a', etiqueta: 'A' }] }))).toEqual(['Solo una selección lleva opciones.'])
+    // Opciones que sobran en un tipo que no es selección no bloquean: no se envían.
+    expect(esquemaDeCampo.safeParse({ ...campoValido, opciones: [{ valor: 'a', etiqueta: 'A' }] }).success).toBe(true)
     expect(esquemaDeCampo.safeParse({ ...seleccion, opciones: [{ valor: '', etiqueta: 'A' }] }).success).toBe(false)
   })
 

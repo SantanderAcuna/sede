@@ -5,6 +5,7 @@
  * que se puede comprobar antes de enviar y se arma el cuerpo de cada tipo. La forma de entrada coincide con la de lectura
  * del panel (el acordeón recibe y entrega `contenido_html`, el aviso `tipo_aviso`…).
  */
+import { z } from 'zod'
 import type { BloqueDetalle } from '@/api/cms'
 import { fechaLocalAIso, erroresDeValidacion, etiquetaDeTipoDeBloque } from '../pagina-editor-logica'
 
@@ -83,14 +84,10 @@ const MAXIMO_DE_IMAGENES = 60
 const PATRON_DE_URL = /^https?:\/\/\S+$/i
 
 /** Los tipos que se editan; el formulario llega con la gestión de formularios (F7.6). */
-const TIPOS_EDITABLES: ReadonlySet<string> = new Set([
-  'texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento',
-])
+const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento'])
 
 /** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
-export const TIPOS_PARA_AGREGAR: readonly string[] = [
-  'texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'separador',
-]
+export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'separador']
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -134,8 +131,17 @@ export function contenidoInicial(tipo: string): ContenidoDeFormulario {
       return { titulo: '', columnas: '3', items: [{ medio_uuid: '', alt: '', pie: '' }] }
     case 'video':
       return {
-        medio_uuid: '', url_externa: '', proveedor: '', tiene_subtitulos: false, subtitulos_url: '', tiene_audiodescripcion: false,
-        audiodescripcion_url: '', guion_texto: '', lengua_senas_url: '', autoplay: false, duracion_seg: '',
+        medio_uuid: '',
+        url_externa: '',
+        proveedor: '',
+        tiene_subtitulos: false,
+        subtitulos_url: '',
+        tiene_audiodescripcion: false,
+        audiodescripcion_url: '',
+        guion_texto: '',
+        lengua_senas_url: '',
+        autoplay: false,
+        duracion_seg: '',
       }
     case 'documento':
       return { documento_uuid: '', etiqueta: '', formato: '', peso_bytes: '', es_accesible: false }
@@ -358,14 +364,7 @@ export interface CuerpoDeBloque {
  *
  * @param orden Posición en la región, o `null` para dejar que el servidor lo ponga al final.
  */
-export function cuerpoDeBloque(
-  tipo: string,
-  region: string,
-  contenido: ContenidoDeFormulario,
-  comunes: CamposComunes,
-  orden: number | null,
-  alCrear = true,
-): CuerpoDeBloque {
+export function cuerpoDeBloque(tipo: string, region: string, contenido: ContenidoDeFormulario, comunes: CamposComunes, orden: number | null, alCrear = true): CuerpoDeBloque {
   const cuerpo: CuerpoDeBloque = {
     region,
     visible: comunes.visible,
@@ -380,95 +379,158 @@ export function cuerpoDeBloque(
 }
 
 function sinEtiquetas(html: string): string {
-  return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim()
+  return html
+    .replace(/<[^>]*>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
-/** Las reglas del servidor para cada tipo, comprobadas antes de enviar. El servidor las vuelve a comprobar. */
-export function validarContenido(tipo: string, f: ContenidoDeFormulario): Record<string, string> {
-  const errores: Record<string, string> = {}
+const cadena = z.string()
+const obligatoria = (mensaje: string) => z.string().trim().min(1, mensaje)
+const conTexto = (mensaje: string) => z.string().refine((html) => sinEtiquetas(html) !== '', mensaje)
+const enteroEntre = (minimo: number, maximo: number, mensaje: string) =>
+  z.string().refine((valor) => /^\d+$/.test(valor) && Number.parseInt(valor, 10) >= minimo && Number.parseInt(valor, 10) <= maximo, mensaje)
+
+const itemDeAcordeon = z.object({
+  titulo: obligatoria('Escriba la pregunta.'),
+  contenido_html: conTexto('Escriba la respuesta.'),
+  abierto_por_defecto: z.boolean(),
+})
+
+const itemDeGaleria = z.object({ medio_uuid: z.string().min(1, 'Elija la imagen.'), alt: obligatoria('Describa la imagen.'), pie: cadena })
+
+/**
+ * Las reglas del servidor para el contenido de cada tipo, declaradas una vez como esquema de Zod; TanStack Form las aplica
+ * por Standard Schema antes de enviar. El servidor las vuelve a comprobar. Los errores salen con la ruta del campo
+ * (`items.0.alt`), la misma que usan los subformularios.
+ */
+export function esquemaDeContenido(tipo: string) {
   switch (tipo) {
     case 'texto_rico':
-      if (sinEtiquetas(texto(f.html)) === '') errores.html = 'Escriba el texto.'
-      break
-    case 'aviso': {
-      if (texto(f.tipo_aviso) === '') errores.tipo_aviso = 'Elija el tipo de aviso.'
-      if (texto(f.mensaje).trim() === '') errores.mensaje = 'Escriba el mensaje.'
-      const desde = fechaONula(f.vigente_desde)
-      const hasta = fechaONula(f.vigente_hasta)
-      if (desde !== null && hasta !== null && hasta < desde) errores.vigente_hasta = 'La fecha final no puede ser anterior a la inicial.'
-      break
-    }
+      return z.looseObject({ html: conTexto('Escriba el texto.') })
+    case 'aviso':
+      return z
+        .looseObject({
+          tipo_aviso: z.string().min(1, 'Elija el tipo de aviso.'),
+          mensaje: obligatoria('Escriba el mensaje.'),
+          vigente_desde: cadena,
+          vigente_hasta: cadena,
+        })
+        .superRefine((aviso, contexto) => {
+          const desde = fechaONula(aviso.vigente_desde)
+          const hasta = fechaONula(aviso.vigente_hasta)
+          if (desde !== null && hasta !== null && hasta < desde) {
+            contexto.addIssue({ code: 'custom', path: ['vigente_hasta'], message: 'La fecha final no puede ser anterior a la inicial.' })
+          }
+        })
     case 'enlace':
-      if (texto(f.tipo_enlace) === '') errores.tipo_enlace = 'Elija el tipo de enlace.'
-      if (texto(f.etiqueta).trim() === '') errores.etiqueta = 'Escriba el texto del enlace.'
-      if (texto(f.url).trim() === '' && texto(f.pagina_destino_uuid) === '') errores.destino = 'Indique una dirección o elija una página de destino.'
-      break
-    case 'acordeon': {
-      const items = (f.items as ItemDeAcordeon[] | undefined) ?? []
-      if (items.length === 0) errores.items = 'Agregue al menos una pregunta.'
-      if (items.length > MAXIMO_DE_PREGUNTAS) errores.items = `No puede pasar de ${MAXIMO_DE_PREGUNTAS} preguntas.`
-      items.forEach((item, indice) => {
-        if (item.titulo.trim() === '') errores[`items.${indice}.titulo`] = 'Escriba la pregunta.'
-        if (sinEtiquetas(item.contenido_html) === '') errores[`items.${indice}.contenido_html`] = 'Escriba la respuesta.'
+      return z
+        .looseObject({
+          tipo_enlace: z.string().min(1, 'Elija el tipo de enlace.'),
+          etiqueta: obligatoria('Escriba el texto del enlace.'),
+          url: cadena,
+          pagina_destino_uuid: cadena,
+        })
+        .superRefine((enlace, contexto) => {
+          if (enlace.url.trim() === '' && enlace.pagina_destino_uuid === '') {
+            contexto.addIssue({ code: 'custom', path: ['destino'], message: 'Indique una dirección o elija una página de destino.' })
+          }
+        })
+    case 'acordeon':
+      return z.looseObject({
+        items: z.array(itemDeAcordeon).min(1, 'Agregue al menos una pregunta.').max(MAXIMO_DE_PREGUNTAS, `No puede pasar de ${MAXIMO_DE_PREGUNTAS} preguntas.`),
       })
-      break
-    }
-    case 'lista': {
-      const limite = Number.parseInt(texto(f.limite), 10)
-      if (!/^\d+$/.test(texto(f.limite)) || limite < LIMITE_MINIMO || limite > LIMITE_MAXIMO) {
-        errores.limite = `El límite debe ser un número entre ${LIMITE_MINIMO} y ${LIMITE_MAXIMO}.`
-      }
-      break
-    }
+    case 'lista':
+      return z.looseObject({ limite: enteroEntre(LIMITE_MINIMO, LIMITE_MAXIMO, `El límite debe ser un número entre ${LIMITE_MINIMO} y ${LIMITE_MAXIMO}.`) })
     case 'imagen':
     case 'hero':
-      if (texto(f.medio_uuid) === '') errores.medio_uuid = 'Elija la imagen de la mediateca.'
-      if (f.es_decorativo !== true && texto(f.alt).trim() === '') errores.alt = 'Describa la imagen o márquela como decorativa.'
-      break
-    case 'galeria': {
-      const items = (f.items as ItemDeGaleria[] | undefined) ?? []
-      const columnas = Number.parseInt(texto(f.columnas), 10)
-      if (!/^\d+$/.test(texto(f.columnas)) || columnas < COLUMNAS_MINIMAS || columnas > COLUMNAS_MAXIMAS) {
-        errores.columnas = `Las columnas deben ser un número entre ${COLUMNAS_MINIMAS} y ${COLUMNAS_MAXIMAS}.`
-      }
-      if (items.length === 0) errores.items = 'Agregue al menos una imagen.'
-      if (items.length > MAXIMO_DE_IMAGENES) errores.items = `No puede pasar de ${MAXIMO_DE_IMAGENES} imágenes.`
-      items.forEach((item, indice) => {
-        if (item.medio_uuid === '') errores[`items.${indice}.medio_uuid`] = 'Elija la imagen.'
-        if (item.alt.trim() === '') errores[`items.${indice}.alt`] = 'Describa la imagen.'
+      return z.looseObject({ medio_uuid: z.string().min(1, 'Elija la imagen de la mediateca.'), es_decorativo: z.boolean(), alt: cadena }).superRefine((imagen, contexto) => {
+        if (!imagen.es_decorativo && imagen.alt.trim() === '') {
+          contexto.addIssue({ code: 'custom', path: ['alt'], message: 'Describa la imagen o márquela como decorativa.' })
+        }
       })
-      break
-    }
-    case 'video': {
-      const externa = texto(f.url_externa).trim()
-      if (texto(f.medio_uuid) === '' && externa === '') errores.origen = 'Elija un archivo de video de la mediateca o indique la dirección externa.'
-      if (externa !== '' && !PATRON_DE_URL.test(externa)) errores.url_externa = 'Escriba una dirección completa que empiece por https://.'
-      if (f.tiene_subtitulos === true && texto(f.subtitulos_url).trim() === '') errores.subtitulos_url = 'Indique la dirección de los subtítulos.'
-      if (f.tiene_audiodescripcion === true && texto(f.audiodescripcion_url).trim() === '') errores.audiodescripcion_url = 'Indique la dirección de la audiodescripción.'
-      const duracion = texto(f.duracion_seg).trim()
-      if (duracion !== '' && (!/^\d+$/.test(duracion) || Number.parseInt(duracion, 10) < 1)) errores.duracion_seg = 'La duración debe ser un número de segundos mayor que cero.'
-      break
-    }
+    case 'galeria':
+      return z.looseObject({
+        columnas: enteroEntre(COLUMNAS_MINIMAS, COLUMNAS_MAXIMAS, `Las columnas deben ser un número entre ${COLUMNAS_MINIMAS} y ${COLUMNAS_MAXIMAS}.`),
+        items: z.array(itemDeGaleria).min(1, 'Agregue al menos una imagen.').max(MAXIMO_DE_IMAGENES, `No puede pasar de ${MAXIMO_DE_IMAGENES} imágenes.`),
+      })
+    case 'video':
+      return z
+        .looseObject({
+          medio_uuid: cadena,
+          url_externa: cadena,
+          tiene_subtitulos: z.boolean(),
+          subtitulos_url: cadena,
+          tiene_audiodescripcion: z.boolean(),
+          audiodescripcion_url: cadena,
+          duracion_seg: z
+            .string()
+            .refine((valor) => valor.trim() === '' || (/^\d+$/.test(valor.trim()) && Number.parseInt(valor, 10) >= 1), 'La duración debe ser un número de segundos mayor que cero.'),
+        })
+        .superRefine((video, contexto) => {
+          const externa = video.url_externa.trim()
+          const agregar = (campo: string, mensaje: string) => contexto.addIssue({ code: 'custom', path: [campo], message: mensaje })
+          if (video.medio_uuid === '' && externa === '') agregar('origen', 'Elija un archivo de video de la mediateca o indique la dirección externa.')
+          if (externa !== '' && !PATRON_DE_URL.test(externa)) agregar('url_externa', 'Escriba una dirección completa que empiece por https://.')
+          if (video.tiene_subtitulos && video.subtitulos_url.trim() === '') agregar('subtitulos_url', 'Indique la dirección de los subtítulos.')
+          if (video.tiene_audiodescripcion && video.audiodescripcion_url.trim() === '') agregar('audiodescripcion_url', 'Indique la dirección de la audiodescripción.')
+        })
     case 'documento':
-      if (texto(f.documento_uuid) === '') errores.documento_uuid = 'Elija el documento.'
-      if (texto(f.etiqueta).trim() === '') errores.etiqueta = 'Escriba el texto del enlace al documento.'
-      break
+      return z.looseObject({ documento_uuid: z.string().min(1, 'Elija el documento.'), etiqueta: obligatoria('Escriba el texto del enlace al documento.') })
     default:
-      break
+      return z.looseObject({})
+  }
+}
+
+/** Las opciones comunes a todos los bloques: clase CSS y ancla. */
+export const esquemaDeComunes = z.object({
+  visible: z.boolean(),
+  clase_css: z
+    .string()
+    .trim()
+    .refine((clase) => clase === '' || PATRON_DE_CLASE.test(clase), 'Use solo letras sin tildes, números, espacios, guiones y guiones bajos.'),
+  ancla: z
+    .string()
+    .trim()
+    .refine(
+      (ancla) => ancla === '' || (PATRON_DE_ANCLA.test(ancla) && ancla.length <= LARGO_MAXIMO_DE_ANCLA),
+      `Use solo minúsculas sin tildes, números y guiones, hasta ${LARGO_MAXIMO_DE_ANCLA} caracteres.`,
+    ),
+})
+
+/** Todo el formulario de un bloque: región, opciones comunes y contenido del tipo. */
+export function esquemaDeBloque(tipo: string) {
+  return z.object({ region: z.string().min(1, 'Elija la región.'), comunes: esquemaDeComunes, contenido: esquemaDeContenido(tipo) })
+}
+
+/** Las regiones de la página donde se puede poner un bloque nuevo. */
+export const REGIONES_PARA_AGREGAR = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
+
+/** El primer paso de agregar un bloque: elegir su tipo y su región. */
+export const esquemaDeNuevoBloque = z.object({
+  tipo: z.enum(TIPOS_PARA_AGREGAR as unknown as [string, ...string[]], { error: 'Elija el tipo de bloque.' }),
+  region: z.enum(REGIONES_PARA_AGREGAR, { error: 'Elija la región.' }),
+})
+
+/** Pasa los problemas de un esquema a un mensaje por ruta de campo (`items.0.alt`); gana el primero de cada ruta. */
+export function erroresDeEsquema(resultado: { success: boolean; error?: { issues: ReadonlyArray<{ message: string; path: ReadonlyArray<PropertyKey> }> } }): Record<string, string> {
+  const errores: Record<string, string> = {}
+  if (resultado.success) return errores
+  for (const problema of resultado.error?.issues ?? []) {
+    const ruta = problema.path.map(String).join('.')
+    if (errores[ruta] === undefined) errores[ruta] = problema.message
   }
   return errores
+}
+
+/** Las reglas de cada tipo aplicadas a un contenido, como mensajes por campo. */
+export function validarContenido(tipo: string, f: ContenidoDeFormulario): Record<string, string> {
+  return erroresDeEsquema(esquemaDeContenido(tipo).safeParse(f))
 }
 
 /** Valida la clase CSS y el ancla, que tienen todos los bloques. */
 export function validarComunes(comunes: Pick<CamposComunes, 'clase_css' | 'ancla'>): Record<string, string> {
-  const errores: Record<string, string> = {}
-  const clase = comunes.clase_css.trim()
-  const ancla = comunes.ancla.trim()
-  if (clase !== '' && !PATRON_DE_CLASE.test(clase)) errores.clase_css = 'Use solo letras sin tildes, números, espacios, guiones y guiones bajos.'
-  if (ancla !== '' && (!PATRON_DE_ANCLA.test(ancla) || ancla.length > LARGO_MAXIMO_DE_ANCLA)) {
-    errores.ancla = `Use solo minúsculas sin tildes, números y guiones, hasta ${LARGO_MAXIMO_DE_ANCLA} caracteres.`
-  }
-  return errores
+  return erroresDeEsquema(esquemaDeComunes.pick({ clase_css: true, ancla: true }).safeParse(comunes))
 }
 
 /** Los errores de validación del servidor por campo, sin el prefijo `contenido.` que lleva el contenido del bloque. */
@@ -564,4 +626,15 @@ export function datosDeDocumento(documento: { titulo: string; archivo: { nombre:
     formato: punto > 0 ? nombre.slice(punto + 1).toLowerCase() : '',
     peso_bytes: documento.archivo === null ? '' : String(documento.archivo.tamano_bytes),
   }
+}
+
+/** La lista de preguntas con una movida una posición hacia arriba (`-1`) o abajo (`1`); en los extremos no cambia nada. */
+export function moverPregunta<T>(preguntas: readonly T[], indice: number, hacia: -1 | 1): T[] {
+  const destino = indice + hacia
+  if (indice < 0 || indice >= preguntas.length || destino < 0 || destino >= preguntas.length) return [...preguntas]
+  const copia = [...preguntas]
+  const movida = copia[indice] as T
+  copia[indice] = copia[destino] as T
+  copia[destino] = movida
+  return copia
 }

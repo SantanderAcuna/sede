@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 /** Implementación Eloquent de la mediateca del CMS. */
 final class MedioRepository implements MedioRepositoryInterface
 {
-    private const RELACIONES = ['tipo', 'idioma', 'archivo'];
+    private const RELACIONES = ['tipo', 'idioma', 'archivo', 'variantes'];
 
     /** Claves foráneas que apuntan a `cms.medio` y no cuentan como uso: la tabla de variantes es parte del medio mismo. */
     private const TABLAS_PROPIAS = ['medio_variante'];
@@ -77,6 +77,28 @@ final class MedioRepository implements MedioRepositoryInterface
     public function crear(array $campos): Medio
     {
         return $this->conRelaciones(Medio::create($campos)->refresh());
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function agregarVariante(Medio $medio, array $campos): void
+    {
+        $medio->variantes()->updateOrCreate(['sufijo' => $campos['sufijo']], $campos);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    public function imagenesSinVariantes(int $limite): array
+    {
+        $medios = Medio::query()->with(self::RELACIONES)
+            ->whereHas('tipo', fn ($q) => $q->where('codigo', 'imagen'))
+            ->whereDoesntHave('variantes')
+            ->whereNull('retirado_en')
+            ->orderBy('id')->limit($limite)->get()->all();
+
+        return array_values($medios);
     }
 
     /**

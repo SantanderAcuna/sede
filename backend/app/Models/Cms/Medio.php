@@ -7,8 +7,10 @@ namespace App\Models\Cms;
 use App\Models\FileMedia;
 use App\Models\Traits\HasUuids;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
@@ -40,6 +42,7 @@ use Illuminate\Support\Carbon;
  * @property-read TipoMedio $tipo
  * @property-read Idioma|null $idioma
  * @property-read FileMedia $archivo
+ * @property-read Collection<int, MedioVariante> $variantes
  */
 #[Fillable([
     'sitio_id', 'tipo_medio_id', 'file_media_uuid', 'nombre', 'ancho_px', 'alto_px', 'alt_defecto', 'es_decorativo', 'credito', 'licencia',
@@ -73,5 +76,11 @@ final class Medio extends Model
     public function archivo(): BelongsTo
     {
         return $this->belongsTo(FileMedia::class, 'file_media_uuid', 'uuid');
+    }
+
+    /** @return HasMany<MedioVariante, $this> */
+    public function variantes(): HasMany
+    {
+        return $this->hasMany(MedioVariante::class, 'medio_id')->orderBy('ancho_px');
     }
 }

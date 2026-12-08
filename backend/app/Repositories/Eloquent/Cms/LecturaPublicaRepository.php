@@ -128,6 +128,25 @@ final class LecturaPublicaRepository implements LecturaPublicaRepositoryInterfac
         return $archivo === null ? null : FileMedia::query()->find((string) $archivo);
     }
 
+    public function varianteDeMedio(string $uuid, string $sufijo): ?stdClass
+    {
+        return DB::table('cms.v_medio_variante_publica')->where('medio_uuid', $uuid)->where('sufijo', $sufijo)->first();
+    }
+
+    public function variantesDeMedios(array $uuids): array
+    {
+        if ($uuids === []) {
+            return [];
+        }
+
+        $porMedio = [];
+        foreach (DB::table('cms.v_medio_variante_publica')->whereIn('medio_uuid', $uuids)->orderBy('ancho_px')->get(['medio_uuid', 'ancho_original', 'sufijo', 'ancho_px']) as $fila) {
+            $porMedio[(string) $fila->medio_uuid][] = $fila;
+        }
+
+        return $porMedio;
+    }
+
     /**
      * @param  iterable<int, stdClass>  $filas
      * @return list<stdClass>

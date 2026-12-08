@@ -7,6 +7,7 @@ namespace App\Contracts\Services\Cms;
 use App\Exceptions\Cms\PaginaMovida;
 use App\Models\FileMedia;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
+use stdClass;
 
 /**
  * Lo que el sitio público lee del CMS: páginas con sus bloques, mapa, menús, pie, avisos, redirecciones y archivos.
@@ -83,4 +84,13 @@ interface LecturaPublicaServiceInterface
      * @throws ModelNotFoundException Si el medio no existe o no es público.
      */
     public function archivoDeMedio(string $uuid): FileMedia;
+
+    /**
+     * La variante responsiva de un medio público.
+     *
+     * @param  string  $sufijo  Ancho con `w`, como `320w`.
+     *
+     * @throws ModelNotFoundException Si el medio no existe, no es público o no tiene esa variante.
+     */
+    public function varianteDeMedio(string $uuid, string $sufijo): stdClass;
 }

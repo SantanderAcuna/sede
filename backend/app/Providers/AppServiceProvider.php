@@ -37,6 +37,7 @@ use App\Contracts\Services\CatalogoPublicoServiceInterface;
 use App\Contracts\Services\Cms\AvisoServiceInterface;
 use App\Contracts\Services\Cms\BloqueServiceInterface;
 use App\Contracts\Services\Cms\FormularioServiceInterface;
+use App\Contracts\Services\Cms\GeneradorDeVariantesInterface;
 use App\Contracts\Services\Cms\LecturaPublicaServiceInterface;
 use App\Contracts\Services\Cms\MedioServiceInterface;
 use App\Contracts\Services\Cms\MenuCmsServiceInterface;
@@ -123,6 +124,7 @@ use App\Services\CatalogoPublicoService;
 use App\Services\Cms\AvisoService;
 use App\Services\Cms\BloqueService;
 use App\Services\Cms\FormularioService;
+use App\Services\Cms\GeneradorDeVariantes;
 use App\Services\Cms\LecturaPublicaService;
 use App\Services\Cms\MedioService;
 use App\Services\Cms\MenuCmsService;
@@ -241,6 +243,7 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MenuCmsServiceInterface::class, MenuCmsService::class);
         $this->app->bind(MedioRepositoryInterface::class, MedioRepository::class);
         $this->app->bind(MedioServiceInterface::class, MedioService::class);
+        $this->app->bind(GeneradorDeVariantesInterface::class, GeneradorDeVariantes::class);
         $this->app->bind(LecturaPublicaRepositoryInterface::class, LecturaPublicaRepository::class);
         $this->app->bind(LecturaPublicaServiceInterface::class, LecturaPublicaService::class);
 

@@ -27,7 +27,7 @@ final class PrivilegiosDeLecturaTest extends TestCase
         'doc' => ['v_documento_publico'],
         'cms' => [
             'v_pagina_publicada', 'v_mapa_sitio', 'v_menu_publicado', 'v_pie_publicado', 'v_entidad_publicada',
-            'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico',
+            'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico', 'v_medio_variante_publica',
         ],
     ];
 

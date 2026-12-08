@@ -49,6 +49,9 @@ final class MedioSobreFileMediaMigracionTest extends TestCase
             [$this->sitio->id, $archivo->uuid],
         );
 
+        // Esta migración se deshace sola, con las posteriores aplicadas: una vista nueva que lee `file_media_uuid` (variantes públicas, A-3) se
+        // quita antes, como lo haría la bajada en orden. La prueba corre dentro de una transacción, así que la vista vuelve sola al terminar.
+        DB::unprepared('DROP VIEW IF EXISTS cms.v_medio_variante_publica');
         Artisan::call('migrate:rollback', ['--path' => self::MIGRACION, '--force' => true]);
         $this->assertContains('ruta', $this->columnasDeMedio());
         $this->assertNotContains('file_media_uuid', $this->columnasDeMedio());

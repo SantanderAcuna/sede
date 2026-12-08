@@ -6289,7 +6289,7 @@ paths:
       tags: [Panel · CMS]
       operationId: cmsListarMedios
       summary: Medios de la mediateca de un sitio
-      description: Requiere `archivos.ver`. Paginado; `q` busca en el nombre y el texto alternativo y `tipo` filtra por tipo de medio.
+      description: Requiere `archivos.ver`. Paginado; `q` busca en el nombre y el texto alternativo, `tipo` filtra por tipo de medio y `orden` elige el orden (por omisión, lo más reciente primero). Todos los órdenes desempatan por identificador, así que la paginación no repite ni salta filas.
       x-status: implemented
       parameters:
         - name: sitio
@@ -6305,6 +6305,11 @@ paths:
           in: query
           required: false
           schema: { type: string }
+        - name: orden
+          in: query
+          required: false
+          description: 'Cómo se ordena la lista. `recientes` (por omisión) y `antiguos` ordenan por fecha de subida; `nombre` y `nombre_desc` por nombre, sin distinguir mayúsculas. Un valor fuera de la lista se rechaza con 422.'
+          schema: { type: string, enum: [recientes, antiguos, nombre, nombre_desc], default: recientes }
         - name: por_pagina
           in: query
           required: false
@@ -6328,6 +6333,8 @@ paths:
           $ref: '#/components/responses/Prohibido'
         '404':
           $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
     post:

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\V1\Cms;
 
 use App\Contracts\Services\Cms\MedioServiceInterface;
+use App\Enums\OrdenDeMedios;
 use App\Exceptions\Cms\MedioEnUso;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cms\GuardarMedioRequest;
@@ -14,8 +15,10 @@ use App\Models\Cms\Sitio;
 use App\Models\User;
 use App\Support\Acceso\Huella;
 use App\Support\Api\ApiResponse;
+use App\Support\Cms\FiltrosDeMedios;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
  * Mediateca de un sitio: archivos con su ficha editorial.
@@ -33,8 +36,10 @@ final class CmsMedioController extends Controller
 
     public function index(Request $peticion, Sitio $sitio): JsonResponse
     {
+        $peticion->validate(['orden' => ['nullable', 'string', Rule::enum(OrdenDeMedios::class)]]);
         $porPagina = max(1, min(100, (int) $peticion->query('por_pagina', self::POR_PAGINA)));
-        $pagina = $this->medios->listar($sitio, $this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), $porPagina);
+        $filtros = new FiltrosDeMedios($this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), OrdenDeMedios::tryFrom((string) $peticion->query('orden')) ?? OrdenDeMedios::porDefecto());
+        $pagina = $this->medios->listar($sitio, $filtros, $porPagina);
 
         return ApiResponse::coleccion(MedioResource::collection($pagina), $pagina);
     }

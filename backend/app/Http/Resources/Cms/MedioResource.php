@@ -20,6 +20,7 @@ final class MedioResource extends JsonResource
             'nombre' => $this->nombre,
             'tipo' => ['codigo' => $this->tipo->codigo, 'nombre' => $this->tipo->nombre],
             'alt_defecto' => $this->alt_defecto,
+            'es_decorativo' => $this->es_decorativo,
             'credito' => $this->credito,
             'licencia' => $this->licencia,
             'ancho_px' => $this->ancho_px,

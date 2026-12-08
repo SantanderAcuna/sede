@@ -68,6 +68,8 @@ final class MediatecaCmsTest extends TestCase
      */
     private function subir(User $usuario, UploadedFile $archivo, array $campos = []): string
     {
+        $campos += ['alt_defecto' => 'Texto alternativo de prueba'];
+
         return (string) $this->actingAs($usuario)->post($this->rutaMedios(), ['archivo' => $archivo] + $campos, ['Accept' => 'application/json'])
             ->assertCreated()->json('data.uuid');
     }

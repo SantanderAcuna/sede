@@ -82,7 +82,7 @@ final class MigradorDePaginasFijas
             ],
             'accesibilidad' => [
                 'tipo' => 'accesibilidad',
-                'textos' => ['titulo' => 'Declaración de accesibilidad'],
+                'textos' => ['titulo' => 'Declaración de accesibilidad', 'seo_descripcion' => 'Estado de accesibilidad de la Sede Electrónica y cómo reportar una barrera.'],
                 'bloques' => DeclaracionDeAccesibilidad::bloques(),
             ],
         ];

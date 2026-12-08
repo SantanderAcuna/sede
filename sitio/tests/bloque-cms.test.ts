@@ -220,3 +220,26 @@ describe('BloqueCms', () => {
     expect(montado.html()).toBe('<!--v-if-->')
   })
 })
+
+describe('BloqueCms · contactos de la entidad', () => {
+  it('enlaza los correos, escribe los teléfonos y no tiene violaciones', async () => {
+    montado = montar('contactos_entidad', {
+      contactos: [
+        { clase: 'correo', etiqueta: 'Correo de atención al ciudadano', valor: 'atencion@ejemplo.test' },
+        { clase: 'telefono', etiqueta: 'Teléfono conmutador', valor: '+57 600 000 0000' },
+      ],
+    })
+
+    expect(montado.findAll('li')).toHaveLength(2)
+    expect(montado.find('a').attributes('href')).toBe('mailto:atencion@ejemplo.test')
+    expect(montado.text()).toContain('Teléfono conmutador: +57 600 000 0000')
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('sin contactos lo dice en vez de dejar una lista vacía', () => {
+    montado = montar('contactos_entidad', { contactos: [] })
+
+    expect(montado.find('ul').exists()).toBe(false)
+    expect(montado.text()).toBe('No fue posible cargar los canales de contacto.')
+  })
+})

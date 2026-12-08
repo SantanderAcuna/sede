@@ -8,7 +8,6 @@ use App\Exceptions\ArchivoEnUso;
 use App\Models\AuditLog;
 use App\Models\Cms\Medio;
 use App\Models\FileMedia;
-use App\Models\TipoDocumentoPublicable;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -177,7 +176,7 @@ final class MediatecaCmsTest extends TestCase
         $this->actingAs($this->usuarioCon(['archivos.ver', 'archivos.editar']))->patchJson($ruta, ['nombre' => 'Otro'])->assertOk();
     }
 
-    public function test_el_detalle_dice_donde_se_usa_y_lo_que_se_usa_no_se_elimina(): void
+    public function test_el_detalle_dice_donde_se_usa_y_lo_que_se_usa_no_se_retira(): void
     {
         $gestor = $this->gestor();
         $uuid = $this->subir($gestor, $this->png());
@@ -192,8 +191,8 @@ final class MediatecaCmsTest extends TestCase
             ->assertJsonPath('data.usos.0.tabla', 'pagina_version')
             ->assertJsonPath('data.usos.0.columna', 'seo_imagen_id')
             ->assertJsonPath('data.usos.0.cantidad', 1);
-        $this->actingAs($gestor)->deleteJson($ruta)->assertConflict();
-        $this->assertSame(1, Medio::query()->count());
+        $this->actingAs($gestor)->postJson("{$ruta}/retirar", ['motivo_retiro' => 'Ya no se usa'])->assertConflict();
+        $this->assertNull(Medio::query()->value('retirado_en'));
     }
 
     public function test_un_bloque_de_imagen_cuenta_como_uso_del_medio(): void
@@ -207,37 +206,7 @@ final class MediatecaCmsTest extends TestCase
             ->assertCreated();
 
         $this->actingAs($gestor)->getJson("/api/v1/panel/cms/medios/{$uuid}")->assertOk()->assertJsonPath('data.usos.0.tabla', 'bloque_medio');
-        $this->actingAs($gestor)->deleteJson("/api/v1/panel/cms/medios/{$uuid}")->assertConflict();
-    }
-
-    public function test_eliminar_un_medio_sin_uso_borra_la_ficha_y_el_archivo(): void
-    {
-        $gestor = $this->gestor();
-        $uuid = $this->subir($gestor, $this->png());
-        $archivo = FileMedia::query()->firstOrFail();
-
-        $this->actingAs($gestor)->deleteJson("/api/v1/panel/cms/medios/{$uuid}")->assertOk();
-
-        $this->assertSame(0, Medio::query()->count());
-        $this->assertSame(0, FileMedia::query()->count());
-        Storage::disk($archivo->disk)->assertMissing($archivo->path);
-    }
-
-    public function test_si_otro_lugar_usa_el_archivo_solo_se_quita_la_ficha(): void
-    {
-        $gestor = $this->gestor();
-        $uuid = $this->subir($gestor, $this->png());
-        $archivo = FileMedia::query()->firstOrFail();
-        DB::table('doc.documento')->insert([
-            'slug' => 'foto', 'titulo' => 'Foto', 'tipo_id' => TipoDocumentoPublicable::query()->where('codigo', 'informe')->value('id'),
-            'subseccion' => 1, 'archivo_uuid' => $archivo->uuid,
-        ]);
-
-        $this->actingAs($gestor)->deleteJson("/api/v1/panel/cms/medios/{$uuid}")->assertOk();
-
-        $this->assertSame(0, Medio::query()->count());
-        $this->assertSame(1, FileMedia::query()->count());
-        Storage::disk($archivo->disk)->assertExists($archivo->path);
+        $this->actingAs($gestor)->postJson("/api/v1/panel/cms/medios/{$uuid}/retirar", ['motivo_retiro' => 'Ya no se usa'])->assertConflict();
     }
 
     public function test_file_media_sabe_que_la_ficha_existe_y_no_borra_el_archivo(): void
@@ -250,14 +219,15 @@ final class MediatecaCmsTest extends TestCase
         $archivo->deleteFully();
     }
 
-    public function test_crear_actualizar_y_eliminar_quedan_en_la_auditoria(): void
+    public function test_crear_actualizar_retirar_y_reactivar_quedan_en_la_auditoria(): void
     {
         $gestor = $this->gestor();
         $uuid = $this->subir($gestor, $this->png());
         $this->actingAs($gestor)->patchJson("/api/v1/panel/cms/medios/{$uuid}", ['credito' => 'Prensa'])->assertOk();
-        $this->actingAs($gestor)->deleteJson("/api/v1/panel/cms/medios/{$uuid}")->assertOk();
+        $this->actingAs($gestor)->postJson("/api/v1/panel/cms/medios/{$uuid}/retirar", ['motivo_retiro' => 'Imagen reemplazada'])->assertOk();
+        $this->actingAs($gestor)->postJson("/api/v1/panel/cms/medios/{$uuid}/reactivar")->assertOk();
 
-        foreach (['medio_creado', 'medio_actualizado', 'medio_eliminado'] as $accion) {
+        foreach (['medio_creado', 'medio_actualizado', 'medio_retirado', 'medio_reactivado'] as $accion) {
             $this->assertSame(1, AuditLog::query()->where('accion', $accion)->where('causer_id', $gestor->id)->count(), $accion);
         }
     }

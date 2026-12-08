@@ -6310,6 +6310,11 @@ paths:
           required: false
           description: 'Cómo se ordena la lista. `recientes` (por omisión) y `antiguos` ordenan por fecha de subida; `nombre` y `nombre_desc` por nombre, sin distinguir mayúsculas. Un valor fuera de la lista se rechaza con 422.'
           schema: { type: string, enum: [recientes, antiguos, nombre, nombre_desc], default: recientes }
+        - name: retirados
+          in: query
+          required: false
+          description: 'Con `true` lista solo los medios retirados; por omisión, solo los activos.'
+          schema: { type: boolean, default: false }
         - name: por_pagina
           in: query
           required: false
@@ -6448,11 +6453,63 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
       security:
         - cookieSesion: []
-    delete:
+
+  /panel/cms/medios/{medio}/retirar:
+    post:
       tags: [Panel · CMS]
-      operationId: cmsEliminarMedio
-      summary: Eliminar un medio
-      description: Requiere `archivos.eliminar`. Si una página, un bloque, una noticia o el tema lo usan responde 409. Si ningún otro lugar del sistema usa el archivo, también se elimina.
+      operationId: cmsRetirarMedio
+      summary: Retirar un medio
+      description: Requiere `archivos.eliminar`. Reemplaza al borrado. El motivo es obligatorio y queda en la ficha y en la auditoría. La ficha y el archivo se conservan, el medio deja de servirse al público (su dirección responde 404) y se puede reactivar. Si una página, un bloque, una noticia o el tema lo usan responde 409, igual que si ya estaba retirado.
+      x-status: implemented
+      parameters:
+        - name: medio
+          in: path
+          required: true
+          description: UUID del medio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [motivo_retiro]
+              properties:
+                motivo_retiro: { type: string, minLength: 3, maxLength: 500, description: Por qué se retira el medio. }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '409':
+          description: El medio se usa en algún lugar, o ya estaba retirado.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/medios/{medio}/reactivar:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsReactivarMedio
+      summary: Reactivar un medio retirado
+      description: Requiere `archivos.eliminar`. Devuelve el medio a la mediateca activa y, si es público, vuelve a servirse. Responde 409 si no estaba retirado.
       x-status: implemented
       parameters:
         - name: medio
@@ -6466,7 +6523,11 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/ApiEnvelope'
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMedio' }
         '401':
           $ref: '#/components/responses/NoAutenticado'
         '403':
@@ -6474,7 +6535,7 @@ paths:
         '404':
           $ref: '#/components/responses/NoEncontrado'
         '409':
-          description: El medio está en uso.
+          description: El medio no estaba retirado.
           content:
             application/json:
               schema:
@@ -9327,6 +9388,8 @@ components:
         alto_px: { type: [integer, 'null'] }
         idioma: { type: [string, 'null'] }
         es_publico: { type: boolean }
+        retirado_en: { type: [string, 'null'], format: date-time, description: 'Cuándo se retiró; `null` si está activo. Un medio retirado no se sirve al público.' }
+        motivo_retiro: { type: [string, 'null'], description: Por qué se retiró. }
         archivo:
           type: object
           description: El archivo en `file_media`.

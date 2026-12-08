@@ -39,7 +39,7 @@ final class PanelMenuTest extends TestCase
         $this->actingAs(User::factory()->create())->getJson('/api/v1/panel/menus')->assertForbidden();
     }
 
-    public function test_lista_y_crea_un_item_del_menu_publico(): void
+    public function test_lista_los_items_del_sitio_y_rechaza_crear_uno(): void
     {
         $gestor = $this->gestor(['ver', 'crear']);
         $principal = MenuUbicacion::query()->where('codigo', 'principal')->value('id');
@@ -48,7 +48,7 @@ final class PanelMenuTest extends TestCase
         $listado->assertOk()->assertJsonPath('success', true);
         $this->assertGreaterThanOrEqual(4, (int) $listado->json('meta.total'));
 
-        $alta = $this->actingAs($gestor)->postJson('/api/v1/panel/menus', [
+        $this->actingAs($gestor)->postJson('/api/v1/panel/menus', [
             'slug' => 'directorio',
             'etiqueta' => 'Directorio',
             'ruta' => '/dependencias',
@@ -56,33 +56,32 @@ final class PanelMenuTest extends TestCase
             'ubicacion_id' => $principal,
             'orden' => 10,
             'tipo' => 'interno',
-            'activo' => true,
-            'en_sitemap' => true,
-            'en_mapa_sitio' => true,
-            'role_ids' => [],
-        ]);
+        ])->assertUnprocessable()->assertJsonValidationErrors('ambito');
 
-        $alta->assertCreated()->assertJsonPath('data.slug', 'directorio')->assertJsonPath('data.ambito', 'sitio');
-        $this->assertDatabaseHas('menus', ['slug' => 'directorio', 'ambito' => 'sitio']);
+        $this->assertDatabaseMissing('menus', ['slug' => 'directorio']);
     }
 
-    public function test_rechaza_ruta_inexistente_en_el_registro_del_sitio(): void
+    public function test_sigue_creando_items_del_menu_del_panel(): void
     {
         $gestor = $this->gestor(['ver', 'crear']);
         $principal = MenuUbicacion::query()->where('codigo', 'principal')->value('id');
 
         $this->actingAs($gestor)->postJson('/api/v1/panel/menus', [
-            'slug' => 'ruta-inventada',
-            'etiqueta' => 'Inventada',
-            'ruta' => '/esta-ruta-no-existe',
-            'ambito' => 'sitio',
+            'slug' => 'panel-ayuda',
+            'etiqueta' => 'Ayuda',
+            'ruta' => 'https://ayuda.example.com',
+            'ambito' => 'panel',
             'ubicacion_id' => $principal,
-            'orden' => 11,
-            'tipo' => 'interno',
-        ])->assertUnprocessable()->assertJsonValidationErrors('ruta');
+            'orden' => 10,
+            'tipo' => 'externo',
+            'activo' => true,
+            'en_sitemap' => false,
+            'en_mapa_sitio' => false,
+            'role_ids' => [],
+        ])->assertCreated()->assertJsonPath('data.ambito', 'panel');
     }
 
-    public function test_actualiza_y_retira_un_item(): void
+    public function test_rechaza_editar_y_retirar_un_item_del_sitio(): void
     {
         $gestor = $this->gestor(['ver', 'editar', 'eliminar']);
         $menu = Menu::query()->where('slug', 'inicio')->firstOrFail();
@@ -95,13 +94,37 @@ final class PanelMenuTest extends TestCase
             'ubicacion_id' => $menu->ubicacion_id,
             'orden' => 1,
             'tipo' => 'interno',
-            'activo' => true,
-            'en_sitemap' => true,
-            'en_mapa_sitio' => true,
-        ])->assertOk()->assertJsonPath('data.etiqueta', 'Inicio de la sede');
-
+        ])->assertUnprocessable()->assertJsonValidationErrors('ambito');
         $this->actingAs($gestor)->deleteJson("/api/v1/panel/menus/{$menu->id}", ['motivo_retiro' => 'Prueba'])
-            ->assertOk();
+            ->assertUnprocessable()->assertJsonValidationErrors('ambito');
+
+        $this->assertSame('Inicio', Menu::query()->findOrFail($menu->id)->etiqueta);
+        $this->assertNull(Menu::query()->findOrFail($menu->id)->retirado_en);
+    }
+
+    public function test_edita_y_retira_un_item_del_menu_del_panel(): void
+    {
+        $gestor = $this->gestor(['ver', 'editar', 'eliminar']);
+        $menu = Menu::query()->create([
+            'slug' => 'panel-ayuda', 'etiqueta' => 'Ayuda', 'ruta' => 'https://ayuda.example.com', 'orden' => 1, 'visible' => true, 'tipo' => 'externo',
+            'ambito' => 'panel', 'ubicacion_id' => MenuUbicacion::query()->where('codigo', 'principal')->value('id'),
+            'activo' => true, 'en_sitemap' => false, 'en_mapa_sitio' => false,
+        ]);
+
+        $this->actingAs($gestor)->patchJson("/api/v1/panel/menus/{$menu->id}", [
+            'slug' => 'panel-ayuda',
+            'etiqueta' => 'Ayuda del panel',
+            'ruta' => 'https://ayuda.example.com',
+            'ambito' => 'panel',
+            'ubicacion_id' => $menu->ubicacion_id,
+            'orden' => 1,
+            'tipo' => 'externo',
+            'activo' => true,
+            'en_sitemap' => false,
+            'en_mapa_sitio' => false,
+        ])->assertOk()->assertJsonPath('data.etiqueta', 'Ayuda del panel');
+
+        $this->actingAs($gestor)->deleteJson("/api/v1/panel/menus/{$menu->id}", ['motivo_retiro' => 'Prueba'])->assertOk();
 
         $this->assertNotNull(Menu::query()->find($menu->id)?->retirado_en);
         $this->assertSame(2, AuditLog::query()->where('recurso', 'menus')->count());

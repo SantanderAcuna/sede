@@ -8,19 +8,19 @@ use App\Models\Cms\Idioma;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
 use App\Models\Cms\TipoMedio;
+use App\Support\Cms\FiltrosDeMedios;
 use Illuminate\Pagination\LengthAwarePaginator;
 
 /** Acceso a las fichas de la mediateca de un sitio y a los lugares donde se usan. */
 interface MedioRepositoryInterface
 {
     /**
-     * Los medios del sitio, los más recientes primero.
+     * Los medios del sitio, filtrados y en el orden que pida `$filtros` (por omisión, los más recientes primero).
      *
-     * @param  string|null  $texto  Busca en el nombre y en el texto alternativo.
-     * @param  string|null  $tipo  Código del tipo de medio para filtrar.
+     * @param  FiltrosDeMedios  $filtros  Texto a buscar en el nombre y el texto alternativo, tipo y orden; el orden desempata siempre por `id`.
      * @return LengthAwarePaginator<int, Medio>
      */
-    public function deSitio(Sitio $sitio, ?string $texto, ?string $tipo, int $porPagina): LengthAwarePaginator;
+    public function deSitio(Sitio $sitio, FiltrosDeMedios $filtros, int $porPagina): LengthAwarePaginator;
 
     /** Devuelve la ficha con su tipo, su idioma y su archivo cargados. */
     public function conRelaciones(Medio $medio): Medio;

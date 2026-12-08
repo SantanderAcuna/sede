@@ -8,6 +8,7 @@ use App\Exceptions\Cms\MedioEnUso;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
 use App\Models\User;
+use App\Support\Cms\FiltrosDeMedios;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Validation\ValidationException;
@@ -22,9 +23,11 @@ use Illuminate\Validation\ValidationException;
 interface MedioServiceInterface
 {
     /**
+     * Los medios del sitio, filtrados y ordenados según `$filtros`.
+     *
      * @return LengthAwarePaginator<int, Medio>
      */
-    public function listar(Sitio $sitio, ?string $texto, ?string $tipo, int $porPagina): LengthAwarePaginator;
+    public function listar(Sitio $sitio, FiltrosDeMedios $filtros, int $porPagina): LengthAwarePaginator;
 
     public function detalle(Medio $medio): Medio;
 

@@ -13,6 +13,7 @@ use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
 use App\Models\FileMedia;
 use App\Models\User;
+use App\Support\Cms\FiltrosDeMedios;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
@@ -42,9 +43,9 @@ final class MedioService implements MedioServiceInterface
     /**
      * {@inheritDoc}
      */
-    public function listar(Sitio $sitio, ?string $texto, ?string $tipo, int $porPagina): LengthAwarePaginator
+    public function listar(Sitio $sitio, FiltrosDeMedios $filtros, int $porPagina): LengthAwarePaginator
     {
-        return $this->repositorio->deSitio($sitio, $texto, $tipo, $porPagina);
+        return $this->repositorio->deSitio($sitio, $filtros, $porPagina);
     }
 
     public function detalle(Medio $medio): Medio

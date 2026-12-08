@@ -1,10 +1,10 @@
 <script setup lang="ts">
 /**
  * Todos los archivos de la Mediateca del sitio (F7.5d): la lista con búsqueda y filtro por tipo, paginada por el servidor,
- * y la ficha del archivo elegido para editarla o eliminarlo.
+ * y la ficha del archivo elegido para editarla o retirarlo.
  *
  * Aquí no se sube nada: se sube desde las vistas por tipo (Imágenes, Documentos), que no repiten esta lista. Quién puede ver,
- * editar o eliminar lo decide el servidor (`archivos.ver`, `archivos.editar`, `archivos.eliminar`); aquí solo se oculta lo
+ * editar o retirar lo decide el servidor (`archivos.ver`, `archivos.editar`, `archivos.eliminar`); aquí solo se oculta lo
  * que no tendría efecto.
  */
 import { useForm } from '@tanstack/vue-form'
@@ -33,8 +33,8 @@ const meta = ref<PageMeta | null>(null)
 const cargando = ref(false)
 const error = ref<string | null>(null)
 /** Los filtros que ya se aplicaron a la lista; lo que se escribe en el formulario solo cuenta al buscar. */
-const filtros = ref<BusquedaDeFormulario>({ q: '', tipo: '', orden: 'recientes' })
-const valoresDeBusqueda: BusquedaDeFormulario = { q: '', tipo: '', orden: 'recientes' }
+const filtros = ref<BusquedaDeFormulario>({ q: '', tipo: '', orden: 'recientes', estado: 'activos' })
+const valoresDeBusqueda: BusquedaDeFormulario = { q: '', tipo: '', orden: 'recientes', estado: 'activos' }
 const formularioDeBusqueda = useForm({
   defaultValues: valoresDeBusqueda,
   validators: { onChange: esquemaDeBusqueda, onSubmit: esquemaDeBusqueda },
@@ -49,7 +49,7 @@ const abierto = ref<string | null>(null)
 const titulo = ref<HTMLElement | null>(null)
 
 const vacio = computed(() => !cargando.value && error.value === null && medios.value.length === 0)
-const hayFiltros = computed(() => filtros.value.q.trim() !== '' || filtros.value.tipo !== '')
+const hayFiltros = computed(() => filtros.value.q.trim() !== '' || filtros.value.tipo !== '' || filtros.value.estado !== 'activos')
 const total = computed(() => meta.value?.total ?? medios.value.length)
 const ultimaPagina = computed(() => meta.value?.last_page ?? 1)
 
@@ -59,7 +59,14 @@ async function cargarMedios(): Promise<void> {
   cargando.value = true
   error.value = null
   try {
-    const recibidos = await listarMedios(sitioUuid.value, { q: filtros.value.q.trim(), tipo: filtros.value.tipo, orden: filtros.value.orden, pagina: pagina.value, porPagina: porPagina.value })
+    const recibidos = await listarMedios(sitioUuid.value, {
+      q: filtros.value.q.trim(),
+      tipo: filtros.value.tipo,
+      orden: filtros.value.orden,
+      retirados: filtros.value.estado === 'retirados',
+      pagina: pagina.value,
+      porPagina: porPagina.value,
+    })
     if (peticion !== ultimaPeticion) return
     medios.value = recibidos.data
     meta.value = recibidos.meta
@@ -183,6 +190,27 @@ function fecha(iso: string | null): string {
               </div>
             </template>
           </formularioDeBusqueda.Field>
+          <formularioDeBusqueda.Field name="estado">
+            <template #default="{ field }">
+              <div class="sm:w-44">
+                <label for="medios-estado" class="text-sm font-medium text-text">Mostrar</label>
+                <select
+                  id="medios-estado"
+                  :value="field.state.value"
+                  class="mt-1.5 h-11 w-full rounded-lg border border-border-strong px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+                  @change="
+                    (evento) => {
+                      field.handleChange((evento.target as HTMLSelectElement).value as BusquedaDeFormulario['estado'])
+                      formularioDeBusqueda.handleSubmit()
+                    }
+                  "
+                >
+                  <option value="activos">Activos</option>
+                  <option value="retirados">Retirados</option>
+                </select>
+              </div>
+            </template>
+          </formularioDeBusqueda.Field>
           <formularioDeBusqueda.Field name="orden">
             <template #default="{ field }">
               <div class="sm:w-56">
@@ -228,6 +256,7 @@ function fecha(iso: string | null): string {
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
+              <BaseBadge v-if="medio.retirado_en" variant="neutral">Retirado</BaseBadge>
               <BaseBadge v-if="sinTextoAlternativo(medio)" variant="warning">Sin texto alternativo</BaseBadge>
               <span class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ bytesLegibles(medio.archivo.bytes) }} · {{ fecha(medio.created_at) }}</span>
             </div>

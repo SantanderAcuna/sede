@@ -34,6 +34,9 @@ export interface MedioAdmin {
   alto_px: number | null
   idioma: string | null
   es_publico: boolean
+  /** Cuándo se retiró; `null` si está activo. Un medio retirado no se sirve al público. */
+  retirado_en: string | null
+  motivo_retiro: string | null
   archivo: ArchivoDeMedio
   created_at: string | null
   updated_at: string | null
@@ -57,6 +60,8 @@ export interface FiltrosDeMedios {
   q?: string
   tipo?: string
   orden?: OrdenDeMedios
+  /** `true` lista solo los retirados; por omisión, los activos. */
+  retirados?: boolean
   pagina?: number
   porPagina?: number
 }
@@ -72,7 +77,7 @@ export interface CuerpoDeFicha {
 
 export async function listarMedios(sitioUuid: string, filtros: FiltrosDeMedios = {}): Promise<{ data: MedioAdmin[]; meta: PageMeta }> {
   const respuesta = await http.get<PaginatedEnvelope<MedioAdmin>>(`/panel/cms/sitios/${sitioUuid}/medios`, {
-    params: { q: filtros.q || undefined, tipo: filtros.tipo || undefined, orden: filtros.orden, page: filtros.pagina, por_pagina: filtros.porPagina },
+    params: { q: filtros.q || undefined, tipo: filtros.tipo || undefined, orden: filtros.orden, retirados: filtros.retirados ? true : undefined, page: filtros.pagina, por_pagina: filtros.porPagina },
   })
   const pagina = desenvolverPagina(respuesta.data)
   return { data: pagina.datos, meta: pagina.meta }
@@ -107,6 +112,13 @@ export async function actualizarMedio(uuid: string, cuerpo: CuerpoDeFicha): Prom
   return desenvolver(respuesta.data)
 }
 
-export async function eliminarMedio(uuid: string): Promise<void> {
-  await http.delete(`/panel/cms/medios/${uuid}`)
+/** Retira el medio (no lo borra): deja de servirse al público y se puede reactivar. El servidor lo rechaza con 409 si algo lo usa. */
+export async function retirarMedio(uuid: string, motivo: string): Promise<MedioAdmin> {
+  const respuesta = await http.post<ApiEnvelope<MedioAdmin>>(`/panel/cms/medios/${uuid}/retirar`, { motivo_retiro: motivo })
+  return desenvolver(respuesta.data)
+}
+
+export async function reactivarMedio(uuid: string): Promise<MedioAdmin> {
+  const respuesta = await http.post<ApiEnvelope<MedioAdmin>>(`/panel/cms/medios/${uuid}/reactivar`)
+  return desenvolver(respuesta.data)
 }

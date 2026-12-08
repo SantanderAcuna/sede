@@ -32,7 +32,7 @@ import {
 
 const medio = (extra: Partial<MedioAdmin> = {}): MedioAdmin => ({
   uuid: 'm1', type: 'medio', nombre: 'Escudo', tipo: { codigo: 'imagen', nombre: 'Imagen' }, alt_defecto: null, es_decorativo: false, credito: null,
-  licencia: null, ancho_px: 100, alto_px: 100, idioma: null, es_publico: true,
+  licencia: null, ancho_px: 100, alto_px: 100, idioma: null, es_publico: true, retirado_en: null, motivo_retiro: null,
   archivo: { uuid: 'a1', nombre_original: 'escudo.png', mime: 'image/png', bytes: 2048, hash_sha256: 'x' },
   created_at: null, updated_at: null, ...extra,
 })

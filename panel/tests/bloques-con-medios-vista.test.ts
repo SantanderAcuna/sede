@@ -8,6 +8,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { afterEach, describe, expect, it } from 'vitest'
 import { defineComponent, h } from 'vue'
+import { violacionesDeAxe } from './ayudas/axe'
 import BloqueFormulario from '../src/views/admin/contenido/pagina/BloqueFormulario.vue'
 import { contenidoInicial } from '../src/views/admin/contenido/pagina/bloques-logica'
 
@@ -152,7 +153,30 @@ describe('video', () => {
 
     await vista.findAll('input[type="checkbox"]')[0]!.setValue(false)
     await enviar(vista)
-    expect(guardado(vista)?.contenido).toMatchObject({ url_externa: 'https://www.youtube.com/embed/abc', tiene_subtitulos: false })
+    expect(vista.emitted('guardar')).toBeUndefined()
+    expect(vista.text()).toContain('El video lleva subtítulos o, al menos, un guion en texto.')
+
+    await vista.get('textarea').setValue('Transcripción del video.')
+    await enviar(vista)
+    expect(guardado(vista)?.contenido).toMatchObject({ url_externa: 'https://www.youtube.com/embed/abc', tiene_subtitulos: false, guion_texto: 'Transcripción del video.' })
+  })
+
+  it('avisa lo que falta para AA sin impedir guardar, y no ofrece reproducir solo', async () => {
+    const vista = montar('video')
+    await vista.get('input[placeholder^="https://www.youtube"]').setValue('https://www.youtube.com/embed/abc')
+    await vista.get('textarea').setValue('Transcripción.')
+    const avisos = vista.get('ul[aria-label="Avisos de accesibilidad del video"]').text()
+    expect(await violacionesDeAxe(document.body)).toEqual([])
+    expect(avisos).toContain('Sin audiodescripción')
+    expect(avisos).not.toContain('guion o transcripción')
+    expect(vista.text()).not.toContain('Se reproduce solo al cargar')
+    expect(vista.text()).toContain('El video nunca se reproduce solo')
+
+    await vista.findAll('input[type="checkbox"]')[0]!.setValue(true)
+    expect(vista.get('ul[aria-label="Avisos de accesibilidad del video"]').text()).not.toContain('Agregue también el guion')
+    await vista.findAll('input[type="checkbox"]')[0]!.setValue(false)
+    await enviar(vista)
+    expect(guardado(vista)?.contenido).toMatchObject({ autoplay: false })
   })
 })
 

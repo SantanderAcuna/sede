@@ -3,7 +3,7 @@
  * El formulario de un bloque, para crearlo o editarlo, con el contenido propio de su tipo (F7.5c2).
  *
  * Cubre texto enriquecido, aviso, enlace, acordeón, lista y separador, y los tipos con medios o documentos (imagen,
- * portada, galería, video y documento, F7.5c3). Se construye con TanStack Form: un solo formulario con la región, las
+ * portada, galería, video y documento, F7.5c3) y la tabla (F7.8). Se construye con TanStack Form: un solo formulario con la región, las
  * opciones comunes y el contenido, validado por el esquema de Zod del tipo (`esquemaDeBloque`). Los errores que devuelve
  * el servidor llegan por `errores` y salen junto a su campo.
  */
@@ -16,6 +16,7 @@ import FormField from '@/components/base/FormField.vue'
 import ContenidoDocumento from './contenido/ContenidoDocumento.vue'
 import ContenidoGaleria from './contenido/ContenidoGaleria.vue'
 import ContenidoImagen from './contenido/ContenidoImagen.vue'
+import ContenidoTabla from './contenido/ContenidoTabla.vue'
 import ContenidoVideo from './contenido/ContenidoVideo.vue'
 import { etiquetaDeRegion, etiquetaDeTipoDeBloque } from '../pagina-editor-logica'
 import {
@@ -26,6 +27,7 @@ import {
   type ContenidoDeFormulario,
   type ContenidoDeGaleria,
   type ContenidoDeImagen,
+  type ContenidoDeTabla,
   type ContenidoDeVideo,
   type ItemDeAcordeon,
   erroresDeEsquema,
@@ -331,6 +333,13 @@ const CLASE_SELECT = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3
         </template>
       </formulario.Field>
     </template>
+
+    <!-- Tabla -->
+    <formulario.Field v-else-if="tipo === 'tabla'" name="contenido">
+      <template #default="{ field }">
+        <ContenidoTabla :model-value="field.state.value as unknown as ContenidoDeTabla" :errores="erroresVisibles" @update:model-value="(valor) => field.handleChange({ ...valor })" />
+      </template>
+    </formulario.Field>
 
     <!-- Acordeón -->
     <template v-else-if="tipo === 'acordeon'">

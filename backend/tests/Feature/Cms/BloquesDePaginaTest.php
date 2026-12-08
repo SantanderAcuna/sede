@@ -122,6 +122,10 @@ final class BloquesDePaginaTest extends TestCase
             'aviso' => ['tipo_aviso' => 'informacion', 'mensaje' => 'Atención al público', 'vigente_desde' => null, 'vigente_hasta' => null, 'url_destino' => '/atencion'],
             'documento' => ['documento_uuid' => $this->documento, 'etiqueta' => 'Informe anual', 'formato' => 'PDF', 'peso_bytes' => 2048, 'es_accesible' => true],
             'formulario' => ['formulario_uuid' => $this->formulario],
+            'tabla' => [
+                'leyenda' => 'Términos de respuesta', 'columnas' => ['Petición', 'Término'], 'encabezado_de_fila' => true, 'ordenable' => true,
+                'filas' => [['Información', '10 días'], ['Consulta', '']],
+            ],
             default => [],
         };
     }
@@ -131,7 +135,7 @@ final class BloquesDePaginaTest extends TestCase
      */
     public static function tiposDeBloque(): array
     {
-        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador'];
+        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador', 'tabla'];
 
         return array_combine($tipos, array_map(static fn (string $tipo): array => [$tipo], $tipos));
     }
@@ -154,11 +158,11 @@ final class BloquesDePaginaTest extends TestCase
         $this->actingAs($sinPermisos)->getJson('/api/v1/panel/cms/catalogos/bloques')->assertForbidden();
     }
 
-    public function test_los_catalogos_traen_los_doce_tipos_y_las_regiones(): void
+    public function test_los_catalogos_traen_los_trece_tipos_y_las_regiones(): void
     {
         $respuesta = $this->actingAs($this->editorDePaginas())->getJson('/api/v1/panel/cms/catalogos/bloques')->assertOk();
 
-        $this->assertCount(12, $respuesta->json('data.tipos_bloque'));
+        $this->assertCount(13, $respuesta->json('data.tipos_bloque'));
         $this->assertContains('principal', array_column($respuesta->json('data.regiones'), 'codigo'));
         $this->assertContains('urgente', array_column($respuesta->json('data.tipos_aviso'), 'codigo'));
         $this->assertContains('correo', array_column($respuesta->json('data.tipos_enlace'), 'codigo'));
@@ -509,6 +513,41 @@ final class BloquesDePaginaTest extends TestCase
         $this->assertSame(0, Bloque::query()->count());
         $this->assertSame(0, DB::table('cms.bloque_galeria')->count());
         $this->assertSame(0, DB::table('cms.galeria_item')->count());
+    }
+
+    /**
+     * Cada caso rompe una sola regla del bloque de tabla: sin leyenda o sin títulos de columna un lector de pantalla no puede
+     * nombrar la tabla, y una fila con otra cantidad de celdas dejaría datos bajo la columna equivocada.
+     *
+     * @return array<string, array{0: array<string, mixed>, 1: string}>
+     */
+    public static function tablasInvalidas(): array
+    {
+        return [
+            'sin leyenda' => [['leyenda' => ''], 'contenido.leyenda'],
+            'una sola columna' => [['columnas' => ['A'], 'filas' => [['1']]], 'contenido.columnas'],
+            'nueve columnas' => [['columnas' => array_fill(0, 9, 'C'), 'filas' => [array_fill(0, 9, '1')]], 'contenido.columnas'],
+            'columna sin título' => [['columnas' => ['A', '']], 'contenido.columnas.1'],
+            'sin filas' => [['filas' => []], 'contenido.filas'],
+            'ciento una filas' => [['filas' => array_fill(0, 101, ['a', 'b'])], 'contenido.filas'],
+            'fila con una celda de menos' => [['filas' => [['a', 'b'], ['solo']]], 'contenido.filas.1'],
+            'encabezado de fila vacío' => [['filas' => [['', 'b']]], 'contenido.filas.0.0'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $cambio
+     */
+    #[DataProvider('tablasInvalidas')]
+    public function test_una_tabla_mal_formada_es_422_y_no_guarda_nada(array $cambio, string $campo): void
+    {
+        $version = $this->versionEn('borrador');
+
+        $this->actingAs($this->personaCon(['editor']))
+            ->postJson($this->rutaBloques($version->uuid), $this->cuerpo('tabla', array_replace($this->contenidoDe('tabla'), $cambio)))
+            ->assertUnprocessable()->assertJsonValidationErrors($campo);
+
+        $this->assertSame(0, Bloque::query()->count());
     }
 
     public function test_una_version_nueva_puede_copiar_los_bloques_de_otra(): void

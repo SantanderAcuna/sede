@@ -15,10 +15,12 @@ import { computed, reactive } from 'vue'
 
 import FormularioCms from '~/components/FormularioCms.vue'
 import AcordeonGovco from '~/components/govco/AcordeonGovco.vue'
+import TablaOrdenableGovco from '~/components/govco/TablaOrdenableGovco.vue'
 import { pesoLegible } from '~/utils/dependencia'
 import { claseDeAviso, embedDeVideo, rolDeAviso, texto, urlSegura, type BloqueCms } from '~/utils/cms'
 import { formularioSeguro } from '~/utils/formulario-cms'
 import { fechaLarga } from '~/utils/noticias'
+import { tablaDeBloque } from '~/utils/tabla-ordenable'
 
 interface ItemLista {
   titulo: string
@@ -88,6 +90,8 @@ function alternar(indice: number, abierto: boolean): void {
   }
   abiertos[indice] = abierto
 }
+
+const tabla = computed(() => (tipo.value === 'tabla' ? tablaDeBloque(contenido.value) : null))
 
 const etiquetaDeDocumento = computed(() => {
   const partes = [texto(contenido.value.formato)?.toUpperCase() ?? null, (typeof contenido.value.peso_bytes === 'number' ? pesoLegible(contenido.value.peso_bytes) : null)]
@@ -182,4 +186,7 @@ function fecha(iso: string | null): string {
   <FormularioCms v-else-if="tipo === 'formulario' && formulario" :id="bloque.ancla ?? undefined" :class="bloque.clase_css" :formulario="formulario" />
 
   <hr v-else-if="tipo === 'separador'" :id="bloque.ancla ?? undefined" :class="bloque.clase_css">
+
+  <!-- Los atributos caen en `.tabla-govco`, que es quien desplaza: enfocable para moverla con el teclado (WCAG 2.1.1) -->
+  <TablaOrdenableGovco v-else-if="tabla" :id="bloque.ancla ?? undefined" :class="['mb-3', bloque.clase_css]" role="region" tabindex="0" :aria-label="tabla.leyenda" :leyenda="tabla.leyenda" :columnas="tabla.columnas" :filas="tabla.filas" :columna-encabezado-fila="tabla.columnaEncabezadoFila" />
 </template>

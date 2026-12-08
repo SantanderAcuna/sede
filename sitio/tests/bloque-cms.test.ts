@@ -155,6 +155,31 @@ describe('BloqueCms', () => {
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
+  it('tabla tiene leyenda, títulos de columna, encabezado de fila y una región que se puede desplazar con teclado', async () => {
+    montado = montar('tabla', { leyenda: 'Términos', columnas: ['Petición', 'Días'], filas: [['Consulta', '30'], ['<b>Información</b>', '10']], encabezado_de_fila: true, ordenable: true })
+
+    expect(montado.find('caption').text()).toBe('Términos')
+    expect(montado.findAll('thead th[scope="col"]').map((th) => th.text())).toEqual(['Petición', 'Días'])
+    expect(montado.find('tbody th[scope="row"]').text()).toBe('Consulta')
+    expect(montado.find('tbody b').exists()).toBe(false)
+    const region = montado.find('.tabla-govco[role="region"]')
+    expect(region.attributes()).toMatchObject({ tabindex: '0', 'aria-label': 'Términos' })
+
+    await montado.findAll('thead button')[1]!.trigger('click')
+    expect(montado.findAll('tbody tr td').map((td) => td.text())).toEqual(['10', '30'])
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('una tabla no ordenable no ofrece botones, y sin columnas no pinta nada', () => {
+    montado = montar('tabla', { leyenda: 'L', columnas: ['A', 'B'], filas: [['1', '2']], encabezado_de_fila: false, ordenable: false })
+    expect(montado.find('button').exists()).toBe(false)
+    expect(montado.find('tbody th').exists()).toBe(false)
+    montado.unmount()
+
+    montado = montar('tabla', { leyenda: 'L', columnas: [], filas: [] })
+    expect(montado.html()).toBe('<!--v-if-->')
+  })
+
   it('separador es una línea; un tipo desconocido y un formulario sin campos no pintan nada', () => {
     montado = montar('separador', {})
     expect(montado.find('hr').exists()).toBe(true)

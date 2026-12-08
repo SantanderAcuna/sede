@@ -98,7 +98,7 @@ useHead({
 </script>
 
 <template>
-  <SeccionEnPreparacion v-if="respaldo" :titulo="respaldo.titulo" :proposito="respaldo.proposito" />
+  <SeccionEnPreparacion v-if="respaldo" :titulo="respaldo.titulo" :proposito="respaldo.proposito" :aviso="respaldo.aviso" :enlace="respaldo.enlace" />
 
   <div v-else class="container py-5">
     <article v-if="pagina">

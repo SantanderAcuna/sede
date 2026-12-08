@@ -114,6 +114,7 @@ describe('controles de la lista de la Mediateca (M-6)', () => {
           nombre: 'Escudo',
           tipo: { codigo: 'imagen', nombre: 'Imagen' },
           alt_defecto: 'x',
+          es_decorativo: false,
           credito: null,
           licencia: null,
           ancho_px: 1,

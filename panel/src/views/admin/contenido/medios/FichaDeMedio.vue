@@ -6,7 +6,7 @@
  * muestra su mensaje. Quien no puede editar o eliminar ve la ficha sin esos botones.
  */
 import { useForm, useStore } from '@tanstack/vue-form'
-import { nextTick, onMounted, ref } from 'vue'
+import { computed, nextTick, onMounted, ref } from 'vue'
 import { actualizarMedio, eliminarMedio, obtenerMedio } from '@/api/medios'
 import type { MedioConUsos } from '@/api/medios'
 import { mensajeDeError } from '@/api/client'
@@ -18,13 +18,13 @@ import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 import { esquemaDeFicha, mensajeDeCampo, type FichaDeFormulario } from '../medios-esquemas'
-import { adviertePorAlt, bytesLegibles, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
+import { bytesLegibles, errorPorAlt, sinTextoAlternativo, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
 
 const props = defineProps<{ uuid: string; puedeEditar: boolean; puedeEliminar: boolean }>()
 const emit = defineEmits<{ cambio: []; cerrar: [] }>()
 
 const medio = ref<MedioConUsos | null>(null)
-const valoresIniciales: FichaDeFormulario = { nombre: '', alt_defecto: '', credito: '', licencia: '', es_publico: true }
+const valoresIniciales: FichaDeFormulario = { nombre: '', alt_defecto: '', es_decorativo: false, credito: '', licencia: '', es_publico: true }
 const form = useForm({
   defaultValues: valoresIniciales,
   validators: { onChange: esquemaDeFicha, onSubmit: esquemaDeFicha },
@@ -33,6 +33,8 @@ const form = useForm({
   },
 })
 const altEscrito = useStore(form.store, (estado) => estado.values.alt_defecto)
+const esDecorativa = useStore(form.store, (estado) => estado.values.es_decorativo)
+const esImagen = computed(() => medio.value?.tipo.codigo === 'imagen')
 const cargando = ref(true)
 const error = ref<string | null>(null)
 const guardando = ref(false)
@@ -73,6 +75,13 @@ async function guardarFicha(valores: FichaDeFormulario): Promise<void> {
   errorAlGuardar.value = null
   aviso.value = null
   errores.value = {}
+  const faltaAlt = errorPorAlt(medio.value?.tipo.codigo ?? '', valores.alt_defecto, valores.es_decorativo)
+  if (faltaAlt !== '') {
+    errores.value = { alt_defecto: faltaAlt }
+    errorAlGuardar.value = 'No se pudo guardar la ficha. Revise los campos marcados.'
+    guardando.value = false
+    return
+  }
   try {
     await actualizarMedio(props.uuid, cuerpoDeFicha(valores))
     aviso.value = 'Ficha guardada.'
@@ -148,6 +157,10 @@ async function eliminar(): Promise<void> {
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
             </dd>
           </div>
+          <div v-if="sinTextoAlternativo(medio)">
+            <dt class="inline font-medium">Accesibilidad:</dt>
+            <dd class="inline"><BaseBadge variant="warning">Sin texto alternativo</BaseBadge></dd>
+          </div>
           <div>
             <dt class="inline font-medium">Usos:</dt>
             <dd class="inline">{{ resumenDeUsos(medio.usos) }}</dd>
@@ -176,14 +189,37 @@ async function eliminar(): Promise<void> {
                 type="textarea"
                 :rows="2"
                 label="Texto alternativo"
+                :disabled="esImagen && esDecorativa"
                 :error="mensajeDeCampo(field.state.meta.errors) ?? errores.alt_defecto"
                 @update:model-value="(valor) => field.handleChange(valor ?? '')"
                 @blur="field.handleBlur"
               />
             </template>
           </form.Field>
-          <p v-if="adviertePorAlt(medio.tipo.codigo, altEscrito)" class="rounded-lg border border-state-yellow bg-state-yellow-bg p-3 text-sm text-state-yellow-text" role="status">
-            {{ adviertePorAlt(medio.tipo.codigo, altEscrito) }}
+          <form.Field v-if="esImagen" name="es_decorativo">
+            <template #default="{ field }">
+              <label class="flex items-start gap-2 text-sm text-text">
+                <input
+                  :checked="field.state.value"
+                  type="checkbox"
+                  class="mt-0.5 h-4 w-4 rounded border-border-strong text-gov-blue focus:ring-gov-blue"
+                  aria-describedby="ficha-decorativa-ayuda"
+                  @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+                  @blur="field.handleBlur"
+                />
+                <span
+                  >Imagen decorativa
+                  <span id="ficha-decorativa-ayuda" class="block text-xs text-text-muted">No aporta información: el lector de pantalla la omite y no lleva texto alternativo.</span></span
+                >
+              </label>
+            </template>
+          </form.Field>
+          <p
+            v-if="esImagen && !esDecorativa && errorPorAlt('imagen', altEscrito, false)"
+            class="rounded-lg border border-state-yellow bg-state-yellow-bg p-3 text-sm text-state-yellow-text"
+            role="status"
+          >
+            {{ errorPorAlt('imagen', altEscrito, false) }}
           </p>
           <div class="grid gap-4 sm:grid-cols-2">
             <form.Field name="credito">

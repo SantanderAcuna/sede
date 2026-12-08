@@ -20,7 +20,7 @@ import { usePermisosDeModulo } from '@/composables/usePermisosDeModulo'
 import FichaDeMedio from './medios/FichaDeMedio.vue'
 import { useSitioDeMediateca } from './medios/useSitioDeMediateca'
 import { esquemaDeBusqueda, mensajeDeCampo, ORDENES_DE_MEDIOS, TIPOS_DE_MEDIO, type BusquedaDeFormulario } from './medios-esquemas'
-import { bytesLegibles, etiquetaDeTipoDeMedio, urlDeVistaPrevia } from './medios-logica'
+import { bytesLegibles, etiquetaDeTipoDeMedio, sinTextoAlternativo, urlDeVistaPrevia } from './medios-logica'
 
 const { puedeEditar, puedeEliminar } = usePermisosDeModulo('archivos')
 const { sitioUuid, cargando: cargandoSitio, error: errorDeSitio, cargarSitio } = useSitioDeMediateca()
@@ -228,6 +228,7 @@ function fecha(iso: string | null): string {
             </div>
             <div class="flex flex-wrap items-center gap-2">
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
+              <BaseBadge v-if="sinTextoAlternativo(medio)" variant="warning">Sin texto alternativo</BaseBadge>
               <span class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ bytesLegibles(medio.archivo.bytes) }} · {{ fecha(medio.created_at) }}</span>
             </div>
             <BaseButton class="min-h-11" variant="outline" size="sm" :aria-label="`Editar la ficha de ${medio.nombre}`" :aria-expanded="abierto === medio.uuid" @click="abrirFicha(medio.uuid)"

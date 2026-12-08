@@ -124,7 +124,7 @@ const gruposVisibles = computed(() =>
   grupos
     .map((grupo) => ({
       ...grupo,
-      items: grupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta))),
+      items: grupo.items.filter((item) => sesion.tienePermiso(permisoDeRuta(item.ruta)) && sesion.tienePermiso(item.permiso)),
     }))
     .filter((grupo) => grupo.items.length > 0),
 )

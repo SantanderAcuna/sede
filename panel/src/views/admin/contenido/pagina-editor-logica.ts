@@ -6,6 +6,8 @@
  * y se pasa entre lo que entrega la API y lo que edita el formulario. Nada de esto toca la red.
  */
 import axios from 'axios'
+import { z } from 'zod'
+import { TITULO_MAXIMO_DE_VERSION } from './paginas-logica'
 
 export interface VersionEditable {
   uuid: string
@@ -184,4 +186,43 @@ export function etiquetaDeRegion(codigo: string): string {
 /** El nombre de un tipo de bloque; un código desconocido se muestra tal cual. */
 export function etiquetaDeTipoDeBloque(codigo: string): string {
   return TIPOS_DE_BLOQUE[codigo] ?? codigo
+}
+
+/** Una dirección nueva de una página y si pasa a ser la canónica. */
+export const esquemaDeNuevaRuta = z.object({
+  slug: z
+    .string()
+    .trim()
+    .min(1, 'Escriba la dirección.')
+    .max(LARGO_MAXIMO_DE_SLUG, `La dirección no puede pasar de ${LARGO_MAXIMO_DE_SLUG} caracteres.`)
+    .regex(PATRON_DE_SLUG, 'Use solo minúsculas sin tildes, números y guiones sueltos (por ejemplo, atencion-ciudadana).'),
+  es_canonica: z.boolean(),
+})
+
+const textoDeVersion = (maximo: number) => z.string().max(maximo, `No puede pasar de ${maximo} caracteres.`)
+
+/** El contenido de una versión en borrador: título, resumen, SEO y motivo del cambio. */
+export const esquemaDeVersion = z.object({
+  titulo: z.string().trim().min(1, 'Escriba el título de la versión.').max(TITULO_MAXIMO_DE_VERSION, `El título no puede pasar de ${TITULO_MAXIMO_DE_VERSION} caracteres.`),
+  resumen: textoDeVersion(500),
+  seo_titulo: textoDeVersion(200),
+  seo_descripcion: textoDeVersion(320),
+  seo_canonical: z
+    .string()
+    .trim()
+    .max(500, 'No puede pasar de 500 caracteres.')
+    .refine((valor) => valor === '' || /^https?:\/\/\S+$/i.test(valor), 'Escriba una dirección completa que empiece por https://.'),
+  seo_robots: z.string().min(1, 'Elija cómo se indexa.'),
+  motivo_cambio: textoDeVersion(2000),
+})
+
+/** Los datos de un paso del flujo editorial: motivo y, al programar, la fecha y hora futuras (hora local). */
+export function esquemaDePaso(programa: boolean) {
+  return z
+    .object({ motivo: textoDeVersion(500), programada: z.string() })
+    .superRefine((paso, contexto) => {
+      if (programa && fechaLocalAIso(paso.programada) === null) {
+        contexto.addIssue({ code: 'custom', path: ['programada'], message: 'Escriba una fecha y hora futuras.' })
+      }
+    })
 }

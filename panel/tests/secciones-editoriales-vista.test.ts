@@ -15,7 +15,9 @@ vi.mock('../src/api/usuarios', () => ({
   revocarSeccionEditorial: vi.fn(),
 }))
 vi.mock('../src/api/cms', () => ({ listarSitios: vi.fn(), listarPaginas: vi.fn() }))
+vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
+import { toast } from 'vue3-toastify'
 import * as cms from '../src/api/cms'
 import * as api from '../src/api/usuarios'
 import type { SeccionEditorial } from '../src/api/usuarios'
@@ -43,6 +45,8 @@ async function listo() {
 beforeEach(() => {
   Object.values(a).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
   Object.values(c).forEach((f) => (f as ReturnType<typeof vi.fn>).mockReset())
+  vi.mocked(toast.success).mockReset()
+  vi.mocked(toast.error).mockReset()
   conSesion(['usuarios.ver', 'usuarios.editar', 'paginas.ver'])
   a.listarRolesEditoriales.mockResolvedValue(ROLES)
   a.listarSeccionesEditoriales.mockResolvedValue([seccion(1, 'editor')])
@@ -83,6 +87,7 @@ describe('otorgar', () => {
   it('sin elegir nada no llama al servidor y señala los campos', async () => {
     const vista = await (montar(), listo())
     await vista.get('form[aria-label="Otorgar un rol editorial"]').trigger('submit')
+    await flushPromises()
     expect(a.otorgarSeccionEditorial).not.toHaveBeenCalled()
     expect(vista.text()).toContain('Elija la sección.')
     expect(vista.text()).toContain('Elija el rol editorial.')
@@ -106,7 +111,7 @@ describe('otorgar', () => {
     await vista.get('form[aria-label="Otorgar un rol editorial"]').trigger('submit')
     await flushPromises()
     expect(a.otorgarSeccionEditorial).toHaveBeenCalledWith('u1', 'p1', 'revisor')
-    expect(vista.text()).toContain('Rol editorial otorgado.')
+    expect(toast.success).toHaveBeenCalledWith('Rol editorial otorgado.')
     expect(vista.text()).toContain('Revisor · otorgado por Admin')
     expect((vista.get('#seccion-rol').element as HTMLSelectElement).value).toBe('')
   })
@@ -140,7 +145,7 @@ describe('revocar', () => {
     confirmar.click()
     await flushPromises()
     expect(a.revocarSeccionEditorial).toHaveBeenCalledWith('u1', 1)
-    expect(vista.text()).toContain('Rol editorial revocado.')
+    expect(toast.success).toHaveBeenCalledWith('Rol editorial revocado.')
     expect(vista.text()).toContain('no tiene ningún rol editorial')
   })
 })

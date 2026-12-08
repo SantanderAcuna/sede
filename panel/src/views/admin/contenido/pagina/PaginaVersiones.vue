@@ -5,13 +5,17 @@
  * Una versión nueva nace en borrador. Puede copiar el contenido (datos y bloques) de la elegida, para no empezar de cero.
  */
 import { ref } from 'vue'
+import { useForm } from '@tanstack/vue-form'
+import { toast } from 'vue3-toastify'
 import { crearVersion } from '@/api/cms'
 import type { VersionDetalle } from '@/api/cms'
 import { mensajeDeError } from '@/api/client'
 import BaseBadge from '@/components/base/BaseBadge.vue'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
-import { IDIOMA_POR_OMISION, etiquetaDeEstado, variantDeEstado } from '../paginas-logica'
+import { useErrorDeCampo } from '@/composables/useErrorDeCampo'
+import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
+import { IDIOMA_POR_OMISION, esquemaDeNuevaVersion, etiquetaDeEstado, variantDeEstado } from '../paginas-logica'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 
 const props = defineProps<{
@@ -22,39 +26,45 @@ const props = defineProps<{
 }>()
 const emit = defineEmits<{ seleccionar: [uuid: string]; creada: [version: VersionDetalle] }>()
 
-const titulo = ref('')
-const copiar = ref(true)
 const creando = ref(false)
-const error = ref<string | null>(null)
-const aviso = ref<string | null>(null)
-const errorDeTitulo = ref('')
+const erroresDelServidor = ref<Record<string, string>>({})
+const { errorDe, marcarIntento, reiniciar } = useErrorDeCampo(() => erroresDelServidor.value)
+
+const formulario = useForm({
+  defaultValues: { titulo: '', copiar: true },
+  validators: { onChange: esquemaDeNuevaVersion, onSubmit: esquemaDeNuevaVersion },
+  onSubmit: ({ value }) => crear(value),
+})
 
 const formatoDeFecha = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium' })
 function fecha(iso: string | null): string {
   return iso === null ? '—' : formatoDeFecha.format(new Date(iso))
 }
 
-async function crear(): Promise<void> {
-  errorDeTitulo.value = titulo.value.trim() === '' ? 'Escriba el título de la versión.' : ''
-  if (errorDeTitulo.value !== '') return
+async function crear(valores: { titulo: string; copiar: boolean }): Promise<void> {
   creando.value = true
-  error.value = null
-  aviso.value = null
+  erroresDelServidor.value = {}
   try {
     const nueva = await crearVersion(props.paginaUuid, {
       idioma: IDIOMA_POR_OMISION,
-      titulo: titulo.value.trim(),
-      copiar_de: copiar.value && props.seleccionada !== null ? props.seleccionada : null,
+      titulo: valores.titulo.trim(),
+      copiar_de: valores.copiar && props.seleccionada !== null ? props.seleccionada : null,
     })
-    titulo.value = ''
-    aviso.value = 'Versión creada en borrador.'
+    formulario.reset({ titulo: '', copiar: valores.copiar })
+    reiniciar()
+    toast.success('Versión creada en borrador.')
     emit('creada', nueva)
   } catch (e) {
-    errorDeTitulo.value = erroresDeValidacion(e).titulo ?? ''
-    error.value = errorDeTitulo.value === '' ? mensajeDeError(e, 'No se pudo crear la versión.') : null
+    erroresDelServidor.value = erroresDeValidacion(e)
+    if (erroresDelServidor.value.titulo === undefined) toast.error(mensajeDeError(e, 'No se pudo crear la versión.'), OPCIONES_DE_ERROR)
   } finally {
     creando.value = false
   }
+}
+
+function enviar(): void {
+  marcarIntento()
+  void formulario.handleSubmit()
 }
 </script>
 
@@ -81,14 +91,32 @@ async function crear(): Promise<void> {
       </li>
     </ul>
 
-    <form v-if="puedeEditar" class="space-y-3" @submit.prevent="crear">
-      <FormField v-model="titulo" label="Título de la nueva versión" :error="errorDeTitulo" />
-      <label class="flex items-center gap-2 text-sm text-slate-800">
-        <input v-model="copiar" type="checkbox" :disabled="seleccionada === null" class="h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring-gov-blue">
-        Copiar el contenido de la versión elegida
-      </label>
-      <p v-if="error" class="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">{{ error }}</p>
-      <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800" role="status">{{ aviso }}</p>
+    <form v-if="puedeEditar" class="space-y-3" novalidate @submit.prevent="enviar">
+      <formulario.Field name="titulo">
+        <template #default="{ field }">
+          <FormField
+            :model-value="field.state.value"
+            label="Título de la nueva versión"
+            :error="errorDe('titulo', field.state.meta.errors, field.state.meta.isTouched)"
+            @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
+            @blur="field.handleBlur"
+          />
+        </template>
+      </formulario.Field>
+      <formulario.Field name="copiar">
+        <template #default="{ field }">
+          <label class="flex items-center gap-2 text-sm text-slate-800">
+            <input
+              :checked="field.state.value"
+              type="checkbox"
+              :disabled="seleccionada === null"
+              class="h-4 w-4 rounded border-slate-300 text-gov-blue focus:ring-gov-blue"
+              @change="(evento) => field.handleChange((evento.target as HTMLInputElement).checked)"
+            />
+            Copiar el contenido de la versión elegida
+          </label>
+        </template>
+      </formulario.Field>
       <BaseButton type="submit" variant="outline" :loading="creando" :disabled="creando">Crear versión en borrador</BaseButton>
     </form>
   </section>

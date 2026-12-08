@@ -96,6 +96,8 @@ final class TextosDeAuditoria
         'medio_creado' => 'Agregó un archivo a la mediateca del sitio',
         'medio_actualizado' => 'Cambió la ficha de un archivo de la mediateca',
         'medio_eliminado' => 'Eliminó un archivo de la mediateca',
+        'medio_retirado' => 'Retiró un archivo de la mediateca',
+        'medio_reactivado' => 'Reactivó un archivo de la mediateca',
         // Intentos rechazados
         'acceso_denegado' => 'Intento sin permiso suficiente',
         'datos_rechazados' => 'Cambio rechazado por datos inválidos o una regla del sistema',

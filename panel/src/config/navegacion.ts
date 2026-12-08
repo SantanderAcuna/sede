@@ -23,6 +23,11 @@ export interface ItemNavegacion {
   icono: string
   /** El módulo todavía muestra la pantalla «En construcción» (en el menú se marca «Pendiente»). */
   enConstruccion?: boolean
+  /**
+   * Permiso que el menú pide además del que abre la ruta. Las vistas de subida de la Mediateca abren con `archivos.ver` (como toda
+   * pantalla del módulo) pero solo sirven a quien puede crear: el menú las ofrece con `archivos.ver` y `archivos.crear` a la vez.
+   */
+  permiso?: string
 }
 
 /** Sección de la matriz: el único nivel plegable del menú. */
@@ -38,7 +43,8 @@ export const PREFIJO_EN_CONSTRUCCION = '/transparencia/'
 /** Icono común de los módulos en construcción (ya registrado). */
 const ICONO_EN_CONSTRUCCION = 'file-lines'
 
-const modulo = (label: string, ruta: string, icono: string): ItemNavegacion => ({ label, ruta, icono })
+const modulo = (label: string, ruta: string, icono: string, permiso?: string): ItemNavegacion =>
+  permiso === undefined ? { label, ruta, icono } : { label, ruta, icono, permiso }
 
 /**
  * Subsección de la matriz sin módulo todavía: un módulo «pendiente» con el nombre de la subsección y su ruta propia.
@@ -84,8 +90,8 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
     label: 'Mediateca',
     items: [
       modulo('Todos los archivos', '/contenido/medios', 'folder-open'),
-      modulo('Imágenes', '/contenido/medios/imagenes', 'image'),
-      modulo('Documentos', '/contenido/medios/documentos', 'file-lines'),
+      modulo('Imágenes', '/contenido/medios/imagenes', 'image', 'archivos.crear'),
+      modulo('Documentos', '/contenido/medios/documentos', 'file-lines', 'archivos.crear'),
     ],
   },
   {

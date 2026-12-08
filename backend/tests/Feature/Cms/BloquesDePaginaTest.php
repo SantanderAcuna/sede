@@ -130,6 +130,15 @@ final class BloquesDePaginaTest extends TestCase
         };
     }
 
+    public function test_un_video_externo_solo_con_guion_se_acepta_sin_subtitulos(): void
+    {
+        $version = $this->versionEn('borrador');
+        $contenido = array_merge($this->contenidoDe('video'), ['tiene_subtitulos' => false, 'subtitulos_url' => null, 'guion_texto' => 'Transcripción completa']);
+
+        $this->actingAs($this->personaCon(['editor']))->postJson($this->rutaBloques($version->uuid), $this->cuerpo('video', $contenido))
+            ->assertCreated()->assertJsonPath('data.contenido.guion_texto', 'Transcripción completa')->assertJsonPath('data.contenido.tiene_subtitulos', false);
+    }
+
     /**
      * @return array<string, array{0: string}>
      */
@@ -250,7 +259,9 @@ final class BloquesDePaginaTest extends TestCase
     public static function videosInaccesibles(): array
     {
         return [
-            'sin subtítulos ni guion' => [['tiene_subtitulos' => false, 'guion_texto' => null], 'contenido.guion_texto'],
+            'sin guion y sin subtítulos' => [['tiene_subtitulos' => false, 'guion_texto' => null], 'contenido.guion_texto'],
+            'con subtítulos pero sin guion' => [['tiene_subtitulos' => true, 'guion_texto' => null], 'contenido.guion_texto'],
+            'guion en blanco' => [['guion_texto' => '   '], 'contenido.guion_texto'],
             'subtítulos sin archivo' => [['tiene_subtitulos' => true, 'subtitulos_url' => null], 'contenido.subtitulos_url'],
             'reproducción automática' => [['autoplay' => true], 'contenido.autoplay'],
             'sin origen del video' => [['url_externa' => null, 'medio_uuid' => null], 'contenido.medio_uuid'],

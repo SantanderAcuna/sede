@@ -47,6 +47,20 @@ export interface ContenidoDeGaleria {
   items: ItemDeGaleria[]
 }
 
+export interface ColumnaDeTabla {
+  /** Identificador estable dentro del formulario; las celdas se guardan bajo él y no por posición. */
+  id: string
+  titulo: string
+}
+
+export interface ContenidoDeTabla {
+  leyenda: string
+  columnas: ColumnaDeTabla[]
+  filas: Array<Record<string, string>>
+  encabezado_de_fila: boolean
+  ordenable: boolean
+}
+
 export interface ContenidoDeVideo {
   medio_uuid: string
   url_externa: string
@@ -81,13 +95,19 @@ export const PROVEEDORES_DE_VIDEO: ReadonlyArray<{ valor: string; etiqueta: stri
 const COLUMNAS_MINIMAS = 1
 const COLUMNAS_MAXIMAS = 6
 const MAXIMO_DE_IMAGENES = 60
+export const COLUMNAS_DE_TABLA_MINIMAS = 2
+export const COLUMNAS_DE_TABLA_MAXIMAS = 8
+export const FILAS_DE_TABLA_MAXIMAS = 100
+const LARGO_MAXIMO_DE_LEYENDA = 250
+const LARGO_MAXIMO_DE_TITULO_DE_COLUMNA = 150
+const LARGO_MAXIMO_DE_CELDA = 1000
 const PATRON_DE_URL = /^https?:\/\/\S+$/i
 
 /** Los tipos que se editan; el formulario llega con la gestión de formularios (F7.6). */
-const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento'])
+const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento', 'tabla'])
 
 /** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
-export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'separador']
+export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'tabla', 'separador']
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -145,6 +165,17 @@ export function contenidoInicial(tipo: string): ContenidoDeFormulario {
       }
     case 'documento':
       return { documento_uuid: '', etiqueta: '', formato: '', peso_bytes: '', es_accesible: false }
+    case 'tabla':
+      return {
+        leyenda: '',
+        columnas: [
+          { id: 'c0', titulo: '' },
+          { id: 'c1', titulo: '' },
+        ],
+        filas: [{ c0: '', c1: '' }],
+        encabezado_de_fila: true,
+        ordenable: false,
+      }
     default:
       return {}
   }
@@ -194,6 +225,18 @@ export function contenidoDeFormulario(tipo: string, contenido: Record<string, un
           return { titulo: texto(dato.titulo), contenido_html: texto(dato.contenido_html), abierto_por_defecto: dato.abierto_por_defecto === true }
         }),
       }
+    case 'tabla': {
+      const titulos = Array.isArray(contenido.columnas) ? contenido.columnas : []
+      return {
+        leyenda: texto(contenido.leyenda),
+        columnas: titulos.map((titulo: unknown, i: number): ColumnaDeTabla => ({ id: `c${i}`, titulo: texto(titulo) })),
+        filas: (Array.isArray(contenido.filas) ? contenido.filas : []).map((fila: unknown) =>
+          Object.fromEntries(titulos.map((_, i) => [`c${i}`, texto(Array.isArray(fila) ? fila[i] : '')])),
+        ),
+        encabezado_de_fila: contenido.encabezado_de_fila !== false,
+        ordenable: contenido.ordenable === true,
+      }
+    }
     case 'lista':
       return {
         titulo: texto(contenido.titulo),
@@ -340,6 +383,16 @@ function contenidoDeEnvio(tipo: string, f: ContenidoDeFormulario): Record<string
         peso_bytes: textoONulo(f.peso_bytes) === null ? null : Number.parseInt(texto(f.peso_bytes), 10),
         es_accesible: f.es_accesible === true,
       }
+    case 'tabla': {
+      const tabla = f as unknown as ContenidoDeTabla // el esquema de Zod ya comprobó esta forma
+      return {
+        leyenda: tabla.leyenda,
+        columnas: tabla.columnas.map((columna) => columna.titulo),
+        filas: tabla.filas.map((fila) => tabla.columnas.map((columna) => texto(fila[columna.id]))),
+        encabezado_de_fila: tabla.encabezado_de_fila,
+        ordenable: tabla.ordenable,
+      }
+    }
     default:
       return undefined
   }
@@ -398,6 +451,34 @@ const itemDeAcordeon = z.object({
 })
 
 const itemDeGaleria = z.object({ medio_uuid: z.string().min(1, 'Elija la imagen.'), alt: obligatoria('Describa la imagen.'), pie: cadena })
+
+const esquemaDeTabla = z
+  .looseObject({
+    leyenda: obligatoria('Escriba la leyenda de la tabla.').max(LARGO_MAXIMO_DE_LEYENDA, `La leyenda no puede pasar de ${LARGO_MAXIMO_DE_LEYENDA} caracteres.`),
+    columnas: z
+      .array(
+        z.object({
+          id: cadena,
+          titulo: obligatoria('Escriba el título de la columna.').max(LARGO_MAXIMO_DE_TITULO_DE_COLUMNA, `El título no puede pasar de ${LARGO_MAXIMO_DE_TITULO_DE_COLUMNA} caracteres.`),
+        }),
+      )
+      .min(COLUMNAS_DE_TABLA_MINIMAS, `La tabla necesita al menos ${COLUMNAS_DE_TABLA_MINIMAS} columnas.`)
+      .max(COLUMNAS_DE_TABLA_MAXIMAS, `No puede pasar de ${COLUMNAS_DE_TABLA_MAXIMAS} columnas.`),
+    filas: z
+      .array(z.record(z.string(), z.string().max(LARGO_MAXIMO_DE_CELDA, `La celda no puede pasar de ${LARGO_MAXIMO_DE_CELDA} caracteres.`)))
+      .min(1, 'Agregue al menos una fila.')
+      .max(FILAS_DE_TABLA_MAXIMAS, `No puede pasar de ${FILAS_DE_TABLA_MAXIMAS} filas.`),
+    encabezado_de_fila: z.boolean(),
+  })
+  .superRefine((tabla, contexto) => {
+    const primera = tabla.columnas[0]
+    if (!tabla.encabezado_de_fila || primera === undefined) return
+    tabla.filas.forEach((fila, i) => {
+      if ((fila[primera.id] ?? '').trim() === '') {
+        contexto.addIssue({ code: 'custom', path: ['filas', i, primera.id], message: 'Esta celda encabeza la fila y no puede quedar vacía.' })
+      }
+    })
+  })
 
 /**
  * Las reglas del servidor para el contenido de cada tipo, declaradas una vez como esquema de Zod; TanStack Form las aplica
@@ -475,6 +556,8 @@ export function esquemaDeContenido(tipo: string) {
           if (video.tiene_subtitulos && video.subtitulos_url.trim() === '') agregar('subtitulos_url', 'Indique la dirección de los subtítulos.')
           if (video.tiene_audiodescripcion && video.audiodescripcion_url.trim() === '') agregar('audiodescripcion_url', 'Indique la dirección de la audiodescripción.')
         })
+    case 'tabla':
+      return esquemaDeTabla
     case 'documento':
       return z.looseObject({ documento_uuid: z.string().min(1, 'Elija el documento.'), etiqueta: obligatoria('Escriba el texto del enlace al documento.') })
     default:
@@ -608,6 +691,8 @@ export function resumenDeBloque(bloque: BloqueDetalle): string {
       return texto(c.url_externa) || 'Video de la mediateca'
     case 'documento':
       return texto(c.etiqueta) || 'Documento sin texto'
+    case 'tabla':
+      return texto(c.leyenda) || 'Tabla sin leyenda'
     default:
       return etiquetaDeTipoDeBloque(bloque.tipo)
   }

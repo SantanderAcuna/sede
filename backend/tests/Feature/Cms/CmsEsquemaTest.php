@@ -115,9 +115,9 @@ final class CmsEsquemaTest extends TestCase
         return (int) DB::selectOne($sql, $parametros)->n;
     }
 
-    public function test_el_esquema_trae_las_57_tablas_las_10_vistas_y_el_flujo_sembrado(): void
+    public function test_el_esquema_trae_las_59_tablas_las_10_vistas_y_el_flujo_sembrado(): void
     {
-        $this->assertSame(57, (int) DB::selectOne("SELECT count(*) AS n FROM pg_tables WHERE schemaname = 'cms'")->n);
+        $this->assertSame(59, (int) DB::selectOne("SELECT count(*) AS n FROM pg_tables WHERE schemaname = 'cms'")->n);
         // Las 10 del paquete y las 3 de lectura pública que agregó F7.4a (rutas, avisos vigentes y redirecciones).
         $this->assertSame(13, (int) DB::selectOne("SELECT count(*) AS n FROM pg_views WHERE schemaname = 'cms'")->n);
         $this->assertSame(7, DB::table('cms.estado_contenido')->count(), 'siete estados editoriales');

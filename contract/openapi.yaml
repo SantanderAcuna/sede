@@ -9104,7 +9104,7 @@ components:
         type: { type: string, const: bloque }
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla]
         region: { type: string, description: 'Código de la región, por ejemplo principal.' }
         orden: { type: integer, minimum: 0 }
         visible: { type: boolean }
@@ -9121,7 +9121,7 @@ components:
       properties:
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla]
         region: { type: string, maxLength: 40 }
         orden: { type: [integer, 'null'], minimum: 0, maximum: 5000, description: 'Posición en la región; vacío lo deja al final.' }
         visible: { type: boolean }
@@ -9129,7 +9129,7 @@ components:
         ancla: { type: [string, 'null'], maxLength: 80, pattern: '^[a-z0-9-]+$' }
         contenido:
           type: object
-          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo.'
+          description: 'Texto rico: html. Imagen y hero: medio_uuid y alt o es_decorativo. Video, galería, enlace, acordeón, lista, aviso, documento y formulario: ver el catálogo de campos de cada tipo. Tabla: leyenda, columnas (2 a 8 títulos), filas (1 a 100, una celda de texto por columna), encabezado_de_fila y ordenable.'
           additionalProperties: true
 
     CmsBloquesOrden:

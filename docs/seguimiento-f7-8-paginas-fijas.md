@@ -18,8 +18,8 @@ F7.7c y F7.7d debían promoverse juntos. F7.7c llegó primero a staging (#996) y
 
 - El sitio (Nuxt) tiene una ruta comodín, `sitio/app/pages/[...ruta].vue` (F7.4b). Atiende cualquier dirección que ninguna otra página estática atienda: pregunta al CMS por `GET /cms/principal/paginas/{slug}`, dibuja los bloques si existe, redirige con 301 si la dirección es anterior y responde 404 o 503 reales si no.
 - Por eso mover una página fija al CMS tiene un mecanismo claro: se crea y publica la página en el CMS con sus bloques, se compara contra la versión actual, y solo entonces se borra su archivo `.vue` para que la ruta comodín la sirva. El riesgo que la especificación ya nombra es que cada página se compara **antes** de retirar el código.
-- Tipos de bloque disponibles hoy en el catálogo: `hero`, `texto_rico`, `imagen`, `video`, `galeria`, `enlace`, `acordeon`, `lista`, `aviso`, `documento`, `formulario`, `separador`.
-- **No hay bloque de tabla y `texto_rico` no la conserva:** el saneador solo admite `h2`, `h3`, `p`, `br`, `strong`, `em`, `ul`, `ol`, `li`, `blockquote`, `a` e `img` (`sitio/app/utils/sanitizar-html.ts`; el backend sanea además en `SanitizadorHtml`).
+- Tipos de bloque disponibles hoy en el catálogo: `hero`, `texto_rico`, `imagen`, `video`, `galeria`, `enlace`, `acordeon`, `lista`, `aviso`, `documento`, `formulario`, `separador` y `tabla`.
+- **Las tablas van en el bloque `tabla`, no en `texto_rico`** (el saneador las descarta): leyenda obligatoria, de 2 a 8 columnas, de 1 a 100 filas, celdas de texto plano, primera columna como encabezado de fila y orden por columna opcionales. El sitio lo dibuja con `TablaOrdenableGovco`.
 
 ## 3. Diagnóstico de las páginas del sitio
 
@@ -49,7 +49,7 @@ Medido sobre `sitio/app/pages` (34 archivos, unas 8 700 líneas): líneas, llama
 
 ## 4. Orden de los cortes de F7.8 (corregido el 2026-12-07)
 
-1. **Preparación del renderizado:** comprobar que `BloqueCms` cubre lo que necesitan las candidatas. Queda un hueco conocido, las tablas de `accesibilidad` y `pqrsd`: antes del corte 3 hay que decidir si se crea un bloque de tabla o se amplía el saneado.
+1. **Preparación del renderizado (hecha el 2026-12-07):** se agregó el bloque `tabla`. Antes del corte 3 falta comprobar que las celdas de `accesibilidad` y `pqrsd` caben en texto plano (sin enlaces ni formato).
 2. **`servicios` y `portales`:** crear y publicar las páginas en el CMS, comparar y borrar sus `.vue`. El aviso «en preparación» (`role="status"`) también debe conservarse.
 3. **Páginas largas, una por corte:** `accesibilidad`, `atencion`, `pqrsd` y `normativa`. En `normativa` el visor con filtros es funcionalidad, no texto: hay que decidir qué pasa al CMS y qué sigue en código.
 4. **`participa` y políticas, tras decidir la fuente única:** `config/sitemap.ts` alimenta el menú principal, el pie, `sitemap.xml`, el mapa del sitio, la búsqueda y los metadatos. Copiar esas listas al CMS sin decidirlo crea dos fuentes (D-31). La decisión cubre también `PROPOSITOS` de `politicas/[slug]` y el listado dinámico de `politicas/index`.

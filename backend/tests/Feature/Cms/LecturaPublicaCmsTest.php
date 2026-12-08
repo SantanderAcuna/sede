@@ -102,6 +102,20 @@ final class LecturaPublicaCmsTest extends TestCase
         }
     }
 
+    public function test_una_tabla_publicada_se_lee_con_sus_columnas_y_filas_en_orden(): void
+    {
+        $contenido = [
+            'leyenda' => 'Términos de respuesta', 'columnas' => ['Petición', 'Término'], 'encabezado_de_fila' => true, 'ordenable' => false,
+            'filas' => [['Información', '10 días'], ['Consulta', '30 días']],
+        ];
+        $this->publicar($this->paginaPublicada('terminos', 'seccion', 'Términos'), [['tipo' => 'tabla', 'region' => 'principal', 'contenido' => $contenido]]);
+
+        $bloque = DB::table('cms.v_bloques_publicados')->where('tipo_bloque', 'tabla')->first();
+
+        $this->assertNotNull($bloque);
+        $this->assertEquals($contenido, json_decode((string) $bloque->contenido, true));
+    }
+
     public function test_lo_que_no_esta_publicado_no_se_lee(): void
     {
         $this->publicar($this->pagina, [], 'aprobado');

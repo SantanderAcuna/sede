@@ -19,7 +19,7 @@ import { toast } from 'vue3-toastify'
 import { OPCIONES_DE_ERROR } from '@/plugins/avisos'
 import { erroresDeValidacion } from '../pagina-editor-logica'
 import { esquemaDeFicha, esquemaDeRetiro, mensajeDeCampo, type FichaDeFormulario } from '../medios-esquemas'
-import { bytesLegibles, errorPorAlt, sinTextoAlternativo, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
+import { bytesLegibles, errorPorAlt, resumenDeVariantes, sinTextoAlternativo, cuerpoDeFicha, etiquetaDeTipoDeMedio, formularioDeFicha, resumenDeUsos, urlDeVistaPrevia } from '../medios-logica'
 
 const props = defineProps<{ uuid: string; puedeEditar: boolean; puedeEliminar: boolean }>()
 const emit = defineEmits<{ cambio: []; cerrar: [] }>()
@@ -189,6 +189,10 @@ async function reactivar(): Promise<void> {
             <dd class="inline">
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
             </dd>
+          </div>
+          <div v-if="esImagen">
+            <dt class="inline font-medium">Variantes:</dt>
+            <dd class="inline">{{ resumenDeVariantes(medio.variantes ?? []) }}</dd>
           </div>
           <div v-if="sinTextoAlternativo(medio)">
             <dt class="inline font-medium">Accesibilidad:</dt>

@@ -118,9 +118,9 @@ function fecha(iso: string | null): string {
 
     <p v-if="cargandoSitio" class="rounded-xl bg-surface p-6 text-sm text-text-muted ring-1 ring-border" role="status">Cargando la mediateca…</p>
     <div v-else-if="errorDeSitio" class="rounded-xl border border-state-red/30 bg-state-red-bg p-5" role="alert">
-      <p class="font-medium text-red-800">No se pudo cargar la mediateca</p>
-      <p class="mt-1 text-sm text-red-800">{{ errorDeSitio }}</p>
-      <BaseButton class="mt-3" variant="outline" size="sm" @click="cargar">Reintentar</BaseButton>
+      <p class="font-medium text-state-red-text">No se pudo cargar la mediateca</p>
+      <p class="mt-1 text-sm text-state-red-text">{{ errorDeSitio }}</p>
+      <BaseButton class="mt-3 min-h-11" variant="outline" size="sm" @click="cargar">Reintentar</BaseButton>
     </div>
     <div v-else-if="sitioUuid === ''" class="rounded-xl bg-surface ring-1 ring-border">
       <EmptyState title="Aún no hay un sitio" subtitle="Cuando se registre el sitio en el CMS, su mediateca aparecerá aquí." />
@@ -157,7 +157,7 @@ function fecha(iso: string | null): string {
                   @input="(evento) => field.handleChange((evento.target as HTMLInputElement).value)"
                   @blur="field.handleBlur"
                 />
-                <p v-if="mensajeDeCampo(field.state.meta.errors)" class="mt-1 text-xs text-red-800" role="alert">{{ mensajeDeCampo(field.state.meta.errors) }}</p>
+                <p v-if="mensajeDeCampo(field.state.meta.errors)" class="mt-1 text-xs text-state-red-text" role="alert">{{ mensajeDeCampo(field.state.meta.errors) }}</p>
                 <p id="medios-buscar-ayuda" class="mt-1 text-xs text-text-muted">Por nombre o por texto alternativo.</p>
               </div>
             </template>
@@ -183,13 +183,13 @@ function fecha(iso: string | null): string {
               </div>
             </template>
           </formularioDeBusqueda.Field>
-          <BaseButton type="submit" variant="outline" class="sm:mt-[1.625rem]">Buscar</BaseButton>
+          <BaseButton type="submit" variant="outline" class="min-h-11 sm:mt-[1.625rem]">Buscar</BaseButton>
         </form>
 
         <p v-if="cargando" class="text-sm text-text-muted" role="status">Cargando…</p>
         <div v-else-if="error" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3" role="alert">
-          <p class="text-sm text-red-800">{{ error }}</p>
-          <BaseButton class="mt-2" variant="outline" size="sm" @click="cargarMedios">Reintentar</BaseButton>
+          <p class="text-sm text-state-red-text">{{ error }}</p>
+          <BaseButton class="mt-2 min-h-11" variant="outline" size="sm" @click="cargarMedios">Reintentar</BaseButton>
         </div>
         <EmptyState
           v-else-if="vacio"
@@ -200,7 +200,7 @@ function fecha(iso: string | null): string {
           <li v-for="medio in medios" :key="medio.uuid" class="flex flex-wrap items-center gap-3 p-3" :class="abierto === medio.uuid ? 'bg-gov-blue-50' : ''">
             <div class="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-lg bg-surface-alt">
               <img v-if="urlDeVistaPrevia(medio)" :src="urlDeVistaPrevia(medio) ?? undefined" :alt="medio.alt_defecto ?? ''" loading="lazy" class="h-full w-full object-contain" />
-              <span v-else class="text-[0.65rem] font-medium uppercase text-text-muted" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
+              <span v-else class="text-[0.65rem] font-medium uppercase text-text" aria-hidden="true">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo).slice(0, 3) }}</span>
             </div>
             <div class="min-w-0 flex-1 basis-48">
               <p class="break-words font-medium text-text">{{ medio.nombre }}</p>
@@ -210,20 +210,20 @@ function fecha(iso: string | null): string {
               <BaseBadge :variant="medio.es_publico ? 'success' : 'neutral'">{{ medio.es_publico ? 'Público' : 'Privado' }}</BaseBadge>
               <span class="text-xs text-text-muted">{{ etiquetaDeTipoDeMedio(medio.tipo.codigo) }} · {{ bytesLegibles(medio.archivo.bytes) }} · {{ fecha(medio.created_at) }}</span>
             </div>
-            <BaseButton variant="outline" size="sm" :aria-label="`Editar la ficha de ${medio.nombre}`" :aria-expanded="abierto === medio.uuid" @click="abrirFicha(medio.uuid)">Editar</BaseButton>
+            <BaseButton class="min-h-11" variant="outline" size="sm" :aria-label="`Editar la ficha de ${medio.nombre}`" :aria-expanded="abierto === medio.uuid" @click="abrirFicha(medio.uuid)">Editar</BaseButton>
           </li>
         </ul>
 
         <nav v-if="meta && !error" class="flex flex-wrap items-center justify-between gap-3" aria-label="Paginación de la mediateca">
-          <BaseButton variant="outline" size="sm" :disabled="cargando || meta.current_page <= 1" @click="irA(meta.current_page - 1)">Anterior</BaseButton>
+          <BaseButton class="min-h-11" variant="outline" size="sm" :disabled="cargando || meta.current_page <= 1" @click="irA(meta.current_page - 1)">Anterior</BaseButton>
           <span class="text-sm text-text-muted" aria-live="polite">Página {{ meta.current_page }} de {{ ultimaPagina }} · {{ total }} {{ total === 1 ? 'archivo' : 'archivos' }}</span>
-          <BaseButton variant="outline" size="sm" :disabled="cargando || meta.current_page >= ultimaPagina" @click="irA(meta.current_page + 1)">Siguiente</BaseButton>
+          <BaseButton class="min-h-11" variant="outline" size="sm" :disabled="cargando || meta.current_page >= ultimaPagina" @click="irA(meta.current_page + 1)">Siguiente</BaseButton>
           <div class="flex items-center gap-2">
             <label for="medios-por-pagina" class="text-sm text-text-muted">Resultados por página</label>
             <select
               id="medios-por-pagina"
               v-model.number="porPagina"
-              class="h-9 rounded-lg border border-border-strong px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
+              class="h-11 rounded-lg border border-border-strong px-2 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gov-blue"
             >
               <option v-for="tamano in TAMANOS_DE_PAGINA" :key="tamano" :value="tamano">{{ tamano }}</option>
             </select>

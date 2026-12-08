@@ -114,11 +114,11 @@ async function eliminar(): Promise<void> {
   <section aria-labelledby="medio-ficha" class="space-y-4 rounded-xl border border-gov-blue/30 bg-slate-50 p-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
       <h2 id="medio-ficha" ref="titulo" tabindex="-1" class="text-base font-semibold text-text focus:outline-none">Ficha del medio</h2>
-      <BaseButton variant="outline" size="sm" @click="emit('cerrar')">Cerrar la ficha</BaseButton>
+      <BaseButton class="min-h-11" variant="outline" size="sm" @click="emit('cerrar')">Cerrar la ficha</BaseButton>
     </div>
 
     <p v-if="cargando" class="text-sm text-text-muted" role="status">Cargando la ficha…</p>
-    <p v-else-if="error" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800" role="alert">{{ error }}</p>
+    <p v-else-if="error" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-state-red-text" role="alert">{{ error }}</p>
 
     <template v-else-if="medio">
       <div class="flex flex-wrap gap-4">
@@ -182,7 +182,7 @@ async function eliminar(): Promise<void> {
               />
             </template>
           </form.Field>
-          <p v-if="adviertePorAlt(medio.tipo.codigo, altEscrito)" class="rounded-lg border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900" role="status">
+          <p v-if="adviertePorAlt(medio.tipo.codigo, altEscrito)" class="rounded-lg border border-state-yellow bg-state-yellow-bg p-3 text-sm text-state-yellow-text" role="status">
             {{ adviertePorAlt(medio.tipo.codigo, altEscrito) }}
           </p>
           <div class="grid gap-4 sm:grid-cols-2">
@@ -225,11 +225,11 @@ async function eliminar(): Promise<void> {
           </form.Field>
         </fieldset>
 
-        <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-red-800">{{ errorAlGuardar }}</p>
-        <p v-if="aviso" class="rounded-lg border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800">{{ aviso }}</p>
+        <p v-if="errorAlGuardar" class="rounded-lg border border-state-red/30 bg-state-red-bg p-3 text-sm text-state-red-text">{{ errorAlGuardar }}</p>
+        <p v-if="aviso" class="rounded-lg border border-state-green bg-state-green-bg p-3 text-sm text-state-green-text">{{ aviso }}</p>
         <div class="flex flex-wrap gap-2">
-          <BaseButton v-if="puedeEditar" ref="botonGuardar" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
-          <BaseButton v-if="puedeEliminar" variant="outline" @click="confirmando = true">Eliminar el medio</BaseButton>
+          <BaseButton v-if="puedeEditar" ref="botonGuardar" class="min-h-11" type="submit" :loading="guardando" :disabled="guardando">Guardar la ficha</BaseButton>
+          <BaseButton v-if="puedeEliminar" class="min-h-11" variant="outline" @click="confirmando = true">Eliminar el medio</BaseButton>
         </div>
         <p v-if="!puedeEditar" class="text-sm text-text-muted">Solo lectura: no tiene permiso para editar la mediateca.</p>
       </form>

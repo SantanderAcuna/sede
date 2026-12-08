@@ -307,3 +307,13 @@ Sigue la regla de José del 2026-12-07 (formularios con TanStack Form + Zod, avi
 - **Ajuste en los formularios del sitio:** el esquema de un campo de formulario ya no marca error por opciones sobrantes en un tipo que no es selección (no se envían, y no había dónde mostrar el error); queda una prueba.
 - **Verificación:** panel 93 archivos y 1640 pruebas, `vue-tsc` y `eslint` limpios. Navegador real con la API simulada: guiones de bloques sin medios y con medios (alta de los once tipos, validaciones, edición, orden, eliminar con confirmación, móvil y axe WCAG 2.1 A/AA sin violaciones, sin errores de JavaScript). Nota del propio guion: los avisos de éxito se encolan de a cuatro (límite del plugin), así que el guion cierra cada aviso antes de esperar el siguiente.
 
+
+## F7.7a · Menús del sitio en el CMS (backend)
+
+Primer corte de F7.7. Antes de migrar el menú de `public.menus` a `cms.menu` hace falta que el CMS tenga su propio CRUD de menús; si se cambiara la lectura antes, lo que se editara en el panel viejo dejaría de verse en el sitio.
+
+- **Hallazgos del mapeo:** `public.menus` guarda también la navegación del panel (`ambito = panel`), que no se migra, así que la tabla vieja no se retira entera. `cms.menu_item` exige página o dirección: los ítems agrupadores (sin ruta) usan `#` como destino y el sitio los leerá como «sin enlace». La base de datos prohíbe borrar lo publicado, así que «eliminar» un ítem lo retira (`retirado_en`).
+- **API** (`/panel/cms`, permisos `menus.*` ya existentes): `GET/POST /sitios/{sitio}/menus`, `GET/PATCH /menus/{menu}`, `POST /menus/{menu}/items`, `PATCH/DELETE /menu-items/{item}`. Los ítems viajan planos con `padre_uuid`.
+- **Reglas del servicio:** ubicación existente y fija tras crear; clave única por sitio; destino de página del mismo sitio o dirección (`https://`, ruta, ancla o `#`); profundidad máxima del menú; sin ciclos al mover un ítem (ni con sus descendientes fuera de la profundidad); una posición por hermano; no se retira un ítem con hijos activos; cada cambio queda en la auditoría.
+- **Pendiente de F7.7:** pantallas del panel (TanStack Form + Zod), migración de datos con copia y prueba de equivalencia, cambio de lectura de `/identidad/menu` y del mapa del sitio, y después el pie y los avisos.
+- **Verificación:** 11 pruebas nuevas (`MenusCmsTest`), con `UuidInvalidoTest` y las de permisos; Pint y PHPStan limpios; contrato validado como YAML.

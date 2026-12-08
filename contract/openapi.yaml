@@ -6029,6 +6029,261 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/cms/sitios/{sitio}/menus:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsListarMenus
+      summary: 'Listar los menús del sitio'
+      description: 'Requiere `menus.ver`. Trae la cantidad de ítems de cada menú, sin los ítems.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { type: array, items: { $ref: '#/components/schemas/CmsMenuPanel' } }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsCrearMenu
+      summary: 'Crear un menú'
+      description: 'Requiere `menus.crear`. La ubicación se elige aquí y no se cambia después. La clave es única dentro del sitio.'
+      x-status: implemented
+      parameters:
+        - name: sitio
+          in: path
+          required: true
+          description: UUID del sitio.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsMenuEntrada'
+      responses:
+        '201':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMenuPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/menus/{menu}:
+    get:
+      tags: [Panel · CMS]
+      operationId: cmsVerMenu
+      summary: 'Ver un menú con sus ítems'
+      description: 'Requiere `menus.ver`. Los ítems llegan planos, ordenados por padre y orden; el árbol se arma con `padre_uuid`.'
+      x-status: implemented
+      parameters:
+        - name: menu
+          in: path
+          required: true
+          description: UUID del menú.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMenuPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+      security:
+        - cookieSesion: []
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarMenu
+      summary: 'Editar un menú'
+      description: 'Requiere `menus.editar`. Solo cambia lo que llega. Bajar `maxima_profundidad` por debajo del nivel de un ítem existente responde 422.'
+      x-status: implemented
+      parameters:
+        - name: menu
+          in: path
+          required: true
+          description: UUID del menú.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsMenuEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsMenuPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/menus/{menu}/items:
+    post:
+      tags: [Panel · CMS]
+      operationId: cmsAgregarItemMenu
+      summary: 'Agregar un ítem a un menú'
+      description: 'Requiere `menus.crear`. Lleva una página (`pagina_uuid`) o una dirección (`url_externa`); un ítem que solo agrupa usa `#`. Si no se indica `orden` queda al final de sus hermanos.'
+      x-status: implemented
+      parameters:
+        - name: menu
+          in: path
+          required: true
+          description: UUID del menú.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsItemMenuEntrada'
+      responses:
+        '201':
+          description: Creado
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsItemMenuPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/cms/menu-items/{item}:
+    patch:
+      tags: [Panel · CMS]
+      operationId: cmsActualizarItemMenu
+      summary: 'Editar o mover un ítem'
+      description: 'Requiere `menus.editar`. Cambiar `padre_uuid` mueve el ítem con su rama; no puede quedar dentro de sí mismo ni superar la profundidad del menú.'
+      x-status: implemented
+      parameters:
+        - name: item
+          in: path
+          required: true
+          description: UUID del ítem.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CmsItemMenuEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CmsItemMenuPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+    delete:
+      tags: [Panel · CMS]
+      operationId: cmsRetirarItemMenu
+      summary: 'Retirar un ítem'
+      description: 'Requiere `menus.eliminar`. Lo publicado no se borra: el ítem se retira y deja de verse en el menú. Un ítem con hijos sin retirar, o ya retirado, responde 422.'
+      x-status: implemented
+      parameters:
+        - name: item
+          in: path
+          required: true
+          description: UUID del ítem.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApiEnvelope'
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/cms/sitios/{sitio}/medios:
     get:
       tags: [Panel · CMS]
@@ -8872,6 +9127,74 @@ components:
         vigente_desde: { type: [string, 'null'], format: date-time }
         vigente_hasta: { type: [string, 'null'], format: date-time, description: No puede ser anterior a `vigente_desde`. }
         es_visible: { type: boolean }
+
+    CmsMenuPanel:
+      type: object
+      required: [uuid, type, clave, nombre, ubicacion, maxima_profundidad, es_visible, orden]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: menu }
+        clave: { type: string, maxLength: 80 }
+        nombre: { type: string, maxLength: 150 }
+        descripcion: { type: [string, 'null'] }
+        ubicacion: { $ref: '#/components/schemas/CmsCatalogoItem' }
+        maxima_profundidad: { type: integer, minimum: 1, maximum: 5 }
+        es_visible: { type: boolean }
+        orden: { type: integer }
+        items_count: { type: [integer, 'null'], description: 'Solo en el listado.' }
+        items: { type: array, items: { $ref: '#/components/schemas/CmsItemMenuPanel' }, description: 'Solo en el detalle; planos, con `padre_uuid`.' }
+        created_at: { type: [string, 'null'], format: date-time }
+        updated_at: { type: [string, 'null'], format: date-time }
+
+    CmsMenuEntrada:
+      type: object
+      description: En el alta `clave`, `nombre` y `ubicacion` son obligatorios; al editar solo viaja lo que cambia y `ubicacion` no se envía.
+      properties:
+        clave: { type: string, maxLength: 80, pattern: '^[a-z0-9]+(?:[-_][a-z0-9]+)*$' }
+        nombre: { type: string, maxLength: 150 }
+        ubicacion: { type: string, description: 'Código de la ubicación (`principal`, `topbar`, `lateral`, `migas`, `mapa_sitio`, `pie`…).' }
+        descripcion: { type: [string, 'null'], maxLength: 1000 }
+        maxima_profundidad: { type: integer, minimum: 1, maximum: 5 }
+        es_visible: { type: boolean }
+        orden: { type: integer, minimum: 0, maximum: 32000 }
+
+    CmsItemMenuPanel:
+      type: object
+      required: [uuid, type, etiqueta, orden, target, es_visible]
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, const: menu-item }
+        padre_uuid: { type: [string, 'null'], format: uuid }
+        etiqueta: { type: string, maxLength: 200 }
+        pagina:
+          type: [object, 'null']
+          properties:
+            uuid: { type: string, format: uuid }
+            clave: { type: string }
+        url_externa: { type: [string, 'null'], description: 'Dirección completa, ruta del sitio, ancla o `#` (ítem que solo agrupa).' }
+        orden: { type: integer }
+        icono: { type: [string, 'null'] }
+        target: { type: string, enum: [_self, _blank] }
+        rel: { type: [string, 'null'] }
+        es_visible: { type: boolean }
+        vigente_desde: { type: [string, 'null'], format: date }
+        vigente_hasta: { type: [string, 'null'], format: date }
+
+    CmsItemMenuEntrada:
+      type: object
+      description: En el alta `etiqueta` y un destino (`pagina_uuid` o `url_externa`) son obligatorios; al editar solo viaja lo que cambia.
+      properties:
+        etiqueta: { type: string, maxLength: 200 }
+        pagina_uuid: { type: [string, 'null'], format: uuid }
+        url_externa: { type: [string, 'null'], maxLength: 1000 }
+        padre_uuid: { type: [string, 'null'], format: uuid, description: 'Ítem del mismo menú; `null` lo deja en la raíz.' }
+        orden: { type: integer, minimum: 0, maximum: 32000 }
+        icono: { type: [string, 'null'], maxLength: 80 }
+        target: { type: string, enum: [_self, _blank] }
+        rel: { type: [string, 'null'], maxLength: 60 }
+        es_visible: { type: boolean }
+        vigente_desde: { type: [string, 'null'], format: date }
+        vigente_hasta: { type: [string, 'null'], format: date, description: No puede ser anterior a `vigente_desde`. }
 
     CmsAvisoRetiro:
       type: object

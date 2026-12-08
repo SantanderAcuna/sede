@@ -34,6 +34,33 @@ describe('BloqueCms', () => {
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
+  it('imagen con variantes ofrece srcset y sizes; sin variantes o con un srcset ajeno, no', async () => {
+    const SRCSET = `${MEDIO.replace('/archivo', '/variantes/320w')} 320w, ${MEDIO.replace('/archivo', '/variantes/768w')} 768w, ${MEDIO} 1600w`
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo', srcset: SRCSET })
+    expect(montado.find('img').attributes('srcset')).toBe(SRCSET)
+    expect(montado.find('img').attributes('sizes')).toBe('(min-width: 1200px) 1140px, 100vw')
+    expect(montado.find('img').attributes('src')).toBe(MEDIO)
+    expect(await violacionesAxe(montado.element)).toEqual([])
+    montado.unmount()
+
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo' })
+    expect(montado.find('img').attributes('srcset')).toBeUndefined()
+    expect(montado.find('img').attributes('sizes')).toBeUndefined()
+    montado.unmount()
+
+    montado = montar('imagen', { url: MEDIO, alt: 'Escudo', srcset: 'https://otro.sitio/x.png 320w, javascript:alert(1) 2x' })
+    expect(montado.find('img').attributes('srcset')).toBeUndefined()
+  })
+
+  it('la galería usa el srcset de cada foto con sus propios tamaños', () => {
+    const SRCSET = `${MEDIO.replace('/archivo', '/variantes/320w')} 320w, ${MEDIO} 900w`
+    montado = montar('galeria', { items: [{ url: MEDIO, alt: 'Uno', srcset: SRCSET }, { url: MEDIO, alt: 'Dos' }] })
+    const imagenes = montado.findAll('img')
+    expect(imagenes[0]!.attributes('srcset')).toBe(SRCSET)
+    expect(imagenes[0]!.attributes('sizes')).toBe('(min-width: 768px) 33vw, 100vw')
+    expect(imagenes[1]!.attributes('srcset')).toBeUndefined()
+  })
+
   it('imagen usa el texto alternativo y un decorativo lo deja vacío', async () => {
     montado = montar('imagen', { url: MEDIO, alt: 'Escudo', es_decorativo: false, pie: 'El escudo' })
     expect(montado.find('img').attributes('alt')).toBe('Escudo')

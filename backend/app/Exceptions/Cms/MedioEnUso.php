@@ -7,7 +7,7 @@ namespace App\Exceptions\Cms;
 use RuntimeException;
 
 /**
- * Se intentó eliminar un medio que una página, un bloque, una noticia o el tema del sitio todavía usan.
+ * Se intentó retirar un medio que una página, un bloque, una noticia o el tema del sitio todavía usan.
  *
  * Las claves foráneas `RESTRICT` de la base lo impiden; esta es la forma de dominio, para que el controlador responda 409 y
  * diga dónde se usa, no un 500.
@@ -19,6 +19,6 @@ final class MedioEnUso extends RuntimeException
      */
     public function __construct(public readonly int $usos)
     {
-        parent::__construct("El medio se usa en {$usos} lugar(es) y no se puede eliminar. Quítalo de ellos primero.");
+        parent::__construct("El medio se usa en {$usos} lugar(es) y no se puede retirar. Quítalo de ellos primero.");
     }
 }

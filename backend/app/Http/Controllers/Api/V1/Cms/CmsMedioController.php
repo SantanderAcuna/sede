@@ -6,9 +6,11 @@ namespace App\Http\Controllers\Api\V1\Cms;
 
 use App\Contracts\Services\Cms\MedioServiceInterface;
 use App\Enums\OrdenDeMedios;
+use App\Exceptions\Cms\EstadoDeMedioInvalido;
 use App\Exceptions\Cms\MedioEnUso;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Cms\GuardarMedioRequest;
+use App\Http\Requests\Cms\RetirarMedioRequest;
 use App\Http\Resources\Cms\MedioResource;
 use App\Models\Cms\Medio;
 use App\Models\Cms\Sitio;
@@ -36,9 +38,9 @@ final class CmsMedioController extends Controller
 
     public function index(Request $peticion, Sitio $sitio): JsonResponse
     {
-        $peticion->validate(['orden' => ['nullable', 'string', Rule::enum(OrdenDeMedios::class)]]);
+        $peticion->validate(['orden' => ['nullable', 'string', Rule::enum(OrdenDeMedios::class)], 'retirados' => ['nullable', 'boolean']]);
         $porPagina = max(1, min(100, (int) $peticion->query('por_pagina', self::POR_PAGINA)));
-        $filtros = new FiltrosDeMedios($this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), OrdenDeMedios::tryFrom((string) $peticion->query('orden')) ?? OrdenDeMedios::porDefecto());
+        $filtros = new FiltrosDeMedios($this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), OrdenDeMedios::tryFrom((string) $peticion->query('orden')) ?? OrdenDeMedios::porDefecto(), $peticion->boolean('retirados'));
         $pagina = $this->medios->listar($sitio, $filtros, $porPagina);
 
         return ApiResponse::coleccion(MedioResource::collection($pagina), $pagina);
@@ -67,16 +69,28 @@ final class CmsMedioController extends Controller
         return ApiResponse::ok(new MedioResource($actualizado), 'Medio actualizado.');
     }
 
-    public function destroy(Medio $medio): JsonResponse
+    public function retirar(RetirarMedioRequest $peticion, Medio $medio): JsonResponse
     {
         try {
-            $this->medios->eliminar($medio);
-        } catch (MedioEnUso $error) {
+            $retirado = $this->medios->retirar($medio, (string) $peticion->validated('motivo_retiro'), $this->usuario($peticion));
+        } catch (MedioEnUso|EstadoDeMedioInvalido $error) {
             return ApiResponse::conflict($error->getMessage());
         }
-        Huella::deSesion('medio_eliminado', 'medios', $medio->id, ['nombre' => $medio->nombre]);
+        Huella::deSesion('medio_retirado', 'medios', $medio->id, ['campos' => ['retirado_en', 'motivo_retiro'], 'nombre' => $medio->nombre]);
 
-        return ApiResponse::ok(null, 'Medio eliminado.');
+        return ApiResponse::ok(new MedioResource($retirado), 'Medio retirado.');
+    }
+
+    public function reactivar(Request $peticion, Medio $medio): JsonResponse
+    {
+        try {
+            $activo = $this->medios->reactivar($medio, $this->usuario($peticion));
+        } catch (EstadoDeMedioInvalido $error) {
+            return ApiResponse::conflict($error->getMessage());
+        }
+        Huella::deSesion('medio_reactivado', 'medios', $medio->id, ['campos' => ['retirado_en', 'motivo_retiro'], 'nombre' => $medio->nombre]);
+
+        return ApiResponse::ok(new MedioResource($activo), 'Medio reactivado.');
     }
 
     private function texto(Request $peticion, string $clave): ?string

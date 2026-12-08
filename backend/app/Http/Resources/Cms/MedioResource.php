@@ -27,6 +27,8 @@ final class MedioResource extends JsonResource
             'alto_px' => $this->alto_px,
             'idioma' => $this->idioma?->codigo,
             'es_publico' => $this->es_publico,
+            'retirado_en' => $this->retirado_en?->toIso8601String(),
+            'motivo_retiro' => $this->motivo_retiro,
             'archivo' => [
                 'uuid' => $this->archivo->uuid,
                 'nombre_original' => $this->archivo->original_filename,

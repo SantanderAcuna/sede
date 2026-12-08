@@ -17,10 +17,12 @@ final readonly class FiltrosDeMedios
      * @param  string|null  $texto  Busca en el nombre y en el texto alternativo; `null` o vacío no filtra.
      * @param  string|null  $tipo  Código del tipo de medio (`imagen`, `documento`…); `null` no filtra.
      * @param  OrdenDeMedios  $orden  Cómo se ordena la página; por omisión, los más recientes primero.
+     * @param  bool  $retirados  `false` (por omisión) lista los activos; `true`, solo los retirados.
      */
     public function __construct(
         public ?string $texto = null,
         public ?string $tipo = null,
         public OrdenDeMedios $orden = OrdenDeMedios::RECIENTES,
+        public bool $retirados = false,
     ) {}
 }

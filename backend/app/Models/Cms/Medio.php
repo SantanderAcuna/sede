@@ -33,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int|null $subido_por
  * @property bool $es_decorativo
  * @property bool $es_publico
+ * @property Carbon|null $retirado_en
+ * @property string|null $motivo_retiro
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property-read TipoMedio $tipo
@@ -41,7 +43,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'sitio_id', 'tipo_medio_id', 'file_media_uuid', 'nombre', 'ancho_px', 'alto_px', 'alt_defecto', 'es_decorativo', 'credito', 'licencia',
-    'idioma_id', 'subido_por', 'es_publico', 'created_by', 'updated_by',
+    'idioma_id', 'subido_por', 'es_publico', 'retirado_en', 'motivo_retiro', 'created_by', 'updated_by',
 ])]
 final class Medio extends Model
 {
@@ -52,7 +54,7 @@ final class Medio extends Model
     /** @return array<string, string> */
     protected function casts(): array
     {
-        return ['es_publico' => 'boolean', 'es_decorativo' => 'boolean'];
+        return ['es_publico' => 'boolean', 'es_decorativo' => 'boolean', 'retirado_en' => 'datetime'];
     }
 
     /** @return BelongsTo<TipoMedio, $this> */

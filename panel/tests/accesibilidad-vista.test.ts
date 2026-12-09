@@ -200,3 +200,25 @@ describe('permisos', () => {
     }
   })
 })
+
+describe('diálogo de retiro', () => {
+  it('después de un retiro que salió bien, el siguiente diálogo empieza sin el motivo anterior', async () => {
+    a.retirarEvaluacion.mockResolvedValue(evaluacion('e1', { estado: 'retirada' }))
+    montar()
+    const vista = await listo()
+    await vista.get('button[aria-label^="Retirar la evaluación de CC1"]').trigger('click')
+    await flushPromises()
+    const campo = document.body.querySelector('textarea') as HTMLTextAreaElement
+    campo.value = 'Se registró sobre otra página'
+    campo.dispatchEvent(new Event('input'))
+    await flushPromises()
+    ;(Array.from(document.body.querySelectorAll('button')).find((b) => b.textContent?.includes('Sí, retirar')) as HTMLButtonElement).click()
+    await flushPromises()
+    expect(a.retirarEvaluacion).toHaveBeenCalledTimes(1)
+
+    await vista.get('button[aria-label^="Retirar el certificado versión 2"]').trigger('click')
+    await flushPromises()
+    expect((document.body.querySelector('textarea') as HTMLTextAreaElement).value).toBe('')
+    expect(document.body.textContent).not.toContain('Escriba el motivo del retiro')
+  })
+})

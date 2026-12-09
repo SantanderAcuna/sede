@@ -50,11 +50,14 @@ interface AccesibilidadRepositoryInterface
     /** El id de la entidad titular de la sede, o `0` si todavía no hay ninguna. */
     public function entidadId(): int;
 
-    /** La versión siguiente del certificado de esa entidad. */
-    public function siguienteVersion(int $entidadId): int;
-
-    /** @param  array<string, mixed>  $campos */
-    public function crearCertificado(array $campos): Certificado;
+    /**
+     * Crea el borrador con la versión siguiente de esa entidad.
+     *
+     * La versión se asigna dentro de una transacción que bloquea a la entidad: dos borradores simultáneos no repiten número.
+     *
+     * @param  array<string, mixed>  $campos
+     */
+    public function crearBorradorDeCertificado(int $entidadId, array $campos): Certificado;
 
     /** @param  array<string, mixed>  $cambios */
     public function actualizarCertificado(Certificado $certificado, array $cambios): Certificado;

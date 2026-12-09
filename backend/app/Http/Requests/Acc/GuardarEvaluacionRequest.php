@@ -19,7 +19,7 @@ final class GuardarEvaluacionRequest extends FormRequest
     {
         return [
             'criterio' => ['required', 'string', 'regex:/^CC\d{1,2}$/'],
-            'url_evaluada' => ['required', 'string', 'max:1000', 'regex:#^(https?://\S+|/(?!/)\S*)$#i'],
+            'url_evaluada' => ['required', 'string', 'max:1000', 'regex:#^(https?://\S+|/(?![/\\\\])\S*)$#i'],
             'cumple' => ['required', 'boolean'],
             'nivel_conformidad' => ['sometimes', 'nullable', 'string', 'in:A,AA,AAA,no_cumple'],
             'herramienta' => ['sometimes', 'nullable', 'string', 'max:60'],

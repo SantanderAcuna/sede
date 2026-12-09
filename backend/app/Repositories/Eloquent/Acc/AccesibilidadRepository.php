@@ -81,17 +81,17 @@ final class AccesibilidadRepository implements AccesibilidadRepositoryInterface
         return (int) DB::table('ent.entidad')->orderBy('id')->value('id');
     }
 
-    public function siguienteVersion(int $entidadId): int
-    {
-        return (int) Certificado::query()->where('entidad_id', $entidadId)->max('version') + 1;
-    }
-
     /**
      * {@inheritDoc}
      */
-    public function crearCertificado(array $campos): Certificado
+    public function crearBorradorDeCertificado(int $entidadId, array $campos): Certificado
     {
-        return Certificado::query()->create($campos)->refresh();
+        return DB::transaction(function () use ($entidadId, $campos): Certificado {
+            DB::table('ent.entidad')->where('id', $entidadId)->lockForUpdate()->first();
+            $version = (int) Certificado::query()->where('entidad_id', $entidadId)->max('version') + 1;
+
+            return Certificado::query()->create(['entidad_id' => $entidadId, 'version' => $version] + $campos)->refresh();
+        });
     }
 
     /**

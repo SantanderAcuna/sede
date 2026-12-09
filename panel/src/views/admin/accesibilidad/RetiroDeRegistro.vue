@@ -5,7 +5,7 @@
  * Se construye con TanStack Form y el motivo se valida con un esquema de Zod (`esquemaDeRetiro`). Si el servidor rechaza el
  * retiro, su mensaje sale dentro del diálogo.
  */
-import { ref } from 'vue'
+import { ref, watch } from 'vue'
 import { useForm } from '@tanstack/vue-form'
 import BaseButton from '@/components/base/BaseButton.vue'
 import BaseModal from '@/components/base/BaseModal.vue'
@@ -37,9 +37,14 @@ function enviar(): void {
 
 function alCerrar(): void {
   abierto.value = false
+}
+
+/** Se cierre como se cierre (cancelar, Esc o un retiro que salió bien), el siguiente diálogo empieza limpio. */
+watch(abierto, (esta) => {
+  if (esta) return
   formulario.reset()
   intentado.value = false
-}
+})
 </script>
 
 <template>

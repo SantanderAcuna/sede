@@ -36,6 +36,7 @@ export const PERMISO_POR_RUTA: Record<string, string> = {
   // Contenidos
   '/contenido/paginas': 'paginas.ver',
   '/contenido/avisos': 'avisos.ver',
+  '/accesibilidad': 'accesibilidad.ver',
   '/contenido/menus/sitio': 'menus.ver',
   '/contenido/redirecciones': 'redirecciones.ver',
   '/contenido/formularios': 'formularios.ver',

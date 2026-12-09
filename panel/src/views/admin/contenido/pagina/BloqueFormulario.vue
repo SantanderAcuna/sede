@@ -503,6 +503,8 @@ const CLASE_SELECT = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3
 
     <p v-else-if="tipo === 'contactos_entidad'" class="text-sm text-slate-600">Muestra los teléfonos y correos registrados en los datos de la entidad; aquí no hay nada que escribir.</p>
 
+    <p v-else-if="tipo === 'criterios_accesibilidad'" class="text-sm text-slate-600">Muestra el estado de cada criterio del Anexo 1 y el certificado vigente, según lo registrado en «Directrices de accesibilidad web»; aquí no hay nada que escribir.</p>
+
     <p v-if="TIPOS_CON_VARIABLES.has(tipo)" class="text-sm text-slate-600">{{ AYUDA_DE_VARIABLES }}</p>
 
     <details class="rounded-lg bg-white p-3 ring-1 ring-slate-200">

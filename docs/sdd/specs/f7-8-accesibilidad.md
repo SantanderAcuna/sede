@@ -20,6 +20,7 @@ mínimo», sin panel lateral, sin `/design-sync`). **Plan:** `docs/seguimiento-f
 - [x] T1 · Base (A-1 a A-4): sede#1019.
 - [x] T2 · Página y respaldo (A-5, A-6).
 - [ ] T3 · A-7.
+- [x] T4 · Lista por criterio y certificado en la página (`criterios_accesibilidad`), de `docs/sdd/specs/` y `odd/tasks/acc-evaluacion.md`.
 
 ## Fuera de este corte
 

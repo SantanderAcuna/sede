@@ -9445,7 +9445,7 @@ components:
         type: { type: string, const: bloque }
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla, contactos_entidad]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla, contactos_entidad, criterios_accesibilidad]
         region: { type: string, description: 'Código de la región, por ejemplo principal.' }
         orden: { type: integer, minimum: 0 }
         visible: { type: boolean }
@@ -9462,7 +9462,7 @@ components:
       properties:
         tipo:
           type: string
-          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla, contactos_entidad]
+          enum: [hero, texto_rico, imagen, video, galeria, enlace, acordeon, lista, aviso, documento, formulario, separador, tabla, contactos_entidad, criterios_accesibilidad]
         region: { type: string, maxLength: 40 }
         orden: { type: [integer, 'null'], minimum: 0, maximum: 5000, description: 'Posición en la región; vacío lo deja al final.' }
         visible: { type: boolean }

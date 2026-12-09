@@ -17,8 +17,8 @@ Delivery: three cuts, one PR each, base `develop`. Runners: `backend` → `php a
 | ID | Specs | Route | Status | Evidence |
 |---|---|---|---|---|
 | T1 | S1-S3, S6 | inline | done | sede#1022; review approved and acknowledged; 4 advisories fixed |
-| T2 | S4 | inline, after T1 | in review | backend API 274 tests; panel 1751 tests, lint, type check, build; browser run: evaluation, draft, publish, axe 0, no overflow at 360 px |
-| T3 | S5 | inline, after T1 | pending | |
+| T2 | S4 | inline, after T1 | done | sede#1023 (8/8 checks); review approved and acknowledged; 4 advisories fixed |
+| T3 | S5 | inline, after T1 | done (pending merge) | real page with 2 evaluations and a certificate: 32 criteria rows, axe 0, no overflow at 320 and 1280 px; evidence linked next to the criterion; seeded pages are refreshed when nobody edited them |
 
 ## Log
 

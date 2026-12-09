@@ -120,6 +120,7 @@ const RUTAS_SIN_PARAMETROS = [
   /^\/identidad\/footer$/,
   /^\/banners$/,
   /^\/entidad$/,
+  /^\/accesibilidad\/evaluacion$/,
   new RegExp(`^/(?:tramites|noticias|politicas)/${ESPACIO}$`),
 ]
 

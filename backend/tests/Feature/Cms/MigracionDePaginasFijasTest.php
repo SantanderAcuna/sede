@@ -89,7 +89,7 @@ final class MigracionDePaginasFijasTest extends TestCase
         $this->assertNull($pagina['resumen']);
         $this->assertStringStartsWith('Estado de accesibilidad', $pagina['seo']['descripcion']);
         $this->assertSame(
-            ['texto_rico', 'tabla', 'aviso', 'texto_rico', 'contactos_entidad', 'texto_rico', 'enlace', 'enlace'],
+            ['texto_rico', 'tabla', 'aviso', 'texto_rico', 'criterios_accesibilidad', 'texto_rico', 'contactos_entidad', 'texto_rico', 'enlace', 'enlace'],
             array_column($bloques, 'tipo'),
         );
         $todo = json_encode($pagina, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);

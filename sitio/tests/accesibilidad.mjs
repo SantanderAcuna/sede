@@ -238,12 +238,13 @@ try {
     for (const fila of conGraves) {
       console.log(`\n  ${fila.vista.nombre} (${fila.vista.ruta})`)
       for (const violacion of fila.violaciones.filter((v) => BLOQUEANTES.has(v.impact ?? ''))) {
-        console.log(`    [${violacion.impact}] ${violacion.id}: ${violacion.help}`)
-        console.log(`      Criterio: ${violacion.tags.filter((t) => t.startsWith('wcag')).join(', ')}`)
-        for (const nodo of violacion.nodes.slice(0, 3)) {
+        // Un 5xx llega como entrada propia, sin los campos de axe: se informa igual en vez de reventar el informe.
+        console.log(`    [${violacion.impact}] ${violacion.id}: ${violacion.help ?? violacion.ayuda}`)
+        console.log(`      Criterio: ${(violacion.tags ?? []).filter((t) => t.startsWith('wcag')).join(', ')}`)
+        for (const nodo of (violacion.nodes ?? []).slice(0, 3)) {
           console.log(`      ${nodo.target.join(' ')}`)
         }
-        if (violacion.nodes.length > 3) {
+        if ((violacion.nodes ?? []).length > 3) {
           console.log(`      … y ${violacion.nodes.length - 3} elemento(s) más`)
         }
       }

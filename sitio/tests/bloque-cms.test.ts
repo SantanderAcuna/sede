@@ -194,7 +194,7 @@ describe('BloqueCms', () => {
 
     await montado.findAll('thead button')[1]!.trigger('click')
     // El rótulo de cada dato (solo para el teléfono) va aparte del dato: se lee lo que sigue a él
-    expect(montado.findAll('tbody tr td').map((td) => td.element.lastChild?.textContent)).toEqual(['10', '30'])
+    expect(montado.findAll('tbody tr td').map((td) => td.text().replace(td.find('.tabla-rotulo').text(), '').trim())).toEqual(['10', '30'])
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
@@ -248,8 +248,8 @@ describe('BloqueCms · contactos de la entidad', () => {
 describe('BloqueCms · criterios de accesibilidad', () => {
   const tabla = {
     leyenda: 'Estado de cada criterio del Anexo 1',
-    columnas: [{ clave: 'criterio', titulo: 'Criterio' }, { clave: 'estado', titulo: 'Estado' }, { clave: 'fecha', titulo: 'Última evaluación' }],
-    filas: [{ id: 'CC1', celdas: { criterio: { texto: 'CC1 · Alternativa texto' }, estado: { texto: 'Cumple (AA)' }, fecha: { texto: '1 de diciembre de 2026' } } }],
+    columnas: [{ clave: 'criterio', titulo: 'Criterio' }, { clave: 'estado', titulo: 'Estado' }, { clave: 'fecha', titulo: 'Última evaluación' }, { clave: 'evidencia', titulo: 'Evidencia' }],
+    filas: [{ id: 'CC1', celdas: { criterio: { texto: 'CC1 · Alternativa texto' }, estado: { texto: 'Cumple (AA)' }, fecha: { texto: '1 de diciembre de 2026' }, evidencia: { texto: 'Informe de la auditoría', enlace: '/api/v1/transparencia/documentos/informe/archivo' } } }],
     columnaEncabezadoFila: 'criterio',
   }
 
@@ -263,6 +263,8 @@ describe('BloqueCms · criterios de accesibilidad', () => {
     expect(montado.text()).toContain('1 de 32 criterios evaluados')
     expect(montado.text()).toContain('Certificado versión 1, nivel AA, 96.5 % de cumplimiento')
     expect(montado.find('a').attributes('href')).toBe('https://ejemplo.test/c.pdf')
+    expect(montado.find('tbody a').attributes('href')).toBe('/api/v1/transparencia/documentos/informe/archivo')
+    expect(montado.find('tbody a').text()).toBe('Informe de la auditoría')
     expect(montado.find('caption').text()).toBe('Estado de cada criterio del Anexo 1')
     expect(montado.find('tbody th[scope="row"]').text()).toBe('CC1 · Alternativa texto')
     expect(await violacionesAxe(montado.element)).toEqual([])

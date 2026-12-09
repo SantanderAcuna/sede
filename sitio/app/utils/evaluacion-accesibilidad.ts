@@ -5,8 +5,8 @@
  * estado de cada criterio del Anexo 1 y el certificado vigente. Lo que nadie ha evaluado sale como «Sin evaluar»; la sede no
  * declara cumplimiento de lo que no se ha comprobado.
  */
-import type { BloqueCms, PaginaCms } from './cms'
-import type { FilaTabla, TablaDeBloque } from './tabla-ordenable'
+import { urlSegura, type BloqueCms, type PaginaCms } from './cms'
+import type { CeldaTabla, FilaTabla, TablaDeBloque } from './tabla-ordenable'
 
 export type EstadoDeCriterio = 'cumple' | 'no_cumple' | 'sin_evaluar'
 
@@ -17,6 +17,8 @@ export interface CriterioPublico {
   estado: EstadoDeCriterio
   nivel_conformidad: string | null
   evaluado_en: string | null
+  /** Documento público que respalda la evaluación, si lo hay. */
+  evidencia?: { titulo: string; url: string } | null
 }
 
 export interface CertificadoPublico {
@@ -76,6 +78,13 @@ function resumenLegible(resumen: EvaluacionPublica['resumen']): string {
   return `${resumen.evaluados} de ${resumen.total} criterios evaluados: ${cumple} y ${noCumple}. Última evaluación: ${fechaLegible(resumen.ultima_evaluacion)}.`
 }
 
+/** La evidencia como enlace con el nombre del documento; si no hay (o su dirección no es segura), un guion. */
+function celdaDeEvidencia(criterio: CriterioPublico): CeldaTabla {
+  const direccion = criterio.evidencia ? urlSegura(criterio.evidencia.url) : null
+  if (criterio.evidencia === null || criterio.evidencia === undefined || direccion === null) return { texto: SIN_FECHA }
+  return { texto: criterio.evidencia.titulo, enlace: direccion }
+}
+
 function tablaDeCriterios(criterios: CriterioPublico[]): TablaDeBloque {
   const filas: FilaTabla[] = criterios.map((criterio) => ({
     id: criterio.codigo,
@@ -83,6 +92,7 @@ function tablaDeCriterios(criterios: CriterioPublico[]): TablaDeBloque {
       criterio: { texto: `${criterio.codigo} · ${criterio.nombre}` },
       estado: { texto: estadoLegible(criterio) },
       fecha: { texto: fechaLegible(criterio.evaluado_en) },
+      evidencia: celdaDeEvidencia(criterio),
     },
   }))
   return {
@@ -91,6 +101,7 @@ function tablaDeCriterios(criterios: CriterioPublico[]): TablaDeBloque {
       { clave: 'criterio', titulo: 'Criterio' },
       { clave: 'estado', titulo: 'Estado' },
       { clave: 'fecha', titulo: 'Última evaluación' },
+      { clave: 'evidencia', titulo: 'Evidencia' },
     ],
     filas,
     columnaEncabezadoFila: 'criterio',

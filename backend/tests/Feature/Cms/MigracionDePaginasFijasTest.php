@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Cms;
 
+use App\Models\User;
 use Database\Seeders\CmsSitioSeeder;
 use Database\Seeders\EntidadSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -100,5 +101,60 @@ final class MigracionDePaginasFijasTest extends TestCase
             $this->assertStringNotContainsString($sinRespaldo, $todo);
         }
         $this->assertCount(13, $bloques[1]['contenido']['filas']);
+    }
+
+    /** Deja la declaración como la dejaba una versión anterior del sembrado: sin el bloque de criterios. */
+    private function dejarlaDesactualizada(): void
+    {
+        $this->assertSame(0, Artisan::call('cms:migrar-paginas'));
+        $version = (int) DB::table('cms.pagina_version')->join('cms.pagina', 'cms.pagina.id', '=', 'cms.pagina_version.pagina_id')->where('clave', 'accesibilidad')->where('es_publicada', true)->value('cms.pagina_version.id');
+        $tipo = (int) DB::table('cms.tipo_bloque')->where('codigo', 'criterios_accesibilidad')->value('id');
+        DB::unprepared('SET CONSTRAINTS ALL IMMEDIATE');
+        DB::unprepared('ALTER TABLE cms.bloque DISABLE TRIGGER USER');
+        DB::table('cms.bloque')->where('pagina_version_id', $version)->where('tipo_bloque_id', $tipo)->delete();
+        DB::unprepared('ALTER TABLE cms.bloque ENABLE TRIGGER USER');
+    }
+
+    /** @return list<string> */
+    private function tiposPublicados(string $slug): array
+    {
+        return array_column($this->getJson("/api/v1/cms/principal/paginas/{$slug}")->assertOk()->json('data.regiones.principal'), 'tipo');
+    }
+
+    public function test_actualiza_una_pagina_sembrada_que_nadie_edito(): void
+    {
+        $this->sembrarElSitio();
+        $this->dejarlaDesactualizada();
+        $this->assertNotContains('criterios_accesibilidad', $this->tiposPublicados('accesibilidad'));
+
+        Artisan::call('cms:migrar-paginas');
+
+        $this->assertContains('criterios_accesibilidad', $this->tiposPublicados('accesibilidad'));
+        $versiones = DB::table('cms.pagina_version')->join('cms.pagina', 'cms.pagina.id', '=', 'cms.pagina_version.pagina_id')->where('clave', 'accesibilidad')->orderBy('numero_version')->get(['numero_version', 'es_publicada', 'motivo_retiro']);
+        $this->assertSame([1, 2], $versiones->pluck('numero_version')->map(fn ($n): int => (int) $n)->all());
+        $this->assertSame([false, true], $versiones->pluck('es_publicada')->map(fn ($v): bool => (bool) $v)->all());
+        $this->assertStringContainsString('Sustituida por la versión 2', (string) $versiones->first()?->motivo_retiro);
+    }
+
+    public function test_no_toca_una_pagina_que_una_persona_edito(): void
+    {
+        $this->sembrarElSitio();
+        $this->dejarlaDesactualizada();
+        DB::table('cms.pagina_version')->update(['autor_id' => User::factory()->create()->id]);
+
+        Artisan::call('cms:migrar-paginas');
+
+        $this->assertNotContains('criterios_accesibilidad', $this->tiposPublicados('accesibilidad'));
+        $this->assertSame(1, (int) DB::table('cms.pagina_version')->join('cms.pagina', 'cms.pagina.id', '=', 'cms.pagina_version.pagina_id')->where('clave', 'accesibilidad')->count());
+    }
+
+    public function test_una_pagina_al_dia_no_crea_otra_version(): void
+    {
+        $this->sembrarElSitio();
+        $this->assertSame(0, Artisan::call('cms:migrar-paginas'));
+
+        Artisan::call('cms:migrar-paginas');
+
+        $this->assertSame(1, (int) DB::table('cms.pagina_version')->join('cms.pagina', 'cms.pagina.id', '=', 'cms.pagina_version.pagina_id')->where('clave', 'accesibilidad')->count());
     }
 }

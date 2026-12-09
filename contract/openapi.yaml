@@ -5338,6 +5338,294 @@ paths:
       security:
         - cookieSesion: []
 
+  /panel/accesibilidad/evaluaciones:
+    get:
+      tags: [Panel · Accesibilidad]
+      operationId: accListarEvaluaciones
+      summary: Evaluaciones de accesibilidad
+      description: Requiere `accesibilidad.ver`. Paginado, las más recientes primero.
+      x-status: implemented
+      parameters:
+        - name: criterio
+          in: query
+          required: false
+          description: Solo las evaluaciones de ese criterio (`CC1`…`CC32`).
+          schema: { type: string, pattern: '^CC\d{1,2}$' }
+        - name: estado
+          in: query
+          required: false
+          schema: { type: string, enum: [vigente, retirada] }
+        - name: por_pagina
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 20 }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/EvaluacionAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · Accesibilidad]
+      operationId: accCrearEvaluacion
+      summary: Registrar una evaluación
+      description: Requiere `accesibilidad.crear`. Si el criterio cumple, `nivel_conformidad` es A, AA o AAA.
+      x-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EvaluacionAccesibilidadEntrada'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EvaluacionAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/accesibilidad/evaluaciones/{evaluacion}/retirar:
+    post:
+      tags: [Panel · Accesibilidad]
+      operationId: accRetirarEvaluacion
+      summary: Retirar una evaluación
+      description: Requiere `accesibilidad.publicar`. El motivo es obligatorio. Una evaluación ya retirada responde 422.
+      x-status: implemented
+      parameters:
+        - name: evaluacion
+          in: path
+          required: true
+          description: UUID de la evaluación.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetiroDeRegistro'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/EvaluacionAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/accesibilidad/certificados:
+    get:
+      tags: [Panel · Accesibilidad]
+      operationId: accListarCertificados
+      summary: Certificados de accesibilidad
+      description: Requiere `accesibilidad.ver`. El de mayor versión primero.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data:
+                        type: array
+                        items: { $ref: '#/components/schemas/CertificadoAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+      security:
+        - cookieSesion: []
+    post:
+      tags: [Panel · Accesibilidad]
+      operationId: accCrearCertificado
+      summary: Crear un borrador de certificado
+      description: Requiere `accesibilidad.crear`. Toma la versión siguiente y nace como borrador.
+      x-status: implemented
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CertificadoAccesibilidadEntrada'
+      responses:
+        '201':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CertificadoAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/accesibilidad/certificados/{certificado}:
+    patch:
+      tags: [Panel · Accesibilidad]
+      operationId: accActualizarCertificado
+      summary: Modificar un borrador de certificado
+      description: Requiere `accesibilidad.editar`. Solo un certificado en borrador; otro responde 422.
+      x-status: implemented
+      parameters:
+        - name: certificado
+          in: path
+          required: true
+          description: UUID del certificado.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CertificadoAccesibilidadEntrada'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CertificadoAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/accesibilidad/certificados/{certificado}/publicar:
+    post:
+      tags: [Panel · Accesibilidad]
+      operationId: accPublicarCertificado
+      summary: Publicar el certificado
+      description: Requiere `accesibilidad.publicar`. Solo un borrador y con al menos una evaluación registrada; si no, 422.
+      x-status: implemented
+      parameters:
+        - name: certificado
+          in: path
+          required: true
+          description: UUID del certificado.
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CertificadoAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
+  /panel/accesibilidad/certificados/{certificado}/retirar:
+    post:
+      tags: [Panel · Accesibilidad]
+      operationId: accRetirarCertificado
+      summary: Retirar el certificado
+      description: Requiere `accesibilidad.publicar`. Solo uno publicado; el motivo es obligatorio.
+      x-status: implemented
+      parameters:
+        - name: certificado
+          in: path
+          required: true
+          description: UUID del certificado.
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RetiroDeRegistro'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    properties:
+                      data: { $ref: '#/components/schemas/CertificadoAccesibilidadPanel' }
+        '401':
+          $ref: '#/components/responses/NoAutenticado'
+        '403':
+          $ref: '#/components/responses/Prohibido'
+        '404':
+          $ref: '#/components/responses/NoEncontrado'
+        '422':
+          $ref: '#/components/responses/ValidacionInvalida'
+      security:
+        - cookieSesion: []
+
   /panel/cms/sitios/{sitio}/avisos:
     get:
       tags: [Panel · CMS]
@@ -9216,6 +9504,75 @@ components:
       properties:
         pagina_uuid: { type: string, format: uuid, description: Página raíz de la sección. }
         rol: { type: string, maxLength: 40, description: 'Código del rol editorial: editor, revisor, aprobador o administrador_contenido.' }
+
+    EvaluacionAccesibilidadPanel:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, example: evaluacion_accesibilidad }
+        criterio:
+          type: object
+          properties:
+            codigo: { type: string }
+            nombre: { type: string }
+        url_evaluada: { type: string }
+        cumple: { type: boolean }
+        nivel_conformidad: { type: [string, 'null'], enum: [A, AA, AAA, no_cumple, null] }
+        herramienta: { type: [string, 'null'] }
+        hallazgo: { type: [string, 'null'], description: Texto interno; el sitio no lo publica. }
+        evaluado_en: { type: string, format: date }
+        evaluador: { type: [string, 'null'], description: Persona que registró la evaluación; dato interno. }
+        estado: { type: string, enum: [vigente, retirada] }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+        created_at: { type: [string, 'null'], format: date-time }
+
+    EvaluacionAccesibilidadEntrada:
+      type: object
+      required: [criterio, url_evaluada, cumple, evaluado_en]
+      properties:
+        criterio: { type: string, pattern: '^CC\d{1,2}$' }
+        url_evaluada: { type: string, maxLength: 1000 }
+        cumple: { type: boolean }
+        nivel_conformidad: { type: [string, 'null'], enum: [A, AA, AAA, no_cumple, null] }
+        herramienta: { type: [string, 'null'], maxLength: 60 }
+        hallazgo: { type: [string, 'null'], maxLength: 4000 }
+        evaluado_en: { type: string, format: date }
+
+    RetiroDeRegistro:
+      type: object
+      required: [motivo]
+      properties:
+        motivo: { type: string, minLength: 5, maxLength: 1000 }
+
+    CertificadoAccesibilidadPanel:
+      type: object
+      properties:
+        uuid: { type: string, format: uuid }
+        type: { type: string, example: certificado_accesibilidad }
+        version: { type: integer }
+        emisor_nombre: { type: string }
+        emisor_cargo: { type: string }
+        fecha_emision: { type: string, format: date }
+        vigencia_hasta: { type: [string, 'null'], format: date }
+        nivel_wcag: { type: string, enum: [A, AA, AAA] }
+        url_certificado: { type: string }
+        porcentaje_cumplimiento: { type: [number, 'null'] }
+        estado: { type: string, enum: [borrador, publicado, retirado] }
+        fecha_publicacion: { type: [string, 'null'], format: date-time }
+        retirado_en: { type: [string, 'null'], format: date-time }
+        motivo_retiro: { type: [string, 'null'] }
+
+    CertificadoAccesibilidadEntrada:
+      type: object
+      properties:
+        emisor_nombre: { type: string, maxLength: 200 }
+        emisor_cargo: { type: string, maxLength: 200 }
+        fecha_emision: { type: string, format: date }
+        vigencia_hasta: { type: [string, 'null'], format: date }
+        nivel_wcag: { type: string, enum: [A, AA, AAA] }
+        url_certificado: { type: string, maxLength: 1000 }
+        porcentaje_cumplimiento: { type: [number, 'null'], minimum: 0, maximum: 100 }
 
     CmsAvisoPanel:
       type: object

@@ -1,0 +1,204 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Acc;
+
+use App\Models\AuditLog;
+use App\Models\User;
+use Database\Seeders\EntidadSeeder;
+use Database\Seeders\PermissionSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Tests\TestCase;
+
+/**
+ * F7.8 · Evaluación de accesibilidad y certificado desde el panel.
+ *
+ * Las evaluaciones y los certificados no se borran: se retiran con su motivo. El certificado no se publica sin evaluaciones
+ * registradas, y la persona evaluadora queda en el panel pero nunca llega al sitio público.
+ */
+final class PanelAccesibilidadTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const EVALUACIONES = '/api/v1/panel/accesibilidad/evaluaciones';
+
+    private const CERTIFICADOS = '/api/v1/panel/accesibilidad/certificados';
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed(PermissionSeeder::class);
+        $this->seed(EntidadSeeder::class);
+    }
+
+    /** @param  list<string>  $permisos */
+    private function usuarioCon(array $permisos): User
+    {
+        $usuario = User::factory()->create(['name' => 'Persona de la Oficina TIC']);
+        $usuario->givePermissionTo($permisos);
+
+        return $usuario;
+    }
+
+    private function gestor(): User
+    {
+        return $this->usuarioCon(['accesibilidad.ver', 'accesibilidad.crear', 'accesibilidad.editar', 'accesibilidad.publicar']);
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function evaluar(User $gestor, array $extra = []): string
+    {
+        $respuesta = $this->actingAs($gestor)->postJson(self::EVALUACIONES, $extra + [
+            'criterio' => 'CC1',
+            'url_evaluada' => 'https://ejemplo.test/',
+            'cumple' => true,
+            'nivel_conformidad' => 'AA',
+            'herramienta' => 'axe-core 4.10',
+            'hallazgo' => 'Sin hallazgos',
+            'evaluado_en' => '2026-12-01',
+        ]);
+        $respuesta->assertCreated();
+
+        return (string) $respuesta->json('data.uuid');
+    }
+
+    /** @param  array<string, mixed>  $extra */
+    private function borrador(User $gestor, array $extra = []): string
+    {
+        $respuesta = $this->actingAs($gestor)->postJson(self::CERTIFICADOS, $extra + [
+            'emisor_nombre' => 'Representante de prueba',
+            'emisor_cargo' => 'Representante legal',
+            'fecha_emision' => '2026-12-02',
+            'nivel_wcag' => 'AA',
+            'url_certificado' => 'https://ejemplo.test/certificado.pdf',
+            'porcentaje_cumplimiento' => 96.5,
+        ]);
+        $respuesta->assertCreated();
+
+        return (string) $respuesta->json('data.uuid');
+    }
+
+    public function test_sin_permiso_es_403_y_sin_sesion_es_401(): void
+    {
+        $this->getJson(self::EVALUACIONES)->assertUnauthorized();
+        $sinPermiso = User::factory()->create();
+
+        $this->actingAs($sinPermiso)->getJson(self::EVALUACIONES)->assertForbidden();
+        $this->actingAs($sinPermiso)->postJson(self::EVALUACIONES, [])->assertForbidden();
+        $this->actingAs($this->usuarioCon(['accesibilidad.ver']))->postJson(self::EVALUACIONES, [])->assertForbidden();
+        $certificado = $this->borrador($this->gestor());
+        $this->actingAs($this->usuarioCon(['accesibilidad.crear', 'accesibilidad.editar']))->postJson(self::CERTIFICADOS."/{$certificado}/publicar")->assertForbidden();
+    }
+
+    public function test_registra_una_evaluacion_con_la_persona_que_la_hizo_y_deja_huella(): void
+    {
+        $gestor = $this->gestor();
+
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, [
+            'criterio' => 'CC5', 'url_evaluada' => '/transparencia', 'cumple' => false, 'hallazgo' => 'Contraste bajo', 'evaluado_en' => '2026-12-03',
+        ])
+            ->assertCreated()
+            ->assertJsonPath('data.criterio.codigo', 'CC5')
+            ->assertJsonPath('data.nivel_conformidad', 'no_cumple')
+            ->assertJsonPath('data.estado', 'vigente')
+            ->assertJsonPath('data.evaluador', 'Persona de la Oficina TIC');
+
+        $this->assertTrue(AuditLog::query()->where('accion', 'evaluacion_accesibilidad_creada')->exists());
+    }
+
+    public function test_rechaza_lo_que_no_cuadra(): void
+    {
+        $gestor = $this->gestor();
+        $base = ['criterio' => 'CC1', 'url_evaluada' => 'https://ejemplo.test/', 'cumple' => true, 'nivel_conformidad' => 'AA', 'evaluado_en' => '2026-12-01'];
+
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['criterio' => 'CC99'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['criterio']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['nivel_conformidad' => null] + $base)->assertUnprocessable()->assertJsonValidationErrors(['nivel_conformidad']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['cumple' => false, 'nivel_conformidad' => 'AA'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['nivel_conformidad']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['evaluado_en' => '2999-01-01'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['evaluado_en']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['url_evaluada' => 'javascript:alert(1)'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['url_evaluada']);
+    }
+
+    public function test_lista_filtra_y_retira_con_motivo_sin_borrar(): void
+    {
+        $gestor = $this->gestor();
+        $primera = $this->evaluar($gestor, ['criterio' => 'CC1']);
+        $this->evaluar($gestor, ['criterio' => 'CC2']);
+
+        $this->actingAs($gestor)->getJson(self::EVALUACIONES.'?criterio=CC2')->assertOk()->assertJsonCount(1, 'data');
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES."/{$primera}/retirar", [])->assertUnprocessable()->assertJsonValidationErrors(['motivo']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES."/{$primera}/retirar", ['motivo' => 'Se registró sobre otra página'])
+            ->assertOk()->assertJsonPath('data.estado', 'retirada');
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES."/{$primera}/retirar", ['motivo' => 'Otra vez'])->assertUnprocessable();
+
+        $this->actingAs($gestor)->getJson(self::EVALUACIONES.'?estado=vigente')->assertOk()->assertJsonCount(1, 'data');
+        $this->assertSame(2, (int) DB::table('acc.evaluacion')->count());
+    }
+
+    public function test_la_evaluacion_se_ve_en_el_sitio_pero_no_quien_la_hizo(): void
+    {
+        $this->evaluar($this->gestor());
+
+        $publico = (string) $this->getJson('/api/v1/accesibilidad/evaluacion')->assertOk()->assertJsonPath('data.criterios.0.estado', 'cumple')->getContent();
+
+        $this->assertStringNotContainsString('Persona de la Oficina TIC', $publico);
+        $this->assertStringNotContainsString('Sin hallazgos', $publico);
+    }
+
+    public function test_el_certificado_nace_borrador_y_no_se_publica_sin_evaluaciones(): void
+    {
+        $gestor = $this->gestor();
+        $certificado = $this->borrador($gestor);
+
+        $this->actingAs($gestor)->getJson(self::CERTIFICADOS)->assertOk()->assertJsonPath('data.0.estado', 'borrador')->assertJsonPath('data.0.porcentaje_cumplimiento', 96.5);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/publicar")->assertUnprocessable()->assertJsonValidationErrors(['certificado']);
+        $this->assertNull($this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.certificado'));
+
+        $this->evaluar($gestor);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/publicar")->assertOk()->assertJsonPath('data.estado', 'publicado');
+        $this->assertSame(1, $this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.certificado.version'));
+    }
+
+    public function test_solo_se_modifica_un_borrador_y_las_versiones_suben(): void
+    {
+        $gestor = $this->gestor();
+        $primero = $this->borrador($gestor);
+        $segundo = $this->borrador($gestor);
+
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$primero}", ['emisor_cargo' => 'Alcalde'])->assertOk()->assertJsonPath('data.emisor_cargo', 'Alcalde');
+        $this->evaluar($gestor);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$primero}/publicar")->assertOk();
+
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$primero}", ['emisor_cargo' => 'Otro'])->assertUnprocessable();
+        $versiones = array_column($this->actingAs($gestor)->getJson(self::CERTIFICADOS)->json('data'), 'version');
+        $this->assertSame([2, 1], $versiones);
+        $this->assertNotSame($primero, $segundo);
+    }
+
+    public function test_retirar_un_certificado_pide_motivo_y_lo_quita_del_sitio(): void
+    {
+        $gestor = $this->gestor();
+        $this->evaluar($gestor);
+        $certificado = $this->borrador($gestor);
+
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/retirar", ['motivo' => 'Aún es borrador'])->assertUnprocessable();
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/publicar")->assertOk();
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/retirar", [])->assertUnprocessable()->assertJsonValidationErrors(['motivo']);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS."/{$certificado}/retirar", ['motivo' => 'Se firmó con datos errados'])
+            ->assertOk()->assertJsonPath('data.estado', 'retirado');
+
+        $this->assertNull($this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.certificado'));
+        $this->assertSame(1, (int) DB::table('acc.certificado')->count());
+    }
+
+    public function test_el_certificado_valida_sus_fechas_y_su_porcentaje(): void
+    {
+        $gestor = $this->gestor();
+        $base = ['emisor_nombre' => 'X', 'emisor_cargo' => 'Y', 'fecha_emision' => '2026-12-02', 'nivel_wcag' => 'AA', 'url_certificado' => 'https://ejemplo.test/c.pdf'];
+
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS, ['vigencia_hasta' => '2026-01-01'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['vigencia_hasta']);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS, ['porcentaje_cumplimiento' => 120] + $base)->assertUnprocessable()->assertJsonValidationErrors(['porcentaje_cumplimiento']);
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS, ['nivel_wcag' => 'B'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['nivel_wcag']);
+    }
+}

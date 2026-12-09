@@ -16,7 +16,7 @@ final class MigrarPaginasFijas extends Command
 {
     protected $signature = 'cms:migrar-paginas';
 
-    protected $description = 'Crea y publica en el CMS las páginas fijas del sitio que todavía no estén.';
+    protected $description = 'Crea y publica en el CMS las páginas fijas del sitio que no estén y actualiza las que nadie ha editado.';
 
     public function handle(MigradorDePaginasFijas $migrador): int
     {
@@ -28,8 +28,9 @@ final class MigrarPaginasFijas extends Command
             return self::SUCCESS;
         }
 
-        $creadas = $migrador->migrar($sitio);
-        $this->info('Páginas creadas: '.($creadas === [] ? 'ninguna' : implode(', ', $creadas)).'.');
+        $informe = $migrador->migrar($sitio);
+        $this->info('Páginas creadas: '.($informe['creadas'] === [] ? 'ninguna' : implode(', ', $informe['creadas'])).'.');
+        $this->info('Páginas actualizadas: '.($informe['actualizadas'] === [] ? 'ninguna' : implode(', ', $informe['actualizadas'])).'.');
 
         return self::SUCCESS;
     }

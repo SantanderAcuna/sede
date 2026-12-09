@@ -15,6 +15,8 @@ export interface CeldaTabla {
   texto: string
   /** Valor para ordenar cuando el texto no lo expresa (un número, una fecha ISO). */
   orden?: number | string
+  /** Si lo trae, el texto se dibuja como enlace a esta dirección. */
+  enlace?: string
 }
 
 export interface FilaTabla {

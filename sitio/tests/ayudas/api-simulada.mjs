@@ -400,7 +400,7 @@ const paginaDelCms = (slug) =>
 const evaluacionDeAccesibilidad = () => ({
   resumen: { total: 3, evaluados: 1, cumplen: 1, no_cumplen: 0, ultima_evaluacion: '2026-12-01' },
   criterios: [
-    { codigo: 'CC1', nombre: 'Alternativa texto', es_obligatorio: true, estado: 'cumple', nivel_conformidad: 'AA', evaluado_en: '2026-12-01' },
+    { codigo: 'CC1', nombre: 'Alternativa texto', es_obligatorio: true, estado: 'cumple', nivel_conformidad: 'AA', evaluado_en: '2026-12-01', evidencia: { titulo: 'Documento de prueba', url: '/api/v1/transparencia/documentos/prueba/archivo' } },
     { codigo: 'CC2', nombre: 'Videos', es_obligatorio: true, estado: 'sin_evaluar', nivel_conformidad: null, evaluado_en: null },
     { codigo: 'CC3', nombre: 'Guion', es_obligatorio: true, estado: 'sin_evaluar', nivel_conformidad: null, evaluado_en: null },
   ],

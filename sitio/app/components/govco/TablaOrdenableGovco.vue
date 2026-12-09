@@ -125,7 +125,11 @@ function iconoDe(columna: ColumnaTabla): string {
             <th v-if="columna.clave === columnaEncabezadoFila" scope="row" role="rowheader">
               {{ fila.celdas[columna.clave]?.texto }}
             </th>
-            <td v-else role="cell"><span class="tabla-rotulo" aria-hidden="true">{{ columna.titulo }}</span>{{ fila.celdas[columna.clave]?.texto }}</td>
+            <td v-else role="cell">
+              <span class="tabla-rotulo" aria-hidden="true">{{ columna.titulo }}</span>
+              <a v-if="fila.celdas[columna.clave]?.enlace" :href="fila.celdas[columna.clave]?.enlace">{{ fila.celdas[columna.clave]?.texto }}</a>
+              <template v-else>{{ fila.celdas[columna.clave]?.texto }}</template>
+            </td>
           </template>
         </tr>
       </tbody>

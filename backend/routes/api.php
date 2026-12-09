@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\AccesibilidadPublicaController;
 use App\Http\Controllers\Api\V1\ArchivoController;
 use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -290,6 +291,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->name('transparencia.buscar')
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
+
+        // Accesibilidad: estado de cada criterio del Anexo 1 y certificado vigente.
+        Route::get('/accesibilidad/evaluacion', [AccesibilidadPublicaController::class, 'evaluacion'])
+            ->name('accesibilidad.evaluacion')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
 
         // CMS: lectura pública de lo publicado, por clave de sitio (`principal` o el slug de un micrositio).
         Route::get('/cms/medios/{uuid}/variantes/{sufijo}', [CmsPublicoController::class, 'varianteDeMedio'])

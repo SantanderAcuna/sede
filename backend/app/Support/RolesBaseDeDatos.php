@@ -39,6 +39,7 @@ final class RolesBaseDeDatos
     private const VISTAS_PUBLICAS = [
         'per' => ['v_servidor_publico', 'v_hoja_vida_publica'],
         'doc' => ['v_documento_publico'],
+        'acc' => ['v_criterio_estado_publico', 'v_certificado_vigente'],
         'cms' => [
             'v_pagina_publicada', 'v_mapa_sitio', 'v_menu_publicado', 'v_pie_publicado', 'v_entidad_publicada',
             'v_bloques_publicados', 'v_contenido_publicado', 'v_noticias_publicadas', 'v_medio_publico',

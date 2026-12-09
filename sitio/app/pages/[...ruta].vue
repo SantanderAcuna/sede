@@ -24,6 +24,7 @@ import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion
 import { seccionDeRespaldo } from '~/config/secciones-en-preparacion'
 import { bloquesDeRegion, conHtmlSaneado, esPaginaRetirada, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
 import { conDatosDeEntidad, usaDatosDeEntidad, type EntidadPublica } from '~/utils/entidad-en-pagina'
+import { conEvaluacionDeAccesibilidad, usaEvaluacionDeAccesibilidad, type EvaluacionPublica } from '~/utils/evaluacion-accesibilidad'
 
 /** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
@@ -50,9 +51,16 @@ const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, asyn
   if (slugRedirigido !== null) return null
   const { sanitizarHtmlDeNoticia } = await import('~/utils/sanitizar-html')
   const saneada = conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
-  if (!usaDatosDeEntidad(saneada)) return saneada
-  const entidad = await api.leer<{ data?: EntidadPublica }>('/entidad', { timeout: 3000 }).catch(() => null)
-  return conDatosDeEntidad(saneada, entidad?.data ?? null)
+  let completa = saneada
+  if (usaDatosDeEntidad(completa)) {
+    const entidad = await api.leer<{ data?: EntidadPublica }>('/entidad', { timeout: 3000 }).catch(() => null)
+    completa = conDatosDeEntidad(completa, entidad?.data ?? null)
+  }
+  if (usaEvaluacionDeAccesibilidad(completa)) {
+    const evaluacion = await api.leer<{ data?: EvaluacionPublica }>('/accesibilidad/evaluacion', { timeout: 3000 }).catch(() => null)
+    completa = conEvaluacionDeAccesibilidad(completa, evaluacion?.data ?? null)
+  }
+  return completa
 })
 
 if (slugRedirigido !== null) {

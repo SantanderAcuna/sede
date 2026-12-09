@@ -67,7 +67,7 @@ const tiempo = () => Object.assign(new Error('timeout'), { name: 'TimeoutError' 
 describe('claveDeRespaldo: qué rutas se respaldan y con qué clave', () => {
   it.each([
     '/identidad/footer', '/tramites', '/tramites/licencia-x', '/noticias', '/noticias/una-noticia',
-    '/banners', '/politicas', '/politicas/habeas-data', '/entidad',
+    '/banners', '/politicas', '/politicas/habeas-data', '/entidad', '/accesibilidad/evaluacion',
   ])('%s se respalda', (ruta) => {
     expect(claveDeRespaldo(ruta, {})).not.toBeNull()
   })

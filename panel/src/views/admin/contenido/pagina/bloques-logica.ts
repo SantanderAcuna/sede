@@ -104,13 +104,13 @@ const LARGO_MAXIMO_DE_CELDA = 1000
 const PATRON_DE_URL = /^https?:\/\/\S+$/i
 
 /** Los tipos que se editan; el formulario llega con la gestión de formularios (F7.6). */
-const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento', 'tabla', 'contactos_entidad'])
+const TIPOS_EDITABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'enlace', 'acordeon', 'lista', 'separador', 'imagen', 'hero', 'galeria', 'video', 'documento', 'tabla', 'contactos_entidad', 'criterios_accesibilidad'])
 
 /** Los tipos donde el sitio reemplaza las variables de la entidad. */
 export const TIPOS_CON_VARIABLES: ReadonlySet<string> = new Set(['texto_rico', 'aviso', 'tabla'])
 
 /** Los tipos que se ofrecen al agregar un bloque, en el orden en que se muestran. */
-export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'tabla', 'contactos_entidad', 'separador']
+export const TIPOS_PARA_AGREGAR: readonly string[] = ['texto_rico', 'imagen', 'hero', 'galeria', 'video', 'documento', 'aviso', 'enlace', 'acordeon', 'lista', 'tabla', 'contactos_entidad', 'criterios_accesibilidad', 'separador']
 
 /** Las regiones en el orden en que se leen de arriba abajo. */
 export const ORDEN_DE_REGIONES = ['hero', 'superior', 'principal', 'lateral', 'inferior', 'pie'] as const
@@ -699,6 +699,8 @@ export function resumenDeBloque(bloque: BloqueDetalle): string {
       return 'Línea separadora'
     case 'contactos_entidad':
       return 'Teléfonos y correos de la entidad'
+    case 'criterios_accesibilidad':
+      return 'Estado de los 32 criterios de accesibilidad'
     case 'imagen':
     case 'hero': {
       if (c.es_decorativo === true) return bloque.tipo === 'hero' ? 'Portada decorativa' : 'Imagen decorativa'

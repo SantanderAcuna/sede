@@ -18,10 +18,11 @@ import AcordeonGovco from '~/components/govco/AcordeonGovco.vue'
 import TablaOrdenableGovco from '~/components/govco/TablaOrdenableGovco.vue'
 import { pesoLegible } from '~/utils/dependencia'
 import type { ContactoDeEntidad } from '~/utils/entidad-en-pagina'
+import type { CertificadoParaMostrar } from '~/utils/evaluacion-accesibilidad'
 import { claseDeAviso, embedDeVideo, rolDeAviso, srcsetSeguro, texto, urlSegura, type BloqueCms } from '~/utils/cms'
 import { formularioSeguro } from '~/utils/formulario-cms'
 import { fechaLarga } from '~/utils/noticias'
-import { tablaDeBloque } from '~/utils/tabla-ordenable'
+import { tablaDeBloque, type TablaDeBloque } from '~/utils/tabla-ordenable'
 
 interface ItemLista {
   titulo: string
@@ -100,6 +101,10 @@ function alternar(indice: number, abierto: boolean): void {
 }
 
 const contactos = computed(() => (Array.isArray(contenido.value.contactos) ? (contenido.value.contactos as ContactoDeEntidad[]) : []))
+
+const resumenDeCriterios = computed(() => texto(contenido.value.resumen))
+const tablaDeCriterios = computed(() => (tipo.value === 'criterios_accesibilidad' ? (contenido.value.tabla as TablaDeBloque | null) : null))
+const certificado = computed(() => (contenido.value.certificado ?? null) as CertificadoParaMostrar | null)
 
 const tabla = computed(() => (tipo.value === 'tabla' ? tablaDeBloque(contenido.value) : null))
 
@@ -205,6 +210,16 @@ function fecha(iso: string | null): string {
     </ul>
     <p v-else>No fue posible cargar los canales de contacto.</p>
   </div>
+
+  <section v-else-if="tipo === 'criterios_accesibilidad'" :id="bloque.ancla ?? undefined" :class="['mb-4', bloque.clase_css]">
+    <p v-if="resumenDeCriterios">{{ resumenDeCriterios }}</p>
+    <p v-if="certificado">
+      Certificado versión {{ certificado.version }}, nivel {{ certificado.nivel }}<template v-if="certificado.porcentaje">, {{ certificado.porcentaje }} de cumplimiento</template>: firmado por {{ certificado.emisor }}, emitido el {{ certificado.fecha }}.
+      <a :href="urlSegura(certificado.enlace) ?? undefined">Ver el certificado</a>
+    </p>
+    <TablaOrdenableGovco v-if="tablaDeCriterios" role="region" tabindex="0" :aria-label="tablaDeCriterios.leyenda" :leyenda="tablaDeCriterios.leyenda" :columnas="tablaDeCriterios.columnas" :filas="tablaDeCriterios.filas" :columna-encabezado-fila="tablaDeCriterios.columnaEncabezadoFila" />
+    <p v-else>No fue posible cargar la evaluación de accesibilidad.</p>
+  </section>
 
   <hr v-else-if="tipo === 'separador'" :id="bloque.ancla ?? undefined" :class="bloque.clase_css">
 

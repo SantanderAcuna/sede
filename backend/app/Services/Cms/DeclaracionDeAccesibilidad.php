@@ -51,6 +51,11 @@ final class DeclaracionDeAccesibilidad
 
     private const ESTADO_ACTUAL = 'Los campos pendientes se completarán cuando se ejecute la primera auditoría de accesibilidad. Esta sede no declara un nivel de conformidad verificado hasta que la auditoría esté ejecutada, firmada y publicada.';
 
+    private const CRITERIOS = <<<'HTML'
+    <h2>Estado por criterio del Anexo 1</h2>
+    <p>Resultado de la última evaluación vigente de cada uno de los 32 criterios de la Resolución 1519 de 2020. Un criterio que no se ha evaluado aparece como «Sin evaluar»: esta sede no declara cumplimiento de lo que no se ha comprobado.</p>
+    HTML;
+
     private const REPORTAR = <<<'HTML'
     <h2>Cómo reportar una barrera de accesibilidad</h2>
     <p>Si encuentra una barrera —un contenido que no puede leer, un control que no puede usar con el teclado o con un producto de apoyo, un texto con contraste insuficiente, una imagen sin descripción— repórtelo a la Entidad. Su aviso es lo que permite corregirla.</p>
@@ -72,6 +77,8 @@ final class DeclaracionDeAccesibilidad
             ['tipo' => 'texto_rico', 'contenido' => ['html' => self::INTRODUCCION]],
             ['tipo' => 'tabla', 'contenido' => ['leyenda' => 'Elementos de la declaración de conformidad', 'columnas' => ['Elemento', 'Estado'], 'filas' => self::FILAS]],
             ['tipo' => 'aviso', 'contenido' => ['tipo_aviso' => 'informacion', 'mensaje' => self::ESTADO_ACTUAL]],
+            ['tipo' => 'texto_rico', 'contenido' => ['html' => self::CRITERIOS]],
+            ['tipo' => 'criterios_accesibilidad', 'contenido' => []],
             ['tipo' => 'texto_rico', 'contenido' => ['html' => self::REPORTAR]],
             ['tipo' => 'contactos_entidad', 'contenido' => []],
             ['tipo' => 'texto_rico', 'contenido' => ['html' => self::RECLAMAR]],

@@ -9,8 +9,8 @@ use App\Contracts\Cms\SubtipoDeBloque;
 /**
  * Qué subtipo guarda cada tipo de bloque.
  *
- * `hero` e `imagen` comparten el subtipo de medio (una imagen con texto alternativo y un enlace opcional); `separador` y
- * `contactos_entidad` no guardan contenido (el sitio llena los contactos con los de la entidad). Los otros diez tipos tienen su propio subtipo.
+ * `hero` e `imagen` comparten el subtipo de medio (una imagen con texto alternativo y un enlace opcional); `separador`,
+ * `contactos_entidad` y `criterios_accesibilidad` no guardan contenido (el sitio los llena con los datos de la entidad y con la evaluación de accesibilidad). Los otros diez tipos tienen su propio subtipo.
  */
 final class CatalogoDeSubtipos
 {
@@ -36,6 +36,7 @@ final class CatalogoDeSubtipos
             'separador' => $sinContenido,
             'tabla' => new SubtipoTabla,
             'contactos_entidad' => $sinContenido,
+            'criterios_accesibilidad' => $sinContenido,
         ];
     }
 
@@ -46,7 +47,7 @@ final class CatalogoDeSubtipos
     }
 
     /**
-     * @return list<string> Códigos de los catorce tipos de bloque.
+     * @return list<string> Códigos de los quince tipos de bloque.
      */
     public function codigos(): array
     {

@@ -244,3 +244,40 @@ describe('BloqueCms · contactos de la entidad', () => {
     expect(montado.text()).toBe('No fue posible cargar los canales de contacto.')
   })
 })
+
+describe('BloqueCms · criterios de accesibilidad', () => {
+  const tabla = {
+    leyenda: 'Estado de cada criterio del Anexo 1',
+    columnas: [{ clave: 'criterio', titulo: 'Criterio' }, { clave: 'estado', titulo: 'Estado' }, { clave: 'fecha', titulo: 'Última evaluación' }],
+    filas: [{ id: 'CC1', celdas: { criterio: { texto: 'CC1 · Alternativa texto' }, estado: { texto: 'Cumple (AA)' }, fecha: { texto: '1 de diciembre de 2026' } } }],
+    columnaEncabezadoFila: 'criterio',
+  }
+
+  it('muestra el resumen, el certificado y la tabla de criterios', async () => {
+    montado = montar('criterios_accesibilidad', {
+      resumen: '1 de 32 criterios evaluados: 1 cumple y 0 no cumplen.',
+      certificado: { version: 1, emisor: 'Representante, Representante legal', fecha: '2 de diciembre de 2026', nivel: 'AA', porcentaje: '96.5 %', enlace: 'https://ejemplo.test/c.pdf' },
+      tabla,
+    })
+
+    expect(montado.text()).toContain('1 de 32 criterios evaluados')
+    expect(montado.text()).toContain('Certificado versión 1, nivel AA, 96.5 % de cumplimiento')
+    expect(montado.find('a').attributes('href')).toBe('https://ejemplo.test/c.pdf')
+    expect(montado.find('caption').text()).toBe('Estado de cada criterio del Anexo 1')
+    expect(montado.find('tbody th[scope="row"]').text()).toBe('CC1 · Alternativa texto')
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('un enlace de certificado inseguro no se dibuja como enlace', () => {
+    montado = montar('criterios_accesibilidad', { resumen: 'x', certificado: { version: 1, emisor: 'A', fecha: 'f', nivel: 'AA', porcentaje: null, enlace: 'javascript:alert(1)' }, tabla })
+
+    expect(montado.find('a').attributes('href')).toBeUndefined()
+  })
+
+  it('si no se pudo cargar lo dice, sin tabla', () => {
+    montado = montar('criterios_accesibilidad', { tabla: null, resumen: null, certificado: null })
+
+    expect(montado.find('table').exists()).toBe(false)
+    expect(montado.text()).toBe('No fue posible cargar la evaluación de accesibilidad.')
+  })
+})

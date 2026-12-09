@@ -144,7 +144,7 @@ final class BloquesDePaginaTest extends TestCase
      */
     public static function tiposDeBloque(): array
     {
-        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador', 'tabla', 'contactos_entidad'];
+        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador', 'tabla', 'contactos_entidad', 'criterios_accesibilidad'];
 
         return array_combine($tipos, array_map(static fn (string $tipo): array => [$tipo], $tipos));
     }
@@ -167,11 +167,11 @@ final class BloquesDePaginaTest extends TestCase
         $this->actingAs($sinPermisos)->getJson('/api/v1/panel/cms/catalogos/bloques')->assertForbidden();
     }
 
-    public function test_los_catalogos_traen_los_catorce_tipos_y_las_regiones(): void
+    public function test_los_catalogos_traen_los_quince_tipos_y_las_regiones(): void
     {
         $respuesta = $this->actingAs($this->editorDePaginas())->getJson('/api/v1/panel/cms/catalogos/bloques')->assertOk();
 
-        $this->assertCount(14, $respuesta->json('data.tipos_bloque'));
+        $this->assertCount(15, $respuesta->json('data.tipos_bloque'));
         $this->assertContains('principal', array_column($respuesta->json('data.regiones'), 'codigo'));
         $this->assertContains('urgente', array_column($respuesta->json('data.tipos_aviso'), 'codigo'));
         $this->assertContains('correo', array_column($respuesta->json('data.tipos_enlace'), 'codigo'));

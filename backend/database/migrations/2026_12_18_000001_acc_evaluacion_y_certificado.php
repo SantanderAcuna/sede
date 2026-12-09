@@ -56,7 +56,18 @@ return new class extends Migration
     public function up(): void
     {
         DB::unprepared(<<<'SQL'
-        -- Una sola copia del esquema: migrate:fresh solo limpia public, así que se parte de cero (como `cms`).
+        -- Una sola copia del esquema: migrate:fresh solo limpia public, así que se parte de cero (como `cms`),
+        -- salvo que haya datos: lo publicado no se borra.
+        DO $$
+        BEGIN
+            IF to_regclass('acc.evaluacion') IS NOT NULL THEN
+                IF EXISTS (SELECT 1 FROM acc.evaluacion) OR EXISTS (SELECT 1 FROM acc.certificado) THEN
+                    RAISE EXCEPTION 'acc tiene evaluaciones o certificados publicados: no se borran (Res. 1519/2020 art. 5)'
+                        USING ERRCODE = 'restrict_violation';
+                END IF;
+            END IF;
+        END $$;
+
         DROP SCHEMA IF EXISTS acc CASCADE;
         CREATE SCHEMA acc;
 
@@ -177,6 +188,16 @@ return new class extends Migration
     public function down(): void
     {
         DB::unprepared(<<<'SQL'
+        DO $$
+        BEGIN
+            IF to_regclass('acc.evaluacion') IS NOT NULL THEN
+                IF EXISTS (SELECT 1 FROM acc.evaluacion) OR EXISTS (SELECT 1 FROM acc.certificado) THEN
+                    RAISE EXCEPTION 'acc tiene evaluaciones o certificados publicados: no se borran (Res. 1519/2020 art. 5)'
+                        USING ERRCODE = 'restrict_violation';
+                END IF;
+            END IF;
+        END $$;
+
         DROP VIEW IF EXISTS acc.v_certificado_vigente;
         DROP VIEW IF EXISTS acc.v_criterio_estado_publico;
         DROP TABLE IF EXISTS acc.certificado;

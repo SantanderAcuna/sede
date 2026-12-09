@@ -115,6 +115,29 @@ final class EvaluacionPublicaTest extends TestCase
         $this->assertSame('Representante legal', $certificado['emisor_cargo']);
     }
 
+    public function test_el_porcentaje_del_certificado_sale_como_numero(): void
+    {
+        $this->certificar(['porcentaje_cumplimiento' => '98.50']);
+
+        $this->assertSame(98.5, $this->getJson(self::RUTA)->json('data.certificado.porcentaje_cumplimiento'));
+    }
+
+    public function test_la_migracion_se_niega_a_borrar_lo_publicado(): void
+    {
+        $this->evaluar('CC1');
+        $migracion = require base_path(self::MIGRACION);
+
+        foreach (['up', 'down'] as $sentido) {
+            try {
+                DB::transaction(static fn () => $migracion->{$sentido}());
+                $this->fail("{$sentido}() borró evaluaciones publicadas.");
+            } catch (QueryException $fallo) {
+                $this->assertStringContainsString('no se borran', $fallo->getMessage());
+            }
+        }
+        $this->assertSame(1, (int) DB::table('acc.evaluacion')->count());
+    }
+
     public function test_lo_publicado_no_se_borra(): void
     {
         $evaluacion = $this->evaluar('CC1');

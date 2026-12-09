@@ -42,8 +42,21 @@ final class EvaluacionPublicaService implements EvaluacionPublicaServiceInterfac
                 'ultima_evaluacion' => $fechas === [] ? null : max($fechas),
             ],
             'criterios' => $criterios,
-            'certificado' => $certificado === null ? null : (array) $certificado,
+            'certificado' => $certificado === null ? null : $this->certificado($certificado),
         ];
+    }
+
+    /**
+     * El certificado tal como lo lee la vista, con el porcentaje como número: PDO entrega los `numeric` como texto.
+     *
+     * @return array<string, mixed>
+     */
+    private function certificado(stdClass $fila): array
+    {
+        $datos = (array) $fila;
+        $datos['porcentaje_cumplimiento'] = $fila->porcentaje_cumplimiento === null ? null : (float) $fila->porcentaje_cumplimiento;
+
+        return $datos;
     }
 
     /**

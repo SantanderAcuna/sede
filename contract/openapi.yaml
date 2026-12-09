@@ -2003,6 +2003,30 @@ paths:
           $ref: '#/components/responses/ValidacionInvalida'
       security: []
 
+  /accesibilidad/evaluacion:
+    get:
+      tags: [Accesibilidad]
+      operationId: obtenerEvaluacionDeAccesibilidad
+      summary: Evaluación de accesibilidad de la sede
+      description: |
+        Estado de cada criterio CC1 a CC32 del Anexo 1 de la Res. 1519/2020 con su última evaluación vigente, un resumen y el
+        certificado vigente del representante legal. Un criterio que nadie ha evaluado sale como `sin_evaluar`. No incluye a
+        la persona que evaluó.
+      x-status: implemented
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                  - $ref: '#/components/schemas/ApiEnvelope'
+                  - type: object
+                    required: [data]
+                    properties:
+                      data: { $ref: '#/components/schemas/EvaluacionDeAccesibilidad' }
+      security: []
+
   /cms/{sitio}/avisos:
     get:
       tags: [CMS · Lectura pública]
@@ -9525,6 +9549,55 @@ components:
         hijos:
           type: array
           items: { $ref: '#/components/schemas/CmsMenuItem' }
+
+    EvaluacionDeAccesibilidad:
+      type: object
+      required: [resumen, criterios, certificado]
+      properties:
+        resumen:
+          type: object
+          required: [total, evaluados, cumplen, no_cumplen, ultima_evaluacion]
+          properties:
+            total: { type: integer }
+            evaluados: { type: integer }
+            cumplen: { type: integer }
+            no_cumplen: { type: integer }
+            ultima_evaluacion: { type: [string, 'null'], format: date }
+        criterios:
+          type: array
+          items: { $ref: '#/components/schemas/CriterioDeAccesibilidad' }
+        certificado:
+          oneOf:
+            - { $ref: '#/components/schemas/CertificadoDeAccesibilidad' }
+            - { type: 'null' }
+
+    CriterioDeAccesibilidad:
+      type: object
+      required: [codigo, nombre, es_obligatorio, estado]
+      properties:
+        codigo: { type: string, example: CC1 }
+        nombre: { type: string }
+        es_obligatorio: { type: boolean }
+        referencia_wcag: { type: [string, 'null'] }
+        fila_ita: { type: [integer, 'null'] }
+        estado: { type: string, enum: [cumple, no_cumple, sin_evaluar] }
+        nivel_conformidad: { type: [string, 'null'], enum: [A, AA, AAA, no_cumple, null] }
+        evaluado_en: { type: [string, 'null'], format: date }
+        url_evaluada: { type: [string, 'null'] }
+        herramienta: { type: [string, 'null'] }
+
+    CertificadoDeAccesibilidad:
+      type: object
+      required: [version, emisor_nombre, emisor_cargo, fecha_emision, nivel_wcag, url_certificado]
+      properties:
+        version: { type: integer }
+        emisor_nombre: { type: string }
+        emisor_cargo: { type: string }
+        fecha_emision: { type: string, format: date }
+        vigencia_hasta: { type: [string, 'null'], format: date }
+        nivel_wcag: { type: string, enum: [A, AA, AAA] }
+        porcentaje_cumplimiento: { type: [number, 'null'] }
+        url_certificado: { type: string }
 
     CmsAviso:
       type: object

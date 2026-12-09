@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Repositories\Acc\EvaluacionPublicaRepositoryInterface;
 use App\Contracts\Repositories\AuthRepositoryInterface;
 use App\Contracts\Repositories\BusquedaRepositoryInterface;
 use App\Contracts\Repositories\CatalogoAdminRepositoryInterface;
@@ -29,6 +30,7 @@ use App\Contracts\Repositories\PqrsdRepositoryInterface;
 use App\Contracts\Repositories\TramitePanelRepositoryInterface;
 use App\Contracts\Repositories\TramiteRepositoryInterface;
 use App\Contracts\Repositories\TransparenciaRepositoryInterface;
+use App\Contracts\Services\Acc\EvaluacionPublicaServiceInterface;
 use App\Contracts\Services\AuthServiceInterface;
 use App\Contracts\Services\BannerServiceInterface;
 use App\Contracts\Services\BusquedaServiceInterface;
@@ -91,6 +93,7 @@ use App\Policies\TemaTramitePolicy;
 use App\Policies\TramitePolicy;
 use App\Policies\UsuarioPolicy;
 use App\Policies\ValoracionPolicy;
+use App\Repositories\Eloquent\Acc\EvaluacionPublicaRepository;
 use App\Repositories\Eloquent\AuthRepository;
 use App\Repositories\Eloquent\BusquedaRepository;
 use App\Repositories\Eloquent\CatalogoAdminRepository;
@@ -116,6 +119,7 @@ use App\Repositories\Eloquent\PqrsdRepository;
 use App\Repositories\Eloquent\TramitePanelRepository;
 use App\Repositories\Eloquent\TramiteRepository;
 use App\Repositories\Eloquent\TransparenciaRepository;
+use App\Services\Acc\EvaluacionPublicaService;
 use App\Services\AuthService;
 use App\Services\BannerService;
 use App\Services\BusquedaService;
@@ -245,6 +249,8 @@ class AppServiceProvider extends ServiceProvider
         $this->app->bind(MedioServiceInterface::class, MedioService::class);
         $this->app->bind(GeneradorDeVariantesInterface::class, GeneradorDeVariantes::class);
         $this->app->bind(LecturaPublicaRepositoryInterface::class, LecturaPublicaRepository::class);
+        $this->app->bind(EvaluacionPublicaRepositoryInterface::class, EvaluacionPublicaRepository::class);
+        $this->app->bind(EvaluacionPublicaServiceInterface::class, EvaluacionPublicaService::class);
         $this->app->bind(LecturaPublicaServiceInterface::class, LecturaPublicaService::class);
 
         // Documentos de transparencia: lectura pública y gestión desde el panel

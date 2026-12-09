@@ -305,6 +305,7 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
                   <td class="max-w-xs py-3 pr-3">
                     <p class="font-medium text-text">{{ fila.criterio.codigo }} · {{ fila.criterio.nombre }}</p>
                     <p v-if="fila.hallazgo" class="mt-1 break-words text-xs text-text-muted">Hallazgo: {{ fila.hallazgo }}</p>
+                    <p v-if="fila.evidencia" class="mt-1 break-words text-xs text-text-muted">Evidencia: {{ fila.evidencia.titulo }}</p>
                     <p v-if="fila.motivo_retiro" class="mt-1 text-xs text-text-muted">Motivo del retiro: {{ fila.motivo_retiro }}</p>
                   </td>
                   <td class="py-3 pr-3">

@@ -24,6 +24,7 @@ final class GuardarEvaluacionRequest extends FormRequest
             'nivel_conformidad' => ['sometimes', 'nullable', 'string', 'in:A,AA,AAA,no_cumple'],
             'herramienta' => ['sometimes', 'nullable', 'string', 'max:60'],
             'hallazgo' => ['sometimes', 'nullable', 'string', 'max:4000'],
+            'evidencia_documento_uuid' => ['sometimes', 'nullable', 'uuid'],
             'evaluado_en' => ['required', 'date', 'before_or_equal:today'],
         ];
     }

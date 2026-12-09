@@ -50,8 +50,10 @@ describe('cuerpoDeEvaluacion', () => {
       nivel_conformidad: 'no_cumple',
       herramienta: null,
       hallazgo: null,
+      evidencia_documento_uuid: null,
       evaluado_en: '2026-12-01',
     })
+    expect(cuerpoDeEvaluacion(evaluacion({ evidencia_documento_uuid: '11111111-1111-4111-8111-111111111111' })).evidencia_documento_uuid).toBe('11111111-1111-4111-8111-111111111111')
     expect(cuerpoDeEvaluacion(evaluacion({ herramienta: ' axe-core ' })).nivel_conformidad).toBe('AA')
   })
 })

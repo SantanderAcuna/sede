@@ -22,6 +22,9 @@ interface AccesibilidadRepositoryInterface
     /** El criterio con ese código (`CC1`…`CC32`), o `null` si no existe. */
     public function criterioPorCodigo(string $codigo): ?Criterio;
 
+    /** El id del documento publicado y no retirado con ese uuid, o `null`: solo un documento público sirve de evidencia. */
+    public function idDeDocumentoPublicado(string $uuid): ?int;
+
     /**
      * Las evaluaciones, las más recientes primero.
      *

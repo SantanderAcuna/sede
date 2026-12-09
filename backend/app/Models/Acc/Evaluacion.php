@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models\Acc;
 
+use App\Models\DocumentoTransparencia;
 use App\Models\Traits\HasUuids;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -32,6 +33,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $created_at
  * @property-read Criterio $criterio
  * @property-read User|null $evaluador
+ * @property-read DocumentoTransparencia|null $evidencia
  */
 #[Fillable([
     'criterio_id', 'url_evaluada', 'cumple', 'nivel_conformidad', 'herramienta', 'hallazgo', 'evaluado_en', 'evaluado_por',
@@ -53,6 +55,12 @@ final class Evaluacion extends Model
     public function criterio(): BelongsTo
     {
         return $this->belongsTo(Criterio::class, 'criterio_id');
+    }
+
+    /** @return BelongsTo<DocumentoTransparencia, $this> */
+    public function evidencia(): BelongsTo
+    {
+        return $this->belongsTo(DocumentoTransparencia::class, 'evidencia_documento_id');
     }
 
     /** @return BelongsTo<User, $this> */

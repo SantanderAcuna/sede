@@ -8,6 +8,7 @@ use App\Contracts\Repositories\Acc\AccesibilidadRepositoryInterface;
 use App\Models\Acc\Certificado;
 use App\Models\Acc\Criterio;
 use App\Models\Acc\Evaluacion;
+use App\Models\DocumentoTransparencia;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 
@@ -27,12 +28,19 @@ final class AccesibilidadRepository implements AccesibilidadRepositoryInterface
         return Criterio::query()->where('codigo', $codigo)->first();
     }
 
+    public function idDeDocumentoPublicado(string $uuid): ?int
+    {
+        $id = DocumentoTransparencia::query()->where('uuid', $uuid)->whereNotNull('fecha_publicacion')->whereNull('retirado_en')->value('id');
+
+        return $id === null ? null : (int) $id;
+    }
+
     /**
      * {@inheritDoc}
      */
     public function evaluaciones(?string $codigo, ?string $estado, int $porPagina): LengthAwarePaginator
     {
-        $consulta = Evaluacion::query()->with(['criterio', 'evaluador'])->orderByDesc('evaluado_en')->orderByDesc('id');
+        $consulta = Evaluacion::query()->with(['criterio', 'evaluador', 'evidencia'])->orderByDesc('evaluado_en')->orderByDesc('id');
         if ($codigo !== null) {
             $consulta->whereHas('criterio', static fn ($criterio) => $criterio->where('codigo', $codigo));
         }
@@ -50,7 +58,7 @@ final class AccesibilidadRepository implements AccesibilidadRepositoryInterface
      */
     public function crearEvaluacion(array $campos): Evaluacion
     {
-        return Evaluacion::query()->create($campos)->load(['criterio', 'evaluador']);
+        return Evaluacion::query()->create($campos)->load(['criterio', 'evaluador', 'evidencia']);
     }
 
     /**
@@ -60,7 +68,7 @@ final class AccesibilidadRepository implements AccesibilidadRepositoryInterface
     {
         $evaluacion->update($cambios);
 
-        return $evaluacion->load(['criterio', 'evaluador']);
+        return $evaluacion->load(['criterio', 'evaluador', 'evidencia']);
     }
 
     public function evaluacionesVigentes(): int

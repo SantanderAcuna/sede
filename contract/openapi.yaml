@@ -9520,6 +9520,13 @@ components:
         nivel_conformidad: { type: [string, 'null'], enum: [A, AA, AAA, no_cumple, null] }
         herramienta: { type: [string, 'null'] }
         hallazgo: { type: [string, 'null'], description: Texto interno; el sitio no lo publica. }
+        evidencia:
+          oneOf:
+            - type: object
+              properties:
+                uuid: { type: string, format: uuid }
+                titulo: { type: string }
+            - { type: 'null' }
         evaluado_en: { type: string, format: date }
         evaluador: { type: [string, 'null'], description: Persona que registró la evaluación; dato interno. }
         estado: { type: string, enum: [vigente, retirada] }
@@ -9537,6 +9544,7 @@ components:
         nivel_conformidad: { type: [string, 'null'], enum: [A, AA, AAA, no_cumple, null] }
         herramienta: { type: [string, 'null'], maxLength: 60 }
         hallazgo: { type: [string, 'null'], maxLength: 4000 }
+        evidencia_documento_uuid: { type: [string, 'null'], format: uuid, description: Documento publicado y no retirado de transparencia. }
         evaluado_en: { type: string, format: date }
 
     RetiroDeRegistro:
@@ -9942,6 +9950,15 @@ components:
         evaluado_en: { type: [string, 'null'], format: date }
         url_evaluada: { type: [string, 'null'] }
         herramienta: { type: [string, 'null'] }
+        evidencia:
+          description: Documento público que respalda la evaluación; solo si está publicado y no retirado.
+          oneOf:
+            - type: object
+              required: [titulo, url]
+              properties:
+                titulo: { type: string }
+                url: { type: string }
+            - { type: 'null' }
 
     CertificadoDeAccesibilidad:
       type: object

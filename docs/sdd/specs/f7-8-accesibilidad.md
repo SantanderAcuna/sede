@@ -26,8 +26,8 @@ mínimo», sin panel lateral, sin `/design-sync`). **Plan:** `docs/seguimiento-f
 - Módulo `acc.evaluacion` y `acc.certificado` (resultado por criterio y certificado del representante legal): corte propio.
   Hasta entonces la tabla declara «Pendiente de auditoría».
 - Decidir si la declaración se publica por criterio o con el resultado global (diseño 11, decisión abierta).
-- Revisión jurídica: fundamento de la declaración y alcance territorial de la obligación de lengua de señas
-  (el Anexo 1 §1.5 de la Res. 1519 la impone a las entidades del Gobierno Nacional).
+- Revisión jurídica: si una «declaración» es exigible y bajo qué norma (el art. 8 de la Ley 1712 no está en las normas locales y no se pudo leer). Resuelto con el texto local: la lengua de señas (Anexo 1 §1.5 y fila 7 de la matriz) obliga a las entidades del Gobierno Nacional, no a la Alcaldía; el fundamento de la página cita el deber de accesibilidad (Decreto 1081/2015 art. 2.1.1.2.2.2 y Res. 1519/2020 art. 3 y Anexo 1).
+- `fila_ita`: cruce **propuesto**, no oficial, pendiente de confirmar con quien lleva la matriz; CC6, CC18, CC22, CC27, CC30 y CC31 quedan vacíos.
 
 ## Diseño: cambios visibles frente a `accesibilidad.vue`
 

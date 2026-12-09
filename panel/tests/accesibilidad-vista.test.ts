@@ -19,6 +19,7 @@ vi.mock('../src/api/accesibilidad', () => ({
   retirarCertificado: vi.fn(),
   listarCriterios: vi.fn(),
 }))
+vi.mock('../src/api/documentos', () => ({ listar: vi.fn().mockResolvedValue({ data: [], meta: { current_page: 1, last_page: 1, total: 0 } }), obtener: vi.fn() }))
 vi.mock('vue3-toastify', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
 
 import { toast } from 'vue3-toastify'
@@ -32,7 +33,7 @@ const a = vi.mocked(api)
 
 const evaluacion = (uuid: string, extra: Partial<EvaluacionAdmin> = {}): EvaluacionAdmin => ({
   uuid, type: 'evaluacion_accesibilidad', criterio: { codigo: 'CC1', nombre: 'Alternativa texto' }, url_evaluada: 'https://ejemplo.test/', cumple: true,
-  nivel_conformidad: 'AA', herramienta: 'axe-core', hallazgo: null, evaluado_en: '2026-12-01', evaluador: 'Oficina TIC', estado: 'vigente', retirado_en: null,
+  nivel_conformidad: 'AA', herramienta: 'axe-core', hallazgo: null, evidencia: null, evaluado_en: '2026-12-01', evaluador: 'Oficina TIC', estado: 'vigente', retirado_en: null,
   motivo_retiro: null, created_at: null, ...extra,
 })
 const certificado = (uuid: string, extra: Partial<CertificadoAdmin> = {}): CertificadoAdmin => ({
@@ -78,6 +79,13 @@ describe('listas', () => {
     expect(vista.text()).toContain('Versión 2')
     expect(vista.text()).toContain('Publicado')
     expect(await violacionesDeAxe(vista.element)).toEqual([])
+  })
+
+  it('muestra la evidencia de una evaluación', async () => {
+    a.listarEvaluaciones.mockResolvedValueOnce(pagina([evaluacion('e1', { evidencia: { uuid: 'd1', titulo: 'Informe de la auditoría interna' } })]))
+    montar()
+    const vista = await listo()
+    expect(vista.text()).toContain('Evidencia: Informe de la auditoría interna')
   })
 
   it('el filtro vuelve a pedir la lista desde la primera página', async () => {

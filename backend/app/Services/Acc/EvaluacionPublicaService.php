@@ -77,8 +77,23 @@ final class EvaluacionPublicaService implements EvaluacionPublicaServiceInterfac
             'evaluado_en' => $fila->evaluado_en,
             'url_evaluada' => $fila->url_evaluada,
             'herramienta' => $fila->herramienta,
-            'evidencia' => $fila->evidencia_slug === null ? null : ['titulo' => $fila->evidencia_titulo, 'url' => sprintf(self::RUTA_DE_DOCUMENTOS, $fila->evidencia_slug)],
+            'evidencia' => $this->evidencia($fila),
         ];
+    }
+
+    /**
+     * El documento que respalda la evaluación con una dirección que funciona: la descarga del archivo propio o la dirección externa.
+     *
+     * @return array{titulo: string, url: string}|null
+     */
+    private function evidencia(stdClass $fila): ?array
+    {
+        if ($fila->evidencia_slug === null) {
+            return null;
+        }
+        $url = $fila->evidencia_archivo_uuid !== null ? sprintf(self::RUTA_DE_DOCUMENTOS, $fila->evidencia_slug) : $fila->evidencia_url_externa;
+
+        return $url === null ? null : ['titulo' => (string) $fila->evidencia_titulo, 'url' => (string) $url];
     }
 
     private function estado(?bool $cumple): string

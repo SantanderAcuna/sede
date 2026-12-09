@@ -6,6 +6,7 @@ namespace Tests\Feature\Acc;
 
 use App\Models\AuditLog;
 use App\Models\DocumentoTransparencia;
+use App\Models\FileMedia;
 use App\Models\TipoDocumentoPublicable;
 use App\Models\User;
 use Database\Seeders\EntidadSeeder;
@@ -174,7 +175,14 @@ final class PanelAccesibilidadTest extends TestCase
         $panel = $this->actingAs($gestor)->getJson(self::EVALUACIONES)->assertOk()->json('data.0.evidencia');
         $this->assertSame('Informe de la auditoría interna', $panel['titulo']);
         $publico = $this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia');
-        $this->assertSame(['titulo' => 'Informe de la auditoría interna', 'url' => '/api/v1/transparencia/documentos/informe-de-auditoria/archivo'], $publico);
+        $this->assertSame(['titulo' => 'Informe de la auditoría interna', 'url' => 'https://ejemplo.test/informe.pdf'], $publico);
+
+        $media = FileMedia::create([
+            'uso' => 'documento', 'filename' => 'informe.pdf', 'original_filename' => 'Informe.pdf', 'mime_type' => 'application/pdf', 'size' => 18,
+            'disk' => 'local', 'path' => 'file_media/documento/informe.pdf', 'hash_sha256' => hash('sha256', '%PDF-1.4 contenido'),
+        ]);
+        $publicado->update(['url_externa' => null, 'archivo_uuid' => $media->uuid]);
+        $this->assertSame('/api/v1/transparencia/documentos/informe-de-auditoria/archivo', $this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia.url'));
 
         $publicado->update(['retirado_en' => now(), 'motivo_retiro' => 'Se reemplazó']);
         $this->assertNull($this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia'));

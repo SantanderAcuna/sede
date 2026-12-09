@@ -90,9 +90,9 @@ final class AccesibilidadService implements AccesibilidadServiceInterface
             throw ValidationException::withMessages(['certificado' => ['Registre primero los datos de la entidad.']]);
         }
 
-        return $this->repositorio->crearCertificado([
-            'entidad_id' => $entidad,
-            'version' => $this->repositorio->siguienteVersion($entidad),
+        $this->exigirVigenciaPosteriorALaEmision($campos['fecha_emision'] ?? null, $campos['vigencia_hasta'] ?? null);
+
+        return $this->repositorio->crearBorradorDeCertificado($entidad, [
             'created_by' => $usuario->id,
             'updated_by' => $usuario->id,
         ] + array_intersect_key($campos, array_flip(self::CAMPOS_CERTIFICADO)));
@@ -107,7 +107,25 @@ final class AccesibilidadService implements AccesibilidadServiceInterface
             throw ValidationException::withMessages(['certificado' => ['Solo se modifica un certificado en borrador.']]);
         }
 
-        return $this->repositorio->actualizarCertificado($certificado, array_intersect_key($campos, array_flip(self::CAMPOS_CERTIFICADO)) + ['updated_by' => $usuario->id]);
+        $cambios = array_intersect_key($campos, array_flip(self::CAMPOS_CERTIFICADO));
+        $this->exigirVigenciaPosteriorALaEmision(
+            $cambios['fecha_emision'] ?? $certificado->fecha_emision->toDateString(),
+            array_key_exists('vigencia_hasta', $cambios) ? $cambios['vigencia_hasta'] : $certificado->vigencia_hasta?->toDateString(),
+        );
+
+        return $this->repositorio->actualizarCertificado($certificado, $cambios + ['updated_by' => $usuario->id]);
+    }
+
+    /**
+     * Compara las fechas ya combinadas con lo guardado: una modificación parcial puede mover una sola de las dos.
+     *
+     * @throws ValidationException Si la vigencia es anterior a la emisión.
+     */
+    private function exigirVigenciaPosteriorALaEmision(mixed $emision, mixed $vigencia): void
+    {
+        if (is_string($emision) && is_string($vigencia) && $vigencia < $emision) {
+            throw ValidationException::withMessages(['vigencia_hasta' => ['La vigencia no puede ser anterior a la emisión.']]);
+        }
     }
 
     public function publicarCertificado(Certificado $certificado, User $usuario): Certificado

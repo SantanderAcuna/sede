@@ -192,6 +192,27 @@ final class PanelAccesibilidadTest extends TestCase
         $this->assertSame(1, (int) DB::table('acc.certificado')->count());
     }
 
+    public function test_una_modificacion_parcial_compara_las_fechas_con_lo_guardado(): void
+    {
+        $gestor = $this->gestor();
+        $certificado = $this->borrador($gestor, ['fecha_emision' => '2026-12-02', 'vigencia_hasta' => '2027-12-02']);
+
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$certificado}", ['vigencia_hasta' => '2028-01-01'])->assertOk()->assertJsonPath('data.vigencia_hasta', '2028-01-01');
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$certificado}", ['vigencia_hasta' => '2026-01-01'])->assertUnprocessable()->assertJsonValidationErrors(['vigencia_hasta']);
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$certificado}", ['fecha_emision' => '2029-01-01'])->assertUnprocessable();
+        $this->actingAs($gestor)->patchJson(self::CERTIFICADOS."/{$certificado}", ['vigencia_hasta' => null])->assertOk()->assertJsonPath('data.vigencia_hasta', null);
+    }
+
+    public function test_una_ruta_con_barra_invertida_no_pasa_por_ruta_del_sitio(): void
+    {
+        $gestor = $this->gestor();
+        $base = ['emisor_nombre' => 'X', 'emisor_cargo' => 'Y', 'fecha_emision' => '2026-12-02', 'nivel_wcag' => 'AA'];
+
+        $this->actingAs($gestor)->postJson(self::CERTIFICADOS, ['url_certificado' => '/\\sitio-ajeno.test/c.pdf'] + $base)->assertUnprocessable()->assertJsonValidationErrors(['url_certificado']);
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['criterio' => 'CC1', 'url_evaluada' => '/\\sitio-ajeno.test', 'cumple' => true, 'nivel_conformidad' => 'AA', 'evaluado_en' => '2026-12-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['url_evaluada']);
+    }
+
     public function test_el_certificado_valida_sus_fechas_y_su_porcentaje(): void
     {
         $gestor = $this->gestor();

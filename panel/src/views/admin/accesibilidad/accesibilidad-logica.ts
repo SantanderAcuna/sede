@@ -7,7 +7,7 @@
 import { z } from 'zod'
 import type { CertificadoAdmin, CuerpoDeCertificado, CuerpoDeEvaluacion, EstadoDeCertificado, EvaluacionAdmin, NivelDeConformidad } from '@/api/accesibilidad'
 
-const PATRON_DE_DIRECCION = /^(https?:\/\/\S+|\/(?!\/)\S*)$/i
+const PATRON_DE_DIRECCION = /^(https?:\/\/\S+|\/(?![/\\])\S*)$/i
 const MENSAJE_DE_DIRECCION = 'Escriba una dirección completa (https://…) o una ruta del sitio que empiece por «/».'
 const MENSAJE_DE_FECHA = 'Escriba una fecha válida.'
 const NIVELES: [NivelDeConformidad, ...NivelDeConformidad[]] = ['A', 'AA', 'AAA']

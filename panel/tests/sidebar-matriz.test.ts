@@ -18,6 +18,7 @@ import enrutador from '../src/router/index'
 
 /** Los módulos reales que había antes de reorganizar: todos deben seguir en el menú. */
 const RUTAS_ESPERADAS = [
+  '/accesibilidad',
   '/entidad/datos', '/entidad/entes',
   '/entidad/dependencias', '/entidad/organigrama', '/entidad/contactos', '/entidad/sedes',
   '/entidad/servidores', '/entidad/servidores/alcaldes', '/entidad/servidores/secretarios', '/entidad/servidores/directivos', '/entidad/servidores/funcionarios', '/entidad/escalas', '/entidad/hojas-vida',

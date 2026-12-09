@@ -65,7 +65,7 @@ export const GRUPOS_NAVEGACION: GrupoNavegacion[] = [
   {
     id: 'accesibilidad',
     label: 'Accesibilidad web',
-    items: [pendiente('accesibilidad-web', 'Directrices de accesibilidad web')],
+    items: [modulo('Directrices de accesibilidad web', '/accesibilidad', 'universal-access')],
   },
   {
     id: 'identidad-visual',

@@ -32,5 +32,5 @@ mínimo», sin panel lateral, sin `/design-sync`). **Plan:** `docs/seguimiento-f
 ## Diseño: cambios visibles frente a `accesibilidad.vue`
 
 Tabla de dos columnas (sin «#» y sin colores de estado), fila nueva «Limitaciones conocidas», contenido a todo el ancho,
-«Volver a la portada» como enlace, y en 320 px la tabla del Kit se desplaza dentro de su caja. La fecha de exigibilidad del
+«Volver a la portada» como enlace. La tabla se ve completa y, en el teléfono, apilada por fila (decisión de José, 2026-12-09; el Kit pide no desplazar las columnas de lado). Cambia también la tabla de `pqrsd`. La fecha de exigibilidad del
 nivel AA cita el art. 3 de la Res. 1519 (el art. 14 del Decreto 2106, citado antes, no fija nivel ni fecha).

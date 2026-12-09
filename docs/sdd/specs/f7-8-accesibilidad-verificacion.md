@@ -17,7 +17,8 @@ Veredicto: **PASA CON PENDIENTES** (A-7 sin ejecutar).
 | API caída | 200 con el respaldo |
 | Panel en navegador | muestra la ayuda, agrega el bloque de contactos y aparece en la lista |
 | Captura visual contra `develop` | solo cambia `/accesibilidad` |
-| Puertas de axe y móvil con la API simulada | fallan en `/politicas/uso-de-cookies`, la 404 y la lista de trámites, igual que en `develop` |
+| Puerta de axe con la API simulada (corregido el 2026-12-09) | pasa: 18 de 18 páginas |
+| Puerta móvil con la API simulada | un fallo por datos: la simulada no devuelve trámites |
 
 ## Trazabilidad
 
@@ -56,5 +57,5 @@ componentes ni dependencias nuevas; Pinia no aplica; no hay formularios nuevos.
 ## Pendientes y riesgos
 
 - A-7: lector de pantalla (NVDA y TalkBack o VoiceOver) con personas con discapacidad.
-- Puertas de axe y móvil rojas en `develop` con la API simulada: conviene un cambio propio.
+- Ningún workflow ejecuta `tests/accesibilidad.mjs`; solo se corre con `make`.
 - Orden de despliegue: la página se publica en la siembra, antes de que suban los contenedores nuevos.

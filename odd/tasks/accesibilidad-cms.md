@@ -27,4 +27,4 @@ Delivery: ask-on-risk. Runners: `sitio` and `panel` → `npx vitest run`, type c
 - L2 (2026-12-08): the sentence citing «artículo 14 del Decreto Ley 2106» for the AA deadline was replaced by article 3 of Res. 1519: article 14 does not state a level or a date.
 - L3 (2026-12-08): pending human work (S7): screen reader test with two readers and people with disabilities; no conformity is declared until then.
 - L4 (2026-12-08): open for the user: at 320 px the Kit table block scrolls vertically inside its own box.
-- L5 (2026-12-08): the accessibility, mobile and 404 gate failures seen locally with the simulated API are identical on `develop`.
+- L5 (2026-12-08, corrected 2026-12-09): the earlier note that the gates fail on `develop` was wrong. The accessibility gate failed because the local setup did not pass the API to its server; with it, 18 of 18 pages pass. The mobile gate fails only because the simulated API returns no procedures.

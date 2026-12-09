@@ -21,6 +21,8 @@ final class EvaluacionPublicaService implements EvaluacionPublicaServiceInterfac
 
     private const SIN_EVALUAR = 'sin_evaluar';
 
+    private const RUTA_DE_DOCUMENTOS = '/api/v1/transparencia/documentos/%s/archivo';
+
     public function __construct(private readonly EvaluacionPublicaRepositoryInterface $repositorio) {}
 
     /**
@@ -75,6 +77,7 @@ final class EvaluacionPublicaService implements EvaluacionPublicaServiceInterfac
             'evaluado_en' => $fila->evaluado_en,
             'url_evaluada' => $fila->url_evaluada,
             'herramienta' => $fila->herramienta,
+            'evidencia' => $fila->evidencia_slug === null ? null : ['titulo' => $fila->evidencia_titulo, 'url' => sprintf(self::RUTA_DE_DOCUMENTOS, $fila->evidencia_slug)],
         ];
     }
 

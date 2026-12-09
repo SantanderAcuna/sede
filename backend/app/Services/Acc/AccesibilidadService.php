@@ -54,8 +54,18 @@ final class AccesibilidadService implements AccesibilidadServiceInterface
             throw ValidationException::withMessages(['nivel_conformidad' => ['Un criterio que no cumple no lleva nivel de conformidad.']]);
         }
 
+        $evidencia = $campos['evidencia_documento_uuid'] ?? null;
+        $evidenciaId = null;
+        if (is_string($evidencia) && $evidencia !== '') {
+            $evidenciaId = $this->repositorio->idDeDocumentoPublicado($evidencia);
+            if ($evidenciaId === null) {
+                throw ValidationException::withMessages(['evidencia_documento_uuid' => ['La evidencia debe ser un documento publicado y no retirado.']]);
+            }
+        }
+
         return $this->repositorio->crearEvaluacion([
             'criterio_id' => $criterio->id,
+            'evidencia_documento_id' => $evidenciaId,
             'nivel_conformidad' => $cumple ? $nivel : 'no_cumple',
             'evaluado_por' => $usuario->id,
             'created_by' => $usuario->id,

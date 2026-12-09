@@ -337,6 +337,9 @@ final class CmsEsquemaTest extends TestCase
 
     public function test_la_pagina_de_accesibilidad_no_cita_un_fundamento_sin_respaldo(): void
     {
-        $this->assertSame('Pendiente de revisión jurídica', DB::table('cms.tipo_pagina')->where('codigo', 'accesibilidad')->value('fuente_legal'));
+        $fuente = (string) DB::table('cms.tipo_pagina')->where('codigo', 'accesibilidad')->value('fuente_legal');
+
+        $this->assertStringContainsString('2.1.1.2.2.2', $fuente);
+        $this->assertStringNotContainsString('2.1.1.2.1.4', $fuente);
     }
 }

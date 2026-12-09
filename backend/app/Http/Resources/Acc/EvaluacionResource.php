@@ -27,6 +27,7 @@ final class EvaluacionResource extends JsonResource
             'nivel_conformidad' => $this->nivel_conformidad,
             'herramienta' => $this->herramienta,
             'hallazgo' => $this->hallazgo,
+            'evidencia' => $this->evidencia === null ? null : ['uuid' => $this->evidencia->uuid, 'titulo' => $this->evidencia->titulo],
             'evaluado_en' => $this->evaluado_en->toDateString(),
             'evaluador' => $this->evaluador?->name,
             'estado' => $this->retirado_en === null ? 'vigente' : 'retirada',

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Tests\Feature\Acc;
 
 use App\Models\AuditLog;
+use App\Models\DocumentoTransparencia;
+use App\Models\TipoDocumentoPublicable;
 use App\Models\User;
 use Database\Seeders\EntidadSeeder;
 use Database\Seeders\PermissionSeeder;
@@ -144,6 +146,54 @@ final class PanelAccesibilidadTest extends TestCase
 
         $this->assertStringNotContainsString('Persona de la Oficina TIC', $publico);
         $this->assertStringNotContainsString('Sin hallazgos', $publico);
+    }
+
+    /** @param  array<string, mixed>  $campos */
+    private function documento(array $campos = []): DocumentoTransparencia
+    {
+        return DocumentoTransparencia::create($campos + [
+            'slug' => 'informe-de-auditoria',
+            'titulo' => 'Informe de la auditoría interna',
+            'tipo_id' => (int) TipoDocumentoPublicable::query()->where('codigo', 'informe')->value('id'),
+            'subseccion' => 1,
+            'url_externa' => 'https://ejemplo.test/informe.pdf',
+            'fecha_publicacion' => now()->subDay(),
+        ]);
+    }
+
+    public function test_la_evidencia_es_un_documento_publicado_y_el_sitio_enlaza_solo_ese(): void
+    {
+        $gestor = $this->gestor();
+        $publicado = $this->documento();
+        $borrador = $this->documento(['slug' => 'borrador', 'fecha_publicacion' => null]);
+
+        $this->actingAs($gestor)->postJson(self::EVALUACIONES, ['evidencia_documento_uuid' => $borrador->uuid, 'criterio' => 'CC1', 'url_evaluada' => '/', 'cumple' => true, 'nivel_conformidad' => 'AA', 'evaluado_en' => '2026-12-01'])
+            ->assertUnprocessable()->assertJsonValidationErrors(['evidencia_documento_uuid']);
+        $this->evaluar($gestor, ['evidencia_documento_uuid' => $publicado->uuid]);
+
+        $panel = $this->actingAs($gestor)->getJson(self::EVALUACIONES)->assertOk()->json('data.0.evidencia');
+        $this->assertSame('Informe de la auditoría interna', $panel['titulo']);
+        $publico = $this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia');
+        $this->assertSame(['titulo' => 'Informe de la auditoría interna', 'url' => '/api/v1/transparencia/documentos/informe-de-auditoria/archivo'], $publico);
+
+        $publicado->update(['retirado_en' => now(), 'motivo_retiro' => 'Se reemplazó']);
+        $this->assertNull($this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia'));
+    }
+
+    public function test_una_evaluacion_sin_evidencia_no_publica_ninguna(): void
+    {
+        $this->evaluar($this->gestor());
+
+        $this->assertNull($this->getJson('/api/v1/accesibilidad/evaluacion')->json('data.criterios.0.evidencia'));
+    }
+
+    public function test_el_cruce_con_la_matriz_es_una_propuesta_que_deja_vacio_lo_dudoso(): void
+    {
+        $fila = static fn (string $codigo): ?int => ($valor = DB::table('acc.criterio')->where('codigo', $codigo)->value('fila_ita')) === null ? null : (int) $valor;
+
+        $this->assertSame([7, 7, 11, 11, 11], [$fila('CC2'), $fila('CC3'), $fila('CC16'), $fila('CC17'), $fila('CC32')]);
+        $this->assertSame([null, null, null, null, null, null], [$fila('CC6'), $fila('CC18'), $fila('CC22'), $fila('CC27'), $fila('CC30'), $fila('CC31')]);
+        $this->assertStringContainsString('PROPUESTA', (string) DB::selectOne("SELECT col_description('acc.criterio'::regclass, (SELECT attnum FROM pg_attribute WHERE attrelid = 'acc.criterio'::regclass AND attname = 'fila_ita')) AS texto")->texto);
     }
 
     public function test_el_certificado_nace_borrador_y_no_se_publica_sin_evaluaciones(): void

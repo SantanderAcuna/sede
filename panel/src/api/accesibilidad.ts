@@ -23,6 +23,8 @@ export interface EvaluacionAdmin {
   nivel_conformidad: NivelDeConformidad | 'no_cumple' | null
   herramienta: string | null
   hallazgo: string | null
+  /** Documento público que respalda la evaluación; el sitio lo enlaza junto al criterio. */
+  evidencia: { uuid: string; titulo: string } | null
   evaluado_en: string
   evaluador: string | null
   estado: EstadoDeEvaluacion
@@ -38,6 +40,7 @@ export interface CuerpoDeEvaluacion {
   nivel_conformidad: NivelDeConformidad | 'no_cumple'
   herramienta: string | null
   hallazgo: string | null
+  evidencia_documento_uuid: string | null
   evaluado_en: string
 }
 

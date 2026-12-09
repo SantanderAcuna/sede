@@ -30,6 +30,8 @@ export interface FormularioDeEvaluacion {
   nivel_conformidad: string
   herramienta: string
   hallazgo: string
+  /** Uuid del documento de transparencia que respalda la evaluación; vacío si no hay. */
+  evidencia_documento_uuid: string
   evaluado_en: string
 }
 
@@ -50,7 +52,7 @@ export function hoy(): string {
 }
 
 export function evaluacionVacia(): FormularioDeEvaluacion {
-  return { criterio: '', url_evaluada: '', cumple: 'si', nivel_conformidad: 'AA', herramienta: '', hallazgo: '', evaluado_en: hoy() }
+  return { criterio: '', url_evaluada: '', cumple: 'si', nivel_conformidad: 'AA', herramienta: '', hallazgo: '', evidencia_documento_uuid: '', evaluado_en: hoy() }
 }
 
 export function certificadoVacio(): FormularioDeCertificado {
@@ -80,6 +82,7 @@ export const esquemaDeEvaluacion = z
     nivel_conformidad: z.string(),
     herramienta: z.string().trim().max(60, 'La herramienta no puede pasar de 60 caracteres.'),
     hallazgo: z.string().trim().max(MAXIMO_DEL_HALLAZGO, `El hallazgo no puede pasar de ${MAXIMO_DEL_HALLAZGO} caracteres.`),
+    evidencia_documento_uuid: z.string(),
     evaluado_en: z.string().refine(esFecha, MENSAJE_DE_FECHA),
   })
   .superRefine((evaluacion, contexto) => {
@@ -131,6 +134,7 @@ export function cuerpoDeEvaluacion(formulario: FormularioDeEvaluacion): CuerpoDe
     nivel_conformidad: cumple ? (formulario.nivel_conformidad as NivelDeConformidad) : 'no_cumple',
     herramienta: herramienta === '' ? null : herramienta,
     hallazgo: hallazgo === '' ? null : hallazgo,
+    evidencia_documento_uuid: formulario.evidencia_documento_uuid === '' ? null : formulario.evidencia_documento_uuid,
     evaluado_en: formulario.evaluado_en,
   }
 }

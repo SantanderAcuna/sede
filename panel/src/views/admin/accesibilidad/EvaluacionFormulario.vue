@@ -11,6 +11,7 @@ import { useForm } from '@tanstack/vue-form'
 import type { CriterioDeAccesibilidad } from '@/api/accesibilidad'
 import BaseButton from '@/components/base/BaseButton.vue'
 import FormField from '@/components/base/FormField.vue'
+import SelectorDeDocumento from '../contenido/pagina/SelectorDeDocumento.vue'
 import { primerMensaje } from '../contenido/formularios-logica'
 import { MAXIMO_DEL_HALLAZGO, NIVELES_DE_CONFORMIDAD, esquemaDeEvaluacion, evaluacionVacia, type FormularioDeEvaluacion } from './accesibilidad-logica'
 
@@ -166,6 +167,15 @@ const CLASE_CAMPO = 'mt-1.5 h-11 w-full rounded-lg border border-border-strong b
           @update:model-value="(valor) => field.handleChange(String(valor ?? ''))"
           @blur="field.handleBlur"
         />
+      </template>
+    </formulario.Field>
+
+    <formulario.Field name="evidencia_documento_uuid">
+      <template #default="{ field }">
+        <div>
+          <SelectorDeDocumento :model-value="field.state.value" label="Evidencia (opcional)" :error="errorDe('evidencia_documento_uuid', field.state.meta.errors, field.state.meta.isTouched)" @update:model-value="(valor) => field.handleChange(valor)" />
+          <p class="mt-1 text-sm text-text-muted">El sitio la enlaza junto al criterio, así que debe ser un documento ya publicado y accesible.</p>
+        </div>
       </template>
     </formulario.Field>
 

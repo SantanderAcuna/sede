@@ -113,7 +113,12 @@ final class MediatecaRetiroTest extends TestCase
         $this->assertSame([$activo], $this->actingAs($gestor)->getJson($this->rutaMedios())->assertOk()->json('data.*.uuid'));
         $this->assertSame([$retirado], $this->actingAs($gestor)->getJson($this->rutaMedios('retirados=1'))->assertOk()->json('data.*.uuid'));
         $this->assertSame([$activo], $this->actingAs($gestor)->getJson($this->rutaMedios('retirados=0'))->assertOk()->json('data.*.uuid'));
-        $this->actingAs($gestor)->getJson($this->rutaMedios('retirados=quizá'))->assertStatus(422)->assertJsonValidationErrors(['retirados']);
+        // El panel envía `true`/`false` (axios serializa así un booleano); debe valer igual que `1`/`0`.
+        $this->assertSame([$retirado], $this->actingAs($gestor)->getJson($this->rutaMedios('retirados=true'))->assertOk()->json('data.*.uuid'));
+        $this->assertSame([$activo], $this->actingAs($gestor)->getJson($this->rutaMedios('retirados=false'))->assertOk()->json('data.*.uuid'));
+        foreach (['quizá', 'si', 'TRUE', '2'] as $invalido) {
+            $this->actingAs($gestor)->getJson($this->rutaMedios('retirados='.rawurlencode($invalido)))->assertStatus(422)->assertJsonValidationErrors(['retirados']);
+        }
     }
 
     public function test_un_medio_en_uso_no_se_retira(): void

@@ -34,11 +34,17 @@ final class CmsMedioController extends Controller
 {
     private const POR_PAGINA = 24;
 
+    /**
+     * Lo que acepta el filtro `retirados` de la lista. La regla `boolean` de Laravel no admite `true`/`false` como texto, y es así como el
+     * panel (axios) envía un booleano en la consulta; sin estas dos, el filtro «Retirados» respondía 422.
+     */
+    private const VALORES_DE_RETIRADOS = ['true', 'false', '1', '0'];
+
     public function __construct(private readonly MedioServiceInterface $medios) {}
 
     public function index(Request $peticion, Sitio $sitio): JsonResponse
     {
-        $peticion->validate(['orden' => ['nullable', 'string', Rule::enum(OrdenDeMedios::class)], 'retirados' => ['nullable', 'boolean']]);
+        $peticion->validate(['orden' => ['nullable', 'string', Rule::enum(OrdenDeMedios::class)], 'retirados' => ['nullable', Rule::in(self::VALORES_DE_RETIRADOS)]]);
         $porPagina = max(1, min(100, (int) $peticion->query('por_pagina', self::POR_PAGINA)));
         $filtros = new FiltrosDeMedios($this->texto($peticion, 'q'), $this->texto($peticion, 'tipo'), OrdenDeMedios::tryFrom((string) $peticion->query('orden')) ?? OrdenDeMedios::porDefecto(), $peticion->boolean('retirados'));
         $pagina = $this->medios->listar($sitio, $filtros, $porPagina);

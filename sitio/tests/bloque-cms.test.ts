@@ -193,7 +193,8 @@ describe('BloqueCms', () => {
     expect(region.attributes()).toMatchObject({ tabindex: '0', 'aria-label': 'Términos' })
 
     await montado.findAll('thead button')[1]!.trigger('click')
-    expect(montado.findAll('tbody tr td').map((td) => td.text())).toEqual(['10', '30'])
+    // El rótulo de cada dato (solo para el teléfono) va aparte del dato: se lee lo que sigue a él
+    expect(montado.findAll('tbody tr td').map((td) => td.text().replace(td.find('.tabla-rotulo').text(), '').trim())).toEqual(['10', '30'])
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 
@@ -218,5 +219,67 @@ describe('BloqueCms', () => {
 
     montado = montar('tipo-que-no-existe', {})
     expect(montado.html()).toBe('<!--v-if-->')
+  })
+})
+
+describe('BloqueCms · contactos de la entidad', () => {
+  it('enlaza los correos, escribe los teléfonos y no tiene violaciones', async () => {
+    montado = montar('contactos_entidad', {
+      contactos: [
+        { clase: 'correo', etiqueta: 'Correo de atención al ciudadano', valor: 'atencion@ejemplo.test' },
+        { clase: 'telefono', etiqueta: 'Teléfono conmutador', valor: '+57 600 000 0000' },
+      ],
+    })
+
+    expect(montado.findAll('li')).toHaveLength(2)
+    expect(montado.find('a').attributes('href')).toBe('mailto:atencion@ejemplo.test')
+    expect(montado.text()).toContain('Teléfono conmutador: +57 600 000 0000')
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('sin contactos lo dice en vez de dejar una lista vacía', () => {
+    montado = montar('contactos_entidad', { contactos: [] })
+
+    expect(montado.find('ul').exists()).toBe(false)
+    expect(montado.text()).toBe('No fue posible cargar los canales de contacto.')
+  })
+})
+
+describe('BloqueCms · criterios de accesibilidad', () => {
+  const tabla = {
+    leyenda: 'Estado de cada criterio del Anexo 1',
+    columnas: [{ clave: 'criterio', titulo: 'Criterio' }, { clave: 'estado', titulo: 'Estado' }, { clave: 'fecha', titulo: 'Última evaluación' }, { clave: 'evidencia', titulo: 'Evidencia' }],
+    filas: [{ id: 'CC1', celdas: { criterio: { texto: 'CC1 · Alternativa texto' }, estado: { texto: 'Cumple (AA)' }, fecha: { texto: '1 de diciembre de 2026' }, evidencia: { texto: 'Informe de la auditoría', enlace: '/api/v1/transparencia/documentos/informe/archivo' } } }],
+    columnaEncabezadoFila: 'criterio',
+  }
+
+  it('muestra el resumen, el certificado y la tabla de criterios', async () => {
+    montado = montar('criterios_accesibilidad', {
+      resumen: '1 de 32 criterios evaluados: 1 cumple y 0 no cumplen.',
+      certificado: { version: 1, emisor: 'Representante, Representante legal', fecha: '2 de diciembre de 2026', nivel: 'AA', porcentaje: '96.5 %', enlace: 'https://ejemplo.test/c.pdf' },
+      tabla,
+    })
+
+    expect(montado.text()).toContain('1 de 32 criterios evaluados')
+    expect(montado.text()).toContain('Certificado versión 1, nivel AA, 96.5 % de cumplimiento')
+    expect(montado.find('a').attributes('href')).toBe('https://ejemplo.test/c.pdf')
+    expect(montado.find('tbody a').attributes('href')).toBe('/api/v1/transparencia/documentos/informe/archivo')
+    expect(montado.find('tbody a').text()).toBe('Informe de la auditoría')
+    expect(montado.find('caption').text()).toBe('Estado de cada criterio del Anexo 1')
+    expect(montado.find('tbody th[scope="row"]').text()).toBe('CC1 · Alternativa texto')
+    expect(await violacionesAxe(montado.element)).toEqual([])
+  })
+
+  it('un enlace de certificado inseguro no se dibuja como enlace', () => {
+    montado = montar('criterios_accesibilidad', { resumen: 'x', certificado: { version: 1, emisor: 'A', fecha: 'f', nivel: 'AA', porcentaje: null, enlace: 'javascript:alert(1)' }, tabla })
+
+    expect(montado.find('a').attributes('href')).toBeUndefined()
+  })
+
+  it('si no se pudo cargar lo dice, sin tabla', () => {
+    montado = montar('criterios_accesibilidad', { tabla: null, resumen: null, certificado: null })
+
+    expect(montado.find('table').exists()).toBe(false)
+    expect(montado.text()).toBe('No fue posible cargar la evaluación de accesibilidad.')
   })
 })

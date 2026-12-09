@@ -150,7 +150,8 @@ final class LecturaPublicaCmsTest extends TestCase
         $this->getJson(self::BASE.'/paginas/transparencia')->assertNotFound();
 
         $this->getJson('/api/v1/cms/no-existe/paginas/transparencia')->assertNotFound();
-        $this->getJson(self::BASE.'/paginas/otra-pagina')->assertNotFound();
+        // El sitio solo anula su copia de respaldo con este sobre (ADR 0009).
+        $this->getJson(self::BASE.'/paginas/otra-pagina')->assertNotFound()->assertJsonPath('success', false);
         $this->getJson(self::BASE.'/paginas/transparencia?idioma=en-US')->assertNotFound();
     }
 
@@ -160,12 +161,23 @@ final class LecturaPublicaCmsTest extends TestCase
         $this->getJson(self::BASE.'/paginas/transparencia')->assertOk();
 
         $this->pagina->update(['activa' => false]);
-        $this->getJson(self::BASE.'/paginas/transparencia')->assertNotFound();
+        $this->getJson(self::BASE.'/paginas/transparencia')->assertStatus(410)->assertJsonPath('success', false);
 
         $this->pagina->update(['activa' => true]);
         $version = (string) DB::table('cms.pagina_version')->where('es_publicada', true)->value('uuid');
         $this->actingAs($this->admin)->postJson("/api/v1/panel/cms/versiones/{$version}/transiciones", ['estado' => 'retirado', 'motivo' => 'Desactualizada'])->assertOk();
+        $this->getJson(self::BASE.'/paginas/transparencia')->assertStatus(410)->assertJsonPath('success', false);
+    }
+
+    /**
+     * El 410 es la única señal con la que el sitio descarta su copia de respaldo (ADR 0009). Por eso sale solo para lo que
+     * ya fue público: un borrador o una dirección que no existe siguen siendo 404, que no revela nada.
+     */
+    public function test_solo_lo_que_ya_fue_publico_responde_410(): void
+    {
+        $this->publicar($this->pagina, [], 'aprobado');
         $this->getJson(self::BASE.'/paginas/transparencia')->assertNotFound();
+        $this->getJson(self::BASE.'/paginas/nunca-existio')->assertNotFound();
     }
 
     public function test_una_ruta_anterior_lleva_a_la_canonica_con_un_301(): void

@@ -130,12 +130,21 @@ final class BloquesDePaginaTest extends TestCase
         };
     }
 
+    public function test_un_video_externo_solo_con_guion_se_acepta_sin_subtitulos(): void
+    {
+        $version = $this->versionEn('borrador');
+        $contenido = array_merge($this->contenidoDe('video'), ['tiene_subtitulos' => false, 'subtitulos_url' => null, 'guion_texto' => 'Transcripción completa']);
+
+        $this->actingAs($this->personaCon(['editor']))->postJson($this->rutaBloques($version->uuid), $this->cuerpo('video', $contenido))
+            ->assertCreated()->assertJsonPath('data.contenido.guion_texto', 'Transcripción completa')->assertJsonPath('data.contenido.tiene_subtitulos', false);
+    }
+
     /**
      * @return array<string, array{0: string}>
      */
     public static function tiposDeBloque(): array
     {
-        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador', 'tabla'];
+        $tipos = ['hero', 'texto_rico', 'imagen', 'video', 'galeria', 'enlace', 'acordeon', 'lista', 'aviso', 'documento', 'formulario', 'separador', 'tabla', 'contactos_entidad', 'criterios_accesibilidad'];
 
         return array_combine($tipos, array_map(static fn (string $tipo): array => [$tipo], $tipos));
     }
@@ -158,11 +167,11 @@ final class BloquesDePaginaTest extends TestCase
         $this->actingAs($sinPermisos)->getJson('/api/v1/panel/cms/catalogos/bloques')->assertForbidden();
     }
 
-    public function test_los_catalogos_traen_los_trece_tipos_y_las_regiones(): void
+    public function test_los_catalogos_traen_los_quince_tipos_y_las_regiones(): void
     {
         $respuesta = $this->actingAs($this->editorDePaginas())->getJson('/api/v1/panel/cms/catalogos/bloques')->assertOk();
 
-        $this->assertCount(13, $respuesta->json('data.tipos_bloque'));
+        $this->assertCount(15, $respuesta->json('data.tipos_bloque'));
         $this->assertContains('principal', array_column($respuesta->json('data.regiones'), 'codigo'));
         $this->assertContains('urgente', array_column($respuesta->json('data.tipos_aviso'), 'codigo'));
         $this->assertContains('correo', array_column($respuesta->json('data.tipos_enlace'), 'codigo'));
@@ -250,7 +259,9 @@ final class BloquesDePaginaTest extends TestCase
     public static function videosInaccesibles(): array
     {
         return [
-            'sin subtítulos ni guion' => [['tiene_subtitulos' => false, 'guion_texto' => null], 'contenido.guion_texto'],
+            'sin guion y sin subtítulos' => [['tiene_subtitulos' => false, 'guion_texto' => null], 'contenido.guion_texto'],
+            'con subtítulos pero sin guion' => [['tiene_subtitulos' => true, 'guion_texto' => null], 'contenido.guion_texto'],
+            'guion en blanco' => [['guion_texto' => '   '], 'contenido.guion_texto'],
             'subtítulos sin archivo' => [['tiene_subtitulos' => true, 'subtitulos_url' => null], 'contenido.subtitulos_url'],
             'reproducción automática' => [['autoplay' => true], 'contenido.autoplay'],
             'sin origen del video' => [['url_externa' => null, 'medio_uuid' => null], 'contenido.medio_uuid'],

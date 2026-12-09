@@ -74,6 +74,7 @@ final class SedeSeeder extends Seeder
         $this->call(MenuTransparenciaSeeder::class);
         // Copia el menú del sitio al CMS la primera vez y comprueba que equivale al anterior; después no pisa lo editado.
         Artisan::call('cms:migrar-menu');
+        Artisan::call('cms:migrar-paginas');
         $this->call(SuperAdminSeeder::class);
 
         $this->sembrarDatosDePruebaEnStaging();

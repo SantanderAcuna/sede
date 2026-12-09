@@ -93,15 +93,17 @@ function iconoDe(columna: ColumnaTabla): string {
 </script>
 
 <template>
-  <div class="tabla-govco tabla-ordenable-govco">
-    <table>
+  <div class="tabla-govco tabla-ordenable-govco" :class="{ 'tabla-con-orden': columnas.some((columna) => columna.ordenable === true) }">
+    <!-- Roles explícitos: en el teléfono las filas se apilan con CSS y algunos navegadores perderían la semántica de tabla -->
+    <table role="table">
       <caption class="text2-govco">{{ leyenda }}</caption>
-      <thead>
-        <tr>
+      <thead role="rowgroup">
+        <tr role="row">
           <th
             v-for="columna in columnas"
             :key="columna.clave"
             scope="col"
+            role="columnheader"
             :aria-sort="estadoDe(columna)"
           >
             <button
@@ -117,13 +119,17 @@ function iconoDe(columna: ColumnaTabla): string {
           </th>
         </tr>
       </thead>
-      <tbody>
-        <tr v-for="fila in filasOrdenadas" :key="fila.id">
+      <tbody role="rowgroup">
+        <tr v-for="fila in filasOrdenadas" :key="fila.id" role="row">
           <template v-for="columna in columnas" :key="columna.clave">
-            <th v-if="columna.clave === columnaEncabezadoFila" scope="row">
+            <th v-if="columna.clave === columnaEncabezadoFila" scope="row" role="rowheader">
               {{ fila.celdas[columna.clave]?.texto }}
             </th>
-            <td v-else>{{ fila.celdas[columna.clave]?.texto }}</td>
+            <td v-else role="cell">
+              <span class="tabla-rotulo" aria-hidden="true">{{ columna.titulo }}</span>
+              <a v-if="fila.celdas[columna.clave]?.enlace" :href="fila.celdas[columna.clave]?.enlace">{{ fila.celdas[columna.clave]?.texto }}</a>
+              <template v-else>{{ fila.celdas[columna.clave]?.texto }}</template>
+            </td>
           </template>
         </tr>
       </tbody>

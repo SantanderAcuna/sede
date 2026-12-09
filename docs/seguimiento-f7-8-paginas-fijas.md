@@ -50,14 +50,19 @@ Medido sobre `sitio/app/pages` (34 archivos, unas 8 700 líneas): líneas, llama
 ## 4. Orden de los cortes de F7.8 (corregido el 2026-12-07)
 
 1. **Preparación del renderizado (hecha el 2026-12-07):** se agregó el bloque `tabla`. Antes del corte 3 falta comprobar que las celdas de `accesibilidad` y `pqrsd` caben en texto plano (sin enlaces ni formato).
-2. **`servicios` y `portales`:** crear y publicar las páginas en el CMS, comparar y borrar sus `.vue`. El aviso «en preparación» (`role="status"`) también debe conservarse.
-3. **Páginas largas, una por corte:** `accesibilidad`, `atencion`, `pqrsd` y `normativa`. En `normativa` el visor con filtros es funcionalidad, no texto: hay que decidir qué pasa al CMS y qué sigue en código.
+2. **`servicios` y `portales` (hecho el 2026-12-08):** las crea y publica `cms:migrar-paginas` (lo llama `SedeSeeder` en cada despliegue; no pisa lo editado). Las publica el sistema, sin autor ni aprobador registrados. Si la API falla o la página no está publicada, el sitio muestra el respaldo de `config/secciones-en-preparacion.ts` con 200: esas direcciones no responden 404 ni 503. Quedan fuera del mapa del sitio mientras estén vacías. Cambio de aspecto autorizado por José: aviso a ancho completo y «Volver a la portada» como enlace.
+3. **Páginas largas, una por corte:** `accesibilidad` (hecha el 2026-12-08: `docs/sdd/specs/f7-8-accesibilidad.md`; falta la prueba humana con lector de pantalla; la evaluación por criterio y el certificado van en tres cortes: `odd/tasks/acc-evaluacion.md`), `atencion`, `pqrsd` y `normativa`. En `normativa` el visor con filtros es funcionalidad, no texto: hay que decidir qué pasa al CMS y qué sigue en código.
 4. **`participa` y políticas, tras decidir la fuente única:** `config/sitemap.ts` alimenta el menú principal, el pie, `sitemap.xml`, el mapa del sitio, la búsqueda y los metadatos. Copiar esas listas al CMS sin decidirlo crea dos fuentes (D-31). La decisión cubre también `PROPOSITOS` de `politicas/[slug]` y el listado dinámico de `politicas/index`.
 5. **Mapa del sitio:** pasa a leer `cms.v_mapa_sitio` y se comprueba su equivalencia; entonces `SitemapController` deja de leer `public.menus`.
 6. **Micrositios por dependencia:** un sitio del CMS por dependencia, con su menú y su página de inicio.
 7. **Cierre:** ninguna página con contenido en código; solo entonces se retiran las tablas de `public` que ya nada lee.
 
 ## 5. Riesgos y reglas del corte
+
+- Con la API caída, una página del CMS muestra su última copia (ADR 0009); el texto «en preparación» queda solo si no hay copia. Vale para lo que renderiza el servidor del sitio, no para la navegación dentro del navegador.
+- La sonda consulta `/api/v1/cms/principal/paginas/servicios`; actúa cuando el cambio llegue a `main`. Si `servicios` cambia de dirección o se retira, hay que cambiar la ruta de la sonda.
+- `servicios` y `portales` se publicaron sin autor ni aprobador: cuando tengan contenido real, una persona aprueba la versión nueva desde el panel (decisión de José, 2026-12-08).
+- Verificación pendiente para el cierre de F7.8: `captura-visual.mjs`, lector de pantalla, matriz 1712 y `gentle-sdd-verify`.
 
 - La página debe estar publicada en el CMS de cada entorno antes de que llegue allí el borrado de su `.vue`; si no, esa dirección responde 404.
 - Cada página se compara contra la versión actual antes de borrar su `.vue` (lo que ve la ciudadanía cambia): texto, jerarquía de encabezados, enlaces y la accesibilidad (axe) tienen que quedar iguales o mejores.

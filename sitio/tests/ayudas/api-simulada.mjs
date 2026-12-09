@@ -368,16 +368,49 @@ const contactos = () => sobre([
 
 /**
  * `GET /cms/principal/paginas/{slug}` (F7.4b). La ruta comodín del sitio pregunta al CMS por CUALQUIER dirección
- * desconocida antes de responder 404; el simulador no tiene páginas del CMS publicadas, así que contesta lo que
- * contesta la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
+ * desconocida antes de responder 404; el simulador solo publica la declaración de accesibilidad y a lo demás contesta
+ * como la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
  */
 const PREFIJO_PAGINA_CMS = '/api/v1/cms/principal/paginas/'
-const paginaDelCms = () =>
-  new Respuesta(404, { success: false, message: 'Recurso no encontrado.', data: null, errors: null })
+const bloqueSimulado = (tipo, contenido) => ({ tipo, orden: 0, visible: true, clase_css: null, ancla: null, contenido })
+/** La declaración de accesibilidad vive en el CMS: se simula con texto de prueba para medir su estructura. */
+const PAGINA_DE_ACCESIBILIDAD = {
+  slug: 'accesibilidad',
+  titulo: 'Declaración de accesibilidad',
+  resumen: null,
+  seo: {},
+  regiones: {
+    principal: [
+      bloqueSimulado('texto_rico', { html: '<p>Sede de prueba de {entidad.nombre}.</p><h2>Declaración de conformidad</h2>' }),
+      bloqueSimulado('tabla', { leyenda: 'Elementos de la declaración de conformidad', columnas: ['Elemento', 'Estado'], filas: [['Entidad responsable', 'Completo. NIT {entidad.nit}'], ['Fecha de próxima revisión (máximo 12 meses)', 'Pendiente de auditoría.']], encabezado_de_fila: true, ordenable: false }),
+      bloqueSimulado('aviso', { tipo_aviso: 'informacion', mensaje: 'Texto de prueba.' }),
+      bloqueSimulado('texto_rico', { html: '<h2>Cómo reportar una barrera de accesibilidad</h2><h3>Canales de contacto</h3>' }),
+      bloqueSimulado('criterios_accesibilidad', {}),
+      bloqueSimulado('contactos_entidad', {}),
+      bloqueSimulado('enlace', { etiqueta: 'Canales de atención y sedes', url: '/atencion' }),
+    ],
+  },
+}
+const paginaDelCms = (slug) =>
+  slug === PAGINA_DE_ACCESIBILIDAD.slug
+    ? new Respuesta(200, { success: true, message: '', data: PAGINA_DE_ACCESIBILIDAD, errors: null })
+    : new Respuesta(404, { success: false, message: 'Recurso no encontrado.', data: null, errors: null })
+
+/** `GET /accesibilidad/evaluacion`: un criterio evaluado y dos sin evaluar, sin certificado (datos de prueba). */
+const evaluacionDeAccesibilidad = () => ({
+  resumen: { total: 3, evaluados: 1, cumplen: 1, no_cumplen: 0, ultima_evaluacion: '2026-12-01' },
+  criterios: [
+    { codigo: 'CC1', nombre: 'Alternativa texto', es_obligatorio: true, estado: 'cumple', nivel_conformidad: 'AA', evaluado_en: '2026-12-01', evidencia: { titulo: 'Documento de prueba', url: '/api/v1/transparencia/documentos/prueba/archivo' } },
+    { codigo: 'CC2', nombre: 'Videos', es_obligatorio: true, estado: 'sin_evaluar', nivel_conformidad: null, evaluado_en: null },
+    { codigo: 'CC3', nombre: 'Guion', es_obligatorio: true, estado: 'sin_evaluar', nivel_conformidad: null, evaluado_en: null },
+  ],
+  certificado: null,
+})
 
 /** Ruta → manejador. La clave es la ruta exacta, sin la consulta. */
 const RUTAS = new Map([
   ['/api/v1/entidad', entidad],
+  ['/api/v1/accesibilidad/evaluacion', evaluacionDeAccesibilidad],
   ['/api/v1/dependencias', dependencias],
   ['/api/v1/sedes', sedes],
   ['/api/v1/contactos', contactos],
@@ -421,7 +454,9 @@ export async function iniciarApiSimulada() {
       return
     }
 
-    const manejador = destino.pathname.startsWith(PREFIJO_PAGINA_CMS) ? paginaDelCms : RUTAS.get(destino.pathname)
+    const manejador = destino.pathname.startsWith(PREFIJO_PAGINA_CMS)
+      ? () => paginaDelCms(destino.pathname.slice(PREFIJO_PAGINA_CMS.length))
+      : RUTAS.get(destino.pathname)
     if (manejador === undefined) {
       desconocidas.add(clave)
       respuesta.writeHead(404, cabeceras)

@@ -20,6 +20,7 @@ import ContenidoTabla from './contenido/ContenidoTabla.vue'
 import ContenidoVideo from './contenido/ContenidoVideo.vue'
 import { etiquetaDeRegion, etiquetaDeTipoDeBloque } from '../pagina-editor-logica'
 import {
+  TIPOS_CON_VARIABLES,
   ORDENES_DE_LISTA,
   ORDEN_DE_REGIONES,
   type CamposComunes,
@@ -95,6 +96,8 @@ const erroresVisibles = computed<Record<string, string>>(() => ({ ...(intentado.
 const errorDe = (campo: string): string | undefined => erroresVisibles.value[campo]
 
 const paginasElegibles = computed(() => props.paginas.map((pagina) => ({ uuid: pagina.uuid, nombre: pagina.version_actual?.titulo ?? pagina.clave })))
+const AYUDA_DE_VARIABLES = 'Puede escribir {entidad.nombre}, {entidad.nit} o {entidad.sede}: el sitio los reemplaza por los datos de la entidad.'
+
 const titulo = computed(() => `${props.modo === 'crear' ? 'Nuevo bloque' : 'Editar bloque'}: ${etiquetaDeTipoDeBloque(props.tipo)}`)
 
 function enviar(): void {
@@ -497,6 +500,12 @@ const CLASE_SELECT = 'mt-1.5 h-10 w-full rounded-lg border border-slate-300 px-3
     </template>
 
     <p v-else-if="tipo === 'separador'" class="text-sm text-slate-600">El separador es una línea que divide el contenido; no tiene nada más que configurar.</p>
+
+    <p v-else-if="tipo === 'contactos_entidad'" class="text-sm text-slate-600">Muestra los teléfonos y correos registrados en los datos de la entidad; aquí no hay nada que escribir.</p>
+
+    <p v-else-if="tipo === 'criterios_accesibilidad'" class="text-sm text-slate-600">Muestra el estado de cada criterio del Anexo 1 y el certificado vigente, según lo registrado en «Directrices de accesibilidad web»; aquí no hay nada que escribir.</p>
+
+    <p v-if="TIPOS_CON_VARIABLES.has(tipo)" class="text-sm text-slate-600">{{ AYUDA_DE_VARIABLES }}</p>
 
     <details class="rounded-lg bg-white p-3 ring-1 ring-slate-200">
       <summary class="cursor-pointer text-sm font-medium text-slate-800">Opciones avanzadas del bloque</summary>

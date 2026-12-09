@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Api\V1\AccesibilidadPublicaController;
 use App\Http\Controllers\Api\V1\ArchivoController;
 use App\Http\Controllers\Api\V1\AuditoriaController;
 use App\Http\Controllers\Api\V1\AuthController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Api\V1\HojaVidaPublicaController;
 use App\Http\Controllers\Api\V1\IdentidadController;
 use App\Http\Controllers\Api\V1\ImagenContenidoController;
 use App\Http\Controllers\Api\V1\NoticiaController;
+use App\Http\Controllers\Api\V1\PanelAccesibilidadController;
 use App\Http\Controllers\Api\V1\PanelBannerController;
 use App\Http\Controllers\Api\V1\PanelContactoController;
 use App\Http\Controllers\Api\V1\PanelDependenciaController;
@@ -291,6 +293,12 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
             ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
             ->middleware('throttle:busqueda');
 
+        // Accesibilidad: estado de cada criterio del Anexo 1 y certificado vigente.
+        Route::get('/accesibilidad/evaluacion', [AccesibilidadPublicaController::class, 'evaluacion'])
+            ->name('accesibilidad.evaluacion')
+            ->withoutMiddleware(['auth:sanctum', 'throttle:api'])
+            ->middleware('throttle:lecturas-publicas');
+
         // CMS: lectura pública de lo publicado, por clave de sitio (`principal` o el slug de un micrositio).
         Route::get('/cms/medios/{uuid}/variantes/{sufijo}', [CmsPublicoController::class, 'varianteDeMedio'])
             ->name('cms-publico.medio-variante')
@@ -420,6 +428,26 @@ Route::prefix('v1')->name('v1.')->group(function (): void {
                 ->name('transparencia.documentos.update')->middleware('can:documentos.editar');
             Route::delete('/transparencia/documentos/{documento:uuid}', [PanelDocumentoTransparenciaController::class, 'destroy'])
                 ->name('transparencia.documentos.destroy')->middleware('can:documentos.eliminar');
+
+            // Evaluación de accesibilidad y certificado (F7.8).
+            Route::prefix('accesibilidad')->name('accesibilidad.')->middleware(FijarActorDeAuditoria::class)->group(function (): void {
+                Route::get('/evaluaciones', [PanelAccesibilidadController::class, 'evaluaciones'])
+                    ->name('evaluaciones.index')->middleware('can:accesibilidad.ver');
+                Route::post('/evaluaciones', [PanelAccesibilidadController::class, 'evaluar'])
+                    ->name('evaluaciones.store')->middleware('can:accesibilidad.crear');
+                Route::post('/evaluaciones/{evaluacion:uuid}/retirar', [PanelAccesibilidadController::class, 'retirarEvaluacion'])
+                    ->name('evaluaciones.retirar')->middleware('can:accesibilidad.publicar');
+                Route::get('/certificados', [PanelAccesibilidadController::class, 'certificados'])
+                    ->name('certificados.index')->middleware('can:accesibilidad.ver');
+                Route::post('/certificados', [PanelAccesibilidadController::class, 'crearCertificado'])
+                    ->name('certificados.store')->middleware('can:accesibilidad.crear');
+                Route::patch('/certificados/{certificado:uuid}', [PanelAccesibilidadController::class, 'actualizarCertificado'])
+                    ->name('certificados.update')->middleware('can:accesibilidad.editar');
+                Route::post('/certificados/{certificado:uuid}/publicar', [PanelAccesibilidadController::class, 'publicarCertificado'])
+                    ->name('certificados.publicar')->middleware('can:accesibilidad.publicar');
+                Route::post('/certificados/{certificado:uuid}/retirar', [PanelAccesibilidadController::class, 'retirarCertificado'])
+                    ->name('certificados.retirar')->middleware('can:accesibilidad.publicar');
+            });
 
             // CMS editorial (F7): sitios, árbol de páginas y rutas. `FijarActorDeAuditoria` alimenta la bitácora inmutable.
             Route::prefix('cms')->name('cms.')->middleware(FijarActorDeAuditoria::class)->group(function (): void {

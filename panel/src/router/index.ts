@@ -210,6 +210,12 @@ const rutas: RouteRecordRaw[] = [
         meta: { requiereSesion: true, titulo: 'Menús del sitio', permiso: PERMISO_POR_RUTA['/contenido/menus/sitio'] },
       },
       {
+        path: 'accesibilidad',
+        name: 'panel.accesibilidad',
+        component: () => import('@/views/admin/accesibilidad/AccesibilidadView.vue'),
+        meta: { requiereSesion: true, titulo: 'Evaluación de accesibilidad', permiso: PERMISO_POR_RUTA['/accesibilidad'] },
+      },
+      {
         path: 'contenido/avisos',
         name: 'panel.avisos',
         component: () => import('@/views/admin/contenido/AvisosListaView.vue'),

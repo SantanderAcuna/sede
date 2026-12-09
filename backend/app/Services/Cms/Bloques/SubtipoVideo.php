@@ -10,8 +10,9 @@ use stdClass;
 /**
  * Video propio o externo (`cms.bloque_video`).
  *
- * Reglas de accesibilidad: el video lleva subtítulos o, al menos, un guion en texto; no se reproduce solo (autoplay) y
- * las direcciones de subtítulos, audiodescripción y lengua de señas son seguras. Los subtítulos declarados exigen su archivo.
+ * Reglas de accesibilidad: todo video lleva su guion o transcripción en texto (WCAG 1.2.1 y 1.2.8); no se reproduce solo (autoplay) y
+ * las direcciones de subtítulos, audiodescripción y lengua de señas son seguras. Los subtítulos declarados exigen su archivo. Los subtítulos
+ * no son obligatorios: los videos son externos (YouTube, Vimeo…) y sus subtítulos viven en el proveedor, donde no se pueden comprobar.
  */
 final class SubtipoVideo extends SubtipoBase
 {
@@ -109,8 +110,8 @@ final class SubtipoVideo extends SubtipoBase
         if ($subtitulos && $this->texto($contenido, 'subtitulos_url') === null) {
             throw ValidationException::withMessages(['contenido.subtitulos_url' => ['Indica el archivo de subtítulos.']]);
         }
-        if (! $subtitulos && $this->texto($contenido, 'guion_texto') === null) {
-            throw ValidationException::withMessages(['contenido.guion_texto' => ['El video lleva subtítulos o, al menos, un guion en texto.']]);
+        if ($this->texto($contenido, 'guion_texto') === null) {
+            throw ValidationException::withMessages(['contenido.guion_texto' => ['El video lleva su guion o transcripción en texto.']]);
         }
     }
 }

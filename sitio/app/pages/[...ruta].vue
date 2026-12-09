@@ -15,10 +15,16 @@
  * Una dirección anterior de una página (que el CMS conserva para no romper enlaces) la responde la API con 301. En el
  * servidor el transporte no la sigue y entrega su cuerpo (`slug_canonico`); en el navegador sí la sigue y llegan los
  * datos de la canónica. En ambos casos se redirige con 301 a ella. Si la API no contesta responde 503: el fallo no se disfraza de «no existe».
+ *
+ * Excepción: las secciones obligatorias tienen respaldo (`config/secciones-en-preparacion.ts`) y nunca responden 404 ni 503.
  */
 import BloqueCms from '~/components/BloqueCms.vue'
+import SeccionEnPreparacion from '~/components/SeccionEnPreparacion.vue'
 import { useMetadatosComparticion } from '~/composables/useMetadatosComparticion'
-import { bloquesDeRegion, conHtmlSaneado, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
+import { seccionDeRespaldo } from '~/config/secciones-en-preparacion'
+import { bloquesDeRegion, conHtmlSaneado, esPaginaRetirada, slugCanonicoDeRespuesta, type PaginaCms } from '~/utils/cms'
+import { conDatosDeEntidad, usaDatosDeEntidad, type EntidadPublica } from '~/utils/entidad-en-pagina'
+import { conEvaluacionDeAccesibilidad, usaEvaluacionDeAccesibilidad, type EvaluacionPublica } from '~/utils/evaluacion-accesibilidad'
 
 /** Lo que el CMS acepta como slug: el 404 de lo demás no necesita viajar a la API. */
 const SLUG_VALIDO = /^[a-z0-9][a-z0-9-]{0,199}$/
@@ -34,15 +40,27 @@ let slugRedirigido: string | null = null
 
 const { data, error } = await useAsyncData<PaginaCms | null>(`cms-${slug}`, async () => {
   if (!SLUG_VALIDO.test(slug)) return null
-  const respuesta = await api.leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, {
-    query: { idioma: IDIOMA },
-    timeout: 3000,
-  })
+  const respuesta = await api
+    .leerONulo<{ data: PaginaCms }>(`/cms/principal/paginas/${slug}`, { query: { idioma: IDIOMA }, timeout: 3000 })
+    .catch((fallo: unknown) => {
+      if (esPaginaRetirada(fallo)) return null
+      throw fallo
+    })
   if (respuesta === null) return null
   slugRedirigido = slugCanonicoDeRespuesta(respuesta)
   if (slugRedirigido !== null) return null
   const { sanitizarHtmlDeNoticia } = await import('~/utils/sanitizar-html')
-  return conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
+  const saneada = conHtmlSaneado(respuesta.data, sanitizarHtmlDeNoticia)
+  let completa = saneada
+  if (usaDatosDeEntidad(completa)) {
+    const entidad = await api.leer<{ data?: EntidadPublica }>('/entidad', { timeout: 3000 }).catch(() => null)
+    completa = conDatosDeEntidad(completa, entidad?.data ?? null)
+  }
+  if (usaEvaluacionDeAccesibilidad(completa)) {
+    const evaluacion = await api.leer<{ data?: EvaluacionPublica }>('/accesibilidad/evaluacion', { timeout: 3000 }).catch(() => null)
+    completa = conEvaluacionDeAccesibilidad(completa, evaluacion?.data ?? null)
+  }
+  return completa
 })
 
 if (slugRedirigido !== null) {
@@ -51,12 +69,14 @@ if (slugRedirigido !== null) {
 
 const pagina = computed(() => data.value ?? null)
 
-if (error.value) {
+const respaldo = pagina.value === null && slugRedirigido === null ? seccionDeRespaldo(slug) : null
+
+if (error.value && respaldo === null) {
   // La API no contestó: un 503 real, no un 200 con un aviso, para que ningún buscador indexe el fallo como página.
   throw createError({ statusCode: 503, statusMessage: 'Service Unavailable', fatal: true })
 }
 
-if (pagina.value === null) {
+if (pagina.value === null && respaldo === null) {
   throw createError({ statusCode: 404, statusMessage: 'Not Found', fatal: true })
 }
 
@@ -71,8 +91,8 @@ const lateral = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'la
 const inferior = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'inferior') : []))
 const pieDePagina = computed(() => (pagina.value ? bloquesDeRegion(pagina.value, 'pie') : []))
 
-const tituloSeo = computed(() => pagina.value?.seo.titulo || pagina.value?.titulo || 'Página')
-const descripcion = computed(() => pagina.value?.seo.descripcion || pagina.value?.resumen || undefined)
+const tituloSeo = computed(() => pagina.value?.seo.titulo || pagina.value?.titulo || respaldo?.titulo || 'Página')
+const descripcion = computed(() => pagina.value?.seo.descripcion || pagina.value?.resumen || respaldo?.proposito || undefined)
 
 useMetadatosComparticion({ titulo: () => tituloSeo.value, descripcion: () => descripcion.value })
 
@@ -86,7 +106,9 @@ useHead({
 </script>
 
 <template>
-  <div class="container py-5">
+  <SeccionEnPreparacion v-if="respaldo" :titulo="respaldo.titulo" :proposito="respaldo.proposito" :aviso="respaldo.aviso" :enlace="respaldo.enlace" />
+
+  <div v-else class="container py-5">
     <article v-if="pagina">
       <h1>{{ pagina.titulo }}</h1>
       <p v-if="pagina.resumen" class="lead">{{ pagina.resumen }}</p>

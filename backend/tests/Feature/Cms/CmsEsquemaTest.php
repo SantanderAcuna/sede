@@ -118,8 +118,8 @@ final class CmsEsquemaTest extends TestCase
     public function test_el_esquema_trae_las_59_tablas_las_10_vistas_y_el_flujo_sembrado(): void
     {
         $this->assertSame(59, (int) DB::selectOne("SELECT count(*) AS n FROM pg_tables WHERE schemaname = 'cms'")->n);
-        // Las 10 del paquete, las 3 de lectura pública que agregó F7.4a (rutas, avisos vigentes y redirecciones) y la de variantes públicas (A-3).
-        $this->assertSame(14, (int) DB::selectOne("SELECT count(*) AS n FROM pg_views WHERE schemaname = 'cms'")->n);
+        // Las 10 del paquete, las 3 de lectura pública que agregó F7.4a (rutas, avisos vigentes y redirecciones) la de variantes públicas (A-3) y la de rutas retiradas (F7.8).
+        $this->assertSame(15, (int) DB::selectOne("SELECT count(*) AS n FROM pg_views WHERE schemaname = 'cms'")->n);
         $this->assertSame(7, DB::table('cms.estado_contenido')->count(), 'siete estados editoriales');
         $this->assertSame(12, DB::table('cms.transicion_estado')->count(), 'doce transiciones autorizadas');
         $this->assertSame(4, DB::table('cms.rol_editorial')->count(), 'editor, revisor, aprobador y administrador de contenido');
@@ -333,5 +333,13 @@ final class CmsEsquemaTest extends TestCase
         );
 
         $this->assertSame(2, $this->cuenta('SELECT count(*) AS n FROM cms.v_mapa_sitio'));
+    }
+
+    public function test_la_pagina_de_accesibilidad_no_cita_un_fundamento_sin_respaldo(): void
+    {
+        $fuente = (string) DB::table('cms.tipo_pagina')->where('codigo', 'accesibilidad')->value('fuente_legal');
+
+        $this->assertStringContainsString('2.1.1.2.2.2', $fuente);
+        $this->assertStringNotContainsString('2.1.1.2.1.4', $fuente);
     }
 }

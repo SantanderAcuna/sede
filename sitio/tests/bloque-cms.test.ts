@@ -193,7 +193,8 @@ describe('BloqueCms', () => {
     expect(region.attributes()).toMatchObject({ tabindex: '0', 'aria-label': 'Términos' })
 
     await montado.findAll('thead button')[1]!.trigger('click')
-    expect(montado.findAll('tbody tr td').map((td) => td.text())).toEqual(['10', '30'])
+    // El rótulo de cada dato (solo para el teléfono) va aparte del dato: se lee lo que sigue a él
+    expect(montado.findAll('tbody tr td').map((td) => td.element.lastChild?.textContent)).toEqual(['10', '30'])
     expect(await violacionesAxe(montado.element)).toEqual([])
   })
 

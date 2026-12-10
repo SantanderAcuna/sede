@@ -1,7 +1,7 @@
 /**
  * Datos de la entidad dentro de una página del CMS (F7.8).
  *
- * El contenido no copia el nombre, el NIT, el dominio ni los contactos: escribe una variable o pone el bloque
+ * El contenido no copia el nombre, el NIT, el dominio, la dirección, el código postal, el horario ni los contactos: escribe una variable o pone el bloque
  * `contactos_entidad`, y aquí se llenan con lo que publica `GET /entidad`. Así hay un solo lugar donde corregirlos.
  */
 import type { BloqueCms, PaginaCms } from './cms'
@@ -10,6 +10,9 @@ export interface EntidadPublica {
   nombre?: string | null
   nit?: string | null
   dominio?: string | null
+  direccion?: string | null
+  codigo_postal?: string | null
+  horario?: string | null
   contactos?: ReadonlyArray<{ tipo?: { codigo?: string | null } | null; valor: string; canal?: string | null }>
 }
 
@@ -19,10 +22,17 @@ export interface ContactoDeEntidad {
   valor: string
 }
 
-const VARIABLE = /\{entidad\.(nombre|nit|sede)\}/g
+const VARIABLE = /\{entidad\.(nombre|nit|sede|direccion|codigo_postal|horario)\}/g
 
 /** Lo que se lee si la entidad no responde: palabras neutras, nunca datos supuestos ni llaves a la vista. */
-const SIN_DATO = { nombre: 'Entidad', nit: 'no disponible', sede: 'este dominio' } as const
+const SIN_DATO = {
+  nombre: 'Entidad',
+  nit: 'no disponible',
+  sede: 'este dominio',
+  direccion: 'no disponible',
+  codigo_postal: 'no disponible',
+  horario: 'no disponible',
+} as const
 
 const ETIQUETAS: Record<string, string> = {
   conmutador: 'Teléfono conmutador',
@@ -49,7 +59,14 @@ function escaparHtml(texto: string): string {
 }
 
 function reemplazoCon(entidad: EntidadPublica | null, formato: Reemplazo): Reemplazo {
-  const valores = { nombre: entidad?.nombre, nit: entidad?.nit, sede: entidad?.dominio }
+  const valores = {
+    nombre: entidad?.nombre,
+    nit: entidad?.nit,
+    sede: entidad?.dominio,
+    direccion: entidad?.direccion,
+    codigo_postal: entidad?.codigo_postal,
+    horario: entidad?.horario,
+  }
   return (texto) => texto.replace(VARIABLE, (_todo, clave: keyof typeof SIN_DATO) => formato(valores[clave] || SIN_DATO[clave]))
 }
 

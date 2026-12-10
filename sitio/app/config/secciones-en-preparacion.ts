@@ -32,6 +32,16 @@ const SECCIONES = new Map<string, SeccionEnPreparacionDeRespaldo>([
       enlace: { a: '/atencion', texto: 'Canales de atención y sedes' },
     },
   ],
+  [
+    'atencion',
+    {
+      titulo: 'Canales de atención y sedes',
+      proposito:
+        'Los teléfonos, los correos y la dirección de la Entidad también están en el pie de esta página. Puede presentar una petición, queja, reclamo, sugerencia o denuncia por el servicio de PQRSD.',
+      aviso: 'No fue posible cargar los canales de atención. Vuelva a intentarlo más tarde.',
+      enlace: { a: '/pqrsd', texto: 'PQRSD' },
+    },
+  ],
 ])
 
 /** La sección de respaldo de ese slug, o `null` si la dirección no es una sección obligatoria. */

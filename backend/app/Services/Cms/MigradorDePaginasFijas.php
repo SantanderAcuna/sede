@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Solo crea la página si el sitio no tiene ya esa dirección, así que repetirlo en cada despliegue no pisa lo editado.
  * La publica el sistema recorriendo todos los estados del flujo, sin autor ni aprobador: son textos que ya estaban
- * publicados en el sitio. Quedan fuera del mapa del sitio del CMS: las secciones vacías no se
- * anuncian y la declaración de accesibilidad ya la anuncia el sitio. Cuando una sección tenga contenido, quien edita la
+ * publicados en el sitio. Quedan fuera del mapa del sitio del CMS: las secciones vacías no se anuncian, y la declaración
+ * de accesibilidad y los canales de atención ya los anuncia el sitio. Cuando una sección tenga contenido, quien edita la
  * marca visible.
  */
 final class MigradorDePaginasFijas
@@ -141,6 +141,11 @@ final class MigradorDePaginasFijas
                 'tipo' => 'accesibilidad',
                 'textos' => ['titulo' => 'Declaración de accesibilidad', 'seo_descripcion' => 'Estado de accesibilidad de la Sede Electrónica y cómo reportar una barrera.'],
                 'bloques' => DeclaracionDeAccesibilidad::bloques(),
+            ],
+            'atencion' => [
+                'tipo' => 'atencion',
+                'textos' => ['titulo' => 'Canales de atención y sedes', 'seo_descripcion' => 'Sede principal, horario, teléfonos y correos de la Entidad, y los servicios en línea de la Sede Electrónica.'],
+                'bloques' => AtencionALaCiudadania::bloques(),
             ],
         ];
     }

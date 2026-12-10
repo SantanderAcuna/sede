@@ -96,7 +96,7 @@ const erroresVisibles = computed<Record<string, string>>(() => ({ ...(intentado.
 const errorDe = (campo: string): string | undefined => erroresVisibles.value[campo]
 
 const paginasElegibles = computed(() => props.paginas.map((pagina) => ({ uuid: pagina.uuid, nombre: pagina.version_actual?.titulo ?? pagina.clave })))
-const AYUDA_DE_VARIABLES = 'Puede escribir {entidad.nombre}, {entidad.nit} o {entidad.sede}: el sitio los reemplaza por los datos de la entidad.'
+const AYUDA_DE_VARIABLES = 'Puede escribir {entidad.nombre}, {entidad.nit}, {entidad.sede}, {entidad.direccion}, {entidad.codigo_postal} o {entidad.horario}: el sitio los reemplaza por los datos de la entidad.'
 
 const titulo = computed(() => `${props.modo === 'crear' ? 'Nuevo bloque' : 'Editar bloque'}: ${etiquetaDeTipoDeBloque(props.tipo)}`)
 

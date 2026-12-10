@@ -104,6 +104,35 @@ final class MigracionDePaginasFijasTest extends TestCase
     }
 
     /** Deja la declaración como la dejaba una versión anterior del sembrado: sin el bloque de criterios. */
+    public function test_publica_la_pagina_de_atencion_con_los_datos_de_la_entidad_como_variables(): void
+    {
+        $this->sembrarElSitio();
+
+        $this->assertSame(0, Artisan::call('cms:migrar-paginas'));
+
+        $pagina = $this->getJson('/api/v1/cms/principal/paginas/atencion')->assertOk()->json('data');
+        $bloques = $pagina['regiones']['principal'];
+        $this->assertSame('Canales de atención y sedes', $pagina['titulo']);
+        $this->assertSame(
+            ['texto_rico', 'enlace', 'enlace', 'texto_rico', 'tabla', 'texto_rico', 'contactos_entidad', 'texto_rico', 'enlace', 'enlace', 'enlace', 'texto_rico', 'enlace', 'enlace'],
+            array_column($bloques, 'tipo'),
+        );
+        // Ningún dato de la entidad queda escrito a mano: nombre, dirección, código postal y horario son variables.
+        $todo = json_encode($pagina, JSON_UNESCAPED_UNICODE | JSON_THROW_ON_ERROR);
+        $this->assertStringContainsString('{entidad.nombre}', $todo);
+        $this->assertStringNotContainsString('Santa Marta', $todo);
+        $this->assertSame(
+            [['Dirección', '{entidad.direccion}'], ['Código postal', '{entidad.codigo_postal}'], ['Horario de atención', '{entidad.horario}']],
+            $bloques[4]['contenido']['filas'],
+        );
+        // Los tres servicios en línea ya funcionan: la página no puede seguir diciendo que están en preparación.
+        $this->assertStringNotContainsString('en preparación', $todo);
+        $this->assertSame(['/dependencias', '/sedes', '/tramites', '/pqrsd', '/seguimiento', '/accesibilidad', '/'], array_values(array_filter(array_map(
+            static fn (array $bloque): ?string => $bloque['tipo'] === 'enlace' ? $bloque['contenido']['url'] : null,
+            $bloques,
+        ))));
+    }
+
     private function dejarlaDesactualizada(): void
     {
         $this->assertSame(0, Artisan::call('cms:migrar-paginas'));

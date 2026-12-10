@@ -13,7 +13,7 @@ import { seccionDeRespaldo } from '../app/config/secciones-en-preparacion'
 const pagina = (ruta: string) => fileURLToPath(new URL(`../app/pages/${ruta}`, import.meta.url))
 
 describe('respaldo de las secciones obligatorias', () => {
-  it.each(['servicios', 'portales', 'accesibilidad'])('%s tiene título y propósito, y ya no tiene archivo propio', (slug) => {
+  it.each(['servicios', 'portales', 'accesibilidad', 'atencion'])('%s tiene título y propósito, y ya no tiene archivo propio', (slug) => {
     const seccion = seccionDeRespaldo(slug)
     expect(seccion?.titulo).toBeTruthy()
     expect(seccion?.proposito).toBeTruthy()

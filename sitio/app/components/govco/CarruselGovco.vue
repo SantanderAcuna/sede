@@ -271,7 +271,7 @@ onBeforeUnmount(() => {
         <img v-else :src="diapositiva.imagen" :alt="diapositiva.alt">
 
         <div v-if="diapositiva.titulo || diapositiva.descripcion" class="leyenda-carrusel">
-          <h5 v-if="diapositiva.titulo">{{ diapositiva.titulo }}</h5>
+          <h2 v-if="diapositiva.titulo">{{ diapositiva.titulo }}</h2>
           <p v-if="diapositiva.descripcion">{{ diapositiva.descripcion }}</p>
         </div>
       </div>
@@ -355,10 +355,13 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 
-.leyenda-carrusel h5 {
+/* h2 por jerarquía (la portada ya tiene su h1); tamaño, peso e interlineado son los que tenía como h5 del Kit. */
+.leyenda-carrusel h2 {
   margin: 0 0 0.5rem;
   color: #ffffff;
   font-size: 1.5rem;
+  font-weight: 500;
+  line-height: 1.2;
 }
 
 .leyenda-carrusel p {

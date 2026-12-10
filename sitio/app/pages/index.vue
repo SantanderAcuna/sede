@@ -280,6 +280,7 @@ const tramitesDestacados = computed(() =>
             :titulo="seccion.titulo"
             :descripcion="seccion.descripcion"
             :enlace="seccion.enlace"
+            :nivel-titulo="3"
           />
         </div>
       </div>

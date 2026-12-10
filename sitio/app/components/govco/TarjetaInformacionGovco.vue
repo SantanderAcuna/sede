@@ -56,6 +56,12 @@ interface PropsTarjeta {
   fecha?: string
   enlace?: string
   deshabilitada?: boolean
+  /**
+   * Nivel del encabezado del título en la tarjeta de módulo (2 a 6). Sin valor se conserva el `<h6>` del Kit, que es
+   * lo que ven las demás páginas. Quien usa la tarjeta debajo de un `<h2>` pasa 3 para no saltarse niveles (guía de
+   * accesibilidad web, §3.1.3); el aspecto lo fija `.titulo-tarjeta-nivel`, no el nivel.
+   */
+  nivelTitulo?: 2 | 3 | 4 | 5 | 6
 }
 
 const props = withDefaults(defineProps<PropsTarjeta>(), {
@@ -149,7 +155,8 @@ function alSeleccionar(): void {
     <!-- Tipo módulo -->
     <template v-else>
       <div class="header-tarjeta-govco">
-        <h6>{{ titulo }}</h6>
+        <component :is="`h${nivelTitulo}`" v-if="nivelTitulo !== undefined" class="titulo-tarjeta-nivel">{{ titulo }}</component>
+        <h6 v-else>{{ titulo }}</h6>
       </div>
       <hr>
       <div class="body-tarjeta-govco">
@@ -160,6 +167,23 @@ function alSeleccionar(): void {
 </template>
 
 <style scoped>
+/*
+ * Aspecto del título cuando la tarjeta de módulo no usa el `<h6>` del Kit (`nivelTitulo`). Repite los valores que el Kit da
+ * a `.module-tarjeta-govco .header-tarjeta-govco h6`, sin tocar el CSS del Kit.
+ */
+.header-tarjeta-govco .titulo-tarjeta-nivel {
+  margin: 0.5rem 0 0;
+  color: #0943b5;
+  font-family: Nunito_Sans-Bold, system-ui, sans-serif;
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+div.module-tarjeta-govco .header-tarjeta-govco .titulo-tarjeta-nivel {
+  color: #fff;
+}
+
 /*
  * El Kit estiliza estas tarjetas sobre `<a>` —y sobre `<div>` cuando están
  * deshabilitadas—: de `<button>` sólo contempla las variantes de ícono. El

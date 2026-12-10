@@ -6654,7 +6654,7 @@ paths:
         - name: retirados
           in: query
           required: false
-          description: 'Con `true` lista solo los medios retirados; por omisión, solo los activos.'
+          description: 'Con `true` (o `1`) lista solo los medios retirados; con `false` (o `0`) o sin el parámetro, solo los activos. Otro valor responde 422.'
           schema: { type: boolean, default: false }
         - name: por_pagina
           in: query

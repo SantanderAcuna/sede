@@ -101,6 +101,23 @@ describe('crearClienteApi', () => {
     return { traer, llamadas }
   }
 
+  // Un servicio ajeno (otro proyecto en el mismo puerto, un proxy que devuelve su página de error)
+  // puede contestar 200 con HTML. Ofetch lo entrega como cadena y las páginas leían `.meta.facetas`
+  // sobre ella: /tramites respondía 500 en vez de mostrar «la API no está disponible».
+  it('una respuesta que llega como texto (no JSON) cuenta como API no disponible', async () => {
+    const { traer } = traerQue(async () => '<br /><b>Fatal error</b>: Uncaught UnexpectedValueException')
+    const cliente = crearClienteApi(traer, '/api/v1')
+
+    await expect(cliente.leer('/tramites')).rejects.toBeInstanceOf(ApiNoDisponible)
+    await expect(cliente.leerONulo('/tramites')).rejects.toBeInstanceOf(ApiNoDisponible)
+  })
+
+  it('un objeto JSON, aunque venga vacío, no se toca', async () => {
+    const { traer } = traerQue(async () => ({}))
+
+    await expect(crearClienteApi(traer, '/api/v1').leer('/x')).resolves.toEqual({})
+  })
+
   it('la base se normaliza una sola vez y se expone', () => {
     const { traer } = traerQue(async () => ({}))
     expect(crearClienteApi(traer, '/api/v1/').base).toBe('/api/v1')

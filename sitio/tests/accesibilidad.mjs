@@ -145,6 +145,10 @@ const servidor = spawn('node', ['.output/server/index.mjs'], {
     // El dominio se declara para que el sitemap y el robots.txt no dependan del
     // entorno de quien ejecuta la puerta.
     SEDE_DOMINIO: 'www.santamarta.gov.co',
+    // Ruta relativa fijada, no heredada: con la URL absoluta de otro entorno (o la de un servicio ajeno
+    // en el mismo puerto) las páginas leen la API por fuera del canal interno y reciben HTML, como se
+    // documenta en `tests/diseno.mjs`.
+    NUXT_PUBLIC_API_URL: '/api/v1',
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 })
@@ -165,8 +169,7 @@ const resumen = []
 
 try {
   if (!existsSync(resolve(raiz, '.output/server/index.mjs'))) {
-    console.error('No hay compilación del sitio. Ejecute `npm run build` antes.')
-    process.exit(2)
+    throw new Error('No hay compilación del sitio. Ejecute `npm run build` antes.')
   }
 
   await esperarServidor()
@@ -267,14 +270,16 @@ try {
         'sobre ' +
         `${auditadas} página(s). Ver auditoria-sede.md (RNF-B1-014, CAG-32).`,
     )
-    process.exit(1)
+    // `process.exitCode` y no `process.exit()`: salir dentro del `try` se salta el `finally` y deja
+    // vivo el servidor que esta puerta levantó, que luego retiene el puerto en la ejecución siguiente.
+    process.exitCode = 1
+  } else {
+    console.log('La puerta de accesibilidad pasa: ninguna violación crítica ni seria.')
   }
-
-  console.log('La puerta de accesibilidad pasa: ninguna violación crítica ni seria.')
 } catch (error) {
   console.error('La puerta de accesibilidad no pudo ejecutarse:', error.message)
   if (salidaServidor) console.error(salidaServidor.slice(-2000))
-  process.exit(2)
+  process.exitCode = 2
 } finally {
   await navegador?.close()
   servidor.kill('SIGTERM')

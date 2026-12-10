@@ -18,12 +18,19 @@ final class UuidMalFormado
     private const SQLSTATE_TEXTO_INVALIDO = '22P02';
 
     /**
+     * El servidor traduce el mensaje según su `lc_messages` («type uuid», «tipo uuid», «Typ uuid»), pero el nombre del tipo
+     * no se traduce y va precedido de la palabra «tipo» en el idioma del servidor. Exigir esa palabra evita confundir
+     * un valor que dice «uuid» con otro tipo (`… para tipo integer: «uuid»`).
+     */
+    private const PALABRA_TIPO_Y_NOMBRE = '/\b(?:type|tipo|typ)\s+uuid\b/iu';
+
+    /**
      * @param  QueryException  $excepcion  El fallo de la consulta.
-     * @return bool `true` solo si el fallo es un uuid con forma inválida.
+     * @return bool `true` solo si el fallo es un uuid con forma inválida, sea cual sea el idioma del servidor.
      */
     public static function es(QueryException $excepcion): bool
     {
         return ($excepcion->errorInfo[0] ?? null) === self::SQLSTATE_TEXTO_INVALIDO
-            && str_contains($excepcion->getMessage(), 'type uuid');
+            && preg_match(self::PALABRA_TIPO_Y_NOMBRE, $excepcion->getMessage()) === 1;
     }
 }

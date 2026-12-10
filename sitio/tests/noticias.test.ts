@@ -72,6 +72,17 @@ describe('estado de la sección (CT-01)', () => {
     expect(estadoDeNoticias({ data: [noticia()] })).toBe('con-noticias')
   })
 
+  // Una respuesta que llega pero sin `data` en forma de arreglo (cuerpo de error, objeto vacío,
+  // texto sin interpretar) no es «sin noticias»: la API no entregó la lista. Antes esto lanzaba
+  // `Cannot read properties of undefined (reading 'length')` y la portada respondía 500.
+  it('trata una respuesta sin lista como error y no tumba la portada', () => {
+    const sinLista: unknown[] = [{}, { data: undefined }, { data: null }, { data: 'texto' }, 'texto']
+
+    for (const respuesta of sinLista) {
+      expect(estadoDeNoticias(respuesta as Parameters<typeof estadoDeNoticias>[0])).toBe('error')
+    }
+  })
+
   it('el texto de «sin noticias» sigue la regla CT-01 y no promete nada', () => {
     expect(TEXTO_SIN_NOTICIAS).toContain('No consta información publicada')
     expect(TEXTO_SIN_NOTICIAS).toMatch(/Entidad/)

@@ -43,12 +43,17 @@ final class CopiasDeSeguridadTest extends TestCase
      */
     private function configuracion(string $clave, array $entorno = []): mixed
     {
+        // `loadEnvironmentFrom` apunta a un archivo que no existe: así el hijo NO lee el `.env` de la máquina que ejecuta la
+        // prueba. Quitar una variable del entorno heredado no basta, porque el cargador de Laravel la vuelve a llenar desde ese
+        // archivo y «no definida» dejaba de significar «no definida» (en una máquina con `BACKUP_DISK=s3` el valor por defecto
+        // salía `s3` y la prueba fallaba).
         $guion = sprintf(
-            'require %s; $app = require %s; '
+            'require %s; $app = require %s; $app->loadEnvironmentFrom(%s); '
             .'$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap(); '
             .'echo json_encode(config(%s));',
             var_export(base_path('vendor/autoload.php'), true),
             var_export(base_path('bootstrap/app.php'), true),
+            var_export('.env.inexistente-para-pruebas', true),
             var_export($clave, true),
         );
 

@@ -128,11 +128,20 @@ export function crearClienteApi(traer: Traer, baseCruda: unknown): ClienteApi {
   const base = normalizarBase(baseCruda)
 
   async function leer<T>(ruta: string, opciones?: OpcionesTraer): Promise<T> {
+    let respuesta: T
     try {
-      return await traer<T>(`${base}${ruta}`, opciones)
+      respuesta = await traer<T>(`${base}${ruta}`, opciones)
     } catch (fallo) {
       throw clasificarFallo(fallo)
     }
+
+    // La API habla JSON. Una cadena es otra cosa (la página de error de un servicio ajeno, un proxy):
+    // pasarla como dato rompe a quien lea `.data` o `.meta`; se trata como una API que no contestó.
+    if (typeof respuesta === 'string') {
+      throw new ApiNoDisponible('La API respondió algo que no es JSON.', { data: respuesta })
+    }
+
+    return respuesta
   }
 
   async function leerONulo<T>(ruta: string, opciones?: OpcionesTraer): Promise<T | null> {

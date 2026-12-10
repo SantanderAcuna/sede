@@ -4,12 +4,17 @@ Sede electrónica del Distrito Turístico, Cultural e Histórico de Santa Marta,
 para cumplir el Decreto Ley 2106 de 2019, la Resolución MinTIC 1519 de 2020 y los criterios
 de aceptación del expediente normativo que vive en `docs/`.
 
-**Estado:** en construcción sobre staging (`https://staging.santamarta.gov.co`). El backend
-(Laravel 13), el panel (Vue 3) y el sitio (Nuxt 4) existen y están desplegados. Fases SDD
+**Estado (verificado el 2026-12-09):** en construcción sobre staging (`https://staging.santamarta.gov.co`).
+El backend (Laravel 13), el panel (Vue 3) y el sitio (Nuxt 4) existen y están desplegados. Fases SDD
 cerradas: **F1** (entidad y dependencias), **F2** (roles, permisos y menús) y **F3** (usuarios
 y servidores); **PQRSD** con radicación y consulta por código (API); la página de seguimiento
-no está publicada. Pendientes: CMS editorial (F7), módulos
-de transparencia 2-4 y 6-10, y el paso a producción. El plan completo está en
+no está publicada. **CMS editorial (F7):** F7.1 a F7.4 y F7.7 cerradas; F7.5 y F7.6 con sus cortes
+fusionados, salvo el menú lateral con su correspondencia con la matriz ITA (F7.5a2, pendiente) y la
+apariencia (F7.6, sin evidencia de estar hecha); F7.8 en curso (`servicios`, `portales` y
+`accesibilidad` fusionados; `atención` en trabajo, sin PR); F7.9 y F7.10 sin empezar. El detalle
+por fase está en [`f7-cms-editorial.md`](docs/sdd/specs/f7-cms-editorial.md). Staging está en el
+PR #1025 y `develop` va 1 commit por delante. Pendientes: el resto de F7, módulos de
+transparencia 2-4 y 6-10, y el paso a producción. El plan completo está en
 [`plan.md`](docs/archivo/plan.md).
 
 ---

@@ -7,6 +7,9 @@ const ENTIDAD = {
   nombre: 'Alcaldía <b>X</b> & Y',
   nit: '891780009-4',
   dominio: 'santamarta.gov.co',
+  direccion: 'Calle 14 # 2-49',
+  codigo_postal: '470004',
+  horario: 'Lunes a viernes de 8:00 a 12:00',
   contactos: [
     { tipo: { codigo: 'telefono' }, canal: 'conmutador', valor: '+57 605 4209600' },
     { tipo: { codigo: 'correo' }, canal: 'atencion', valor: 'atencion@santamarta.gov.co' },
@@ -24,6 +27,7 @@ describe('usaDatosDeEntidad', () => {
   it('detecta una variable o el bloque de contactos', () => {
     expect(usaDatosDeEntidad(pagina({ tipo: 'texto_rico', contenido: { html: '<p>{entidad.nit}</p>' } }))).toBe(true)
     expect(usaDatosDeEntidad(pagina({ tipo: 'contactos_entidad', contenido: {} }))).toBe(true)
+    expect(usaDatosDeEntidad(pagina({ tipo: 'tabla', contenido: { filas: [['Horario', '{entidad.horario}']] } }))).toBe(true)
     expect(usaDatosDeEntidad(pagina({ tipo: 'texto_rico', contenido: { html: '<p>hola</p>' } }))).toBe(false)
   })
 })
@@ -43,6 +47,22 @@ describe('conDatosDeEntidad', () => {
     expect(contenidoDe(resuelta, 1).mensaje).toBe('Sede santamarta.gov.co')
     expect(contenidoDe(resuelta, 2).leyenda).toBe('De Alcaldía <b>X</b> & Y')
     expect(contenidoDe(resuelta, 2).filas).toEqual([['x', 'NIT 891780009-4']])
+  })
+
+  it('resuelve la dirección, el código postal y el horario de la entidad', () => {
+    // Son los datos de la sede principal que publica el pie: la página de atención los toma de la misma fuente.
+    const resuelta = conDatosDeEntidad(
+      pagina({ tipo: 'tabla', contenido: { leyenda: 'Sede', columnas: ['Dato', 'Valor'], filas: [['Dirección', '{entidad.direccion}'], ['Código postal', '{entidad.codigo_postal}'], ['Horario', '{entidad.horario}']] } }),
+      ENTIDAD,
+    )
+
+    expect(contenidoDe(resuelta).filas).toEqual([['Dirección', 'Calle 14 # 2-49'], ['Código postal', '470004'], ['Horario', 'Lunes a viernes de 8:00 a 12:00']])
+  })
+
+  it('sin dirección, código postal ni horario dice que no están disponibles', () => {
+    const resuelta = conDatosDeEntidad(pagina({ tipo: 'aviso', contenido: { mensaje: '{entidad.direccion}|{entidad.codigo_postal}|{entidad.horario}' } }), { nombre: 'X' })
+
+    expect(contenidoDe(resuelta).mensaje).toBe('no disponible|no disponible|no disponible')
   })
 
   it('sin datos de la entidad no deja llaves ni inventa', () => {

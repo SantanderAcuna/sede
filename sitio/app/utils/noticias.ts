@@ -35,8 +35,8 @@ export const TEXTO_SIN_NOTICIAS =
 /** `error` = la API no contestó; `vacio` = contestó y no hay noticias; `con-noticias`. */
 export type EstadoNoticias = 'error' | 'vacio' | 'con-noticias'
 
-export function estadoDeNoticias(respuesta: { data: readonly unknown[] } | null): EstadoNoticias {
-  if (respuesta === null) return 'error'
+export function estadoDeNoticias(respuesta: { data?: readonly unknown[] } | null): EstadoNoticias {
+  if (respuesta === null || !Array.isArray(respuesta.data)) return 'error'
   return respuesta.data.length === 0 ? 'vacio' : 'con-noticias'
 }
 

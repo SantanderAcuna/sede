@@ -368,8 +368,8 @@ const contactos = () => sobre([
 
 /**
  * `GET /cms/principal/paginas/{slug}` (F7.4b). La ruta comodín del sitio pregunta al CMS por CUALQUIER dirección
- * desconocida antes de responder 404; el simulador solo publica la declaración de accesibilidad y a lo demás contesta
- * como la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
+ * desconocida antes de responder 404; el simulador solo publica la declaración de accesibilidad y los canales de atención,
+ * y a lo demás contesta como la API real a un slug que no existe: 404 con el sobre real. Se atiende (no cuenta como ruta desconocida).
  */
 const PREFIJO_PAGINA_CMS = '/api/v1/cms/principal/paginas/'
 const bloqueSimulado = (tipo, contenido) => ({ tipo, orden: 0, visible: true, clase_css: null, ancla: null, contenido })
@@ -391,9 +391,31 @@ const PAGINA_DE_ACCESIBILIDAD = {
     ],
   },
 }
+/** Los canales de atención viven en el CMS: se simulan con su estructura y los datos de la entidad como variables. */
+const enlaceSimulado = (etiqueta, url, descripcion = null) => bloqueSimulado('enlace', { tipo_enlace: 'interno', etiqueta, url, descripcion })
+const PAGINA_DE_ATENCION = {
+  slug: 'atencion',
+  titulo: 'Canales de atención y sedes',
+  resumen: null,
+  seo: {},
+  regiones: {
+    principal: [
+      bloqueSimulado('texto_rico', { html: '<p>Canales de prueba de la <strong>{entidad.nombre}</strong>.</p>' }),
+      enlaceSimulado('Directorio de dependencias', '/dependencias'),
+      bloqueSimulado('texto_rico', { html: '<h2>Sede principal</h2>' }),
+      bloqueSimulado('tabla', { leyenda: 'Datos de la sede principal', columnas: ['Dato', 'Valor'], filas: [['Dirección', '{entidad.direccion}'], ['Código postal', '{entidad.codigo_postal}'], ['Horario de atención', '{entidad.horario}']], encabezado_de_fila: true, ordenable: false }),
+      bloqueSimulado('texto_rico', { html: '<h2>Teléfonos y correos electrónicos</h2>' }),
+      bloqueSimulado('contactos_entidad', {}),
+      bloqueSimulado('texto_rico', { html: '<h2>Servicios en línea</h2>' }),
+      enlaceSimulado('PQRSD', '/pqrsd', 'Descripción de prueba de un servicio en línea.'),
+      enlaceSimulado('Volver a la portada', '/'),
+    ],
+  },
+}
+const PAGINAS_DEL_CMS = new Map([PAGINA_DE_ACCESIBILIDAD, PAGINA_DE_ATENCION].map((pagina) => [pagina.slug, pagina]))
 const paginaDelCms = (slug) =>
-  slug === PAGINA_DE_ACCESIBILIDAD.slug
-    ? new Respuesta(200, { success: true, message: '', data: PAGINA_DE_ACCESIBILIDAD, errors: null })
+  PAGINAS_DEL_CMS.has(slug)
+    ? new Respuesta(200, { success: true, message: '', data: PAGINAS_DEL_CMS.get(slug), errors: null })
     : new Respuesta(404, { success: false, message: 'Recurso no encontrado.', data: null, errors: null })
 
 /** `GET /accesibilidad/evaluacion`: un criterio evaluado y dos sin evaluar, sin certificado (datos de prueba). */

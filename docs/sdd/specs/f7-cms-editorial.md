@@ -83,6 +83,23 @@ Cada fase termina con su PR, el CI en verde, la revisión integral y la aprobaci
 | F7.9 | Flujo editorial en los módulos propios (D-32): trámites, servidores, dependencias, documentos de transparencia; sus bloques de lista y documento en las páginas | Cada módulo publica con borrador, revisión, aprobación y auditoría |
 | F7.10 | Verificación integral (QA-UI, accesibilidad, Clean Code, SOLID, Ley 1712, `gentle-sdd-verify`) y promoción a staging | Informe de los 13 entregables |
 
+### Tareas por fase (verificado el 2026-12-09)
+
+Casillas marcadas solo con evidencia en `git log`, en los PR fusionados o en los `docs/seguimiento-f7-*.md`. «No verificado» es lo que esa evidencia no alcanza a comprobar.
+
+- [x] **F7.1** Esquema `cms` completo — PR #929.
+- [x] **F7.2** Núcleo editorial — PR #930 (páginas y rutas), versiones y flujo de siete estados (commit `6b0e4fb`), #932 (bloques tipados), #933 (roles editoriales por sección).
+- [x] **F7.3** Mediateca — PR #934 (datos abiertos), #935 (mediateca sobre `file_media`); después, texto alternativo obligatorio (#1004), retiro en vez de borrado (#1007) y variantes responsivas (#1010).
+- [x] **F7.4** Lectura pública — PR #936 (API pública) y render del sitio por bloques (commit `0d067a4`). `docs/seguimiento-f7-4-lectura-publica.md` todavía marca F7.4b como pendiente: ese documento está desactualizado.
+- [ ] **F7.5** Panel base — fusionados: rutas por dominio (commit `c9aacd7`), lista de páginas (en la promoción #942), editor de página (#956), bloques sin medios (commit `28a3d99`), mediateca y bloques con medios (#964). Pendiente: F7.5a2, menú lateral por dominio con su correspondencia con la matriz ITA (`docs/seguimiento-f7-5-panel-base.md`); no verificado si ya está hecho fuera de ese documento.
+- [ ] **F7.6** Panel de módulos — fusionados: roles editoriales y auditoría (#970), avisos (#975), redirecciones (#978), formularios (#986). Los menús pasaron a F7.7 y las noticias y los micrositios a F7.8. No verificado: apariencia (sin commits ni entrada en el menú del panel) y la pantalla de entidad como parte de esta fase. No hay un cierre escrito de F7.6.
+- [x] **F7.7** Migración del contenido existente — PR #998, #999, #1002 y #1003 (menú del sitio con prueba de equivalencia); cierre en `docs/seguimiento-f7-8-paginas-fijas.md` §1 (pie cerrado sin migración por decisión de José; mapa, noticias, carrusel y políticas pasan a F7.8).
+- [ ] **F7.8** Páginas fijas y micrositios — en curso: bloque de tabla (#1011), `servicios` y `portales` (#1014), última copia de las páginas (#1016, #1017), 410 de página retirada (#1018), datos de la entidad (#1019), `accesibilidad` (#1020, #1022 a #1024). `atención` en trabajo local, sin PR. Faltan participa y políticas, mapa del sitio, micrositios y el cierre.
+- [ ] **F7.9** Flujo editorial en los módulos propios — sin empezar (solo sus decisiones D-32 a D-34, commit `db2bf69`).
+- [ ] **F7.10** Verificación integral y promoción — sin empezar.
+
+Staging está en el PR #1025 (`0e6f25d`); `develop` va 1 commit por delante (#1026).
+
 Después de F7 viene el modelo ITA y, a continuación, los módulos de transparencia (`docs/plan-modulos-transparencia.md`);
 `/panel/mfa` queda para el final.
 

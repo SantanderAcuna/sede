@@ -88,7 +88,7 @@ useHead({ title: `${seccion.value.etiqueta} · Transparencia · Sede Electrónic
   <div class="container py-5">
 
     <h1>{{ seccion?.etiqueta }}</h1>
-    <p class="lead">{{ seccion?.descripcion ?? 'Información pública de este bloque, con sus documentos y enlaces oficiales.' }}</p>
+    <p class="lead">{{ seccion?.descripcion ?? 'Información pública de este bloque. Sus documentos y enlaces se publican aquí cuando la Entidad los carga.' }}</p>
 
     <ul v-if="items.length" class="list-group list-group-flush my-4">
       <li v-for="item in items" :id="item.slug" :key="item.slug" class="list-group-item py-3">

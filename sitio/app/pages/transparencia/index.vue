@@ -43,7 +43,7 @@ function alternar(slug: string, abierto: boolean): void {
 
 function descripcionDe(seccion: ItemMenuApi): string {
   if (seccion.descripcion) return seccion.descripcion
-  return `Información pública del bloque «${seccion.etiqueta}», con sus documentos y enlaces oficiales.`
+  return `Información pública del bloque «${seccion.etiqueta}». Sus documentos y enlaces se publican aquí cuando la Entidad los carga.`
 }
 
 useHead({ title: 'Transparencia y acceso a la información pública · Sede Electrónica' })

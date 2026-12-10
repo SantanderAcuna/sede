@@ -307,6 +307,9 @@ jobs:
       - name: Autoprueba de la puerta
         working-directory: sitio
         run: npm run test:puerta-visual -- --autoprueba
+      - name: Accesibilidad (axe, con la API simulada)
+        working-directory: sitio
+        run: npm run test:accesibilidad
       - name: Portada sin salto (con JS = sin JS)
         working-directory: sitio
         run: npm run test:carrusel

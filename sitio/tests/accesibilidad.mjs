@@ -50,6 +50,7 @@ if (!process.env.PLAYWRIGHT_BROWSERS_PATH && existsSync(RUTA_NAVEGADORES)) {
 
 // La importación va después de fijar la variable: Playwright resuelve la ruta de
 // sus navegadores al cargarse.
+import { iniciarApiSimulada } from './ayudas/api-simulada.mjs'
 import { lanzar } from './ayudas/motor.mjs'
 
 /** Lanza el motor elegido (`NAVEGADOR`, por defecto Chromium) con un mensaje útil si no hay navegadores instalados. */
@@ -134,6 +135,8 @@ async function auditar(pagina, url) {
   return { estado, violaciones: resultado.violations }
 }
 
+const simulada = await iniciarApiSimulada()
+
 const servidor = spawn('node', ['.output/server/index.mjs'], {
   cwd: raiz,
   env: {
@@ -149,6 +152,9 @@ const servidor = spawn('node', ['.output/server/index.mjs'], {
     // en el mismo puerto) las páginas leen la API por fuera del canal interno y reciben HTML, como se
     // documenta en `tests/diseno.mjs`.
     NUXT_PUBLIC_API_URL: '/api/v1',
+    // Canal interno hacia la API simulada, el mismo que usa `tests/diseno.mjs`: sin él, las páginas que
+    // dependen del CMS (cookies, 404) responden 503 y la puerta mide la falta de API, no la accesibilidad.
+    NUXT_API_INTERNA: simulada.url,
   },
   stdio: ['ignore', 'pipe', 'pipe'],
 })
@@ -254,6 +260,14 @@ try {
     }
   }
 
+  // Una ruta que el simulador no conoce responde 404 y la página degrada en silencio: se convierte en fallo.
+  const desconocidas = simulada.rutasDesconocidas()
+  if (desconocidas.length > 0) {
+    fallos += 1
+    console.log('')
+    console.log(`  La API simulada no conoce estas rutas: ${desconocidas.join(' · ')}`)
+  }
+
   console.log('')
   console.log('='.repeat(72))
   console.log(`  Páginas auditadas: ${auditadas}`)
@@ -283,4 +297,5 @@ try {
 } finally {
   await navegador?.close()
   servidor.kill('SIGTERM')
+  await simulada.cerrar()
 }

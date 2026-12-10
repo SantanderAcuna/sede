@@ -7,6 +7,7 @@ namespace Tests\Unit\Support;
 use App\Support\Api\UuidMalFormado;
 use Illuminate\Database\QueryException;
 use PDOException;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -25,6 +26,34 @@ final class UuidMalFormadoTest extends TestCase
     public function test_reconoce_un_uuid_con_forma_invalida(): void
     {
         $this->assertTrue(UuidMalFormado::es($this->fallo('22P02', 'ERROR: invalid input syntax for type uuid: "undefined"')));
+    }
+
+    /**
+     * El servidor de base de datos traduce sus mensajes según `lc_messages`: con `es_CO.UTF-8` el texto ya no contiene
+     * «type uuid». Reconocer el caso por el idioma inglés dejaba esas bases devolviendo 500 en vez de 404.
+     *
+     * @return array<string, array{string}>
+     */
+    public static function mensajesTraducidos(): array
+    {
+        return [
+            'español' => ['ERROR:  la sintaxis de entrada no es válida para tipo uuid: «undefined»'],
+            'portugués' => ['ERRO:  sintaxe de entrada é inválida para tipo uuid: "undefined"'],
+            'alemán' => ['FEHLER:  ungültige Eingabesyntax für Typ uuid: »undefined«'],
+            'francés' => ['ERREUR:  syntaxe en entrée invalide pour le type uuid : « undefined »'],
+        ];
+    }
+
+    #[DataProvider('mensajesTraducidos')]
+    public function test_reconoce_un_uuid_con_forma_invalida_en_cualquier_idioma_del_servidor(string $mensaje): void
+    {
+        $this->assertTrue(UuidMalFormado::es($this->fallo('22P02', $mensaje)));
+    }
+
+    public function test_no_toma_por_uuid_otro_texto_invalido_aunque_el_valor_diga_uuid(): void
+    {
+        $this->assertFalse(UuidMalFormado::es($this->fallo('22P02', 'ERROR:  la sintaxis de entrada no es válida para tipo integer: «uuid»')));
+        $this->assertFalse(UuidMalFormado::es($this->fallo('22P02', 'ERROR: invalid input syntax for type integer: "uuid"')));
     }
 
     public function test_no_toma_por_uuid_otro_texto_invalido(): void
